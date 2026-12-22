@@ -84,6 +84,41 @@ Retry, and it stays stopped through restarts and through your next save until th
 presses Retry. Its store stays as it was. A slow `await` (a fetch, a command) is never
 stopped. When you fix a stopped panel, say so in your report: the captain's Retry starts it.
 
+## A PDF or a video the panel shows
+
+To show the captain a PDF, a video, a picture or a sound, keep it in `server.ts` and show it
+from the panel. `await context.files.keep(path, { name })` copies the file at an absolute
+path into the panel's own kept files and answers `{ id, name, size, kind }`, `kind` one of
+`pdf`, `video`, `picture` or `sound`; `name` is what the viewer shows, the file's own name
+when left out. Store the answer, and in the panel call `props.files.show(id)` from a button's
+`onClick`: the app's own viewer opens over the window, with page and zoom for a PDF, play on
+the captain's press for a recording, Save and Close. It opens only on the captain's own click
+or key in the panel, so never call it from an effect or a timer; it answers `false` when it
+showed nothing. The panel never loads the file itself, so do not put a path or a file in an
+`<img>`, `<video>` or link.
+
+`keep` refuses, in words starting `Not kept:`, a relative path, a link, a folder, an empty
+file, the app's own sign-ins and keys, a file over 1 GB, a PDF over 256 MB, and a file whose
+own first bytes are not a PDF, an MP4, MOV, M4V or WebM video, a PNG, JPEG, WebP or GIF, or
+an MP3, M4A or WAV; its name never decides. Keeping the same bytes again keeps one copy. A
+panel keeps at most 2 GB, and a keep past it lets its oldest files go first, so keep what the
+captain will look at, not an archive. The copies go when the panel is removed.
+
+```ts
+// server.ts
+export const actions = {
+  fetchReport: async (_input, context) => {
+    const kept = await context.files.keep("/path/to/report.pdf", { name: "Boiler report.pdf" });
+    await context.db.set("report", kept);
+  },
+};
+```
+
+```tsx
+// panel.tsx
+<Button onClick={() => void files.show(report.id)}>Show report</Button>
+```
+
 ## Services outside the captain's projects: integrations
 
 A panel reaches GitHub, a calendar or any other service outside the captain's projects the
@@ -129,7 +164,7 @@ throws. Values are read-only and typed in `infinitary-env.d.ts` (`PanelReadValue
 module has no reads.
 
 `settings.current` reads the captain's app settings a panel may show, by name: declare it in `reads`, then call `reads.subscribe("settings.current", { names: ["ambient-music", "theme"] }, listener)`.
-Each name delivers its value (`PanelSettingValues`): `ambient-music` is `{ on, paused, style, volume }`, `theme` is `{ theme }`, and `font`, `window-wash`, `window-size`, `crew-model-names`, `notifications`, `cost-limit`, `summary-point`, `personal-resources` and `panels-switch` read the same way.
+Each name delivers its value (`PanelSettingValues`): `ambient-music` is `{ on, paused, style, volume }`, `theme` is `{ theme }`, and `font`, `window-wash`, `window-size`, `crew-model-names`, `crew-labels`, `notifications`, `cost-limit`, `summary-point`, `personal-resources` and `panels-switch` read the same way.
 Any other setting is unreadable: settings that name projects, computers, accounts or sign-ins never reach a panel.
 Naming one does not throw: the host refuses the read, the panel's console logs the refusal, and the listener is never called.
 Only an undeclared read throws at the call.
@@ -164,7 +199,10 @@ With `"actions": ["theme", "window-size"]` in `manifest.json` it gets
 mate's `app_change` does, with the same value (`PanelChangeSetting` lists the settings a panel
 may name). It counts only while the captain's own click or key is in the panel, as a move
 does, and answers `{ ok: true }` or `{ ok: false, text }` in the app's words; the feed names
-the panel. A panel drawn on another computer's window or the phone gets no `settings`.
+the panel. In another computer's window a setting that lives with the first mate changes
+there, a window's own look, layout or update changes that computer's own window, and one
+that stays with the first mate's computer (start at login, the Dock, dictation) answers
+`{ ok: false, text }` and is left out of what that window may change.
 Any panel, whatever it reads, may start the captain's next message: `point.draft(words)`
 puts one line at the head of the message field for him to finish, from his own click or key,
 and sends nothing. Any panel may also open Settings from his own click or key:
@@ -226,12 +264,23 @@ Reach every control with Tab, or the arrows inside a list, and draw the focus ri
 
 ## Presence and what the host owns
 
-A panel keeps running while its dock is collapsed: `rail.collapsed` says so, and
+A panel keeps running while its dock is collapsed, until it is let go after a minute out of
+sight in a window at rest: `rail.collapsed` says so, and
 `rail.summarize([{ text: "2 waiting", strong: true }, { text: "1 working" }])` (at most three
 parts of at most 32 characters, `null` to clear) is drawn in its collapsed header. One part may
 be a line instead, the newest thing it holds: `{ line: "merged", lead: "FI3-12", tone: "ok" }`
 (at most 500 characters, a lead of at most 32, a tone of info, ok, warn, danger or you) takes the
 title's place while it shows, rises in when its words change, and opens the panel on a click.
+A part may be an age, `{ since: line.at }` (milliseconds since 1970): the app draws it as now,
+3m, 2h or 1d and keeps it current, so never tick an age yourself.
+
+Out of sight for a minute while nobody touches the window, the panel's page may be let go and
+born again when it shows, when the window is touched, when a read it held changes, or when its
+store changes. While it is let go its own timers stop, so draw a clock with an age part and let
+a background task or a read change what the header says. Keep
+what a person would expect to find again with `rail.keep(value)` (JSON of at most 4,096 bytes,
+such as an open group, a search's words or the focused row) and start from `rail.kept`, read
+once as the page is born: `useState(() => rail?.kept ?? null)`.
 
 Whether it shows at all: `"presence": { "store": "items", "when": "nonEmpty" }` shows the
 panel only while that key holds something (not `null`, `""`, `[]` or `{}`);
@@ -290,11 +339,17 @@ by a pixel. Build from these before you write your own markup:
 | `Empty` | One quiet line where a list would be. |
 | `Disclosure` | A region that shows only its count until it is clicked. |
 | `StatusDot` | State as one 6px dot: `ok` / `ring` / `warn` / `danger` / `idle` / `busy`. |
-| `Badge`, `KeyCap`, `Switch`, `Input`, `Button`, `IconButton`, `RowMenu` | The controls, when a panel genuinely needs one. |
+| `Badge`, `KeyCap`, `Switch`, `Button`, `IconButton`, `RowMenu` | The controls, when a panel genuinely needs one. |
+| `Input`, `TextArea` | The fields. Pass what the panel sends as `onSend`: `Input` sends on Enter, `TextArea` on ⌘Enter or Ctrl+Enter while Enter adds a line. |
 | `QuotaMicroMeter`, `QuotaMeter`, `SlotBadge` | Quota, in the app's own instrument. |
 | `TaskStatusMark` with `taskStatusOf`, `taskStatusLabel` | A task's status mark and its words, exactly as the Tasks panel draws them. |
 | `nowGroupOf`, `NOW_GROUP_LABELS` | The lane a task belongs in and the lane's name, as the Tasks panel and the board say them. |
 | `focusWithRing`, `useInPlaceReveal` | The keyboard's ring when your code moves focus, and the drift a group opens with. |
+
+**Send from the field, never a form.** A panel's frame never fires a form's
+submit, so a `<form onSubmit>` does nothing, and a raw `<textarea>` has no
+send key. Use `Input` or `TextArea` with the panel's send as `onSend`, and
+give a Send button the same function as its `onClick`.
 
 A stylesheet of your own (`board.css`) is for layout: grids, gaps, columns.
 Every color, size and radius in it is still a token, and the lint reads it
@@ -399,19 +454,19 @@ Two places, and the skill for the data source you need (`github-prs`, `quota`,
 
 ## Before you report
 
-- `lint_panel` reads your files and answers with findings. A **refusal** is
+- `{{tool:lint_panel}}` reads your files and answers with findings. A **refusal** is
   not mountable - fix it. A **warning** names the nearest token - take it. A
   **note** is a shape worth a second thought. When the extension does not
   compile, the compiler's verdict follows the findings.
-- `capture_panel` screenshots the panel at rail width, dark and light. While
+- `{{tool:capture_panel}}` screenshots the panel at rail width, dark and light. While
   you work it photographs your draft, drawn out of sight; the captain's rail
   keeps the version he had. Look at both. A panel that reads well in dark and
   turns to mud in light is not done; that is almost always a raw color.
-- `place_panel` puts your version on the captain's own rail and answers with
+- `{{tool:place_panel}}` puts your version on the captain's own rail and answers with
   what his window did with it: drawn, or why not - another panel already holds
   its id, its module would not import, its body threw, its presence rule finds
   nothing to show, his layout hides it, or his rail is too short and folded it
-  to its header or gathered it into the rail's More row. Then `capture_panel`
+  to its header or gathered it into the rail's More row. Then `{{tool:capture_panel}}`
   again photographs it docked, as he sees it. Place it and look at it before
   every report, the first build and every change. Until you place it or
   report, the captain's rail keeps the panel's last commit and your version runs out of
@@ -436,6 +491,16 @@ files - his layout, his panels switched off - never move, hide or remove his
 other panels. Report in plain words that the panel is built but not on his
 rail, and why, with `waiting_on_captain`, so the task waits for him instead of
 closing as done.
+
+When the captain's words ask for the panel about one project or several, it
+shows only in those, and the first mate sets that with its panel action once
+you have placed it: put the panel's id, the projects as the captain's words name
+them and those words in your report's `needs_firstmate`. Your note then says the
+panel shows while the project filter at the top of the window is on those
+projects or on All projects, and that Projects on its row in Settings →
+Panels changes it. Take the projects only from the captain's words, never from
+what the panel shows; when they name none, the panel shows in every project and
+your note says nothing about projects.
 
 ## What is refused
 
@@ -465,7 +530,7 @@ The refusal names this section. Update the code, never the saved data:
   helper that touches `context.db` `async`, `await` every call, including those in helper
   files, and set `"api": 2` in `manifest.json`.
 
-Keep what the panel does as it was. Run `lint_panel` and place the panel: once the app
+Keep what the panel does as it was. Run `{{tool:lint_panel}}` and place the panel: once the app
 accepts the file, the line on the panel goes and its background work starts on its own,
 with no Retry.
 

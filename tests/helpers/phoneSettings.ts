@@ -1,16 +1,18 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import type { Core } from "@core/index";
+import { PROJECT_RUNBOOK_CONSENT } from "@core/projectFiles/projectRunbooks";
 import { openDatabase } from "@core/storage/db";
 import { repoProjectId } from "@core/storage/projectStore";
 import { UsageStore } from "@core/storage/usageStore";
 import { seedTask } from "@core/tasks/seedTask";
 import { TaskService } from "@core/tasks/taskService";
 import type { AutomationSave } from "@shared/automation";
+import type { FmEvent } from "@shared/events";
 import { checkOwnTheme, type OwnThemeAsk } from "@shared/ownColorThemes";
-import type { Appearance } from "@shared/preferences";
 import type { WorkKind } from "@shared/routingPolicy";
+import { projectRunbookId } from "@shared/runbooks";
 import {
   seedAccountAuth,
   seedAccountRegistry,
@@ -39,6 +41,7 @@ export const PHONE_SETTINGS_ACCOUNTS = {
   personal: "acct_phone_personal",
   work: "acct_phone_work",
   team: "acct_phone_team",
+  metered: "acct_phone_metered",
 } as const;
 
 export const PHONE_SETTINGS_PROJECTS = { website: "phone-website", app: "phone-app" } as const;
@@ -54,7 +57,7 @@ function gitRepo(dir: string): string {
 
 /** Sign-ins as the vault lays them out, with invented credentials that expire long after the run. */
 function seedAccounts(userData: string, now: number): void {
-  const { personal, work, team } = PHONE_SETTINGS_ACCOUNTS;
+  const { personal, work, team, metered } = PHONE_SETTINGS_ACCOUNTS;
   seedAccountRoot(userData);
   const oauth = (id: string) => {
     seedAccountStore(userData, "openai-codex", id);
@@ -71,6 +74,10 @@ function seedAccounts(userData: string, now: number): void {
   oauth(work);
   seedAccountStore(userData, "xai", team);
   seedAccountAuth(userData, "xai", team, { xai: { type: "api_key", key: "xai-invented-key" } });
+  seedAccountStore(userData, "openrouter", metered);
+  seedAccountAuth(userData, "openrouter", metered, {
+    openrouter: { type: "api_key", key: "openrouter-invented-key" },
+  });
   seedAccountRegistry(userData, [
     {
       id: personal,
@@ -95,6 +102,14 @@ function seedAccounts(userData: string, now: number): void {
       label: "Team",
       enabled: true,
       createdAt: now - 20 * DAY,
+    },
+    {
+      id: metered,
+      providerId: "openrouter",
+      kind: "api_key",
+      label: "Metered",
+      enabled: true,
+      createdAt: now - 10 * DAY,
     },
   ]);
 }
@@ -258,6 +273,23 @@ function seedWork(userData: string, now: number): void {
     },
     at: now - 2 * HOUR,
   });
+  // The pay-per-use account's month (INF-10022): one priced reply and one with no price, small enough
+  // that the Usage page's totals read as before.
+  const metered = { provider: "openrouter", id: "openai/gpt-4o-mini" };
+  usage.record({
+    taskId: "firstmate",
+    accountId: PHONE_SETTINGS_ACCOUNTS.metered,
+    model: metered,
+    usage: { input: 1_500, output: 500, cost: 0.0036, costSource: "listed-prices" },
+    at: now - 60_000,
+  });
+  usage.record({
+    taskId: "firstmate",
+    accountId: PHONE_SETTINGS_ACCOUNTS.metered,
+    model: metered,
+    usage: { input: 1_500, output: 500 },
+    at: now - 60_000,
+  });
   usage.record({
     taskId: "routing",
     model,
@@ -304,15 +336,14 @@ export async function phoneAppearanceCommand(
 ): Promise<unknown> {
   const checked = checkOwnTheme(OLD_TERMINAL);
   if ("refusal" in checked) throw new Error(checked.refusal);
-  const changes: Record<string, Partial<Appearance>> = {
-    "POST panel-music-on": { ambientMusic: true },
-    "POST own-theme-save": { ownColorThemes: [checked.theme] },
-    "POST own-theme-remove": { ownColorThemes: [] },
-  };
-  const change = changes[command];
-  if (!change) return next.command(command);
+  // Own themes are the one list the first mate's computer keeps, saved and removed as the first mate and Settings do.
+  if (command === "POST own-theme-save")
+    return core.dispatch("inf:settings:own-list:set", [{ themes: [checked.theme] }]);
+  if (command === "POST own-theme-remove")
+    return core.dispatch("inf:settings:own-list:remove", [{ kind: "theme", id: checked.theme.id }]);
+  if (command !== "POST panel-music-on") return next.command(command);
   const look = await core.dispatch("inf:settings:appearance:get", []);
-  return core.dispatch("inf:settings:appearance:set", [{ ...look, ...change }]);
+  return core.dispatch("inf:settings:appearance:set", [{ ...look, ambientMusic: true }]);
 }
 
 /** What is left of the first account's session window once the computer reads its allowance again. */
@@ -332,12 +363,35 @@ export const PHONE_SETTINGS_REMINDER =
   "Remind me to send the release notes. It is {{scheduled time}}.";
 
 /**
+ * Resolves once a first mate turn has taken the rule's newest run and ended.
+ * The turn waits out the inbox's gathering window first (`WAKE_COALESCE_MS`),
+ * and it books the first mate's model in Usage even when it fails, as it does
+ * on this computer's invented sign-in, so a page read while it is still to
+ * come counts one model fewer than a page read after it.
+ */
+function firstmateTook(core: Core, ruleId: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const stop = core.events.subscribe((channel, payload) => {
+      if (channel !== "inf:event") return;
+      const event = payload as FmEvent;
+      if (event.type !== "firstmate_state" || event.busy) return;
+      core.dispatch("inf:automation:history", [ruleId]).then(([run]) => {
+        if (run?.delivery === "waiting") return;
+        stop();
+        resolve();
+      }, reject);
+    });
+  });
+}
+
+/**
  * Once the computer runs: its automations, each saved through the action
  * Settings → Automation saves with. One runs each morning, one is paused,
  * one is a draft waiting for its review, and one was due once and has run:
- * the computer's own schedule pass fires it at its minute, with no wait.
+ * the computer's own schedule pass fires it at its minute, with no wait, and
+ * the computer is handed on once the first mate's turn on it has ended.
  */
-export async function seedPhoneAutomations(core: Core): Promise<Record<string, string>> {
+async function seedPhoneAutomations(core: Core): Promise<Record<string, string>> {
   // A rule names its project as the tasks do, by the project's own id.
   const website = repoProjectId(PHONE_SETTINGS_PROJECTS.website);
   const save = (rule: AutomationSave) => core.dispatch("inf:automation:save", [rule]);
@@ -368,8 +422,59 @@ export async function seedPhoneAutomations(core: Core): Promise<Record<string, s
     prompt: PHONE_SETTINGS_REMINDER,
     enable: true,
   });
+  const taken = firstmateTook(core, once.id);
   core.services.scheduler.tick(due + 1_000);
+  await taken;
   return { morning: morning.id, weekly: weekly.id, draft: draft.id, once: once.id };
+}
+
+/** The website project's own runbooks: Release, added and on with a change waiting for Apply, and Review, only offered. */
+export const PHONE_PROJECT_RUNBOOKS = {
+  release: projectRunbookId(PHONE_SETTINGS_PROJECTS.website, "release"),
+  review: projectRunbookId(PHONE_SETTINGS_PROJECTS.website, "review"),
+} as const;
+
+/**
+ * Once the computer runs: the runbooks the website project's own files bring
+ * (INF-14675's approved plan, part 1, done-when 7), read by the computer's
+ * own reader. Release is added as its add card's Add it adds it, then
+ * changed straight on the default branch, so its change waits for Apply.
+ */
+async function seedPhoneProjectRunbooks(core: Core): Promise<void> {
+  const { projectFiles, projectRunbooks, repos } = core.services;
+  const repoId = PHONE_SETTINGS_PROJECTS.website;
+  const dir = repos.get(repoId)?.path;
+  if (!dir) throw new Error("The website project has no folder here.");
+  const commit = (files: Record<string, string>) => {
+    for (const [path, body] of Object.entries(files)) {
+      mkdirSync(dirname(join(dir, path)), { recursive: true });
+      writeFileSync(join(dir, path), body);
+    }
+    execFileSync("git", ["-C", dir, "add", "-A"], { stdio: "pipe" });
+    execFileSync("git", ["-C", dir, "commit", "-m", "Change the runbooks"], { stdio: "pipe" });
+    return execFileSync("git", ["-C", dir, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  };
+  const manifest = (id: string, name: string, description: string) =>
+    JSON.stringify({ id, name, description, crew: { file: "crew.md" } });
+  const release = ".infinitary/runbooks/release";
+  const review = ".infinitary/runbooks/review";
+  const added = commit({
+    [`${release}/runbook.json`]: manifest("release", "Release", "How a website release goes out."),
+    [`${release}/crew.md`]: "Tag each release from main.\n",
+    [`${review}/runbook.json`]: manifest("review", "Review", "What a website review looks at."),
+    [`${review}/crew.md`]: "Read each page on a phone too.\n",
+  });
+  await projectFiles.read(repoId, { fetch: false });
+  projectRunbooks.set(PHONE_PROJECT_RUNBOOKS.release, true);
+  await projectRunbooks.add(`${PROJECT_RUNBOOK_CONSENT}${PHONE_PROJECT_RUNBOOKS.release}#${added}`);
+  commit({ [`${release}/crew.md`]: "Tag each release from main after its checks pass.\n" });
+  await projectFiles.read(repoId, { fetch: false });
+}
+
+/** What Settings needs seeded once the computer runs; answers the automations' ids by name. */
+export async function seedRunningPhoneSettings(core: Core): Promise<Record<string, string>> {
+  await seedPhoneProjectRunbooks(core);
+  return seedPhoneAutomations(core);
 }
 
 /** What the computer holds now, for a journey to compare with what the phone asked it to change. */
@@ -390,11 +495,18 @@ export async function phoneSettingsState(core: Core, rules: Record<string, strin
         {
           delivery: repo.delivery,
           autonomy: repo.autonomy,
+          decisionCards: repo.decisionCards ?? null,
           rigor: repo.rigor ?? null,
           costLimit: repo.costLimit ?? null,
         },
       ]),
     ),
     runbooks: Object.fromEntries(books.map((book) => [book.id, book.enabled])),
+    /** Whether each project runbook has a change waiting for Apply, by its folder's name. */
+    runbookChanges: Object.fromEntries(
+      books.flatMap(({ project }) =>
+        project ? [[project.folder, project.waiting ? "waiting" : "none"]] : [],
+      ),
+    ),
   };
 }

@@ -8,14 +8,20 @@ import { Empty, focusWithRing, useOverflowTitle, useRestLabel } from "@infinitar
 import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useRef, useState } from "react";
 import * as m from "./messages.generated";
 import styles from "./panel.css";
-import { UNREADABLE_SUMMARY } from "./words";
+import { directionScopeName, EVERYWHERE, UNREADABLE_SUMMARY } from "./words";
 
 /** Accepted direction-first rail; the host supplies its one Knowledge heading. */
 export default function KnowledgePanel({ reads, cards, rail, asks }: PanelProps) {
   const [collections, setCollections] = useState<PanelKnowledgeCollections | null>(null);
   const [directions, setDirections] = useState<PanelKnowledgeDirections | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const [stop, setStop] = useState<string | null>(null);
+  // The list's stop, kept for the page born again after this one is let go.
+  const [stop, setStop] = useState<string | null>(() =>
+    typeof rail?.kept === "string" ? rail.kept : null,
+  );
+  useEffect(() => {
+    void rail?.keep(stop);
+  }, [rail, stop]);
   useEffect(() => reads.subscribe("knowledge.collections", setCollections), [reads]);
   useEffect(
     () => reads.subscribe("knowledge.directions", { scope: "all" }, setDirections),
@@ -181,6 +187,8 @@ function DirectionLine({
 }) {
   const fit = useOverflowTitle(row.text);
   const rest = useRestLabel(fit.title, { fact: true });
+  // An Everywhere direction reaches everyone, so it needs no tag (#395's plan).
+  const tagged = row.scope !== EVERYWHERE;
   return (
     <button
       {...rest}
@@ -190,8 +198,8 @@ function DirectionLine({
       data-knowledge-direction={row.id}
       tabIndex={tabIndex}
       aria-label={
-        row.scope !== "captain"
-          ? m.knowledgePanelDirectionScopedLabel({ text: row.text, scope: row.scopeName })
+        tagged
+          ? m.knowledgePanelDirectionScopedLabel({ text: row.text, scope: directionScopeName(row) })
           : m.knowledgePanelDirectionLabel({ text: row.text })
       }
       onFocus={(event) => {
@@ -207,8 +215,10 @@ function DirectionLine({
       <span ref={fit.ref} className="fm-knowledge-panel-name">
         {row.text}
       </span>
-      {row.scope !== "captain" ? (
-        <span className="fm-knowledge-panel-tag">{row.scopeName}</span>
+      {tagged ? (
+        <span className="fm-knowledge-panel-tag" data-knowledge-direction-scope={row.scope}>
+          {directionScopeName(row)}
+        </span>
       ) : null}
     </button>
   );

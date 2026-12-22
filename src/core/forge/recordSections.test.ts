@@ -141,7 +141,7 @@ describe("the Live validation section", () => {
       }),
     });
     expect(recordFallbackWords({ liveValidation: SUMMARY }, lookupOf(refusing))).toBe(
-      "The runbook's Scenarios run live section cannot draw this change's record, so its merge card and pull request show the app's own: the Scenarios run live section's data does not match sections/validation.schema.json: at score, expected number, received undefined. Report this to the first mate; the runbook's files need the fix.",
+      "The runbook's Scenarios run live section cannot draw this change's record, so its merge card and pull request show the app's own: the Scenarios run live section's data does not match sections/validation.schema.json: score is required (a number). Report this to the first mate; the runbook's files need the fix.",
     );
     expect(
       recordFallbackWords({ liveValidation: SUMMARY }, lookupOf(writeShortValidationRunbook())),

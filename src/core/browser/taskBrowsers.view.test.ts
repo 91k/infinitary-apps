@@ -143,7 +143,7 @@ describe("the captain's view of a task's browser", () => {
     await browsers.forTask("t2").navigate({ url: "http://localhost:5174/" });
     expect(await browsers.reopen("t1")).toEqual({
       ok: false,
-      text: "One task browsers are already open on this computer. Stop one, then open this again.",
+      text: "One task browser is already open on this computer. Stop it, then open this again.",
     });
     browsers.closeTask("t1");
     expect(browsers.fact("t1")).toMatchObject({ state: "stopped", stopped: "task-closed" });
@@ -524,6 +524,23 @@ describe('a page opens a second page (docs/task-browser.md, "A second page")', (
       "Page 2 (localhost:5173) closed itself; your commands act on page 1 again.",
     );
     expect(after).toContain('Page: "Sign up" at http://localhost:5173/pay');
+  });
+
+  it("closes a second page that stops working, and keeps the browser open on its first", async () => {
+    const { browsers, pages } = harness();
+    const browser = browsers.forTask("t1");
+    await browser.navigate({ url: "http://localhost:5173/pay" });
+    const first = pages[0] as FakePage;
+    const check = openPopup(first, "https://bank.example/check") as FakePage;
+    check.opened.onGone("crashed");
+    expect([first.closed, check.closed]).toEqual([false, true]);
+    expect(browsers.fact("t1")).not.toHaveProperty("pages");
+    expect(browsers.fact("t1")).toMatchObject({ state: "open", url: "http://localhost:5173/pay" });
+    const look = (await browser.inspect({})).text;
+    expect(look).toContain(
+      "Page 2 (bank.example) stopped working and was closed; your commands act on page 1 again.",
+    );
+    expect(look).toContain('Page: "Sign up" at http://localhost:5173/pay');
   });
 
   it("keeps two pages at most, refuses a popup where a page may not go, and closes them all at the end", async () => {

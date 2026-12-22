@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import Infinitary
 
@@ -238,5 +239,69 @@ import XCTest
         clock.advance(timestamp: 100); clock.advance(timestamp: 100.02)
         XCTAssertEqual(clock.now, 0.03, accuracy: 0.000001)
         clock.setRunning(false)
+    }
+
+    /// INF-8768: people feel unwell watching the first mate spin while it listens, and the captain asked for the spin
+    /// to become the calm slow breath. The rings hold the app icon's pose, so the drawing four seconds in and nine
+    /// seconds in differ only by the slow breath's light.
+    func testTheFirstMateListensInTheIconsPose() throws {
+        CharacterCues.greetingPending = false
+        let motion = CharacterMotion()
+        var early: CharacterPose?, late = CharacterPose()
+        for frame in 0...540 {
+            let pose = motion.advance(to: Double(frame) / 60, state: .listening)
+            if frame == 240 { early = pose }
+            late = pose
+        }
+        let breathing = try XCTUnwrap(early)
+        // The breath's light differs between the two, so the comparison sees a change.
+        XCTAssertGreaterThan(differing(try pixels(breathing), try pixels(late)), 100)
+        // Hold everything but the rings' place equal: the breath's light, the eyes and the clock.
+        var first = breathing
+        first.calm?.ring = 0; late.calm?.ring = 0
+        (first.eyeX, first.eyeY, first.lid) = (0, 0, 0); (late.eyeX, late.eyeY, late.lid) = (0, 0, 0)
+        first.milliseconds = late.milliseconds
+        let held = try pixels(first)
+        XCTAssertFalse(held.isEmpty)
+        XCTAssertEqual(differing(held, try pixels(late)), 0, "The rings stand where they stood")
+    }
+
+    /// The approved call plan's "it should feel like a phone call with the first mate", and the desktop's own rule for its
+    /// character: it listens while a call is on, its ember burns while its turn runs, and both end with their cause.
+    func testOnACallTheFirstMateListensAndItsTurnLightsTheEmber() {
+        CharacterCues.greetingPending = false
+        let motion = CharacterMotion()
+        var time = 0.0
+        func run(onCall: Bool, busy: Bool) -> CharacterPose {
+            for _ in 0..<240 { time += 1 / 60; _ = motion.advance(to: time, state: .of(onCall: onCall, busy: busy)) }
+            return motion.advance(to: time, state: .of(onCall: onCall, busy: busy))
+        }
+        let quiet = run(onCall: true, busy: false)
+        XCTAssertEqual(quiet.mode, .listening); XCTAssertEqual(quiet.heat, 0, accuracy: 0.01)
+        let answering = run(onCall: true, busy: true)
+        XCTAssertEqual(answering.mode, .listening, "A turn on a call never spins the first mate")
+        XCTAssertEqual(answering.heat, 1, accuracy: 0.01)
+        let after = run(onCall: false, busy: true)
+        XCTAssertEqual(after.mode, .working, "A turn still running when the call ends shows as work"); XCTAssertEqual(after.heat, 1, accuracy: 0.01)
+        XCTAssertNotEqual(run(onCall: false, busy: false).mode, .listening)
+    }
+
+    private func pixels(_ pose: CharacterPose) throws -> [UInt8] {
+        let cache = CharacterPainter.Cache()
+        let renderer = ImageRenderer(content: Canvas { context, _ in
+            CharacterPainter.draw(pose, in: &context, size: CGSize(width: 280, height: 280), cache: cache)
+        }.frame(width: 280, height: 280).background(Color.black).environment(\.colorScheme, .dark))
+        let image = try XCTUnwrap(renderer.cgImage)
+        let width = image.width, height = image.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let context = try XCTUnwrap(CGContext(data: &bytes, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                              space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return bytes
+    }
+
+    /// Pixels whose channels differ by more than antialiasing's last step.
+    private func differing(_ a: [UInt8], _ b: [UInt8]) -> Int {
+        stride(from: 0, to: min(a.count, b.count), by: 4).filter { i in (0..<4).contains { abs(Int(a[i + $0]) - Int(b[i + $0])) > 2 } }.count
     }
 }

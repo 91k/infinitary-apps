@@ -1,7 +1,13 @@
 import { createHash, randomUUID } from "node:crypto";
-import type { SecretAskAnswer, SecretAskInput } from "./asks";
+import type { SecretUseFailure } from "@shared/secretUseFailure";
+import type { SecretAskAnswer, SecretAskInput, SecretAskStatus } from "./asks";
 import { type BrokeredUse, brokerInputDigest, validBrokeredUse } from "./brokers";
-import { keepsHostVariable, type LaunchResult, type RecipientFacts } from "./recipient";
+import {
+  type CopiedSlot,
+  keepsHostVariable,
+  type LaunchResult,
+  type RecipientFacts,
+} from "./recipient";
 
 /** Metadata only. Values never cross this contract. Task labels are not authority (INF-1093). */
 /** One listed secret: metadata only, with the captain's environment label when it has one. */
@@ -27,14 +33,31 @@ export type UseState =
 /**
  * A use's receipt. `reason` says why an unavailable use asked nothing when
  * that is a typed fact: no allow can be carried out where Secrets is kept
- * (docs/secrets.md, "On a computer that cannot confirm you").
+ * (docs/secrets.md, "On a computer that cannot confirm you"). `filesRemoved`
+ * counts the files the run left in its private folder, removed with it
+ * (docs/secrets.md, "Files a run saves"); absent when it left none.
+ * `failure` says why a run failed, from a closed list worked out before its
+ * folder was removed (docs/secrets.md, "Why a run failed"); never output text.
  */
 export type UseReceipt = {
   request: string;
   state: UseState;
   exitCode?: number;
+  filesRemoved?: number;
   reason?: UseRefused["refused"];
+  failure?: UseFailure;
 };
+
+/** Why a protected run failed (`secretUseFailureSchema`): a value of a closed list, never output text. */
+export type UseFailure = SecretUseFailure;
+
+/**
+ * An inject's answer: its receipt, and `privateCopy` while a run that starts
+ * its script or file arguments from private copies waits or runs, so the asker
+ * hears where its files go before they are gone. `allowedBy` says it ran with
+ * no card because every secret it names is set to Always allowed.
+ */
+export type InjectAnswer = UseReceipt & { privateCopy?: true; allowedBy?: "setting" };
 
 /** What the crew's pre-check reads: an injection's run, before it is asked with a reason. */
 export type UseCheckInput = Pick<Injection, "argv" | "env" | "cwd">;
@@ -42,10 +65,11 @@ export type UseCheckInput = Pick<Injection, "argv" | "env" | "cwd">;
  * Which check a run failed, as a typed fact (docs/secrets.md, "The crew's
  * pre-check"): a named secret the crew cannot use, the working folder, a
  * variable a recipient cannot receive a secret in, the program, the
- * interpreter its `#!` line names, protection that cannot answer now, or a
- * run that would need the captain's card on a computer where no allow can be
- * carried out (`confirmation`, docs/secrets.md, "On a computer that cannot
- * confirm you").
+ * interpreter its `#!` line names, one of Infinitary's own task commands
+ * named as the program, its interpreter or a file argument (`task-command`),
+ * protection that cannot answer now, or a run that would need the captain's
+ * card on a computer where no allow can be carried out (`confirmation`,
+ * docs/secrets.md, "On a computer that cannot confirm you").
  */
 export type UseCheckProblem =
   | "secret"
@@ -53,29 +77,44 @@ export type UseCheckProblem =
   | "variable"
   | "program"
   | "interpreter"
+  | "task-command"
   | "unavailable"
   | "confirmation";
 /**
  * The pre-check's answer: the failed check, or the checked run - the program
  * and interpreter by real path, the file arguments bound by content, the
  * working folder - and the saved decision it meets, so the crew knows whether
- * asking raises a card, runs at once or is refused. Never a value.
+ * asking raises a card, runs at once or is refused. `privateCopy` says the
+ * script or a file argument would run from a private copy, which a run its
+ * task's allowance covers does not; `copies` names each part that would, and
+ * `firstInPlace` that Allow for this task on its card starts it where it is
+ * instead. Never a value.
  */
 export type UseCheck =
   | { problem: UseCheckProblem }
   | {
       decision: "never" | "ask" | "allow";
+      /** Every secret it names is set to Always allowed, so it runs with no card. */
+      allowedBy?: "setting";
       program: string;
       interpreter?: string;
       files: string[];
       folder: string;
+      privateCopy?: true;
+      copies?: CopiedSlot[];
+      firstInPlace?: true;
     };
 /**
  * A computer that runs work, where a use's program runs instead of here
  * (docs/secrets.md, "On a computer that runs work"): its device id, which a
- * saved decision binds, and the name the person knows it by.
+ * saved decision binds, and the name the person knows it by. `inPlace` says
+ * it binds again in place a run its task's allowance covers
+ * (`secret-task-yes-elsewhere.md`), so Allow for this task can be offered for
+ * its runs (docs/secrets.md, "Allow for this task"); a computer without the
+ * change keeps today's card. The work route sets it from that computer's
+ * listed changes, never from the request.
  */
-export type UseComputer = { id: string; label: string };
+export type UseComputer = { id: string; label: string; inPlace?: true };
 
 /**
  * A use whose program runs on a computer that runs work: the facts that
@@ -88,6 +127,8 @@ export type ElsewhereUse = {
   id: string;
   reason: string;
   facts: RecipientFacts;
+  /** The programs and interpreters that computer runs in place although they could change (`PreparedRecipient.checkedAgain`). */
+  checkedAgain?: string[];
   computer: UseComputer;
   hand: (
     request: string,
@@ -97,10 +138,19 @@ export type ElsewhereUse = {
   ) => Promise<LaunchResult>;
 };
 
-/** A run elsewhere's pre-check on this side: the named secrets and the saved decision it meets. */
+/**
+ * A run elsewhere's pre-check on this side: the named secrets and the saved
+ * decision it meets; `inPlace` when the asking task's allowance covers it.
+ */
 export type ElsewhereCheck =
   | { problem: "secret" | "unavailable" }
-  | { decision: "never" | "ask" | "allow" };
+  | {
+      decision: "never" | "ask" | "allow";
+      inPlace?: true;
+      firstInPlace?: true;
+      /** Every secret it names is set to Always allowed, so it runs with no card. */
+      allowedBy?: "setting";
+    };
 
 export type EndedUseReceipt = UseReceipt & {
   state: Exclude<UseState, "waiting" | "executing">;
@@ -117,6 +167,8 @@ export type PreparedUse = {
   /** Canonical digest of the backend-checked complete operation, including secret versions and policy. */
   digest: string;
   rule: "never" | "ask" | "allow";
+  /** Every secret it names is set to Always allowed, which is why `rule` is allow. */
+  allowedBy?: "setting";
   /** Revalidates every bound fact, including custody availability, immediately before consumption. */
   current: () => Promise<boolean>;
   /**
@@ -126,12 +178,14 @@ export type PreparedUse = {
    * `launched` is called once the last authorization check passed and the effect began,
    * after which a change to the saved decisions no longer stops it.
    */
-  execute: (
-    launched?: () => void,
-  ) => Promise<
-    | { exitCode: number }
+  execute: (launched?: () => void) => Promise<
+    | { exitCode: number; filesRemoved?: number; failure?: UseFailure }
     | { completed: true }
-    | { state: "invalidated" | "unavailable" | "unknown" }
+    | {
+        state: "invalidated" | "unavailable" | "unknown";
+        filesRemoved?: number;
+        failure?: UseFailure;
+      }
   >;
   /** Dispose snapshots and private output, recording how the use ended; failure makes the outcome unknown. */
   dispose: (ended: UseState) => Promise<void>;
@@ -155,10 +209,24 @@ export interface SecretsBackend {
   prepare(input: Injection, request: string, expires: number, asker?: UseAsker): Promise<Prepared>;
   /** The same checks `prepare` makes, and nothing recorded, approved or run. */
   check?(input: UseCheckInput, asker?: UseAsker): Promise<UseCheck>;
-  /** A use whose program runs on a computer that runs work, bound there. */
-  prepareElsewhere?(use: ElsewhereUse, request: string, expires: number): Promise<Prepared>;
-  /** The secrets and saved decision a run on a computer that runs work meets. */
-  checkElsewhere?(computer: string, facts: RecipientFacts): Promise<ElsewhereCheck>;
+  /** A use whose program runs on a computer that runs work, bound there; `asker` as for `prepare`. */
+  prepareElsewhere?(
+    use: ElsewhereUse,
+    request: string,
+    expires: number,
+    asker?: UseAsker,
+  ): Promise<Prepared>;
+  /**
+   * The secrets and saved decision a run on a computer that runs work meets,
+   * or the asking task's allowance there where that computer runs one in
+   * place (`UseComputer.inPlace`).
+   */
+  checkElsewhere?(
+    computer: UseComputer,
+    facts: RecipientFacts,
+    asker?: UseAsker,
+    checkedAgain?: readonly string[],
+  ): Promise<ElsewhereCheck>;
   /** A registered trusted adapter, not an arbitrary value getter. */
   prepareBrokered?(
     input: BrokeredUse,
@@ -347,17 +415,29 @@ export class SecretRequests {
       digest,
       (request, expires) =>
         this.backend.prepareElsewhere
-          ? this.backend.prepareElsewhere(copied, request, expires)
+          ? asker?.task
+            ? this.backend.prepareElsewhere(copied, request, expires, { task: asker.task })
+            : this.backend.prepareElsewhere(copied, request, expires)
           : Promise.resolve(undefined),
       !!asker?.task,
     );
   }
 
   /** A run elsewhere's pre-check: it records, approves and runs nothing. */
-  async checkElsewhere(computer: string, facts: RecipientFacts): Promise<ElsewhereCheck> {
+  async checkElsewhere(
+    computer: UseComputer,
+    facts: RecipientFacts,
+    asker?: UseAsker,
+    checkedAgain: readonly string[] = [],
+  ): Promise<ElsewhereCheck> {
     if (this.paused || !this.backend.checkElsewhere) return { problem: "unavailable" };
     try {
-      return await this.backend.checkElsewhere(computer, structuredClone(facts));
+      return await this.backend.checkElsewhere(
+        { ...computer },
+        structuredClone(facts),
+        asker ? { task: asker.task } : undefined,
+        [...checkedAgain],
+      );
     } catch {
       // Backend errors may contain values; never serialize their text.
       return { problem: "unavailable" };
@@ -389,8 +469,7 @@ export class SecretRequests {
       this.intents.set(intent, work);
     }
     const kept = await work;
-    if (kept.inputDigest !== digest)
-      throw new Error("This intent already names a different operation.");
+    oneOperation(kept.inputDigest === digest);
     return this.view(kept);
   }
 
@@ -443,6 +522,11 @@ export class SecretRequests {
   status(request: string): UseReceipt | undefined {
     const kept = this.requests.get(request);
     return kept ? this.view(kept) : undefined;
+  }
+
+  /** Why a use was allowed with no card, when its secrets' Always allowed setting allowed it. */
+  allowedBy(request: string): "setting" | undefined {
+    return this.requests.get(request)?.prepared?.allowedBy;
   }
 
   /** A terminal observation only after disposal/journaling, for callers attaching after submission. */
@@ -605,7 +689,13 @@ export class SecretRequests {
             /* Observers cannot alter the effect's outcome. */
           }
         });
-        if ("state" in result) kept.receipt.state = result.state;
+        const removed = {
+          ...("filesRemoved" in result && result.filesRemoved !== undefined
+            ? { filesRemoved: result.filesRemoved }
+            : {}),
+          ...("failure" in result && result.failure ? { failure: result.failure } : {}),
+        };
+        if ("state" in result) kept.receipt = { ...kept.receipt, state: result.state, ...removed };
         else if ("completed" in result)
           kept.receipt = { request: kept.receipt.request, state: "completed" };
         else if (!Number.isInteger(result.exitCode)) throw new Error("Invalid exit status.");
@@ -614,6 +704,7 @@ export class SecretRequests {
             request: kept.receipt.request,
             state: "completed",
             exitCode: result.exitCode,
+            ...removed,
           };
       }
     } catch {
@@ -635,7 +726,9 @@ export class SecretRequests {
     try {
       await prepared?.dispose(kept.receipt.state);
     } catch {
+      // Nothing says the private folder is gone, so no count of removed files stands.
       kept.receipt.state = "unknown";
+      delete kept.receipt.filesRemoved;
     } finally {
       kept.disposing = false;
     }
@@ -650,6 +743,14 @@ export class SecretRequests {
       /* Observers cannot alter the effect's outcome. */
     }
   }
+}
+
+/**
+ * One intent names one operation, on every computer and across restarts:
+ * asking it again for anything else is refused, never run as the first.
+ */
+export function oneOperation(same: boolean): void {
+  if (!same) throw new Error("This intent already names a different operation.");
 }
 
 /** The digest of what a requester submitted: one intent names one operation, across restarts too. */
@@ -738,10 +839,8 @@ function controlVariable(name: string): boolean {
 }
 
 /** Closed command facade. Context is for organization only, never authority. */
-export type SecretsCommand = Pick<
-  SecretRequests,
-  "list" | "receipts" | "check" | "inject" | "cancel"
-> & {
+export type SecretsCommand = Pick<SecretRequests, "list" | "receipts" | "check" | "cancel"> & {
+  inject: (input: Injection) => Promise<InjectAnswer>;
   /** A lazy native owner may need to read its durable receipts before answering. */
   status: (request: string) => UseReceipt | undefined | Promise<UseReceipt | undefined>;
   /**
@@ -752,6 +851,8 @@ export type SecretsCommand = Pick<
   ask?: (input: SecretAskInput) => Promise<SecretAskAnswer>;
   /** Withdraws this task's waiting ask by its id; false when none waits. */
   cancelAsk?: (id: string) => boolean | Promise<boolean>;
+  /** This task's ask by its id: waiting, or how it ended; none for an id it never asked with. */
+  askStatus?: (id: string) => SecretAskStatus | undefined | Promise<SecretAskStatus | undefined>;
 } & Partial<SecretBringCommand>;
 /**
  * Discovery alone, for a task on another computer (docs/secrets.md, "Current

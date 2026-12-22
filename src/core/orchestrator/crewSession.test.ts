@@ -3,9 +3,10 @@ import { writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
-import { setCurrentLanguage } from "@shared/i18n/current";
+import { inLanguage, setCurrentLanguage } from "@shared/i18n/current";
 import { SOURCE_LANGUAGE } from "@shared/i18n/languages";
-import { expect, it } from "vitest";
+import { wordedLine } from "@shared/i18n/said";
+import { expect, it, vi } from "vitest";
 import { WebSocketServer } from "ws";
 import {
   beginAnthropicStream,
@@ -29,20 +30,20 @@ import {
   crewmateEvidenceDir,
   crewmateTempDir,
 } from "../paths";
-import { CODEX_INSTRUCTIONS } from "../pi/codexInstructions";
 import { catalogRefreshesSettled, createModelRuntime } from "../pi/modelRuntime";
 import { createPiSessionFactory } from "../pi/sessionFactory";
 import { languageCompletionHeadings } from "../prompts/captainLanguage";
-import { localTimeZoneName, timeZoneFact } from "../prompts/timeZone";
 import {
   CREWMATE_SECRETS_CATALOG_LINE,
   CREWMATE_SECRETS_LINE,
   CREWMATE_SECRETS_THERE_LINE,
 } from "../secrets/commandWords";
 import { answersDir, savedAnswerText } from "../session/answerFiles";
-import { LOCAL_MACHINE_ID, type SessionEvent } from "../session/session";
+import { LOCAL_MACHINE_ID, type RenewalParts, type SessionEvent } from "../session/session";
 import {
+  CREWMATE_PICTURES_LINE,
   crewmateContractStamp,
+  crewmateRenewedNote,
   crewmateRestartText,
   crewmateResume,
   crewmateResumeToken,
@@ -150,8 +151,10 @@ it.each(["pi", "claude"] as const)(
   },
 );
 
+// FI3-1006's time rule reads the captain's zone from the crewmate's turns
+// (`timeZoneNoteFor`), never from the prompt a conversation is stamped with.
 it.each(["pi", "claude"] as const)(
-  "a %s session names the captain's local time zone for its time rule (FI3-1006)",
+  "a %s session leaves the captain's local time zone to its turns",
   (backend) => {
     const root = scratchDir("crew-time-zone-");
     const session = crewmateSessionSpec(
@@ -159,11 +162,7 @@ it.each(["pi", "claude"] as const)(
       { machineId: LOCAL_MACHINE_ID, taskId: "task-1", cwd: root },
       backend === "pi" ? fakeBinding("test-account") : { backend, accountId: "test-account" },
     );
-    const named = /The captain's local time zone is (\S+) \((UTC[+-]\d{2}:\d{2})\)\./.exec(
-      session.instructions.base,
-    );
-    expect(named?.[1]).toBe(localTimeZoneName());
-    expect(`${named?.[1]} (${named?.[2]})`).toBe(timeZoneFact(Date.now()));
+    expect(session.instructions.base).not.toContain("The captain's local time zone is");
   },
 );
 
@@ -267,9 +266,44 @@ it("stamps a crewmate's conversation with the prompt and tools it serves, the sa
   expect(changed.tools?.report).toBe(stamp?.tools?.report);
 });
 
+// A Claude conversation whose stamp moved starts over (`changedSinceStart`),
+// so a daylight saving shift must leave the stamp as it was: INF-14671's
+// review found the offset in force inside the stamped prompt.
+it("stamps a crewmate's conversation the same on both sides of a daylight saving shift", () => {
+  const zone = process.env.TZ;
+  process.env.TZ = "America/Los_Angeles";
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    const root = scratchDir("crew-clock-change-");
+    const paths = appPathsFor(root);
+    const openAt = (at: string) => {
+      vi.setSystemTime(Date.parse(at));
+      const spec = crewmateSessionSpec(
+        paths,
+        { ...crewmateToolDelegate(), machineId: LOCAL_MACHINE_ID, taskId: "task-1", cwd: root },
+        { backend: "claude", accountId: "acct_claude" },
+      );
+      return spec.shape.turns === "rolling" ? spec.shape.record.stamp : undefined;
+    };
+    // Los Angeles left daylight saving time at 2 AM on Nov 1, 2026: 09:00 UTC.
+    const daylight = openAt("2026-11-01T08:30:00Z");
+    const standard = openAt("2026-11-01T09:30:00Z");
+    expect(daylight?.promptSha).toBeDefined();
+    expect(standard?.promptSha).toBe(daylight?.promptSha);
+  } finally {
+    vi.useRealTimers();
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  }
+});
+
 it("tells a crewmate in a new conversation why, where its record is, and its brief", () => {
   const renewed = crewmateRestartText({
-    restart: { from: "old-conversation", changed: ["prompt"] },
+    restart: {
+      from: "old-conversation",
+      changed: ["prompt"],
+      parts: { update: true, words: true },
+    },
     taskKey: "FI3-7",
     brief: "Goal: count the rivets.",
     earlier: "/records/old-conversation.jsonl",
@@ -294,6 +328,61 @@ it("tells a crewmate in a new conversation why, where its record is, and its bri
     taskKey: "FI3-7",
   });
   expect(unopenable).toContain("could not be reopened");
+});
+
+// INF-13309's finding 6: on Dec 13, 61 crew conversations restarted told "the
+// app was updated" when it was not; a tool that came and went and a changed
+// list of computers had moved their prompts. Its first words name what moved.
+it("names an update only when the builds differ, and otherwise what moved", () => {
+  const why = (parts?: RenewalParts) =>
+    crewmateRestartText({
+      restart: { from: "old", changed: ["prompt"], ...(parts ? { parts } : {}) },
+      taskKey: "FI3-7",
+    }).split(" A reopened conversation")[0];
+  expect(why({ update: true, tools: true })).toBe(
+    "Your conversation has restarted: the app was updated, and the instructions and tools you started this task under changed.",
+  );
+  expect(why({ update: false, tools: true })).toBe(
+    "Your conversation has restarted: the tools you started this task under changed without an app update: a tool came, went or is described differently.",
+  );
+  expect(why({ update: false, words: true })).toBe(
+    "Your conversation has restarted: the instructions you started this task under changed without an app update, with a setting or a fact of the task such as its delivery or rigor.",
+  );
+  // Builds not known: what moved, with no cause claimed.
+  expect(why({ tools: true })).toBe(
+    "Your conversation has restarted: the tools you started this task under changed: a tool came, went or is described differently.",
+  );
+  expect(why()).toBe(
+    "Your conversation has restarted: the instructions and tools you started this task under changed.",
+  );
+  // The task's Activity says the same to a person, as a fact each window words in its language.
+  const noted = (parts: RenewalParts) =>
+    crewmateRenewedNote({ from: "old", changed: ["prompt"], parts });
+  expect(noted({ update: true, tools: true })).toEqual({
+    text: "It moved to a new conversation, because the app was updated. The earlier one is kept.",
+    said: { m: "taskRecordRenewedUpdate" },
+  });
+  expect(noted({ update: false, tools: true })).toEqual({
+    text: "It moved to a new conversation, because the tools its earlier one started with changed. The earlier one is kept.",
+    said: { m: "taskRecordRenewedTools" },
+  });
+  const unclaimed: (RenewalParts | undefined)[] = [
+    { update: false, words: true },
+    { tools: true },
+    undefined,
+  ];
+  for (const parts of unclaimed) expect(why(parts)).not.toContain("updated");
+});
+
+it("words the Activity line for changed global instructions and skills like the other restarts", () => {
+  const line = crewmateRenewedNote({ from: "old", changed: ["instructions"] });
+  expect(line).toEqual({
+    text: "It moved to a new conversation, because the global instructions and skills its earlier one started with changed. The earlier one is kept.",
+    said: { m: "taskRecordRenewedPersonal" },
+  });
+  expect(inLanguage("de", () => wordedLine(line))).toBe(
+    "Sie läuft in einem neuen Gespräch weiter, weil sich die globalen Anweisungen und Skills geändert haben, mit denen das frühere begann. Das frühere bleibt erhalten.",
+  );
 });
 
 // A user's report: GPT-6.x Sol crew sessions summarized near 483,600 tokens,
@@ -491,11 +580,16 @@ it("a crewmate's real Pi session on Codex sends its instructions first in the co
     await session.prompt("Build the parser.");
     await session.prompt("Now the tests.");
     const [first, second] = requests;
-    expect(requests.map((request) => request.instructions)).toEqual([
-      CODEX_INSTRUCTIONS,
-      CODEX_INSTRUCTIONS,
-    ]);
-    const opening = (first?.input as { role: string; content: string }[] | undefined)?.[0];
+    // A top-level `instructions` field is never reused from the cache.
+    expect(requests.map((request) => request.instructions)).toEqual([undefined, undefined]);
+    // Pi 1.8.0 lists the tools ahead of the instructions, as fixed across the
+    // conversation as they are.
+    const [tools, opening] = (first?.input ?? []) as {
+      type?: string;
+      role: string;
+      content: string;
+    }[];
+    expect(tools?.type).toBe("additional_tools");
     expect(opening?.role).toBe("developer");
     expect(opening?.content).toContain(spec.instructions.base);
     // The second request continues the first on the same socket: it sends
@@ -533,4 +627,118 @@ it("keeps an Antigravity conversation's resume token apart from a Claude one's",
     backend: "claude",
     sessionId: claudeId,
   });
+});
+
+const BROWSE_ONLY_TO_USE =
+  "Open this task's browser only to use a page, such as signing in, clicking or filling a form, never to search or to read a page your shell can fetch.";
+
+// INF-10079's approved plan, part 1: a crewmate finds pages with its provider's
+// search tool, never by searching in the task's browser. One with none still
+// searches in its task's browser, so it never loses search, moving to another
+// search engine at a check, and works from addresses it knows without a browser.
+it.each([
+  {
+    who: "a Claude crewmate",
+    binding: { backend: "claude" as const, accountId: "test-account" },
+    model: undefined,
+    words:
+      "To find pages on the web, search with your `WebSearch` tool, which ToolSearch loads by name, and read the pages it finds from your shell.",
+    browserWords:
+      "To find pages on the web, search with your `WebSearch` tool, which ToolSearch loads by name, and read the pages it finds from your shell. " +
+      BROWSE_ONLY_TO_USE,
+  },
+  {
+    who: "an Antigravity crewmate",
+    binding: { backend: "antigravity" as const, accountId: "test-account" },
+    model: undefined,
+    words:
+      "To find pages on the web, search with your `search_web` tool, and read the pages it finds from your shell.",
+    browserWords:
+      "To find pages on the web, search with your `search_web` tool, and read the pages it finds from your shell. " +
+      BROWSE_ONLY_TO_USE,
+  },
+  // Part 2: Codex's own web search, as the app's `web_search` tool.
+  {
+    who: "a Codex crewmate",
+    binding: fakeBinding("test-account"),
+    model: { provider: "openai-codex", id: "gpt-5.5" },
+    words:
+      "To find pages on the web, search with your `web_search` tool, and read the pages it finds from your shell.",
+    browserWords:
+      "To find pages on the web, search with your `web_search` tool, and read the pages it finds from your shell. " +
+      BROWSE_ONLY_TO_USE,
+  },
+  // A computer built before part 2 has no `web_search` (`codex-web-search.md`).
+  {
+    who: "a Codex crewmate on a computer without the app's search",
+    binding: fakeBinding("test-account"),
+    model: { provider: "openai-codex", id: "gpt-5.5" },
+    noAppSearch: true as const,
+    words:
+      "You have no web search tool: to find pages on the web, use addresses you know, read them from your shell, and say in your report what you could not find.",
+    browserWords:
+      "You have no web search tool: to find pages on the web, search with a search engine in this task's browser, and read the pages you find from your shell. When a search engine asks whether you are a person, try another search engine; when none answers, use addresses you know and say in your report what you could not find.",
+  },
+  {
+    who: "a Grok crewmate",
+    binding: fakeBinding("test-account"),
+    model: { provider: "xai", id: "grok-4" },
+    words:
+      "You have no web search tool: to find pages on the web, use addresses you know, read them from your shell, and say in your report what you could not find.",
+    browserWords:
+      "You have no web search tool: to find pages on the web, search with a search engine in this task's browser, and read the pages you find from your shell. When a search engine asks whether you are a person, try another search engine; when none answers, use addresses you know and say in your report what you could not find.",
+  },
+])("$who is told how it finds pages on the web", (row) => {
+  const { binding, model, words, browserWords } = row;
+  const noAppSearch = "noAppSearch" in row ? row.noAppSearch : undefined;
+  const root = scratchDir("crew-search-");
+  const paths = appPathsFor(root);
+  const spec = (browser: boolean, fenced: boolean) =>
+    crewmateSessionSpec(
+      paths,
+      {
+        machineId: LOCAL_MACHINE_ID,
+        taskId: "task-1",
+        cwd: root,
+        ...(model ? { model } : {}),
+        ...(browser ? { browser: {} as never, shell: { env: {}, path: [] } } : {}),
+        ...(fenced ? { fenced: true as const } : {}),
+        ...(noAppSearch ? { noAppSearch } : {}),
+      },
+      binding,
+    ).instructions.base;
+  expect(spec(false, false)).toContain(words);
+  expect(spec(false, false)).not.toContain(BROWSE_ONLY_TO_USE);
+  expect(spec(true, false)).toContain(browserWords);
+  // Only a crewmate with a search tool is told never to search in the browser.
+  expect(spec(true, false).includes(BROWSE_ONLY_TO_USE)).toBe(
+    browserWords.includes(BROWSE_ONLY_TO_USE),
+  );
+  // An unsafe data reader has no web, so it is told of no search.
+  expect(spec(false, true)).not.toContain("find pages on the web");
+});
+
+// INF-11689's approved plan, part 1: `generate_image` and its one line are
+// served together, and only to a session the serving rule marked (`images`),
+// so a crewmate is never told of a tool it lacks or given one it is not told of.
+it.each([
+  { images: true as const, bound: true, served: true },
+  { images: undefined, bound: true, served: false },
+  { images: true as const, bound: false, served: false },
+])("generate_image and its line: images $images, bound $bound", ({ images, bound, served }) => {
+  const root = scratchDir("crew-pictures-");
+  const session = crewmateSessionSpec(
+    appPathsFor(root),
+    {
+      machineId: LOCAL_MACHINE_ID,
+      taskId: "task-1",
+      cwd: root,
+      model: { provider: "openai-codex", id: "gpt-5.5" },
+      ...(images ? { images } : {}),
+      ...(bound ? { onGenerateImage: async () => ({ text: "made" }) } : {}),
+    },
+    fakeBinding("test-account"),
+  );
+  expect(session.tools.some((tool) => tool.name === "generate_image")).toBe(served);
+  expect(session.instructions.base.includes(CREWMATE_PICTURES_LINE)).toBe(served);
 });

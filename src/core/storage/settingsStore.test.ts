@@ -1,5 +1,5 @@
 import { DEFAULT_DICTATION } from "@shared/dictation";
-import { appearanceSchema } from "@shared/preferences";
+import { appearanceSchema, DEFAULT_CREW_LABELS } from "@shared/preferences";
 import { describe, expect, it } from "vitest";
 import { openInMemoryDatabase } from "./db";
 import { SettingsStore } from "./settingsStore";
@@ -87,14 +87,19 @@ describe("SettingsStore preferences", () => {
       scale: "lydian" as const,
       mix: { kick: -60 },
     };
-    settings.setAppearance({ theme: "dark", ambientOwnStyles: [warm], ambientStyle: warm.id });
+    settings.setOwnList({ styles: [warm] });
+    settings.setAppearance({ theme: "dark", ambientStyle: warm.id });
     expect(readRow("ambient-music")).toEqual(music);
     settings.setAppearance({ theme: "light" });
     expect(new SettingsStore(db).getAppearance()).toMatchObject({
       ambientStyle: warm.id,
       ambientOwnStyles: [warm],
     });
+    // INF-9312's approved plan, part 2: the list is one, and a look carrying
+    // an older copy of it, as a window's save does, changes nothing.
     settings.setAppearance({ theme: "light", ambientOwnStyles: [] });
+    expect(new SettingsStore(db).getOwnList().styles).toEqual([warm]);
+    settings.setOwnList({ styles: [] });
     expect(readRow("ambient-own-styles")).toBeUndefined();
     expect(new SettingsStore(db).getAppearance().ambientOwnStyles).toBeUndefined();
   });
@@ -138,6 +143,87 @@ describe("SettingsStore preferences", () => {
     settings.setAppearance({ theme: "light", crewGrouping: "computer" });
     expect(readRow("crew-grouping")).toBeUndefined();
     expect(new SettingsStore(db).getAppearance().crewGrouping).toBeUndefined();
+  });
+
+  // INF-14053's plan: No grouping is kept in the same row, never in the look
+  // an older build reads strictly, and By computer removes the row again.
+  it("keeps No grouping in the crew grouping row, and drops the row for By computer", () => {
+    const db = openInMemoryDatabase();
+    const settings = new SettingsStore(db);
+    const readRow = (key: string) =>
+      db.prepare("SELECT value FROM settings WHERE key = ?").get(key);
+    settings.setAppearance({ theme: "dark", crewGrouping: "none" });
+    expect(new SettingsStore(db).getAppearance().crewGrouping).toBe("none");
+    expect(String((readRow("appearance") as { value: string }).value)).not.toContain("none");
+    settings.setAppearance({ theme: "dark", crewGrouping: "computer" });
+    expect(readRow("crew-grouping")).toBeUndefined();
+  });
+
+  // INF-10197's approved plan: "Show views side by side on wide windows" is
+  // on by default and its off is kept in its own row, which an older build's
+  // stricter look never meets; a later write of the look keeps the choice.
+  it("keeps side-by-side views turned off only in their own row, and reads on without one", () => {
+    const db = openInMemoryDatabase();
+    const settings = new SettingsStore(db);
+    const readRow = (key: string) =>
+      db.prepare("SELECT value FROM settings WHERE key = ?").get(key);
+    expect(settings.getAppearance().sideBySideViews).toBeUndefined();
+    settings.setAppearance({ theme: "dark", sideBySideViews: false });
+    expect(readRow("side-by-side-views")).toBeDefined();
+    expect(String((readRow("appearance") as { value: string }).value)).not.toContain(
+      "sideBySideViews",
+    );
+    settings.setAppearance({ theme: "light", washStrength: 30 });
+    expect(new SettingsStore(db).getAppearance().sideBySideViews).toBe(false);
+    settings.setAppearance({ theme: "light", sideBySideViews: true });
+    expect(readRow("side-by-side-views")).toBeUndefined();
+    expect(new SettingsStore(db).getAppearance().sideBySideViews).toBeUndefined();
+  });
+
+  // #430's approved plan: Size gains 90% and 80%, kept in a row of their own
+  // while the appearance row keeps 100, because an older build reads that row
+  // strictly and would reset the whole look on a size it does not know.
+  // Bounded check: every saved size (or none) followed by every size chosen.
+  it("reads back every size it saved, and leaves the appearance row a size an older build knows", () => {
+    const OLDER_BUILD_SIZES = [100, 110, 125, 150];
+    const CHOSEN = [80, 90, 100, 110, 125, 150] as const;
+    for (const before of [undefined, ...CHOSEN]) {
+      for (const size of CHOSEN) {
+        const db = openInMemoryDatabase();
+        const settings = new SettingsStore(db);
+        const row = (key: string) => {
+          const read = db.prepare("SELECT value FROM settings WHERE key = ?").get(key) as
+            | { value: string }
+            | undefined;
+          return read && JSON.parse(read.value);
+        };
+        if (before !== undefined) settings.setAppearance({ theme: "dark", size: before });
+        settings.setAppearance({ theme: "light", size });
+        const where = `${before ?? "none"} then ${size}`;
+        expect(new SettingsStore(db).getAppearance().size, where).toBe(size);
+        expect(OLDER_BUILD_SIZES, where).toContain(row("appearance").size);
+        expect(row("smaller-size"), where).toBe(size < 100 ? size : undefined);
+        // A later write without a size, such as a theme switch, keeps it.
+        settings.setAppearance({ theme: "dark" });
+        expect(new SettingsStore(db).getAppearance().size, `${where}, theme switched`).toBe(size);
+      }
+    }
+  });
+
+  it("lets a size an older build chose since win over a kept size below 100", () => {
+    const db = openInMemoryDatabase();
+    const settings = new SettingsStore(db);
+    const write = (value: unknown) =>
+      db
+        .prepare("UPDATE settings SET value = ? WHERE key = 'appearance'")
+        .run(JSON.stringify(value));
+    settings.setAppearance({ theme: "dark", size: 90 });
+    // An older build switched the theme: the row still holds 100, so 90 stays.
+    write({ theme: "light", size: 100 });
+    expect(new SettingsStore(db).getAppearance()).toMatchObject({ theme: "light", size: 90 });
+    // An older build chose 125.
+    write({ theme: "light", size: 125 });
+    expect(new SettingsStore(db).getAppearance().size).toBe(125);
   });
 
   // INF-8704's plan: "the app reopens in List" once List is chosen; a saved
@@ -250,6 +336,7 @@ describe("SettingsStore preferences", () => {
       washStrength: 40,
       size: 100,
       showCrewModelNames: true,
+      crewLabels: DEFAULT_CREW_LABELS,
     });
   });
 
@@ -262,6 +349,7 @@ describe("SettingsStore preferences", () => {
       washStrength: 35,
       size: 100,
       showCrewModelNames: true,
+      crewLabels: DEFAULT_CREW_LABELS,
     });
   });
 
@@ -277,6 +365,7 @@ describe("SettingsStore preferences", () => {
       washStrength: 40,
       size: 100,
       showCrewModelNames: true,
+      crewLabels: DEFAULT_CREW_LABELS,
     });
     settings.setAppearance({ theme: "light", washStrength: 100 });
     expect(settings.getAppearance()).toEqual({
@@ -284,6 +373,7 @@ describe("SettingsStore preferences", () => {
       washStrength: 100,
       size: 100,
       showCrewModelNames: true,
+      crewLabels: DEFAULT_CREW_LABELS,
     });
   });
 
@@ -299,12 +389,14 @@ describe("SettingsStore preferences", () => {
       washStrength: 39,
       size: 100,
       showCrewModelNames: true,
+      crewLabels: DEFAULT_CREW_LABELS,
     });
     expect(settings.getAppearance()).toEqual({
       theme: "dark",
       washStrength: 39,
       size: 100,
       showCrewModelNames: true,
+      crewLabels: DEFAULT_CREW_LABELS,
     });
   });
 
@@ -322,6 +414,38 @@ describe("SettingsStore preferences", () => {
     });
     settings.setAppearance({ theme: "light", showCrewModelNames: true });
     expect(new SettingsStore(db).getAppearance().showCrewModelNames).toBe(true);
+  });
+
+  // The captain's ask (INF-13224): crew labels show the model, the task key, a
+  // short title, or nothing. A key or short choice keeps its own row, so an
+  // older build reading only the switch still shows labels.
+  it("keeps a key or short title label choice through restarts and partial writes", () => {
+    const db = openInMemoryDatabase();
+    const settings = new SettingsStore(db);
+    settings.setAppearance({ theme: "dark", crewLabels: "short", showCrewModelNames: true });
+    expect(new SettingsStore(db).getAppearance()).toMatchObject({
+      crewLabels: "short",
+      showCrewModelNames: true,
+    });
+    settings.setAppearance({ theme: "light", washStrength: 60 });
+    expect(new SettingsStore(db).getAppearance()).toMatchObject({
+      theme: "light",
+      crewLabels: "short",
+      showCrewModelNames: true,
+    });
+    settings.setAppearance({ theme: "light", crewLabels: "off", showCrewModelNames: false });
+    const off = new SettingsStore(db).getAppearance();
+    expect(off.showCrewModelNames).toBe(false);
+    expect(off.crewLabels).toBeUndefined();
+    settings.setAppearance({ theme: "light", crewLabels: "key", showCrewModelNames: true });
+    expect(new SettingsStore(db).getAppearance()).toMatchObject({
+      crewLabels: "key",
+      showCrewModelNames: true,
+    });
+    settings.setAppearance({ theme: "light", crewLabels: "model", showCrewModelNames: true });
+    const model = new SettingsStore(db).getAppearance();
+    expect(model.showCrewModelNames).toBe(true);
+    expect(model.crewLabels).toBeUndefined();
   });
 
   it("persists size and preserves it through partial appearance writes", () => {
@@ -352,6 +476,7 @@ describe("SettingsStore preferences", () => {
       size: 125,
       washStrength: 35,
       showCrewModelNames: true,
+      crewLabels: DEFAULT_CREW_LABELS,
       keepCardsMaximized: true,
       cardsMaximized: true,
     });
@@ -374,6 +499,60 @@ describe("SettingsStore preferences", () => {
       keepCardsMaximized: true,
       cardsMaximized: false,
     });
+  });
+
+  // The approved Wrapped plan (INF-8916): "The app remembers" Wrapped's
+  // options, in a row an older build never meets, and an older view's look,
+  // which lacks them, keeps them.
+  it("keeps Wrapped's options in their own row, through a look written without them", () => {
+    const db = openInMemoryDatabase();
+    const settings = new SettingsStore(db);
+    const usageWrapped = {
+      look: "orbit",
+      colors: "ember",
+      period: "all",
+      name: "@ada",
+      order: ["peak", "tasks", "cost"],
+    };
+    settings.setAppearance({ theme: "dark", size: 125, usageWrapped });
+    settings.setAppearance({ theme: "light", size: 125 });
+    expect(new SettingsStore(db).getAppearance()).toMatchObject({ theme: "light", usageWrapped });
+    const row = JSON.parse(
+      (
+        db.prepare("SELECT value FROM settings WHERE key = ?").get("appearance") as {
+          value: string;
+        }
+      ).value,
+    );
+    // The store writes its own defaults with the look.
+    expect(appearanceSchema.omit({ usageWrapped: true }).strict().parse(row)).toEqual({
+      theme: "light",
+      size: 125,
+      washStrength: 40,
+      showCrewModelNames: true,
+    });
+  });
+
+  // INF-9541's plan, part 1: the top bar's December door turns to an icon once
+  // Wrapped opened that December, so the day it opened is kept in a row an
+  // older build never meets, and a look written without it keeps it.
+  it("keeps the day Wrapped last opened in its own row, through a look written without it", () => {
+    const db = openInMemoryDatabase();
+    const settings = new SettingsStore(db);
+    settings.setAppearance({ theme: "dark", size: 125, usageWrappedOpened: "2026-12-05" });
+    settings.setAppearance({ theme: "light", size: 125 });
+    expect(new SettingsStore(db).getAppearance()).toMatchObject({
+      theme: "light",
+      usageWrappedOpened: "2026-12-05",
+    });
+    const row = JSON.parse(
+      (
+        db.prepare("SELECT value FROM settings WHERE key = ?").get("appearance") as {
+          value: string;
+        }
+      ).value,
+    );
+    expect(row).not.toHaveProperty("usageWrappedOpened");
   });
 
   // The approved plan (INF-3674): a Settings choice overrides the computer's
@@ -458,11 +637,8 @@ describe("SettingsStore preferences", () => {
         captain: "#b99aff",
       },
     };
-    settings.setAppearance({
-      theme: "dark",
-      colorTheme: "own-old-terminal",
-      ownColorThemes: [terminal],
-    });
+    settings.setOwnList({ themes: [terminal] });
+    settings.setAppearance({ theme: "dark", colorTheme: "own-old-terminal" });
     const readRow = (key: string) =>
       JSON.parse(
         (db.prepare("SELECT value FROM settings WHERE key = ?").get(key) as { value: string })
@@ -482,7 +658,10 @@ describe("SettingsStore preferences", () => {
       theme: "light",
       ownColorThemes: [terminal],
     });
+    // INF-9312's approved plan, part 2: a look carrying an older copy of the list changes nothing.
     settings.setAppearance({ theme: "light", ownColorThemes: [] });
+    expect(new SettingsStore(db).getOwnList().themes).toEqual([terminal]);
+    settings.setOwnList({ themes: [] });
     expect(new SettingsStore(db).getAppearance().ownColorThemes).toBeUndefined();
     expect(
       db.prepare("SELECT 1 FROM settings WHERE key = ?").get("own-color-themes"),
@@ -571,6 +750,49 @@ describe("SettingsStore preferences", () => {
     });
   });
 
+  // INF-12223: each panel's projects live in a row of their own for the same
+  // reason, and Reset to defaults and an older build's writes keep them.
+  it("keeps each panel's projects out of the layout row an older build reads, and through a write that carries none", () => {
+    const db = openInMemoryDatabase();
+    const settings = new SettingsStore(db);
+    const row = (key: string) =>
+      (
+        db.prepare("SELECT value FROM settings WHERE key = ?").get(key) as
+          | { value: string }
+          | undefined
+      )?.value;
+    settings.setLayout({
+      collapsedPanels: {},
+      hiddenPanels: {},
+      placements: {},
+      panelProjects: { now: ["proj-api", "proj-site"] },
+    });
+    expect(Object.keys(JSON.parse(row("layout") ?? "{}")).sort()).toEqual([
+      "collapsedPanels",
+      "hiddenPanels",
+      "placements",
+    ]);
+    expect(JSON.parse(row("panel-projects") ?? "null")).toEqual({
+      panels: { now: ["proj-api", "proj-site"] },
+    });
+    settings.setLayout({ collapsedPanels: { now: true }, hiddenPanels: {}, placements: {} });
+    expect(new SettingsStore(db).getLayout()).toEqual({
+      collapsedPanels: { now: true },
+      hiddenPanels: {},
+      placements: {},
+      panelProjects: { now: ["proj-api", "proj-site"] },
+    });
+    // Every panel back on All projects leaves no row.
+    settings.setLayout({
+      collapsedPanels: {},
+      hiddenPanels: {},
+      placements: {},
+      panelProjects: {},
+    });
+    expect(row("panel-projects")).toBeUndefined();
+    expect(settings.getLayout().panelProjects).toBeUndefined();
+  });
+
   it("answers the default for an unreadable row rather than throwing", () => {
     const db = openInMemoryDatabase();
     const settings = new SettingsStore(db);
@@ -582,6 +804,7 @@ describe("SettingsStore preferences", () => {
       washStrength: 40,
       size: 100,
       showCrewModelNames: true,
+      crewLabels: DEFAULT_CREW_LABELS,
     });
     expect(settings.getLayout()).toEqual({ collapsedPanels: {}, hiddenPanels: {}, placements: {} });
   });

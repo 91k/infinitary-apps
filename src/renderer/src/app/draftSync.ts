@@ -69,6 +69,7 @@ export type DraftDeps = {
    * does not hold, which sends nothing until it does.
    */
   lifecycle: (cardId: string) => string | null | undefined;
+  /** Shows another window's change here; its write may reach `changed` before it returns. */
   apply: (cardId: string, parts: DraftParts) => void;
   send: (cardId: string, change: CardDraftChange) => Promise<CardDraftChanged>;
   /** Whether a change can reach the first mate's computer now. */
@@ -148,6 +149,21 @@ export class DraftSync {
   private readonly picked = new Map<string, Set<string>>();
   /** Each card's changes refused for their size, none sent again unchanged. */
   private readonly refused = new Map<string, Set<string>>();
+  /**
+   * Another window's answers this window put in place of what the body read,
+   * by card and question, each with the reading it replaced, until the body
+   * reads again. A body holds such an answer back while its question is
+   * typed in, so that next reading still shows the words typed before it
+   * arrived: they are no change here, and sent back they would replace the
+   * answer the body shows once typing stops.
+   */
+  private readonly placed = new Map<string, Map<string, { taken: unknown; shown: unknown }>>();
+  /**
+   * The card whose draft `apply` is writing now. That write reaches
+   * `changed` at once, and is no reading of the body's: ending a placing
+   * there would let the body's next reading send its held words back.
+   */
+  private applying: string | null = null;
   private welcomed = false;
 
   constructor(private readonly deps: DraftDeps) {}
@@ -219,8 +235,15 @@ export class DraftSync {
     for (const [part, value] of this.flying.get(cardId)?.parts ?? []) expected.set(part, value);
     const marked = this.dirtyOf(cardId);
     let moved = false;
+    const placed = this.applying === cardId ? undefined : this.placed.get(cardId);
     for (const [part, value] of now) {
       const before = was.get(part);
+      const held = placed?.get(part);
+      // Only the body's first reading after the placing can be one holding it back.
+      if (held && canonical(before) === canonical(held.taken)) {
+        placed?.delete(part);
+        if (canonical(value) === canonical(held.shown)) continue;
+      }
       if (canonical(before) === canonical(value)) continue;
       moved = true;
       // The body's first reading has no answer before it, so an authored default is never a pick.
@@ -236,6 +259,7 @@ export class DraftSync {
       else if (!marked.has(part))
         marked.set(part, this.deps.canSend() ? null : this.revisionOf(cardId));
     }
+    if (placed?.size === 0) this.placed.delete(cardId);
     if (!moved) return;
     this.persist(cardId);
     this.schedule(cardId);
@@ -249,6 +273,7 @@ export class DraftSync {
     this.picked.delete(cardId);
     this.flying.delete(cardId);
     this.refused.delete(cardId);
+    this.placed.delete(cardId);
     const timer = this.timers.get(cardId);
     if (timer !== undefined) this.deps.cancel(timer);
     this.timers.delete(cardId);
@@ -394,6 +419,9 @@ export class DraftSync {
     for (const [part, value] of partsOfDraft(latest)) {
       const elsewhere = !was || canonical(was.get(part)) !== canonical(value);
       const refused = sent?.has(part) === true && canonical(sent.get(part)) !== canonical(value);
+      // What this window sent and the draft kept is what its body showed when it went. Handed
+      // back, it would undo a pick the body made since and has not reported yet.
+      if (sent?.has(part) === true && !refused) continue;
       if (!elsewhere && !refused) continue;
       if (marked?.has(part) || flying?.has(part)) continue;
       // A value this window already shows goes nowhere at the first take;
@@ -404,7 +432,34 @@ export class DraftSync {
     }
     if (!stale) this.heard.set(cardId, draft);
     this.persist(cardId);
-    if (take.size > 0) this.deps.apply(cardId, draftParts(take));
+    if (take.size === 0) return;
+    this.applying = cardId;
+    try {
+      this.deps.apply(cardId, draftParts(take));
+    } finally {
+      this.applying = null;
+    }
+    this.notePlaced(cardId, take, local);
+  }
+
+  /**
+   * An answer placed over another the body has not read since still
+   * replaces what the body shows: the first one's `shown`.
+   */
+  private notePlaced(cardId: string, take: Parts, local: Parts): void {
+    const placed = this.placed.get(cardId) ?? new Map<string, { taken: unknown; shown: unknown }>();
+    const now = this.localParts(cardId, false);
+    for (const [part, taken] of take) {
+      // No body reads the card's words or notes back over what `apply` wrote.
+      if (!isAnswerPart(part)) continue;
+      const shown = placed.has(part) ? placed.get(part)?.shown : local.get(part);
+      // A preview's setting a body took stays out of the answers here, so nothing was put in its place.
+      if (canonical(now.get(part)) !== canonical(taken) || canonical(shown) === canonical(taken))
+        placed.delete(part);
+      else placed.set(part, { taken, shown });
+    }
+    if (placed.size > 0) this.placed.set(cardId, placed);
+    else this.placed.delete(cardId);
   }
 
   /**

@@ -1,6 +1,8 @@
 import type { ServedWakeOrigin } from "@shared/servedFrame";
 import type { EffectiveTaskPolicies, TaskPolicyEdits } from "@shared/taskPolicies";
+import type { HoursEnd } from "../placed/hoursEnd";
 import type { CrewPrograms, ProgramRunner } from "../program/programRunner";
+import type { JobEnds } from "../session/conversationRules";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { BuildRows } from "./buildRows";
 import type { CaptainOverrides } from "./captainOverrides";
@@ -26,6 +28,8 @@ import type { IntegrationAsks } from "./integrationAsks";
 import type { ReportIntake } from "./reportIntake";
 import type { WakeOpenReview } from "./reportWakes";
 import type { RestartWatch } from "./restartWatch";
+import type { ReviewRead } from "./reviewHandoff";
+import type { ReviewServed } from "./reviewReads";
 import type { Reviews } from "./reviews";
 import type { RuleNotes } from "./ruleNotes";
 import type { SettleOwners } from "./settleOwners";
@@ -50,6 +54,8 @@ import type { WorkPostures } from "./workPosture";
 export type CrewCore = {
   readonly options: CrewSupervisorOptions;
   readonly tasks: Map<string, TaskRuntime>;
+  /** Every background job's end the crew waits on, and each Claude client's background tasks (`JobEnds`). */
+  readonly jobEnds: JobEnds;
   now(): number;
   /** The app is quitting: a turn that settles now is not the crew's to act on. */
   disposed(): boolean;
@@ -77,6 +83,7 @@ export type CrewCore = {
   readonly integrationAsks: IntegrationAsks;
   readonly ladder: IdleLadder;
   readonly moves: TaskMoves;
+  readonly hoursEnd: HoursEnd | undefined;
   readonly overrides: CaptainOverrides;
   readonly placement: TaskPlacement;
   readonly postures: WorkPostures;
@@ -89,6 +96,8 @@ export type CrewCore = {
 
   /** A rule's notes as a file, once the Scheduler is bound (docs/automation.md, "A rule's notes"). */
   ruleNotes(): RuleNotes | undefined;
+  /** Make the rule of each step filed waiting for its declared outside event (`HoldRules.watchDeclaredSteps`). */
+  watchDeclaredSteps(): void;
   /** Whether a task's events skip supervision: a review task itself. */
   bypassesSupervision(taskId: string): boolean;
   /** An emitter withdraws its own card (close_card). */
@@ -106,11 +115,15 @@ export type CrewCore = {
     before?: EffectiveTaskPolicies | null,
   ): string;
   /** Refresh only between review turns; never move a checkout under a running reviewer. */
-  refreshReview(task: TaskRuntime): Promise<string | undefined>;
+  refreshReview(
+    task: TaskRuntime,
+    rows?: readonly number[],
+    held?: ReviewRead,
+  ): Promise<ReviewServed | undefined>;
   /** The builder a review task reads: its parent, the one stored join. */
   reviewBuilderOf(record: PlacementRecord | undefined): TaskRecord | undefined;
   /** A builder's open review whose last verdict was findings or blocked, while no cap holds its re-reviews. */
-  reviewToReread(builder: TaskRecord): WakeOpenReview | undefined;
+  reviewToReread(builder: TaskRecord, currentHead?: string): WakeOpenReview | undefined;
   /** The one router for crew lifecycle events. */
   routeCrewEvent(taskId: string, wake: TypedWake, origin: ServedWakeOrigin): number | null | void;
 };

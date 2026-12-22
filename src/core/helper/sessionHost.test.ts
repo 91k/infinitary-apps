@@ -24,7 +24,8 @@ import {
 import { CONTRACT_CHANGES } from "../connection/contractChanges";
 import { answersDir, savedAnswerText } from "../session/answerFiles";
 import { compactionNow, SESSION_COMPACTION } from "../session/compaction";
-import type { SessionSpec } from "../session/session";
+import type { ConversationFacts } from "../session/conversationRules";
+import type { SessionEvent, SessionSpec } from "../session/session";
 import { PlacedTasks } from "./placedTasks";
 import { PLACED_REQUEST_WAIT_MS } from "./toolWait";
 
@@ -72,13 +73,21 @@ describe("a conversation held on a computer that runs work", () => {
     await at.open();
 
     const opened = at.opened[0];
-    expect(commitName.mock.calls).toEqual([[opened?.cwd]]);
+    expect(commitName.mock.calls).toEqual([[opened?.cwd, TASK]]);
     expect(opened?.shell?.env).toMatchObject({
       GIT_AUTHOR_NAME: "Ada Lovelace",
       GIT_AUTHOR_EMAIL: "ada@example.com",
       GIT_COMMITTER_NAME: "Ada Lovelace",
       GIT_COMMITTER_EMAIL: "ada@example.com",
     });
+  });
+
+  // INF-13003's finding 2, approved: a crewmate's client keeps its own scratch in its task's
+  // temporary folder, which the task's close removes, on the computer that runs it too.
+  it("opens a conversation whose client scratch is its task's temporary folder there", async () => {
+    const at = await placed();
+    await at.open();
+    expect(at.opened[0]?.scratch).toBe(join(at.dataDir, "tasks", TASK, "temp"));
   });
 
   it("INF-2214 preserves response correlation through the home", async () => {
@@ -241,7 +250,10 @@ describe("a conversation held on a computer that runs work", () => {
       ]);
       await at.ended(2);
       const folds = at.home.events.filter(({ event }) => event.type === "context_compacted");
-      expect(folds.map(({ event }) => event)).toEqual([{ type: "context_compacted" }]);
+      // Claude's session cannot say whether the turn goes on (`fold-turn.md`).
+      expect(folds.map(({ event }) => event)).toEqual([
+        { type: "context_compacted", turn: "unknown" },
+      ]);
     },
   );
   // Protected Secrets includes the preceding first-release capability on the new work major.
@@ -367,9 +379,64 @@ describe("a conversation held on a computer that runs work", () => {
       undelivered: [],
       state: { streaming: false, resume: expect.stringMatching(/\.jsonl$/) },
     });
-    // What the home keeps, the computer forgets: its outbox holds nothing kept.
+    // What the home keeps, the computer forgets: its outbox holds nothing kept
+    // but the newest event's line, which keeps the newest number on disk
+    // whatever state.json says, so a start never numbers an event the home holds (#740).
     const outbox = join(placedTaskFolders(join(at.dataDir, "tasks"), TASK).root, "outbox.jsonl");
-    await expect.poll(() => readFileSync(outbox, "utf8")).toBe("");
+    const newest = at.home.events.at(-1);
+    await expect.poll(() => readFileSync(outbox, "utf8")).toBe(`${JSON.stringify(newest)}\n`);
+  });
+
+  // INF-14680, from INF-14670's approved plan: a computer that runs work
+  // stays awake from a turn's start to its end, which is what it hears here.
+  it("says work runs here from a turn's start to its end, and nothing between turns", async () => {
+    const at = await placed();
+    await at.open();
+    const heard: boolean[] = [];
+    at.host().onWorking((working) => heard.push(working));
+    model([{ text: "Done." }]);
+    await at.order("inf:session:prompt", [{ orderId: "awake:1", task: TASK, text: "Do it." }]);
+    await at.ended(1);
+    model([{ text: "Done again." }]);
+    await at.order("inf:session:prompt", [{ orderId: "awake:2", task: TASK, text: "Again." }]);
+    await at.ended(2);
+    expect(heard).toEqual([false, true, false, true, false]);
+  });
+
+  // INF-14680: a Claude crewmate's own continuation is work running here too,
+  // so the computer stays awake through it (review finding helper-continuation-no-hold).
+  it("says work runs here through a crewmate's own continuation until it ends", async () => {
+    const at = await placed();
+    const factory = (
+      at.host() as unknown as {
+        options: {
+          factories: {
+            pi: {
+              open: (
+                spec: never,
+              ) => Promise<{ subscribe(listener: (event: SessionEvent) => void): () => void }>;
+            };
+          };
+        };
+      }
+    ).options.factories.pi;
+    const open = factory.open.bind(factory);
+    const listeners: ((event: SessionEvent) => void)[] = [];
+    vi.spyOn(factory, "open").mockImplementation(async (spec) => {
+      const session = await open(spec);
+      const subscribe = session.subscribe.bind(session);
+      session.subscribe = (listener) => {
+        listeners.push(listener);
+        return subscribe(listener);
+      };
+      return session;
+    });
+    await at.open();
+    const heard: boolean[] = [];
+    at.host().onWorking((working) => heard.push(working));
+    for (const listener of listeners) listener({ type: "continuation_started" });
+    for (const listener of listeners) listener({ type: "continuation_ended" });
+    expect(heard).toEqual([false, true, false]);
   });
 
   it("answers an order it already applied as it did, without doing it again", async () => {
@@ -420,6 +487,27 @@ describe("a conversation held on a computer that runs work", () => {
     await at.order("inf:session:prompt", [{ orderId: "rows:2", task: TASK, text: "Continue." }]);
     await at.ended(2);
     expect(api.requests.at(-1)?.body.tools?.map((tool) => tool.name)).toContain("prepare_change");
+  });
+
+  // The captain's answer on the audit stream's review: a computer that runs
+  // work keeps each task's key as its home's open names it, which that
+  // computer's audit records and errors carry (docs/audit-stream.md).
+  it("keeps the task's key the home's open names, and the newest one a later open names", async () => {
+    const at = await placed();
+    expect(at.host().taskKeyOf(TASK)).toBeNull();
+    await at.order("inf:session:open", [
+      { orderId: `open:${TASK}:1`, task: TASK, spec: { ...at.spec, taskKey: "ACME-12" } },
+    ]);
+    expect(at.host().taskKeyOf(TASK)).toBe("ACME-12");
+    expect(at.host().taskKeyOf("another-task")).toBeNull();
+    await at.order("inf:session:open", [
+      {
+        orderId: `open:${TASK}:2`,
+        task: TASK,
+        spec: { ...at.spec, taskKey: "ACME-13", model: { provider: PROVIDER, id: OTHER_MODEL } },
+      },
+    ]);
+    expect(at.host().taskKeyOf(TASK)).toBe("ACME-13");
   });
 
   // Intent: a task routed again re-opens its idle conversation there on the new model (docs/helper.md).
@@ -520,8 +608,10 @@ describe("a conversation held on a computer that runs work", () => {
       { orderId: `open:${TASK}:2`, task: TASK, spec: at.spec },
     ]);
     expect(same.state?.resume).toBe(first.state.resume);
-    const host = at.host() as unknown as { busy(held: unknown): boolean };
-    const busy = vi.spyOn(host, "busy").mockReturnValue(true);
+    const host = at.host() as unknown as { facts(held: unknown): ConversationFacts };
+    const busy = vi
+      .spyOn(host, "facts")
+      .mockReturnValue({ opening: false, turn: true, streaming: false, clientTasks: 0 });
     await expect(
       at.order("inf:session:open", [
         { orderId: `open:${TASK}:3`, task: TASK, spec: { ...at.spec, fresh: true } },
@@ -1173,6 +1263,33 @@ describe("a conversation held on a computer that runs work", () => {
     await at.ended(1);
     await at.order("inf:session:prompt", [{ orderId: "rows:2", task: TASK, text: "Again." }]);
     expect(rule()).toEqual({ maxContextTokens: 150_000 });
+    await at.ended(2);
+  });
+
+  // Review INF-11094's R1: a return to Full access reaches a conversation
+  // already open here, since a home sends no approval at Full access.
+  it("runs a crewmate under the approval each message carries, and Full access when one carries none", async () => {
+    const at = await placed();
+    const factory = (
+      at.host() as unknown as {
+        options: { factories: { pi: { open: (spec: SessionSpec) => Promise<unknown> } } };
+      }
+    ).options.factories.pi;
+    const open = vi.spyOn(factory, "open");
+    const ask = { mode: "ask" as const };
+    await at.order("inf:session:open", [
+      { orderId: `open:${TASK}:1`, task: TASK, spec: { ...at.spec, approval: ask } },
+    ]);
+    const approval = () => open.mock.calls[0]?.[0].approval?.();
+    expect(approval()).toEqual({ mode: "ask" });
+    model([{ text: "Hello." }, { text: "Again." }]);
+    await at.order("inf:session:prompt", [
+      { orderId: "rows:1", task: TASK, text: "Hi.", approval: ask },
+    ]);
+    expect(approval()).toEqual({ mode: "ask" });
+    await at.ended(1);
+    await at.order("inf:session:prompt", [{ orderId: "rows:2", task: TASK, text: "Again." }]);
+    expect(approval()).toEqual({ mode: "full" });
     await at.ended(2);
   });
 

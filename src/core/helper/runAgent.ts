@@ -207,7 +207,7 @@ function unitSettings(text: string): string | undefined {
  * leaves that folder in its settings. It keeps the settings file a unit
  * `start-at-boot` wrote names.
  */
-function ensureUnit(context: RunAgentContext): void {
+function ensureUnit(context: RunAgentContext): boolean {
   const file = unitFile(context);
   const was = existsSync(file) ? readFileSync(file, "utf8") : null;
   const settings = was === null ? undefined : unitSettings(was);
@@ -216,7 +216,31 @@ function ensureUnit(context: RunAgentContext): void {
     env: runAgentEnv(context.label, context.env),
     settings,
   });
-  if (was !== text) systemdOf(context).write(file, text);
+  if (was === text) return false;
+  systemdOf(context).write(file, text);
+  return true;
+}
+
+/**
+ * On Linux, a run its own unit started writes that unit again when it is
+ * not the one this version writes, and has systemd read it, never
+ * restarting the run. systemd starts the run again after an update's exit
+ * 75 under the unit it already holds, and a window beside a running run
+ * writes nothing, so without this a setting a newer version adds - such as
+ * `OOMPolicy=continue` (#480) - reached a run Start at login keeps only at
+ * the window's next start of its own. systemd applies a re-read unit's
+ * settings to the run already going. A unit that is not there is left
+ * unwritten. Answers whether it wrote the unit. A refused reload throws, so
+ * its starter logs it: the file is current by then, so no later start asks
+ * again, and the running service keeps the old settings until systemd next
+ * reads its files.
+ */
+export async function refreshRunAgentUnit(context: RunAgentContext): Promise<boolean> {
+  if (!("systemctl" in context) || !existsSync(unitFile(context))) return false;
+  if (!ensureUnit(context)) return false;
+  // i18n-exempt: a log line for the run's journal, never shown in the app.
+  if (!(await systemdOf(context).reload())) throw new Error("systemd did not read it again.");
+  return true;
 }
 
 /**
@@ -254,6 +278,16 @@ export async function startRunAgent(context: RunAgentContext): Promise<MacLoad> 
   return await systemdOf(context).load(context.label, () => ensureUnit(context));
 }
 
+/**
+ * Whether this user's systemd can be asked to start the run now, read as its
+ * start reads it first (`linuxStartup`): false wherever that start would not
+ * run, as where systemd does not run, waits for this user's login or cannot
+ * be read.
+ */
+export async function runAgentStartable(context: RunAgentContext): Promise<boolean> {
+  return (await systemdOf(context).readiness()) === "available";
+}
+
 /** Whether the run starts at this user's login: what Start at login says while the window stands beside it. */
 export function runAgentAtLogin(context: RunAgentContext): boolean {
   if ("schtasks" in context) return readRunTask(runTaskFile(context.dataDir))?.atLogin === true;
@@ -266,13 +300,16 @@ export function runAgentAtLogin(context: RunAgentContext): boolean {
  * Start at login, for the command: a Mac's agent file moves between
  * `~/Library/LaunchAgents` and the data folder, and a Linux unit gains or
  * loses the link its user's login reads. The run going now is left as it is.
+ * The files say the switch before this returns, and on Windows the answer
+ * waits until Task Scheduler took the task or refused it.
  */
-export function setRunAgentAtLogin(context: RunAgentContext, enabled: boolean): void {
+export function setRunAgentAtLogin(context: RunAgentContext, enabled: boolean): Promise<void> {
   if ("schtasks" in context) {
     const kept = readRunTask(runTaskFile(context.dataDir));
-    // The file says the switch at once; Task Scheduler takes it in the background.
-    void registerWindowsTask(context, enabled, kept?.settings).catch(() => false);
-    return;
+    return registerWindowsTask(context, enabled, kept?.settings).then(
+      () => {},
+      () => {},
+    );
   }
   if ("launchctl" in context) {
     const [to, from] = enabled
@@ -280,10 +317,11 @@ export function setRunAgentAtLogin(context: RunAgentContext, enabled: boolean): 
       : [sessionAgentFile(context), loginAgentFile(context)];
     writeMacAgent(context, to, existsSync(from) ? from : to);
     rmSync(from, { force: true });
-    return;
+    return Promise.resolve();
   }
   if (enabled) ensureUnit(context);
   systemdOf(context).atLogin(unitFile(context), enabled);
+  return Promise.resolve();
 }
 
 /**

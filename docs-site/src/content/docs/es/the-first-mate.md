@@ -1,5 +1,29 @@
 ---
-source: 2ef9bf8edad67263
+source:
+  start:
+    "92b4fe206b063c18"
+  "#what-your-first-mate-does":
+    "445bb8c333154838"
+  "#what-it-leaves-to-the-crew":
+    "b5449effe754d86b"
+  "#talking-to-your-first-mate":
+    "112ae9108f936249"
+  "#take-back-a-message":
+    "582900af3a0f234f"
+  "#add-pictures-and-files":
+    "87bff9dba19626ee"
+  "#talk-instead-of-typing":
+    "3adc744187b46873"
+  "#call-your-first-mate":
+    "d48caadd371bf438"
+  "#answer-it-on-a-card":
+    "677d2fa50dbf1d37"
+  "#the-whole-conversation":
+    "4b139bdd46dd4da0"
+  "#choosing-its-model":
+    "1c170c380fa1cb10"
+  "#keep-its-computer-on":
+    "08c683de7b7b2fe4"
 title: El primer oficial
 description: Quién es tu primer oficial, qué hace y qué no hace, cómo hablarle y cómo elegir el modelo con el que responde.
 ---
@@ -60,7 +84,14 @@ Mantén pulsado el mensaje para **Revertir tu último mensaje** o **Editar tu ú
 Arrastra archivos al cuadro de mensaje, o presiona **Agregar archivos**.
 Las imágenes van con tu mensaje hasta 25 MB en total, 5 MB cada una, y los archivos de texto hasta cuatro.
 El primer oficial ve las primeras cuatro imágenes; un tripulante que inicie o dirija desde tu mensaje las recibe todas.
-Para otros tipos de archivo, como un PDF, el cuadro agrega como texto la ubicación del archivo en tu computadora, para que un tripulante pueda abrirlo ahí.
+Para otros tipos de archivo, como un PDF o un archivo de texto de más de 5 MB, el cuadro agrega una ficha de archivo (hasta 25 MB en total) y guarda una copia con tu mensaje; un tripulante iniciado o dirigido desde el mensaje recibe esa copia en la computadora donde trabaja. En la computadora de tu primer oficial o en otra computadora que ejecuta trabajo, un archivo de más de 25 MB y hasta 1 GB (o uno que no cabe en el límite de 25 MB) se convierte en una ficha que se queda en su computadora sin copiarse al enviar, y el tripulante lo copia bajo demanda desde donde está; en una computadora que solo controla a tu primer oficial, se rechaza con un aviso de 25 MB.
+
+Antes de enviar, cada imagen espera en el cuadro con una vista previa, su nombre y su tamaño.
+Deja el puntero sobre la vista previa, o pulsa Tab para llegar a ella, y verás la imagen más grande justo encima del cuadro.
+Haz clic en ella o pulsa Enter para abrirla en grande: las flechas recorren las demás imágenes que esperan, **Quitar del mensaje** saca la que se muestra de tu mensaje, y Esc la cierra.
+
+Un texto largo pegado o un archivo de texto que espera en el cuadro también se abre: haz clic en su nombre, o llega a él con Tab y pulsa Enter, para leerlo completo antes de enviar.
+Arriba se ven sus líneas y su tamaño, junto a **Quitar del mensaje**, y Esc lo cierra; otros archivos, como un PDF, no se abren desde el cuadro.
 
 ### Hablar en lugar de escribir {#talk-instead-of-typing}
 
@@ -68,9 +99,44 @@ Presiona o mantén presionada la tecla de dictado para hablar.
 La indicación del cuadro de mensaje la nombra: «escribe, o presiona o mantén ⌥ derecha para hablar».
 En Linux y Windows la tecla es Ctrl derecha.
 Lo que dices se convierte en texto en tu computadora, y puedes editarlo antes de enviarlo.
+Puedes hablar todo lo que necesites: cada dos minutos más o menos, las palabras hasta ese momento entran en el mensaje mientras Infinitary sigue escuchando. A los 20 minutos deja de escuchar, conserva cada palabra y lo indica bajo el cuadro del mensaje; la pulsación con la que querías parar no empieza nada nuevo.
 Para cambiar la tecla, o desactivar el dictado, usa **Dictado** en [Configuración → General](/es/settings/#general).
 
+### Llamar a tu primer oficial {#call-your-first-mate}
+
+En una llamada hablas en voz alta con tu primer oficial, y te responde en voz alta.
+Sabe qué tarjeta tienes delante y hace lo que le pides, como lo haría con un mensaje escrito.
+En una llamada, también recorre tus tarjetas en cuanto se lo pides: la tarjeta siguiente, la anterior o la siguiente nueva, una tarjeta por su título, desplazar la tarjeta que tienes delante, maximizarla, su hilo y las pestañas de una tarjeta de tarea, y apartar la tarjeta que tienes delante o recuperar todas las tarjetas.
+También responde por ti la tarjeta que tienes delante: elige opciones, escribe en sus campos y en su cuadro de respuesta, responde en su hilo y pulsa un botón diciendo sus palabras al hacerlo; un botón que espera tu clic, como una fusión, necesita tu sí: tu primer oficial lo ilumina, te lo lee y te pregunta si estás seguro, y solo lo pulsa cuando dices que sí a continuación.
+Cualquier otra cosa entre medias, como que otra tarjeta pase al frente o que la tarjeta cambie, apaga la luz y no pulsa nada.
+Algunos botones siguen siendo tu propio clic incluso así: permitir siempre o hacer permanente un sí, una fusión saltándose las reglas de la rama, un paso que ejecutas en Terminal, guardar o traer secretos y los botones que abren Ajustes.
+Con los modelos en vivo de Gemini y Nova Sonic, que no marcan dónde empiezan tus turnos de habla, un botón que espera tu clic sigue siendo tu clic.
+En una llamada desde un teléfono, los botones que abren Ajustes, te pasan el navegador de una tarea o deciden una solicitud de secretos esperan tu clic en el ordenador.
+Una tarjeta que pides por su título pasa al frente esté donde esté, aunque la hayas apartado o se muestre dentro de la tarjeta de una automatización.
+Funciona con todos los modelos de voz en directo salvo GPT-Live, que solo habla.
+
+Primero elige un modelo de voz en vivo en Configuración → **Inteligencia** → **Modelos** → **Voz en vivo**.
+Ahí aparecen las voces a las que llegan tus inicios de sesión: Grok Voice con una suscripción de Grok, los modelos en vivo de Gemini con una clave de Gemini que agregas ahí, GPT-Live y GPT-Realtime con una [API personalizada](/es/subscriptions-and-quota/#custom-api) que usa tu clave de OpenAI en `https://api.openai.com/v1`, Nova Sonic con una cuenta de Amazon Bedrock, y Grok Voice a través de OpenRouter.
+Tu primera elección de cada proveedor muestra qué se le envía y quién cobra la llamada.
+Después, cada elección hace una breve llamada de prueba, y el modelo solo se conserva si esa llamada funciona.
+**Desactivar las llamadas**, en el mismo lugar, olvida la elección.
+
+Para llamar, presiona el icono de teléfono al final del cuadro de mensaje vacío, o presiona ⌥⌘C (Ctrl+Alt+C en Linux y Windows).
+Mientras dura la llamada:
+
+- El cuadro de mensaje suma una fila con **Colgar**, el nivel de voz, el tiempo de la llamada y **Silenciar**, y puedes seguir escribiendo.
+- Presiona brevemente la tecla de dictado para silenciar o dejar de silenciar; con el micrófono silenciado, mantenla presionada para hablar.
+- Cuando Configuración o una [tarjeta maximizada](/es/cards-and-decisions/#maximizing-a-card) cubre el cuadro de mensaje, la barra superior conserva el tiempo de la llamada, **Silenciar** y **Colgar**.
+- Lo que dijiste y lo que te responde tu primer oficial aparece encima del cuadro de mensaje y queda en la conversación como texto; el sonido nunca se guarda.
+
+Para colgar, presiona **Colgar** o ⌥⌘C otra vez; Esc nunca termina una llamada.
+Si una llamada se corta o no puede empezar, una línea bajo el cuadro de mensaje dice por qué, con un botón para lo que puedes hacer a continuación.
+Las apps de iPhone, iPad y Android llaman a tu primer oficial de la misma forma, a través de tu computadora ([iPhone y iPad](/es/iphone-and-ipad/#talk-to-your-first-mate)).
+Qué envía una llamada, y a quién, está en [Lo que sale de tu computadora](/es/what-leaves-your-computer/#calls-with-your-first-mate).
+
 ### Responder en una tarjeta {#answer-it-on-a-card}
+
+El encabezado de una tarjeta de tu primer oficial muestra qué modelo escribió esa versión y, si se conoce, su nivel de razonamiento.
 
 Cuando tu primer oficial o un tripulante trae una tarjeta, responde en la propia tarjeta.
 Lo que escribes debajo de una tarjeta le llega a quien la escribió.
@@ -78,8 +144,8 @@ Consulta [Tarjetas y decisiones](/es/cards-and-decisions/).
 
 ### Toda la conversación {#the-whole-conversation}
 
-Presiona las líneas que están encima del cuadro de mensaje para abrir la tarjeta **Conversación**.
-**Abrir la conversación** en la búsqueda de comandos también la abre.
+Presiona las líneas que están encima del cuadro de mensaje para abrir la vista **Conversación**, junto a la lista y la pila de tarjetas.
+**Conversación** en el selector a la izquierda de los números de tarjeta, o **Abrir la conversación** en la búsqueda de comandos, también la abre.
 
 Se lee como un chat, con lo más antiguo arriba y una línea para cada día:
 
@@ -88,13 +154,13 @@ Se lee como un chat, con lo más antiguo arriba y una línea para cada día:
 - cada línea que escribiste debajo de una tarjeta, con la primera respuesta de su autor.
 
 Desplázate hacia arriba para leer mensajes anteriores.
-La tarjeta tiene dos vistas, **Todo** y **Tarjetas**.
+Muestra **Todo** o **Tarjetas**.
 **Tarjetas** enumera las tarjetas que te esperan y luego las que respondiste, de la más reciente a la más antigua.
-Presiona la miniatura de una tarjeta para abrir esa tarjeta.
-Cuando la respondes o la apartas, la conversación vuelve a donde estabas leyendo.
+Presiona la miniatura de una tarjeta, o ve a ella con ↑ y ↓ y presiona Enter, para abrir esa tarjeta.
+Cuando la respondes, la apartas o presionas Esc, la conversación vuelve a donde estabas leyendo.
 
 Un mensaje que envías mientras la conversación está abierta se suma a ella, y la respuesta llega después.
-Escape guarda la conversación.
+Escape cierra la conversación y vuelve a mostrar tus tarjetas.
 Abrirla y leerla no le dice nada a tu primer oficial.
 
 ## Elegir su modelo {#choosing-its-model}
@@ -103,6 +169,8 @@ Tu primer oficial responde a través de una de tus suscripciones.
 Para elegir qué modelo, abre Configuración → Inteligencia y usa **Modelo del primer oficial**.
 **Automático (según las suscripciones)** deja que Infinitary elija entre lo que ofrecen tus suscripciones.
 Un cambio se aplica la próxima vez que tu primer oficial esté inactivo.
+Pasar entre dos modelos de tu suscripción de Claude, o entre dos de tus otras suscripciones como Codex y GitHub Copilot, conserva su conversación.
+Pasar entre tu suscripción de Claude y otra comienza una nueva conversación allí: tu primer oficial recibe un breve resumen de sus últimos turnos, y Actividad dice que comienza una nueva conversación.
 
 Si tienes dos cuentas con el mismo proveedor, la fila dice **Modelo y cuenta del primer oficial**, y también puedes elegir la cuenta.
 El trabajo de tu tripulación puede preferir otra cuenta: usa **Preferir para el trabajo de la tripulación** en el menú de esa cuenta.

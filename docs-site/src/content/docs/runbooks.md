@@ -15,10 +15,11 @@ Infinitary comes with runbooks of its own, and you can make or add more.
 Open **Settings**, then **Runbooks**.
 You can also search for **Open Runbooks** in the command search.
 
-The section has three groups:
+The section has these groups:
 
 - **Built in** lists the runbooks that come with Infinitary.
 - **Yours** lists the runbooks you added or made with your first mate.
+- **From your projects** lists the runbooks your projects keep in their own files, by project, when any does.
 - **Make your own** has **Your runbooks folder** and examples of what to ask.
 
 Each row shows a runbook's name, what it is for, and its switch.
@@ -45,7 +46,7 @@ Six start off until you turn them on: **Batched pull requests**, **Pull request 
 - **Rigor levels**: what each level asks of a change: **Quick**, **Default** and **Careful**.
   See [Rigor](/tasks-and-crewmates/#rigor).
 - **Commit and PR naming**: how commits, pull requests and work branches are named.
-  With it off, and no runbook of yours that names them, Infinitary checks no names.
+  Agents use the project’s instructions and applicable standing directions first. The guide supplies defaults; older runbook patterns do not reject names.
 - **Programs**: for work a script can split up, a crewmate writes a short script that files each part as a task of its own.
 - **Casual projects**: how your first mate sets up small projects for fun or personal use.
   See [What you can ask for](/what-you-can-ask-for/#a-small-project-for-fun).
@@ -59,6 +60,7 @@ Six start off until you turn them on: **Batched pull requests**, **Pull request 
   It makes clear fixes by itself, and brings unclear ones to you as a choice.
 - **Outside work items**: when work answers an issue, ticket or request kept outside Infinitary, a task of its own replies to that item and closes it once the work ships.
   Each reply or close waits for your click unless you allowed it.
+  It also sets what a crewmate reading an issue may propose and the choices its card gives you, such as **Welcome a pull request** on an idea: nothing is filed, and the crewmate asks to reply that a pull request is welcome, the project's own way.
   See [A step that waits on work](/tasks-and-crewmates/#a-step-that-waits-on-work).
 - **Heartbeat**: when work starts waiting with nothing to bring it up, or after a long quiet spell, your first mate looks over the waiting work, moves it on or asks you once.
   It brings an automation you can pause in Settings → **Automation**, and turning the runbook off removes it.
@@ -69,6 +71,8 @@ Six start off until you turn them on: **Batched pull requests**, **Pull request 
 - **Moving secrets in**: how a crewmate moves secrets from another tool into **Secrets** without any agent seeing a value.
   A crewmate reads it only during such a move.
   See [Secrets](/secrets/).
+- **Moving from kunchenguid/firstmate**: how your first mate and a crewmate move projects, queued work, standing preferences and secrets files from a `kunchenguid/firstmate` folder into Infinitary without changing that folder.
+  See [Moving from kunchenguid/firstmate](/from-firstmate/).
 - **Feedback**: type `/feedback` and a few words in any message box, and a crewmate drafts an issue for Infinitary's maker that you read and publish yourself.
   It carries facts about the app and your system, never your names, paths or projects.
 - **Advanced architecture**: maps a project's parts and how they connect, and shows what a change moves on that map.
@@ -140,10 +144,22 @@ A built-in runbook it turned off stays off until you turn it on again.
 
 A runbook in **Yours** that Infinitary cannot read shows why, with no switch, and guides nobody until it is fixed.
 
+## A runbook from a project
+
+A repository can keep runbooks for its own project in its `.infinitary` folder (see [Project files](/project-files/#runbooks)).
+Each one is listed under **From your projects**, with the repository and version it comes from, and starts off.
+
+Turn it on and a card asks you first, such as "Add Release?".
+It names the repository and version, what it reaches and any built-in runbook it turns off for that project.
+**Add it** turns it on; from then on it guides your first mate, and the crew of that project's tasks only.
+
+A change to it that you merged with its merge card takes effect by itself.
+Any other change shows under the runbook with each changed file, **Before** and **After**, and **Apply**; the version you added keeps guiding until you apply the change.
+
 ## From another computer
 
 On a computer that controls your first mate from elsewhere, the switches change the runbooks where your first mate lives.
-**View** and **Open folder** work only on that computer, and the folder row names it.
+**View** and **Open folder** list the files on that computer so you can read them in this window without changing them.
 See [Your other computers](/your-other-computers/).
 
 ## Use the keyboard

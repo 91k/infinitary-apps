@@ -1,7 +1,7 @@
 import { X509Certificate } from "node:crypto";
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import type { IncomingMessage } from "node:http";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { CONNECTION_PORT } from "@shared/connection";
 import { parsePairingLink } from "@shared/devices";
 import { currentLanguage, setCurrentLanguage } from "@shared/i18n/current";
@@ -16,12 +16,26 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { MOCK_PROVIDER_ID, mockModelsJson } from "../../tests/e2e/mockModels";
 import { fakeHost, listening, quotaFixture, waitFor } from "../../tests/helpers/bootedCore";
 import { recordNewerMigration } from "../../tests/helpers/database";
+import {
+  lacks,
+  leaveAsBefore,
+  relinkCopy,
+  serviceCopy,
+  setCloneAside,
+  WORK,
+} from "../../tests/helpers/handedOverCopy";
 import { scratchDir } from "../../tests/helpers/scratchDirs";
+import { PrivateSites } from "./browser/privateSites";
+import { WebSignIns } from "./browser/webSignIns";
+import { SYSTEM_DNS_SD } from "./devices/dnsSd";
 import { createKeyIdentity } from "./devices/identity";
 import { RemoteLoginRefusedError } from "./devices/remoteLogin";
+import { JOINING_FILE, JOINING_STEPS_FILE, JoinHeldError } from "./homeMove/joinHere";
 import { absentKeychain, type HostCapabilities, type HostTaskBrowser } from "./host";
 import { type Core, startCore } from "./index";
 import { KnowledgeService } from "./knowledge/knowledgeService";
+import { cutOffOnce } from "./orchestrator/outageWakes";
+import { PurgedFolderHolds } from "./orchestrator/purgedFolders";
 import { appPathsFor, PERSONAL_WORKSPACE_NAME } from "./paths";
 import { createAppTools } from "./pi/appTools";
 import { EMIT_CARD_TOOL } from "./pi/cardTool";
@@ -32,6 +46,7 @@ import { PlacedWorkScores } from "./routing/placedWork";
 import { offerInUse } from "./runbooks/runbooks";
 import { bindTool } from "./session/tools";
 import { openDatabase } from "./storage/db";
+import { InboxStore } from "./storage/inboxStore";
 import { SettingsStore } from "./storage/settingsStore";
 import { seedTask } from "./tasks/seedTask";
 import { queryTasksAsync } from "./tasks/taskQuery";
@@ -44,6 +59,15 @@ import { WorkspaceService } from "./workspace/workspaceService";
 vi.mock("./utilityQos", async (importOriginal) =>
   (await import("../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),
 );
+
+// A packaged core reads no stand-in (src/core/standIns.ts), so with a link open
+// it announces itself with macOS's own dns-sd on the network of the computer
+// running the tests; here that program is a stand-in of this file's own
+// (tests/helpers/dnsSdStandIn.ts).
+vi.mock("./devices/dnsSd", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./devices/dnsSd")>()),
+  SYSTEM_DNS_SD: (await import("../../tests/helpers/dnsSdStandIn")).standInDnsSd([]),
+}));
 
 /**
  * What the whole core does at boot, by build and by what an earlier run
@@ -174,6 +198,42 @@ describe("the dev-only local orchestrator (roadmap 1.7)", () => {
     expect(existsSync(join(userDataDir, "auth", "models.json"))).toBe(false);
   }, 60_000);
 
+  it("keeps browser data management but starts no task browser when the enterprise policy disables it", async () => {
+    const policyDir = scratchDir("infinitary-core-policy-");
+    writeFileSync(join(policyDir, "managed-policy.json"), '{"disableBrowser":true}');
+    vi.stubEnv("INFINITARY_MANAGED_POLICY_DIR", policyDir);
+    try {
+      const open = vi.fn<HostTaskBrowser["open"]>();
+      const booted = await boot(false, false, { browser: { open } });
+      expect(booted.services.browsers).toBeUndefined();
+      expect(await booted.dispatch("inf:browser:reopen", ["task"])).toMatchObject({ ok: false });
+      const paths = appPathsFor(userDataDir);
+      const signIns = new WebSignIns(paths.webSignInsDir);
+      signIns.record("aurora.example", { automatic: true });
+      const privateSites = new PrivateSites(paths.privateSitesFile);
+      privateSites.add("wiki.corp.example");
+      expect(await booted.dispatch("inf:browser:private-sites", [])).toEqual({
+        available: true,
+        sites: ["wiki.corp.example"],
+      });
+      expect(await booted.dispatch("inf:browser:sign-ins", [])).toMatchObject({
+        available: true,
+        signIns: [{ site: "aurora.example", automatic: true }],
+      });
+      expect(
+        await booted.dispatch("inf:browser:sign-ins:remove", ["aurora.example"]),
+      ).toMatchObject({ ok: true });
+      expect(
+        await booted.dispatch("inf:browser:private-sites:remove", ["wiki.corp.example"]),
+      ).toEqual({ ok: true, sites: [] });
+      expect(signIns.list()).toEqual([]);
+      expect(privateSites.list()).toEqual([]);
+      expect(open).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  }, 60_000);
+
   it("every build keeps task browsers on a host that has one, and a host with none keeps none", async () => {
     // The captain lifted the development gate (2026-10-07): an installed
     // build keeps task browsers exactly as a development one does. Only a
@@ -302,11 +362,24 @@ describe("the dev-only local orchestrator (roadmap 1.7)", () => {
       // another computer; an installed release sends the Firstmate published
       // for that computer's system (docs/devices.md, "Firstmate for another
       // system"). A command adds only a computer that runs work.
-      if (packaged)
+      if (packaged) {
         await expect(
           booted.dispatch("inf:devices:invite", [{ kind: "mac", command: "another-mac" }]),
         ).resolves.toMatchObject({ kind: "mac", command: { for: "another-mac" } });
-      else
+        // INF-14705: this link's announcement ran the stand-in, never macOS's own dns-sd.
+        // Only a Mac's packaged core picks that program, so this file is on the Mac lane's
+        // list (scripts/mac-unit-tests.ts).
+        if (process.platform === "darwin") {
+          const args = join(dirname(SYSTEM_DNS_SD), "args");
+          await vi.waitFor(
+            () =>
+              expect(existsSync(args) ? readFileSync(args, "utf8") : "").toMatch(
+                new RegExp(`^-R .+ _infinitary\\._tcp local\\. ${CONNECTION_PORT}$`, "m"),
+              ),
+            { timeout: 10_000, interval: 50 },
+          );
+        }
+      } else
         await expect(
           booted.dispatch("inf:devices:invite", [{ kind: "mac", command: "another-mac" }]),
         ).rejects.toThrow("cannot send itself to another computer");
@@ -356,12 +429,23 @@ describe("the dev-only local orchestrator (roadmap 1.7)", () => {
         booted.dispatch("inf:devices:forge-sign-in", ["mini", "github.com"]),
       ).rejects.toThrow("No computer that runs work has that id");
       // A crewmate's conversation on a computer that runs work: every work
-      // request is read, here refused only for its malformed request.
+      // request is read, here refused only for its malformed request. The Web
+      // search list's and Image generation's asks carry nothing beyond the
+      // task and its call, so they read whole and are refused for the task
+      // that is not on that computer.
       const device = { kind: "device" as const, deviceId: "mini" };
+      const nothingToRead = new Set<string>([
+        "inf:work:web-search-choice",
+        "inf:work:image-choice",
+      ]);
       for (const channel of WORK_INVOKE_CHANNELS)
         await expect(
           booted.dispatch(channel, [{ task: "t1", callId: "c1" }], device),
-        ).rejects.toThrow(`Rejected ${channel}: malformed request`);
+        ).rejects.toThrow(
+          nothingToRead.has(channel)
+            ? "No task of this home runs on that computer."
+            : `Rejected ${channel}: malformed request`,
+        );
       // A task whose record places it on such a computer never runs here
       // instead; no computer is ever in reach, and no Mac controls this
       // Firstmate, before the shell attaches the connection.
@@ -728,6 +812,44 @@ describe("safe mode takes back the panels the captain added", () => {
   });
 });
 
+// The captain, ending the alpha gate on the desktop call: "make a change to make
+// it available in every build".
+describe("calls, offered by every build", () => {
+  let core: Core | undefined;
+  let userDataDir: string;
+
+  afterEach(async () => {
+    await core?.dispose();
+    core = undefined;
+    await catalogRefreshesSettled();
+    rmSync(userDataDir, { recursive: true, force: true });
+    delete process.env.INFINITARY_QUOTA_FIXTURE_DIR;
+  });
+
+  it.each(["0.2.0", "0.2.0-alpha.1"])(
+    "an installed %s offers calls, to the window and in the keys its first mate reads",
+    async (version) => {
+      userDataDir = scratchDir("infinitary-core-calls-");
+      quotaFixture("infinitary-core-calls-quota-");
+      process.env.PI_OFFLINE = "1";
+      const { host } = fakeHost(userDataDir, true);
+      core = await startCore({ ...host, app: { ...host.app, version } });
+      expect(await core.dispatch("inf:call:shown", [])).toEqual({ shown: true });
+      const state = createAppTools({
+        dispatch: core.dispatch,
+        actor: () => ({ kind: "firstmate", wake: "captain" }),
+        platform: "darwin",
+      }).find((tool) => tool.name === "app_state");
+      const keys = JSON.parse((await state?.run({ read: "keyboard.keys" }))?.text ?? "").value;
+      const ids = keys.commands.map((command: { id: string }) => command.id);
+      expect(ids).toContain("firstmate.reply");
+      expect(ids).toContain("call.toggle");
+      expect(ids).toContain("call.mute");
+    },
+    60_000,
+  );
+});
+
 /**
  * The knowledge browser's reads at the protocol (docs/knowledge.md, "The
  * browser"): installed stable and alpha builds answer them, scoped and
@@ -1002,6 +1124,68 @@ describe("the idle ladder across a restart", () => {
     );
     expect(existsSync(tree.cwd)).toBe(false);
   }, 60_000);
+  // The review of the Claude account cards on every computer: boot's cut-off
+  // sweep asks whether work on a cut-off account moves by itself, which reads
+  // each computer's accounts through the computer port, so the port is there
+  // before boot recovery runs.
+  it("boots with work open on a home account a cut-off still holds, and tells the first mate once", async () => {
+    userDataDir = scratchDir("infinitary-core-cut-off-");
+    quotaDir = scratchDir("infinitary-core-cut-off-quota-");
+    writeFileSync(
+      join(quotaDir, "snapshot.json"),
+      JSON.stringify({ generatedAt: "2026-09-01T00:00:00.000Z", providers: [] }),
+    );
+    process.env.PI_OFFLINE = "1";
+    process.env.INFINITARY_QUOTA_FIXTURE_DIR = quotaDir;
+    const tree = await new WorkspaceService(appPathsFor(userDataDir), {
+      pool: false,
+    }).createTaskWorktree("held-task");
+    const db = openDatabase(userDataDir);
+    seedTask(new TaskService({ db }), {
+      id: "held-task",
+      title: "Tidy the docs",
+      status: "completed",
+      repoDir: tree.repoDir,
+      worktreeDir: tree.cwd,
+      branch: tree.branch,
+      accountId: "acct_claude_home",
+    });
+    db.close();
+    const since = Date.now() - 60_000;
+    const accountsDir = appPathsFor(userDataDir).accountsDir;
+    mkdirSync(accountsDir, { recursive: true });
+    writeFileSync(
+      join(accountsDir, "registry.json"),
+      JSON.stringify({
+        version: 1,
+        accounts: [
+          {
+            id: "acct_claude_home",
+            providerId: "anthropic-claude",
+            kind: "subscription_oauth",
+            label: "Claude",
+            enabled: true,
+            createdAt: 1,
+            cutOff: { class: "signed_out", since, stamp: {} },
+          },
+        ],
+        pins: {},
+      }),
+    );
+
+    core = await startCore(fakeHost(userDataDir).host);
+    const booted = core;
+    expect(booted.services.vault.cutOff("acct_claude_home")?.class).toBe("signed_out");
+    await booted.dispose();
+    core = undefined;
+    const after = openDatabase(userDataDir);
+    try {
+      // The account wake's ref is empty (`ACCOUNT_WAKE_REF`).
+      expect(new InboxStore(after).woken("", cutOffOnce("acct_claude_home", since))).toBe(true);
+    } finally {
+      after.close();
+    }
+  }, 60_000);
 });
 
 /**
@@ -1167,6 +1351,51 @@ describe("a run from source on the person's own data", () => {
   }, 60_000);
 });
 
+/**
+ * The ask (INF-15353): a purged task's folder that a session still closing
+ * when the app quit wrote into, after the purge's removal, goes at the next
+ * start. What the record keeps of it is the purge's hold (`PurgedFolderHolds`).
+ */
+describe("a purged task's folder a quit left", () => {
+  let core: Core | undefined;
+  let userDataDir: string;
+
+  afterEach(async () => {
+    await core?.dispose();
+    core = undefined;
+    await catalogRefreshesSettled();
+    rmSync(userDataDir, { recursive: true, force: true });
+  });
+
+  it("goes at the next start, and a folder the purge did not hold stays", async () => {
+    userDataDir = scratchDir("infinitary-core-purged-folder-");
+    process.env.PI_OFFLINE = "1";
+    const paths = appPathsFor(userDataDir);
+    const sessionRecord = (taskId: string, words: string) => {
+      const sessions = join(paths.crewmatesDir, taskId, "sessions");
+      mkdirSync(sessions, { recursive: true });
+      writeFileSync(
+        join(sessions, "11111111-2222-4333-8444-555555555555.jsonl"),
+        `${JSON.stringify({ type: "assistant", uuid: `${taskId}-c`, message: { content: words } })}\n`,
+      );
+      return join(paths.crewmatesDir, taskId);
+    };
+    // The session's last copy, written after the purge removed its task.
+    const purged = sessionRecord("3f9a1c2e", "Counting");
+    // No task's record names it either, but no purge held it.
+    const unheld = sessionRecord("7b2d4e6f", "On it.");
+    const db = openDatabase(userDataDir);
+    new PurgedFolderHolds(new SettingsStore(db)).hold(["3f9a1c2e"]);
+    db.close();
+
+    core = await startCore(fakeHost(userDataDir).host);
+    const settings = core.services.settings;
+    await waitFor(() => settings.getPurgedTaskFolders().length === 0);
+    expect(existsSync(purged)).toBe(false);
+    expect(existsSync(unheld)).toBe(true);
+  }, 60_000);
+});
+
 describe("unsupported saved work stops before services start", () => {
   it("leaves accounts, conversations and launch state untouched", async () => {
     const userData = scratchDir("fm-core-refusal-");
@@ -1187,6 +1416,54 @@ describe("unsupported saved work stops before services start", () => {
     expect(existsSync(join(userData, "accounts"))).toBe(false);
     expect(existsSync(join(userData, "auth"))).toBe(false);
     expect(existsSync(join(userData, "firstmate"))).toBe(false);
+  });
+});
+
+// INF-13043 (INF-13035's approved plan, part 2): the record never opens over a join of this
+// computer's work service a step of which could not be taken back yet; the next start tries again.
+describe("a join of the work beside the first mate held part way", () => {
+  it("stops before the record opens, keeping the step for the next start", async () => {
+    const userData = scratchDir("fm-core-join-held-");
+    mkdirSync(join(userData, "work"), { mode: 0o700 });
+    // The copy that step puts back cannot be read, as after a lost permission.
+    const copy = join(userData, "moved-away", "joined-1", "kept-copy");
+    mkdirSync(join(copy, ".."), { recursive: true });
+    writeFileSync(copy, "before\n", { mode: 0o000 });
+    writeFileSync(
+      join(userData, JOINING_FILE),
+      JSON.stringify({ id: "joined-1", deviceId: "work-device", paused: false }),
+    );
+    const steps = `${JSON.stringify({ kind: "kept", path: join(userData, "kept-file"), copy })}\n`;
+    writeFileSync(join(userData, JOINING_STEPS_FILE), steps);
+
+    await expect(
+      startCore(fakeHost(userData).host, {
+        joinWork: { version: "1.0.0", service: null, log: () => {} },
+      }),
+    ).rejects.toBeInstanceOf(JoinHeldError);
+    expect(existsSync(join(userData, "firstmate.db"))).toBe(false);
+    expect(readFileSync(join(userData, JOINING_STEPS_FILE), "utf8")).toBe(steps);
+  });
+});
+
+// INF-14072: a computer whose work an earlier version handed over to its first mate keeps the
+// project folders that version left short, so the start after the update repairs them.
+describe("a project folder an earlier hand-over left short", () => {
+  it("holds what its working copy names after the next start", async () => {
+    const userData = realpathSync(scratchDir("fm-core-hand-over-"));
+    const { project, copy } = await serviceCopy(userData, 2);
+    await WORK.rebase(copy, "Hello");
+    expect(await relinkCopy(userData)).toBe("linked");
+    await leaveAsBefore(copy, project);
+    setCloneAside(userData);
+    expect(await lacks(project)).not.toEqual([]);
+
+    const core = await startCore(fakeHost(userData).host);
+    try {
+      await vi.waitFor(async () => expect(await lacks(project)).toEqual([]));
+    } finally {
+      await core.dispose();
+    }
   });
 });
 

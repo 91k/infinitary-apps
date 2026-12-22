@@ -22,6 +22,7 @@ import { CLAUDE_PROVIDER_ID, catalogEntry } from "../../src/shared/providers";
 import { scratchDir } from "../helpers/scratchDirs";
 import { consumerConfigMessage, grpcWebOkBody } from "../support/grpcWebEncoder";
 import { seedAccountAuth, seedAccountRegistry, seedAccountStore } from "./accountFixtures";
+import { type StubCopilot, startStubCopilot } from "./copilotAllowance";
 import { type LaunchedApp, launchApp } from "./launch";
 import { resizeWindow } from "./layout";
 import {
@@ -343,66 +344,6 @@ function seedKimiAccount(userDataDir: string, accessToken: string, expires: numb
 const COPILOT_LIVE = "acct_copilot_live";
 const COPILOT_LAPSED = "acct_copilot_lapsed";
 
-type StubCopilot = { server: Server; url: string; seen: string[] };
-
-/**
- * A stand-in for GitHub's `copilot_internal/user`: it answers a paid seat's
- * reading (premium requests metered, chat and completions unlimited, in
- * the endpoint's `quota_snapshots` shape) for the one GitHub sign-in it knows, and
- * GitHub's 401 for any other.
- */
-async function startStubCopilot(accept: string): Promise<StubCopilot> {
-  const stub: StubCopilot = { server: createServer(), url: "", seen: [] };
-  stub.server.on("request", (request, response) => {
-    const bearer = (request.headers.authorization ?? "").replace(/^Bearer /, "");
-    stub.seen.push(bearer);
-    if (bearer !== accept) {
-      response.writeHead(401, { "content-type": "application/json" });
-      response.end(JSON.stringify({ message: "Bad credentials" }));
-      return;
-    }
-    const reset = new Date();
-    reset.setUTCMonth(reset.getUTCMonth() + 1, 1);
-    const unlimited = (quota_id: string) => ({
-      entitlement: 0,
-      overage_count: 0,
-      overage_permitted: false,
-      percent_remaining: 100,
-      quota_id,
-      quota_remaining: 0,
-      remaining: 0,
-      unlimited: true,
-    });
-    response.writeHead(200, { "content-type": "application/json" });
-    response.end(
-      JSON.stringify({
-        access_type_sku: "monthly_subscriber_quota",
-        chat_enabled: true,
-        copilot_plan: "individual",
-        quota_reset_date: reset.toISOString().slice(0, 10),
-        quota_snapshots: {
-          chat: unlimited("chat"),
-          completions: unlimited("completions"),
-          premium_interactions: {
-            entitlement: 300,
-            overage_count: 0,
-            overage_permitted: false,
-            percent_remaining: 62,
-            quota_id: "premium_interactions",
-            quota_remaining: 186,
-            remaining: 186,
-            unlimited: false,
-          },
-        },
-      }),
-    );
-  });
-  await new Promise<void>((resolve) => stub.server.listen(0, "127.0.0.1", resolve));
-  const { port } = stub.server.address() as AddressInfo;
-  stub.url = `http://127.0.0.1:${port}/copilot_internal/user`;
-  return stub;
-}
-
 /**
  * Two Copilot accounts the way Pi stored them before Copilot left the
  * catalog: Pi's own auth file holding the GitHub sign-in (`refresh`) and an
@@ -670,7 +611,13 @@ test.describe("the real quota sensor, end to end", () => {
       .toMatchObject({ status: "ok", stale: true, reason: "credential_unavailable" });
     await expect(row).toContainText("70%");
     await expect(row).toContainText("alex.two@example.com");
-    await expect(row.getByRole("button", { name: "Sign in", exact: true })).toHaveCount(0);
+    // The incomplete rewrite signs nothing out: the row says neither a signed-out
+    // Claude row's words nor the first-run line. Its one Sign in is the move into
+    // a folder of its own that a switched-on row on the Terminal's login keeps
+    // (`asksOwnFolderSignIn`).
+    await expect(row.getByText(EMPTY_QUOTA_TEXT.signInAgain)).toHaveCount(0);
+    await expect(row.getByText(SUBSCRIPTIONS_WORDS.claudeFirstRun)).toHaveCount(0);
+    await expect(row.getByRole("button", { name: "Sign in", exact: true })).toHaveCount(1);
     await regionShot(row, test.info().outputPath("claude-unreadable-stale.png"));
   });
 
@@ -771,7 +718,9 @@ test.describe("the real quota sensor, end to end", () => {
       timeout: 20_000,
     });
     await expect(row.getByText(EMPTY_QUOTA_TEXT.signInAgain)).toHaveCount(0);
-    await expect(row.getByRole("button", { name: "Sign in", exact: true })).toHaveCount(0);
+    // Its one Sign in is the Terminal login's move into a folder of its own
+    // (`asksOwnFolderSignIn`), never a sign-in the lapsed date asked for.
+    await expect(row.getByRole("button", { name: "Sign in", exact: true })).toHaveCount(1);
     await expect(row.getByText(SUBSCRIPTIONS_WORDS.claudeFirstRun)).toHaveCount(0);
     expect(stub.seen).toContain("lapsed-token");
     expect(readNewestSnapshotRow(userDataDir, "claude")).toMatchObject({ status: "ok" });

@@ -15,6 +15,7 @@ import type { CoreServices } from "../coreServices";
 import type { RecordReader } from "../recordReads/recordReader";
 import type { TurnWords } from "../usageReport/sessionWords";
 import { type UsageReportDestination, UsageReporter } from "../usageReport/usageReporter";
+import type { OtlpSignal } from "../usageReport/usageReportFormats";
 import { CostLimitStore } from "./costLimitStore";
 import type { AppDatabase } from "./db";
 import type { TaskRecord } from "./taskRecords";
@@ -25,6 +26,7 @@ import {
   type UsageNames,
   UsageStore,
 } from "./usageStore";
+import { nameUsageWrapped, usageWrapped } from "./usageWrapped";
 
 export type HomeUsageFacts = {
   /** The app's own limit, from Settings → Intelligence. */
@@ -46,6 +48,14 @@ export type HomeUsageFacts = {
    * only for a destination whose prompts and replies are on.
    */
   turnWords?(taskId: string, since: number, until: number): TurnWords | null;
+  /** Takes a batch for the administrator's managed setup, kept until its collector accepts it. */
+  keepReport?(signal: OtlpSignal, body: unknown): void;
+  /**
+   * The read-only record process the cost limit row counts its recent
+   * task families in (docs/usage.md, "Off the main thread"); a host
+   * without one counts them on this thread.
+   */
+  records?: Pick<RecordReader, "available" | "costLimitRecent">;
 };
 
 /**
@@ -62,7 +72,7 @@ export type HomeUsage = {
   /** A task record's live family spend and the effective limit it follows. */
   taskCostOf(record: TaskRecord): TaskCostView;
   /** The app's own limit as Settings → Intelligence shows it, with its recent tasks. */
-  appCostLimitView(): AppCostLimitView;
+  appCostLimitView(): Promise<AppCostLimitView>;
   /** Record one response's usage now. */
   recordUsage(input: Omit<UsageInput, "at">): void;
   /** Infinitary's own usage report; stopped once, with the app. */
@@ -78,6 +88,7 @@ export function homeUsage(db: AppDatabase, facts: HomeUsageFacts): HomeUsage {
     isTask: facts.isTask,
     firstmateTaskId: FIRSTMATE_USAGE_TASK_ID,
     ...(facts.turnWords ? { words: facts.turnWords } : {}),
+    ...(facts.keepReport ? { keep: facts.keepReport } : {}),
   });
   // The report never costs a turn its cost limit or a window its event.
   const reporting = (run: () => void): void => {
@@ -102,12 +113,31 @@ export function homeUsage(db: AppDatabase, facts: HomeUsageFacts): HomeUsage {
         app: facts.appLimit(),
       }),
     }),
-    appCostLimitView: () => {
+    appCostLimitView: async () => {
       const limit = facts.appLimit();
-      const since = Date.now() - RECENT_COST_DAYS * 24 * 60 * 60 * 1000;
+      const input = {
+        limitUsd: limitUsd(limit),
+        since: Date.now() - RECENT_COST_DAYS * 24 * 60 * 60 * 1000,
+      };
+      // The count reads every record of the last 30 days: on this thread it
+      // held the window for 14 to 50 ms a read over 80,000 to 200,000
+      // records, and several times that on a cold cache or a slow core
+      // (issue #1144).
+      const away = facts.records?.available ? facts.records : undefined;
+      const counted = await away?.costLimitRecent(input).catch((caught: unknown) => {
+        // A save has already happened by the time its answer is read, so a
+        // failed process read counts here rather than failing the save.
+        console.warn(
+          `[cost limit] counted recent tasks on the main thread (${caught instanceof Error ? caught.message : String(caught)})`,
+        );
+        return undefined;
+      });
       return {
         limit,
-        recent: { ...costLimitStore.recent(limitUsd(limit), since), days: RECENT_COST_DAYS },
+        recent: {
+          ...(counted ?? costLimitStore.recent(input.limitUsd, input.since)),
+          days: RECENT_COST_DAYS,
+        },
       };
     },
     recordUsage: (input) => {
@@ -129,7 +159,10 @@ export function homeUsage(db: AppDatabase, facts: HomeUsageFacts): HomeUsage {
 export function usageReads(
   usageStore: UsageStore,
   slots: { view(): { models: SlotModelView[]; byName: SlotModelView[] } },
-  reader?: Pick<RecordReader, "available" | "usageSummary" | "usageTasks" | "usageTaskCosts">,
+  reader?: Pick<
+    RecordReader,
+    "available" | "usageSummary" | "usageTasks" | "usageTaskCosts" | "usageWrapped"
+  >,
 ): Omit<CoreServices["usage"], "reporting" | "connection"> {
   const names = (): UsageNames => {
     const view = slots.view();
@@ -167,6 +200,12 @@ export function usageReads(
       if (!away) return usageStore.taskCosts(query, { now: Date.now() });
       usageStore.fold();
       return away.usageTaskCosts({ query, now: Date.now() });
+    },
+    wrapped: async (query) => {
+      const away = background();
+      if (!away) return usageWrapped(usageStore, query, { now: Date.now(), names: names() });
+      usageStore.fold();
+      return nameUsageWrapped(await away.usageWrapped({ query, now: Date.now() }), names());
     },
   };
 }

@@ -15,6 +15,7 @@ export const DESKTOP_BUILD: readonly string[] = [
   "resources/",
   "packaging/",
   "vendor/",
+  "tailscale-helper/",
   "store/",
   "patches/",
   "package.json",
@@ -29,16 +30,20 @@ export const DESKTOP_BUILD: readonly string[] = [
   "tsconfig*.json",
   ".claude/skills/infinitary-design/",
   // The scripts the release's install, build and packaging run, and what they import.
+  "scripts/build.ts",
   "scripts/generate-self-source.mjs",
   "scripts/moduleRunner.ts",
   "scripts/build-load-supervisor.ts",
   "scripts/fseventsd-restart.c",
   "scripts/bundled-packages.ts",
+  "scripts/ascii-source.ts",
+  "scripts/minify-main.ts",
   "scripts/frame-lib.ts",
   "scripts/copy-ort-assets.mjs",
   "scripts/clone-or-copy.ts",
   "scripts/ensure-electron-installed.mjs",
   "scripts/ensure-bundled-git.ts",
+  "scripts/build-tailscale.ts",
   "scripts/build-git-launcher.ts",
   "scripts/git-launcher.c",
   "scripts/after-pack.mjs",
@@ -58,8 +63,14 @@ export const DESKTOP_BUILD: readonly string[] = [
 export const BUILD_SCRIPTS_THAT_SHIP_NOTHING: Readonly<Record<string, string>> = {
   "scripts/apt-install.sh": "it only installs the Linux build machine's own tools before the build",
   "scripts/check-installed-packages.ts": "it only refuses an install that left out a package",
+  "scripts/apply-skipped-patches.ts":
+    "it only applies a patch an install over an earlier one left out, which a release's fresh install never does",
   "scripts/refuse-build-during-e2e.ts": "it only refuses a build while journeys run",
+  "scripts/heavy-run-place.ts": "it only runs the build in its place in this computer's load line",
   "scripts/prepare-local-codesign.mjs": "it prepares this computer's local signing, never the release's",
+  "scripts/page-bundle-fence.ts": "it only refuses a page build that imports the message contract",
+  "scripts/phone-android.ts":
+    "the message compiler imports it only to write the Android app's files, which the desktop build never packages",
   "scripts/release-notes.ts":
     "the build's catalog is a development one; a release packages the notes job's catalog",
 };

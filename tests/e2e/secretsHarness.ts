@@ -6,7 +6,7 @@ import type { Core } from "../../src/core";
 import type { CustodySlot } from "../../src/core/secrets/custody";
 import type { httpSecretBroker } from "../../src/core/secrets/httpBroker";
 import { SECRETS_AREAS, SECRETS_WORDS } from "../../src/shared/secrets";
-import type { DisposableCustody } from "../helpers/disposableCustody";
+import type { DisposableCustody, StandInKeyring } from "../helpers/disposableCustody";
 import { scratchDir } from "../helpers/scratchDirs";
 import { type LaunchOptions, launchApp } from "./launch";
 import { settingsSection } from "./settings";
@@ -41,6 +41,13 @@ export async function secretsArea(page: Page, area: (typeof SECRETS_AREAS)[numbe
 export type SecretsJourney = {
   custody: DisposableCustody;
   core: Core;
+  /**
+   * Runs `work` with the core on an event-loop turn of its own and gives back
+   * what it returns. Playwright's `evaluate` can arrive inside a query the
+   * app is still reading, where any read or write of the saved data throws
+   * (docs/e2e-contracts.md, "A probe in the main process").
+   */
+  onTurn: <T>(work: (core: Core) => T) => Promise<Awaited<T>>;
   confirmation: boolean;
   /**
    * Whether the system can confirm the person at all (`FreshAuthentication.available`):
@@ -61,6 +68,8 @@ export type SecretsJourney = {
   finishViewRead?: () => void;
   /** Release the original Forget reply after its change notification has reached Settings. */
   finishForgetReply?: () => void;
+  /** GNOME Keyring's password methods' stand-in, where the launch named a keyring password. */
+  keyring?: StandInKeyring;
 };
 export type SecretsJourneyGlobal = typeof globalThis & { secretsJourney: SecretsJourney };
 
@@ -76,6 +85,7 @@ export async function launchSecrets({
   leftCustody,
   standbyLock,
   approver,
+  keyringPassword,
   ...options
 }: Omit<LaunchOptions, "entry" | "packaged"> & {
   leftCustody?: ReadonlyMap<CustodySlot, Buffer>;
@@ -93,11 +103,18 @@ export async function launchSecrets({
    * window of another computer.
    */
   approver?: Buffer;
+  /**
+   * The stand-in custody's store answers as GNOME Keyring, whose password
+   * methods open it with this password (docs/secrets.md, "From a window on
+   * another computer").
+   */
+  keyringPassword?: string;
 } = {}) {
   const entry = await secretsEntry({
     leftCustody,
     ...(standbyLock ? { standbyLock } : {}),
     ...(approver ? { approver } : {}),
+    ...(keyringPassword ? { keyringPassword } : {}),
   });
   return launchApp({ ...options, entry, withMockProvider: options.withMockProvider ?? true });
 }
@@ -116,6 +133,7 @@ export async function secretsEntry(
     leftCustody?: ReadonlyMap<CustodySlot, Buffer>;
     standbyLock?: ReadonlyMap<CustodySlot, Buffer>;
     approver?: Buffer;
+    keyringPassword?: string;
   } = {},
 ): Promise<string> {
   const left = [...(options.leftCustody ?? [])].map(([slot, bytes]) => [
@@ -137,15 +155,25 @@ export async function secretsEntry(
   await build({
     stdin: {
       contents: `
+        import { AsyncLocalStorage } from 'node:async_hooks';
         import { app } from 'electron';
         import { startApp } from ${JSON.stringify(appEntry)};
         import { installMainProcessErrorHandlers } from './src/main/processErrors';
-        import { disposableCustody } from './tests/helpers/disposableCustody';
+        import { disposableCustody, standInKeyring } from './tests/helpers/disposableCustody';
         import { httpSecretBroker } from './src/core/secrets/httpBroker';
         import { readSecretRecoveryFiles, saveSecretRecoveryFiles } from './src/main/host/secretRecoveryFiles';
+        import { createSecretRecoveryDialogs } from './src/main/host/secretRecoveryDialogs';
+        // Taken before the app answers any request, so every Playwright call
+        // into this process reads this computer's own window, never the
+        // paired window whose request it interrupted (docs/e2e-contracts.md,
+        // "A probe in the main process").
+        globalThis[Symbol.for('infinitary.probeContext')] = AsyncLocalStorage.snapshot();
         installMainProcessErrorHandlers();
         app.setAppPath(${JSON.stringify(root)});
         const fixture = { custody: disposableCustody(), confirmation: true, canConfirm: true, confirmations: 0, core: null, httpBroker: httpSecretBroker,
+          onTurn: work => new Promise((resolve, reject) => setImmediate(() => {
+            try { resolve(work(fixture.core)); } catch (error) { reject(error); }
+          })),
           clipboard: { held: null, writes: 0, clears: 0 },
           recovery: { archive: ${JSON.stringify(join(dir, "fixture-archive"))}, key: ${JSON.stringify(join(dir, "fixture-key"))}, cancel: false }
         };
@@ -156,13 +184,17 @@ export async function secretsEntry(
         const approverKey = ${JSON.stringify(options.approver?.toString("base64") ?? null)};
         const approver = approverKey ? disposableCustody() : undefined;
         if (approver) approver.slots.set('root', Buffer.from(approverKey, 'base64'));
+        const keyringPassword = ${JSON.stringify(options.keyringPassword ?? null)};
+        if (keyringPassword) fixture.keyring = standInKeyring(fixture.custody, keyringPassword);
         globalThis.secretsJourney = fixture;
         await startApp(${JSON.stringify(resolve(root, "out/main"))}, ${options.run ? "{ args: [] }" : "null"}, {
           secrets: {
             custody: fixture.custody,
             recovery: {
               chooseSave: async () => fixture.recovery.cancel ? undefined : files => saveSecretRecoveryFiles(fixture.recovery, files),
-              chooseRestore: async () => fixture.recovery.cancel ? undefined : readSecretRecoveryFiles(fixture.recovery)
+              chooseRestore: async () => fixture.recovery.cancel ? undefined : readSecretRecoveryFiles(fixture.recovery),
+              // The real private file owner for paths the window beside a run chose (docs/secrets.md, "Recovery boundary").
+              atPaths: createSecretRecoveryDialogs().atPaths
             },
             authentication: {
               available: async () => fixture.canConfirm,
@@ -179,7 +211,8 @@ export async function secretsEntry(
               clear: async () => { fixture.clipboard.clears += 1; fixture.clipboard.held = null; }
             },
             ...(standbyLock ? { standbyLock } : {}),
-            ...(approver ? { approver } : {})
+            ...(approver ? { approver } : {}),
+            ...(fixture.keyring ? { keyringPassword: fixture.keyring } : {})
           },
           started: core => { fixture.core = core; }
         });

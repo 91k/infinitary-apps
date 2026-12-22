@@ -32,12 +32,12 @@ A reply can go out with no card when you said it may, in your own words.
    For example: "Intake send tasks may post replies that plainly follow our intake method, and nothing else; anything odd or ambiguous waits for my click."
 2. In your method, ask your first mate to start a task of its own for each drafted reply, which posts it and reads none of the strangers' words.
 3. When a reply is plainly one your direction covers, that task's crewmate posts it once, with no card, naming your direction.
-   A reply it finds odd, or one your direction does not cover, waits on a card for your click.
+   A reply it finds odd, or one your direction does not cover, waits on Infinitary's approval card for your click.
 
 Infinitary checks only that your direction still stands: its current wording was heard from you, and it is not retired.
 Whether a reply is one your words allow is your crewmate's judgment.
 A yes you already gave on a card for the same work lets a reply go the same way.
-When you approved the same kind of reply before, its card can also offer **Yes, and make it standing**.
+When you approved the same kind of reply before, its approval card can also offer **Yes, and make it standing**.
 That button sends the reply and asks your first mate to keep the words under it as a direction for the project, so later replies they cover go with no card.
 See [Who follows a direction](/knowledge/#who-follows-a-direction).
 
@@ -45,6 +45,7 @@ See [Who follows a direction](/knowledge/#who-follows-a-direction).
 
 When the crewmate that reads proposes work on an issue, such as reproducing a bug or planning an idea, its card asks you whether to start it.
 To answer once for every round, pick **Start now** or **Keep for later** on that row and tick **From now on**, which names the automation.
+An idea's row also offers **Welcome a pull request**: nothing is filed, and the crewmate asks, on a card of its own, to reply thanking its author and saying how the project takes a pull request.
 When the reader's row on the automation's card holds only offers to start work, leave its answer as **File as picked** and choose **Send my picks**.
 While the automation is on, Infinitary then files that work with no card, up to 8 a round.
 To change or clear that answer, ask your first mate.

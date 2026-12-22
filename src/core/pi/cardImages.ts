@@ -392,9 +392,13 @@ function findImages(body: string): Found {
   return found;
 }
 
-/** Whether a `src` is a URL rather than a path: a scheme (`data:`, `https:`) or protocol-relative. */
+/**
+ * Whether a `src` is a URL rather than a path: a scheme (`data:`, `https:`) or protocol-relative.
+ * A scheme is two characters or more: one letter and a colon is a Windows drive (`C:\...`),
+ * which the path rules must judge, or the picture is left as written and the frame shows nothing.
+ */
 function isUrl(src: string): boolean {
-  return /^[a-z][a-z0-9+.-]*:/i.test(src) || src.startsWith("//");
+  return /^[a-z][a-z0-9+.-]+:/i.test(src) || src.startsWith("//");
 }
 
 type Verified = { file: string; bytes: Buffer; format: Format; size: Sized };

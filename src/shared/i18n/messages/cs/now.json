@@ -131,6 +131,7 @@
   "nowPanelBoardTileActions": "Akce úkolu {key}",
   "nowPanelBoardTileFoundOn": "nalezeno v úkolu {key}",
   "nowPanelBoardTilePartOf": "část úkolu {key}",
+  "nowPanelBoardTileVerdict": "První důstojník: {verdict}",
   "nowPanelBoardUnpinDetail": "V Úkolech ho znovu řadí podle stavu · okamžitě",
   "nowPanelBoardUnqueueLabel": "Zpět do backlogu",
   "nowPanelBoardViewBacklog": "Backlog",
@@ -143,6 +144,7 @@
   "nowPanelCloseSearch": "Zavřít hledání",
   "nowPanelFilterLabel": "Filtrovat úkoly",
   "nowPanelFilterPlaceholder": "zkratka nebo název",
+  "nowPanelGroupByPriority": "Podle priority",
   "nowPanelGroupByStatus": "Podle stavu",
   "nowPanelGroupByTag": "Podle štítku",
   "nowPanelGroupEarlier": "starší",
@@ -189,6 +191,13 @@
     "few": "nespuštěno: {count}",
     "many": "nespuštěno: {count}",
     "other": "nespuštěno: {count}"
+  },
+  "nowPanelSummaryIdle": {
+    "plural": "count",
+    "one": "nečinné: {count}",
+    "few": "nečinné: {count}",
+    "many": "nečinné: {count}",
+    "other": "nečinné: {count}"
   },
   "nowPanelSummaryWaiting": {
     "plural": "count",

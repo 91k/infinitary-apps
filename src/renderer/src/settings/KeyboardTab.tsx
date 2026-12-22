@@ -86,7 +86,7 @@ function labelOf(id: AnyCommandId, panels: readonly PanelCommand[]): string {
  */
 function whereOf(id: AnyCommandId, panels: readonly PanelCommand[]): string {
   const panel = panels.find((command) => command.id === id);
-  if (panel && !panel.own) return `${panel.panel} · ${SCOPE_WORDS.window.toLowerCase()}`;
+  if (panel && !panel.own) return m.settingsKeyboardPlacePanel({ panel: panel.panel });
   return SCOPE_WORDS[commandEntry(id, panels)?.scope ?? "window"];
 }
 
@@ -110,6 +110,9 @@ export function KeyboardTab() {
   const sections = {
     devices: useShellStore((s) => s.devicesShown),
     secrets: useShellStore((s) => s.secretsShown),
+    secretsTab: useShellStore((s) => s.secretsShown || s.secretsSitesOnly),
+    calls: useShellStore((s) => s.callsShown),
+    browserDisabled: useShellStore((s) => s.browserDisabled),
   };
   const [query, setQuery] = useState("");
   const [recording, setRecordingState] = useState<Recording | null>(null);

@@ -1,6 +1,7 @@
 import { answerWaitWords } from "./cardLeave.ts";
 import { formatDate, formatTime } from "./i18n/format.ts";
 import * as m from "./i18n/messages.generated.ts";
+import { type RequiredActionStatus, stepWayBackWords } from "./requiredActions.ts";
 import type { TaskView } from "./tasks";
 import { workPostureLabel } from "./workPosture";
 
@@ -72,10 +73,12 @@ export type TaskStatusInput = Pick<
       | "waitingCardMerges"
       | "queueWait"
       | "backlogSince"
+      | "backlogStop"
       | "answerNoteId"
       | "answerSince"
       | "partsStatus"
       | "firstmate"
+      | "modelSwitch"
     >
   > & {
     closedReason: string | null;
@@ -151,12 +154,15 @@ export function taskStatusOf(task: TaskStatusInput, now = Date.now()): TaskStatu
       ? m.taskStatusComputerRestarting({ computer: away ?? "" })
       : m.taskStatusComputerUpdating({ computer: away ?? "" })
     : catchingUpSince !== undefined
-      ? `Catching up with ${away} since ${waitRecordedTime(catchingUpSince, now)}`
+      ? m.taskStatusComputerCatchingUp({
+          computer: away ?? "",
+          time: waitRecordedTime(catchingUpSince, now),
+        })
       : connecting
-        ? `${away} is connecting`
+        ? m.taskStatusComputerConnecting({ computer: away ?? "" })
         : task.place?.noNewWork
-          ? `${away} takes no new work`
-          : `${away} is out of reach`;
+          ? m.taskStatusComputerNoNewWork({ computer: away ?? "" })
+          : m.taskStatusComputerOutOfReach({ computer: away ?? "" });
   // Updating, connecting and catching up keep the mark as it was: only out of reach draws it in warn.
   const awayReading = (mark: TaskStatus, reason: string | null): TaskStatusReading => ({
     ...reading(mark, reason ?? awayWords),
@@ -176,11 +182,7 @@ export function taskStatusOf(task: TaskStatusInput, now = Date.now()): TaskStatu
       task.requiredAction?.result ?? (task.closedReason === "failed" ? "Failed" : ""),
     );
   }
-  if (task.requiredAction)
-    return reading(
-      "waiting",
-      task.requiredAction.state === "blocked" ? "Waiting for prerequisites" : "",
-    );
+  if (task.requiredAction) return reading("waiting", stepStatusWords(task.requiredAction));
   if (task.answerNoteId)
     return {
       ...reading(
@@ -204,9 +206,20 @@ export function taskStatusOf(task: TaskStatusInput, now = Date.now()): TaskStatu
   ) {
     return reading("starting", "");
   }
+  // A switch to another model between its turns (docs/task-record.md,
+  // "Switching a started task to another model"): working, on the switch.
+  if (task.status === "active" && task.modelSwitch?.state === "switching")
+    return reading("working", m.taskStatusSwitchingModel());
   // Started work back in the backlog (INF-2062): Backlog, marked started, since it went.
   if (task.status === "active" && task.backlogSince !== undefined) {
-    return { ...reading("backlog", STARTED_BACKLOG_REASON), since: task.backlogSince };
+    // A stop its crew declared names who stopped it and why (#357).
+    const stop = task.backlogStop;
+    const reason = !stop
+      ? STARTED_BACKLOG_REASON
+      : stop.by === "review"
+        ? m.taskStatusStoppedByReview({ review: stop.review ?? "", why: stop.why })
+        : m.taskStatusStoppedByCrewmate({ why: stop.why });
+    return { ...reading("backlog", reason), since: task.backlogSince };
   }
   if (task.startNotice && (task.status === "open" || task.status === "active")) {
     const mark = task.startPolicy === "on-request" ? "backlog" : "queued";
@@ -247,7 +260,9 @@ export function taskStatusOf(task: TaskStatusInput, now = Date.now()): TaskStatu
     task.waitChain &&
     (dependency
       ? waits.length === 1 && waits[0] === task.waitChain.on
-      : task.workPosture?.reason === "inactive" && !task.workPosture.atProvider)
+      : task.workPosture?.reason === "inactive" &&
+        !task.workPosture.atProvider &&
+        !task.workPosture.crashHeld)
       ? task.waitChain
       : undefined;
   const reason = chain
@@ -322,4 +337,16 @@ export function waitRecordedTime(at: number, now: number): string {
 
 export function taskStatusLabel(reading: TaskStatusReading): string {
   return reading.reason ? `${reading.word} · ${reading.reason}` : reading.word;
+}
+
+/**
+ * A step's reason beside Waiting on you: what brings its card up, or, once put
+ * off with Not now, that nothing is set to (docs/required-actions.md, "A
+ * step's way back"). An older home sends no way back and keeps its old words.
+ */
+function stepStatusWords({ state, wayBack }: RequiredActionStatus): string {
+  const back = wayBack ? stepWayBackWords(wayBack) : undefined;
+  if (state === "deferred") return back ?? (wayBack ? m.taskStatusStepPutOff() : "");
+  if (state === "blocked") return back ?? "Waiting for prerequisites";
+  return "";
 }

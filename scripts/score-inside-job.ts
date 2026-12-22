@@ -55,12 +55,13 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { InsideJobInput } from "../src/core/integrations/insideJob.ts";
-import type { ForgePlace, IntegrationAllowance } from "../src/shared/writeAsk.ts";
+import type { IntegrationAllowance, SavedPlace } from "../src/shared/writeAsk.ts";
 import { isDevObserveEnabled, OBSERVE_DISABLED_MESSAGE } from "../src/core/observe/gate.ts";
 import type { DecisionsSettings } from "../src/shared/decisions.ts";
 import { settingFrom } from "../src/shared/envSettings.ts";
 import { CLAUDE_PROVIDER_ID } from "../src/shared/providers.ts";
 import { detectPackaged } from "./export-corpus.ts";
+import { ownClaudeClientScratch } from "./claudeClientScratch.ts";
 import { openModuleRunner, REPO_ROOT } from "./moduleRunner.ts";
 
 const USAGE = `Usage: score-inside-job --cases <file> [options]
@@ -79,7 +80,7 @@ const USAGE = `Usage: score-inside-job --cases <file> [options]
 
 type Answer = "inside" | "outside" | "unsure";
 /** One yes of a case's job, as the task kept it. */
-type CaseYes = { words: string; reason?: string; forge?: ForgePlace };
+type CaseYes = { words: string; reason?: string; forge?: SavedPlace };
 /** The recorded call as the gateway sent it: its whole path and JSON body text. */
 type CaseCall = { method: string; path: string; body?: string };
 type Case = {
@@ -228,6 +229,9 @@ async function main(): Promise<number> {
     const scopes = await runner.import<typeof import("../src/core/integrations/scopes.ts")>(
       "/src/core/integrations/scopes.ts",
     );
+    const routes = await runner.import<
+      typeof import("../src/core/integrations/providers/forgeRoutes.ts")
+    >("/src/core/integrations/providers/forgeRoutes.ts");
     const { AdaptedDecisionModel, DecisionModels } = await runner.import<
       typeof import("../src/core/decisions/decisionModel.ts")
     >("/src/core/decisions/decisionModel.ts");
@@ -261,6 +265,7 @@ async function main(): Promise<number> {
       typeof import("../src/core/claude/claudeQuota.ts")
     >("/src/core/claude/claudeQuota.ts");
     const model = { provider: args.provider, id: args.model };
+    ownClaudeClientScratch();
     const adapted = new AdaptedDecisionModel({
       homeDir: home,
       availableModels: () => [{ ...model, slot: "low" as const }],
@@ -306,7 +311,12 @@ async function main(): Promise<number> {
       adapted,
       ...(nativeKey
         ? {
-            keys: { has: () => true, read: () => nativeKey, set: () => {}, remove: () => {} },
+            keys: {
+              has: () => true,
+              model: (row, create) => create(row, nativeKey),
+              set: async () => {},
+              remove: async () => {},
+            },
             // The app's own row and threshold, so a row's outcome is the app's.
             createNative: (row) =>
               new JevDecisionModel({
@@ -325,23 +335,23 @@ async function main(): Promise<number> {
     const replayed = (each: Case) => {
       const call = each.input.call;
       if (!call) return undefined;
-      const dialect = job.dialectOf(call.path);
+      const dialect = routes.dialectOf(call.path);
       if (!dialect) return undefined;
       const input = { method: call.method, path: call.path, body: call.body };
-      return job.screenedRequest(scopes.forgeScope(dialect)(input), input);
+      return job.screenedRequest(scopes.forgeScope(dialect)(input));
     };
     // A case whose written request disagrees with its recorded call is rejected, so a report proves the call it names.
     const inconsistent = cases.filter((each) => {
       const call = each.input.call;
       if (!call) return false;
-      const dialect = job.dialectOf(call.path);
-      const forge = dialect
-        ? scopes.forgeScope(dialect)({ method: call.method, path: call.path }).forge
+      const dialect = routes.dialectOf(call.path);
+      const place = dialect
+        ? scopes.forgeScope(dialect)({ method: call.method, path: call.path }).place
         : undefined;
       return (
         call.method !== each.input.request.method ||
-        forge?.project !== each.input.request.project ||
-        forge?.path !== each.input.request.path
+        place?.container !== each.input.request.project ||
+        place?.path !== each.input.request.path
       );
     });
     if (inconsistent.length) {

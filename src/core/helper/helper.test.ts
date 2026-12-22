@@ -1,45 +1,42 @@
+import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import type { NetworkInterfaceInfo } from "node:os";
 import { join } from "node:path";
-import { PassThrough } from "node:stream";
 import {
   buildPairingLink,
-  type DeviceKind,
+  type DeviceGrant,
   parsePairingLink,
   splitDialAddress,
 } from "@shared/devices";
+import { HOME_ARRIVE_ORDER } from "@shared/homeMove";
 import * as m from "@shared/i18n/messages.generated";
-import { HOME_CAPABILITIES, PROTOCOL_VERSION } from "@shared/ipc";
-import {
-  controllerSaysSchema,
-  readSshMessage,
-  SSH_MESSAGE_VERSION,
-  sshMessageLine,
-} from "@shared/sshConnection";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { PROTOCOL_VERSION } from "@shared/ipc";
+import { LOCAL_YES_DOOR_FILE } from "@shared/localYes";
+import { WORK_UPDATE_ORDER } from "@shared/workUpdate";
+import { describe, expect, it, vi } from "vitest";
 import { claimedPort } from "../../../tests/helpers/claimedPort";
 import { claudeOnComputer } from "../../../tests/helpers/computerClaude";
-import { scratchDir, socketScratchDir } from "../../../tests/helpers/scratchDirs";
-import { forwardSocket, type SocketForward } from "../../../tests/helpers/socketForward";
-import {
-  type HomeConnection,
-  startConnection,
-  type WorkDeviceContact,
-} from "../connection/connection";
+import { followCrewWatches } from "../../../tests/helpers/crewWatches";
+import { deferred } from "../../../tests/helpers/deferred";
+import { BUILDER, helperHomeFixture, join_, person } from "../../../tests/helpers/helperHome";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import type { WorkDeviceContact } from "../connection/connection";
+import * as dial from "../devices/dial";
 import { claimLink } from "../devices/dial";
 import { createKeyIdentity } from "../devices/identity";
 import { JoinedHome } from "../devices/joinedHome";
-import { DevicePairing } from "../devices/pairing";
-import type { CoreDispatch } from "../dispatcher";
-import { CoreEventBus } from "../events";
-import { type BackgroundContext, separateMac, serviceLabel, writeInstalled } from "./background";
+import { ARRIVED_FILE, HOME_ARRIVING_DIR } from "../homeMove/arriving";
+import { HANDED_OVER_FILE, UNHEARD_FILE } from "../homeMove/handOver";
+import { JOIN_SAVE_MS, JOINING_FILE } from "../homeMove/joinHere";
+import { localYesRefusalOf, readLocalYes } from "../policy/localYes";
+import { askDoor } from "../policy/localYesDoor";
+import { createManagedPolicy } from "../policy/managedPolicy";
+import { readInstalled, writeInstalled } from "./background";
 import { cleanUp, LEFT_CLAUDE_ACCOUNTS } from "./cleanUp";
-import { connectFromHome } from "./connect";
-import { updateFromHome } from "./fromHome";
+import type { Conversations } from "./conversations";
 import { onHomeMac } from "./homePlace";
 import { type HelperIO, homeDialAddress, joinHome } from "./join";
-import { HomeRoute, ROUTE_LEASE_MS } from "./route";
-import { type HelperRun, helperStatus, startHelper } from "./run";
+import { helperStatus, startHelper } from "./run";
 import type { HeldSignIns } from "./signIns";
 import { afterInstall, helperWords, INSTALLED_STAYS } from "./words";
 
@@ -52,101 +49,7 @@ import { afterInstall, helperWords, INSTALLED_STAYS } from "./words";
  * The built app itself, started as its own process, is tests/e2e/run-work.spec.ts.
  */
 
-const BUILDER = { name: "builder", uid: 502 };
-const OTHER_UID = 501;
-
-const standIn = (async (channel) => {
-  if (channel === "inf:app:healthcheck")
-    return {
-      ok: true,
-      version: "9.9.9",
-      platform: "test-os",
-      protocolVersion: PROTOCOL_VERSION,
-      capabilities: [...HOME_CAPABILITIES],
-    };
-  throw new Error(`Rejected ${channel}`);
-}) as CoreDispatch;
-
-const connections: HomeConnection[] = [];
-const pairings: DevicePairing[] = [];
-const runs: HelperRun[] = [];
-const forwards: SocketForward[] = [];
-afterEach(async () => {
-  for (const run of runs.splice(0)) run.stop();
-  await Promise.all(forwards.splice(0).map((forward) => forward.close()));
-  await Promise.all(connections.splice(0).map((connection) => connection.close()));
-  for (const pairing of pairings.splice(0)) pairing.dispose();
-});
-
-async function home(
-  options: {
-    ownUid?: number;
-    protocolVersion?: string;
-    now?: () => number;
-    onJoined?: ConstructorParameters<typeof DevicePairing>[0]["onJoined"];
-    /** This Mac's own network addresses as the home reads them; none unless a test gives some. */
-    network?: () => NodeJS.Dict<NetworkInterfaceInfo[]>;
-    /** The home takes every device for one on another Mac. */
-    joinsFromAnotherMac?: boolean;
-  } = {},
-) {
-  let port = await claimedPort();
-  const pairing = new DevicePairing({
-    dir: join(scratchDir("infinitary-helper-home-"), "devices"),
-    onProblem: () => {},
-    interfaces: options.network ?? (() => ({})),
-    port,
-    ownUid: options.ownUid ?? OTHER_UID,
-    ...(options.now ? { now: options.now } : {}),
-    ...(options.onJoined ? { onJoined: options.onJoined } : {}),
-    ...(options.joinsFromAnotherMac ? { joinsFromAnotherMac: true } : {}),
-  });
-  pairings.push(pairing);
-  const listen = () => {
-    const connection = startConnection({
-      dispatch: standIn,
-      events: new CoreEventBus(),
-      devices: pairing,
-      port,
-      name: () => "MacBook Pro",
-      ...(options.protocolVersion ? { protocolVersion: options.protocolVersion } : {}),
-    });
-    connections.push(connection);
-    return connection;
-  };
-  let connection = listen();
-  return {
-    pairing,
-    get at() {
-      return `127.0.0.1:${port}`;
-    },
-    connection: () => connection,
-    /** Firstmate quits there, and later opens again. */
-    quit: () => connection.close(),
-    reopen: async () => {
-      connection = listen();
-      await connection.settled();
-    },
-    /** The home's address changes: it stops answering where it was, and answers somewhere else. */
-    move: async () => {
-      await connection.close();
-      port = await claimedPort();
-      connection = listen();
-      await connection.settled();
-    },
-    link: async (kind: DeviceKind = "work") => {
-      const { link } = pairing.invite({ kind, at: `127.0.0.1:${port}` });
-      await connection.settled();
-      return link;
-    },
-    /** The link inside the command for another user on this Mac, where the home sends it. */
-    command: async () => {
-      const { link } = pairing.invite({ kind: "work", command: "another-user" });
-      await connection.settled();
-      return link;
-    },
-  };
-}
+const { home, runs } = helperHomeFixture();
 
 /** This Mac's own network address, as `os.networkInterfaces()` lists it. */
 const network = (...addresses: string[]): NodeJS.Dict<NetworkInterfaceInfo[]> => ({
@@ -163,23 +66,6 @@ const network = (...addresses: string[]): NodeJS.Dict<NetworkInterfaceInfo[]> =>
       }) as NetworkInterfaceInfo,
   ),
 });
-
-/** A person at Terminal: what was shown, and what they type when asked. */
-function person(answer = "yes") {
-  const said: string[] = [];
-  const asked: string[][] = [];
-  const io: HelperIO = {
-    say: (lines) => said.push(...lines),
-    ask: async (lines, prompt) => {
-      asked.push([...lines, prompt]);
-      return answer;
-    },
-  };
-  return { io, said, asked };
-}
-
-const join_ = (text: string, dataDir: string, io: HelperIO) =>
-  joinHome({ text, dataDir, io, device: { name: "MacBook Pro", user: BUILDER }, timeoutMs: 2_000 });
 
 const thisMac = { thisMac: true, host: "127.0.0.1" };
 
@@ -513,6 +399,54 @@ describe("finding the home again after its address changes", () => {
     runs.push(started.run);
     return { run: started.run, said };
   }
+
+  it.each(["join", "rejoin"] as const)(
+    "finishes an accepted %s locally when policy turns off reach",
+    async (kind) => {
+      const at = await home();
+      const before = kind === "rejoin" ? await joinedAt(at) : null;
+      const dataDir = before?.dataDir ?? scratchDir("infinitary-helper-");
+      if (before) await at.move();
+      const policy = new AbortController();
+      const find = dial.findHomeAgain;
+      const claim = dial.claimLink;
+      const accepted = (grant: DeviceGrant) => {
+        policy.abort(new Error("Remote access turned off"));
+        return grant;
+      };
+      const afterClaim = before
+        ? vi
+            .spyOn(dial, "findHomeAgain")
+            .mockImplementation(async (...args) => accepted(await find(...args)))
+        : vi
+            .spyOn(dial, "claimLink")
+            .mockImplementation(async (...args) => accepted(await claim(...args)));
+      const installed = join(dataDir, "startup-receipt");
+      try {
+        const link = await at.link();
+        const outcome = await joinHome({
+          text: link,
+          dataDir,
+          io: person().io,
+          device: { name: "MacBook Pro", user: BUILDER },
+          timeoutMs: 2_000,
+          dial: { signal: policy.signal },
+          background: async () => {
+            writeFileSync(installed, "startup configured locally\n");
+            return "running";
+          },
+        });
+        expect(outcome).toMatchObject({ ok: true, again: Boolean(before) });
+        expect(new JoinedHome(dataDir).read()?.grant).toMatchObject({
+          at: at.at,
+          deviceId: before?.grant.deviceId ?? at.pairing.list()[0]?.id,
+        });
+        expect(readFileSync(installed, "utf8")).toBe("startup configured locally\n");
+      } finally {
+        afterClaim.mockRestore();
+      }
+    },
+  );
 
   it("finds its home where a new link says, as the same computer, with its run stopped first and everything kept", async () => {
     const joinedNames: { again: boolean }[] = [];
@@ -1006,6 +940,146 @@ describe("running work for a home", () => {
     return { started, said };
   }
 
+  // INF-15013: the crew memory watch a run starts looks every five seconds
+  // until it is stopped, so a run that ends stops it.
+  it("stops the crew memory watch it started when it stops", async () => {
+    const watches = followCrewWatches();
+    const at = await joined();
+    const { started } = start(at.dataDir);
+    if (!started.ok) throw new Error(started.reason);
+    expect(watches.started()).toBe(1);
+    expect(watches.running()).toBe(1);
+    started.run.stop();
+    expect(await started.run.ended).toBe("stopped");
+    expect(watches.running()).toBe(0);
+  });
+
+  it("closes the work socket under managed policy and finishes an admitted local update", async () => {
+    const at = await joined();
+    const dir = scratchDir("infinitary-worker-policy-");
+    const owner = await createManagedPolicy({ standIns: { policyDir: dir } });
+    const entered = deferred<void>();
+    const proceed = deferred<void>();
+    const receipt = join(at.dataDir, "updated-release");
+    try {
+      const started = startHelper({
+        dataDir: at.dataDir,
+        managedPolicy: owner,
+        say: () => {},
+        update: async (_grant, signal) => {
+          entered.resolve();
+          await proceed.promise;
+          signal.throwIfAborted();
+          return {
+            restarts: true,
+            afterRun: async () => writeFileSync(receipt, "released after local update\n"),
+          };
+        },
+      });
+      if (!started.ok) throw new Error(started.reason);
+      runs.push(started.run);
+      await expect.poll(() => started.run.state().contact).toBe("in-reach");
+      const ask = () => at.connection().ask(at.deviceId, WORK_UPDATE_ORDER, []);
+      const lost = ask().catch((error: unknown) => error);
+      await Promise.race([entered.promise, lost.then((error) => Promise.reject(error))]);
+      writeFileSync(join(dir, "managed-policy.json"), '{"disableRemoteAccess":true}');
+      await owner.refresh();
+      expect(await lost).toBeInstanceOf(Error);
+      await expect(ask()).rejects.toThrow();
+      expect(existsSync(receipt)).toBe(false);
+      proceed.resolve();
+      expect(await started.run.ended).toBe("updated");
+      expect(readFileSync(receipt, "utf8")).toBe("released after local update\n");
+    } finally {
+      proceed.resolve();
+      owner.stop();
+    }
+  });
+
+  // The approved remote allow list (docs/managed-policy.md, "Remote access by
+  // kind"): this computer's own work for its home closes once the list drops
+  // its kind - here another account's on the home's computer, joined over loopback.
+  it("ends the work run when the organization's list drops this work's kind", async () => {
+    const at = await joined();
+    const dir = scratchDir("infinitary-worker-policy-");
+    const file = join(dir, "managed-policy.json");
+    writeFileSync(file, '{"allowRemoteAccess":["this-computer-users"]}');
+    const owner = await createManagedPolicy({ standIns: { policyDir: dir } });
+    try {
+      const started = startHelper({ dataDir: at.dataDir, managedPolicy: owner, say: () => {} });
+      if (!started.ok) throw new Error(started.reason);
+      runs.push(started.run);
+      await expect.poll(() => started.run.state().contact).toBe("in-reach");
+      writeFileSync(file, '{"allowRemoteAccess":["work-computers"]}');
+      await owner.refresh();
+      expect(await started.run.ended).toBe("stopped");
+    } finally {
+      owner.stop();
+    }
+  });
+
+  // INF-10846's approved plan: where this computer's own policy asks for a
+  // yes, its home's orders to open or speak to a conversation, reach a file
+  // or update Infinitary wait for the person here, who alone answers.
+  it("refuses each order that drives this computer until the person here allows it", async () => {
+    const at = await joined();
+    const dir = scratchDir("infinitary-worker-local-yes-");
+    writeFileSync(join(dir, "managed-policy.json"), '{"requireLocalApproval":true}');
+    const owner = await createManagedPolicy({ standIns: { policyDir: dir } });
+    try {
+      const started = startHelper({
+        dataDir: at.dataDir,
+        managedPolicy: owner,
+        appVersion: "0.8.18",
+        say: () => {},
+      });
+      if (!started.ok) throw new Error(started.reason);
+      runs.push(started.run);
+      await expect.poll(() => started.run.state().contact).toBe("in-reach");
+      await expect.poll(() => existsSync(join(at.dataDir, LOCAL_YES_DOOR_FILE))).toBe(true);
+      const refusalOf = (channel: string) =>
+        at
+          .connection()
+          .ask(at.deviceId, channel, [])
+          .then(
+            () => null,
+            (error: unknown) => localYesRefusalOf(error)?.refusal.state ?? "other",
+          );
+      const orders = [
+        "inf:session:open",
+        "inf:session:prompt",
+        "inf:files:list",
+        WORK_UPDATE_ORDER,
+      ];
+      for (const channel of orders) expect(await refusalOf(channel)).toBe("waiting");
+      // An order that only reads this computer's state runs as before.
+      expect(await refusalOf("inf:computer:load")).not.toBe("waiting");
+      const asks = readLocalYes(at.dataDir)?.asks ?? [];
+      expect(asks.map((ask) => ask.kind).sort()).toEqual(["session", "update"]);
+      expect(asks.find((ask) => ask.kind === "update")?.versions?.from).toBe("0.8.18");
+
+      const session = asks.find((ask) => ask.kind === "session");
+
+      // The person here allows the home: every order but the update runs. A file
+      // order stands for them, since an open conversation here would start Claude's client.
+      const allowed = await askDoor(at.dataDir, {
+        verb: "answer",
+        ask: session?.id,
+        answer: "allow",
+      });
+      expect(allowed).toMatchObject({ ok: true, answered: 1 });
+      expect(await refusalOf("inf:files:list")).not.toBe("waiting");
+      expect(await refusalOf(WORK_UPDATE_ORDER)).toBe("waiting");
+
+      // Not now on the update refuses it as refused.
+      const update = readLocalYes(at.dataDir)?.asks.find((ask) => ask.kind === "update");
+      await askDoor(at.dataDir, { verb: "answer", ask: update?.id, answer: "not-now" });
+      expect(await refusalOf(WORK_UPDATE_ORDER)).toBe("refused");
+    } finally {
+      owner.stop();
+    }
+  });
+
   it("says nothing was joined when nothing was", () => {
     const { started, said } = start(scratchDir("infinitary-helper-"));
     expect(started).toEqual({ ok: false, reason: "not-joined" });
@@ -1231,281 +1305,157 @@ describe("whose work stays below the UI", () => {
   });
 });
 
-describe("a home that reaches this computer through its own SSH connection", () => {
-  /** The far end of the home's SSH connection on this Mac: a private socket carried to the home. */
-  async function forward(at: string): Promise<SocketForward> {
-    const made = await forwardSocket(splitDialAddress(at)?.port ?? 0);
-    forwards.push(made);
-    return made;
-  }
-
-  it("dials only the route its connection keeps now, follows a new one, and is out of reach without one", async () => {
-    const at = await home();
-    const first = await forward(at.at);
-    const { link } = at.pairing.invite(
-      { kind: "work" },
-      { remoteLogin: "builder@mini.local", via: "ssh", locality: "elsewhere" },
-    );
-    await at.connection().settled();
-    const grant = await claimLink(
-      link,
-      { kind: "work", name: "Mac mini", user: BUILDER },
-      { target: { socket: first.socket } },
-    );
-    const dataDir = scratchDir("infinitary-helper-");
-    new JoinedHome(dataDir).join(grant, Date.now());
-    let now = Date.now();
-    const started = startHelper({
-      dataDir,
-      say: () => {},
-      retryMs: [20],
-      now: () => now,
-    });
-    if (!started.ok) throw new Error(started.reason);
-    runs.push(started.run);
-    const { run } = started;
-
-    // No route yet: out of reach, and nothing is dialed - not even the
-    // home's loopback, where the grant says the home is and where it answers.
-    await expect.poll(() => run.state().contact).toBe("lost");
-    expect(first.carried()).toBe(1);
-
-    // The home's connection publishes its route: in reach through it.
-    const route = new HomeRoute(dataDir, () => now);
-    const one = route.begin();
-    route.publish(one, { socket: first.socket, homeKey: grant.homeKey, deviceId: grant.deviceId });
-    await expect.poll(() => run.state().contact).toBe("in-reach");
-    expect(first.carried()).toBe(2);
-    // A link from another home is refused while this one answers through its route.
-    const other = await home();
-    expect(await join_(await other.link(), dataDir, person().io)).toEqual({
-      ok: false,
-      reason: "joined",
-    });
-    expect(first.carried()).toBe(3);
-
-    // A new connection takes the route at another socket, and the old one
-    // drops: the same run follows it, never started again.
-    const second = await forward(at.at);
-    const two = route.begin();
-    route.publish(two, { socket: second.socket, homeKey: grant.homeKey, deviceId: grant.deviceId });
-    first.cut();
-    await expect.poll(() => second.carried()).toBe(1);
-    await expect.poll(() => run.state().contact).toBe("in-reach");
-    expect(first.carried()).toBe(3);
-
-    // Its connection stops renewing it, and the route it left is no route:
-    // out of reach, the same computer, nothing forgotten or dialed elsewhere.
-    now += ROUTE_LEASE_MS;
-    second.cut();
-    await expect.poll(() => run.state().contact).toBe("lost");
-    expect(second.carried()).toBe(1);
-    expect(run.state().removed).toBe(false);
-    // As it was, with where the home said it runs, which its welcome told the run.
-    expect(new JoinedHome(dataDir).read()?.grant).toEqual({ ...grant, onHomeMac: false });
-    expect(at.pairing.list()).toEqual([expect.objectContaining({ id: grant.deviceId })]);
-
-    // Renewed, it is in reach again where it was.
-    route.publish(two, { socket: second.socket, homeKey: grant.homeKey, deviceId: grant.deviceId });
-    await expect.poll(() => run.state().contact).toBe("in-reach");
-    run.stop();
-    expect(await run.ended).toBe("stopped");
-  });
-
-  // INF-247, the captain's pick on INF-460, and INF-472: the Mac mini joined
-  // as `work` through the home's SSH connection, whose grant names only that
-  // connection's far end. The home's Update holds that connection
-  // (`SshConnections.hold`), so the controller here has withdrawn its route
-  // before the update starts, and nothing here can dial the home. Updated
-  // before its run heard where it runs, the update keeps the home's word
-  // from its own arguments, so its agent follows it: an app on a separate
-  // Mac, and the low priority another user here always had.
-  it("keeps where it runs from the home's word as an update sets its agent up anew while the home holds its connection", async () => {
-    const PROCESS_TYPE = "<key>ProcessType</key>\n\t<string>Interactive</string>";
-    for (const [locality, separate] of [
-      ["elsewhere", true],
-      ["this-mac", false],
-    ] as const) {
-      const at = await home();
-      const joining = await forward(at.at);
-      const { link } = at.pairing.invite(
-        { kind: "work" },
-        { remoteLogin: "builder@mini.local", via: "ssh", locality },
-      );
-      await at.connection().settled();
-      // Kept as a join kept it before its home said where it runs.
-      const grant = await claimLink(
-        link,
-        { kind: "work", name: "Mac mini", user: BUILDER },
-        { target: { socket: joining.socket } },
-      );
-      expect(grant.onHomeMac).toBeUndefined();
-      const dataDir = scratchDir("infinitary-helper-");
-      new JoinedHome(dataDir).join(grant, Date.now());
-      const expected = { homeKey: grant.homeKey, deviceId: grant.deviceId };
-
-      // The home's SSH connection runs the controller here, which publishes
-      // its route once the home's forward is in place.
-      const input = new PassThrough();
-      const output = new PassThrough();
-      let said = "";
-      output.on("data", (chunk: Buffer) => {
-        said += chunk.toString();
-      });
-      const ended = connectFromHome({
-        dataDir,
-        expected,
-        input,
-        output,
-        socketBase: socketScratchDir("fm-b-"),
-        agent: async () => "running",
-      });
-      const socket = await vi.waitFor(() => {
-        const first = readSshMessage(controllerSaysSchema, said.split("\n")[0] ?? "");
-        if (first?.firstmate !== "socket") throw new Error("The controller said no socket yet.");
-        return first.socket;
-      });
-      const forwarded = await forwardSocket(splitDialAddress(at.at)?.port ?? 0, socket);
-      forwards.push(forwarded);
-      input.write(sshMessageLine({ firstmate: "forwarded", v: SSH_MESSAGE_VERSION }));
-      await expect.poll(() => new HomeRoute(dataDir).current(grant)).toBe(socket);
-
-      // The home's Update holds its connection: the SSH session ends, and
-      // the route goes with it, before anything is sent.
-      input.end();
-      expect(await ended).toBe("ended");
-      expect(new HomeRoute(dataDir).current(grant)).toBeNull();
-      const carried = forwarded.carried();
-      // The grant alone reads the home's own Mac: `work`, through its SSH.
-      expect(separateMac(dataDir), locality).toBe(false);
-      const contacts: WorkDeviceContact[] = [];
-      at.connection().onWorkDevice((contact) => contacts.push(contact));
-      const background: BackgroundContext = {
-        flavor: "dev",
-        dataDir,
-        homeDir: scratchDir("infinitary-helper-user-"),
-        uid: 502,
-        launchctl: async () => ({ ok: true, output: "" }),
-      };
-      const sent = join(scratchDir("infinitary-helper-sent-"), "Infinitary.app");
-      mkdirSync(join(sent, "Contents", "MacOS"), { recursive: true });
-      writeFileSync(join(sent, "Contents", "MacOS", "Infinitary"), "#!/bin/sh\n", { mode: 0o755 });
-      // What the home's list found of where it joined from, which its Update names.
-      const onThisMac = at.pairing.list().find(({ id }) => id === grant.deviceId)?.onThisMac;
-      expect(onThisMac, locality).toBe(!separate);
-      expect(
-        await updateFromHome(
-          { dataDir, background, backgroundEnv: {}, expected, onHomeMac: onThisMac },
-          sent,
-        ),
-      ).toEqual({ firstmate: "updated", background: "running" });
-      const agent = join(
-        background.homeDir,
-        "Library",
-        "LaunchAgents",
-        `${serviceLabel("dev")}.plist`,
-      );
-      if (separate) expect(readFileSync(agent, "utf8"), locality).toContain(PROCESS_TYPE);
-      else expect(readFileSync(agent, "utf8"), locality).not.toContain("ProcessType");
-      // The grant keeps the home's word: later runs read it, whatever the agent's text says.
-      expect(new JoinedHome(dataDir).read()?.grant.onHomeMac, locality).toBe(!separate);
-      writeFileSync(agent, "not a priority reading");
-      expect(separateMac(dataDir), locality).toBe(separate);
-      // Nothing dialed the home while it held its connection.
-      expect(forwarded.carried(), locality).toBe(carried);
-      expect(contacts).toEqual([]);
-    }
-  });
-
-  it("moves a computer joined by a command onto the home's SSH when the home finds it again by its address", async () => {
+describe("a computer that runs work, asked for its sign-ins after its stop", () => {
+  // Intent: a merge batch's integration run failed on a placed computer's
+  // work folder that came back, holding only Pi's catalog sign-in file
+  // (pi-base/auth.json), after its test had removed it: the sign-ins loaded
+  // once the run had stopped, with nothing left to close them.
+  it("loads no sign-ins once stopped, so nothing they write comes back after the stop", async () => {
     const at = await home();
     const dataDir = scratchDir("infinitary-helper-");
     const joined = await join_(await at.link(), dataDir, person().io);
     if (!joined.ok) throw new Error(joined.reason);
-    expect(joined.grant).not.toHaveProperty("via");
-    mkdirSync(join(dataDir, "accounts"), { recursive: true });
-    writeFileSync(join(dataDir, "accounts", "kept"), "a sign-in\n");
-    const before = new JoinedHome(dataDir).read();
-
-    // This Mac's address changes, so the command's grant dials where it was.
-    await at.move();
-    const through = await forward(at.at);
-    const { link } = at.pairing.invite(
-      { kind: "work" },
-      { remoteLogin: "builder@mini.local", via: "ssh", locality: "elsewhere" },
-    );
-    await at.connection().settled();
-    const steps: string[] = [];
-    const outcome = await joinHome({
-      text: link,
+    // A conversation an earlier run left here, so the conversations load at start.
+    mkdirSync(join(dataDir, "tasks", "t-left"), { recursive: true });
+    let accounts: (() => Promise<unknown>) | undefined;
+    let loaded = 0;
+    const started = startHelper({
       dataDir,
-      io: person().io,
-      device: { name: "Mac mini", user: BUILDER },
-      timeoutMs: 2_000,
-      dial: { target: { socket: through.socket } },
-      pauseBackground: async () => {
-        steps.push("paused");
-        return async () => {
-          steps.push("resumed");
-        };
+      say: () => {},
+      retryMs: [20],
+      conversations: async (start) => {
+        accounts = start.accounts;
+        return {
+          host: { stopping: () => {}, reached: () => {}, homeAsked: () => {} },
+          close: async () => {},
+        } as unknown as Conversations;
       },
-      background: async () => {
-        steps.push("started");
-        return "running";
+      signIns: async () => {
+        loaded += 1;
+        return {
+          host: { reached: () => {}, dropped: () => {} },
+          close: async () => {},
+        } as unknown as HeldSignIns;
       },
     });
-
-    expect(outcome).toMatchObject({ ok: true, again: true });
-    expect(steps).toEqual(["paused", "started"]);
-    const grant = { ...joined.grant, at: parsePairingLink(link).at, via: "ssh" };
-    expect(new JoinedHome(dataDir).read()).toEqual({ ...before, grant });
-    expect(readFileSync(join(dataDir, "accounts", "kept"), "utf8")).toBe("a sign-in\n");
-    expect(at.pairing.list()).toEqual([expect.objectContaining({ id: joined.grant.deviceId })]);
-    expect(at.pairing.sshConnections()).toEqual([
-      { deviceId: joined.grant.deviceId, address: "builder@mini.local" },
-    ]);
-    expect(at.pairing.addressChanged(joined.grant.deviceId, ["192.168.1.40:1"])).toBe(false);
-
-    // Its run dials only the route the home's SSH keeps, never an address.
-    const now = Date.now();
-    const started = startHelper({ dataDir, say: () => {}, retryMs: [20], now: () => now });
     if (!started.ok) throw new Error(started.reason);
     runs.push(started.run);
-    await expect.poll(() => started.run.state().contact).toBe("lost");
-    const carried = through.carried();
-    const route = new HomeRoute(dataDir, () => now);
-    route.publish(route.begin(), {
-      socket: through.socket,
-      homeKey: grant.homeKey,
-      deviceId: grant.deviceId,
-    });
-    await expect.poll(() => started.run.state().contact).toBe("in-reach");
-    expect(through.carried()).toBeGreaterThan(carried);
-  });
+    await expect.poll(() => accounts).toBeDefined();
 
-  it("keeps a computer the home added by its address on the home's SSH, refusing a command's link", async () => {
+    await started.run.stop();
+    await expect(accounts?.()).rejects.toThrow("This computer is stopping.");
+    expect(loaded).toBe(0);
+  });
+});
+
+describe("a work service beside the first mate that joins its work", () => {
+  // INF-13035's approved plan, part 2: the first mate stops the work service
+  // beside it where nothing is lost, as a hand-over does, before taking its
+  // work over (docs/devices.md, "Work a move left beside the first mate").
+  it("stops each conversation as a hand-over does before letting go once a join is noted beside it, and only then", async () => {
     const at = await home();
-    const through = await forward(at.at);
-    const ssh = at.pairing.invite(
-      { kind: "work" },
-      { remoteLogin: "builder@mini.local", via: "ssh", locality: "elsewhere" },
-    );
-    await at.connection().settled();
-    const grant = await claimLink(
-      ssh.link,
-      { kind: "work", name: "Mac mini", user: BUILDER },
-      { target: { socket: through.socket } },
-    );
-    const dataDir = scratchDir("infinitary-helper-");
-    new JoinedHome(dataDir).join(grant, Date.now());
-    const outcome = await joinHome({
-      text: await at.link(),
+    for (const joining of [true, false]) {
+      const homeData = scratchDir("infinitary-joined-home-");
+      const dataDir = join(homeData, "work");
+      mkdirSync(dataDir);
+      const joined = await join_(await at.link(), dataDir, person().io);
+      if (!joined.ok) throw new Error(joined.reason);
+      mkdirSync(join(dataDir, "tasks", "t-left"), { recursive: true });
+      if (joining) writeFileSync(join(homeData, JOINING_FILE), "{}\n");
+      const steps: string[] = [];
+      const started = startHelper({
+        dataDir,
+        say: () => {},
+        retryMs: [20],
+        conversations: async () => {
+          steps.push("held");
+          return {
+            host: {
+              stopping: () => {},
+              reached: () => {},
+              homeAsked: () => {},
+              taskKeyOf: () => undefined,
+              saveForHandOver: async (limitMs: number) => {
+                steps.push(`saved within ${limitMs} ms`);
+              },
+            },
+            close: async () => {
+              steps.push("closed");
+            },
+          } as unknown as Conversations;
+        },
+      });
+      if (!started.ok) throw new Error(started.reason);
+      runs.push(started.run);
+      await expect.poll(() => steps).toEqual(["held"]);
+
+      await started.run.stop();
+      expect(steps).toEqual(
+        joining ? ["held", `saved within ${JOIN_SAVE_MS} ms`, "closed"] : ["held", "closed"],
+      );
+    }
+  });
+});
+
+describe("a work service whose work a move handed to the first mate beside it", () => {
+  // #2066: the old home slept through the arrival, and asks for it again when it wakes.
+  it("keeps answering the move's arrive, starting the first mate again, until the old home says it moved, and only then ends with its grant and background start set aside", async () => {
+    const at = await home();
+    const homeData = scratchDir("infinitary-handed-over-home-");
+    const dataDir = join(homeData, "work");
+    mkdirSync(dataDir);
+    const joined = await join_(await at.link(), dataDir, person().io);
+    if (!joined.ok) throw new Error(joined.reason);
+    const unit = join(scratchDir("infinitary-handed-over-unit-"), "infinitary-run.service");
+    writeFileSync(unit, "[Service]\n");
+    writeInstalled(dataDir, { service: { label: "infinitary-run", file: unit }, app: null });
+    // The move arrived as the old home slept: the first mate started, and the old home never heard.
+    const move = randomUUID();
+    const folder = join(dataDir, HOME_ARRIVING_DIR, move);
+    mkdirSync(folder, { recursive: true });
+    const arrival = { addresses: [`127.0.0.1:${await claimedPort()}`], started: true };
+    writeFileSync(join(folder, HANDED_OVER_FILE), "{}\n");
+    writeFileSync(join(folder, UNHEARD_FILE), `${JSON.stringify({ homeNumber: 2 })}\n`);
+    writeFileSync(join(folder, ARRIVED_FILE), `${JSON.stringify(arrival)}\n`);
+    let starts = 0;
+    const said: string[] = [];
+    const started = startHelper({
       dataDir,
-      io: person().io,
-      device: { name: "Mac mini", user: BUILDER },
-      timeoutMs: 2_000,
+      say: (lines) => said.push(...lines),
+      retryMs: [20],
+      startHome: async () => {
+        starts += 1;
+        return true;
+      },
     });
-    expect(outcome).toMatchObject({ ok: false });
-    expect(new JoinedHome(dataDir).read()?.grant).toEqual(grant);
+    if (!started.ok) throw new Error(started.reason);
+    runs.push(started.run);
+    await expect.poll(() => started.run.state().contact).toBe("in-reach");
+
+    // The old home sleeps: the run stays, grant and background start in place.
+    await at.quit();
+    await expect.poll(() => started.run.state().contact).not.toBe("in-reach");
+    await at.reopen();
+    await expect.poll(() => started.run.state().contact).toBe("in-reach");
+    expect(existsSync(join(dataDir, "home.json"))).toBe(true);
+    expect(existsSync(unit)).toBe(true);
+
+    // Awake, it asks the arrive again: nothing answers at the first mate's door here, so it starts.
+    const order = [{ move, homeNumber: 2, manifestSha256: "0".repeat(64) }];
+    expect(await at.connection().ask(joined.grant.deviceId, HOME_ARRIVE_ORDER, order)).toEqual(
+      arrival,
+    );
+    expect(starts).toBe(1);
+    expect(existsSync(join(dataDir, "home.json"))).toBe(true);
+
+    await at
+      .connection()
+      .moved({ homeNumber: 2, addresses: arrival.addresses, to: joined.grant.deviceId });
+    expect(await started.run.ended).toBe("stopped");
+    expect(said).toContain(helperWords.handedOver[0]);
+    expect(existsSync(join(dataDir, "home.json"))).toBe(false);
+    expect(existsSync(join(homeData, "moved-away", move, "work", "home.json"))).toBe(true);
+    expect(existsSync(unit)).toBe(false);
+    expect(readInstalled(dataDir).service).toBeNull();
   });
 });

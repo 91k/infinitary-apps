@@ -41,12 +41,12 @@ import Observation
     /// The answers a body born now starts with.
     public func fill(_ cardID: String) -> PhoneJSON { answers[cardID] ?? .array([]) }
 
-    /// The card's body read its answers.
+    /// The card's body read its answers. A reading the phone already holds still reaches the rules: it shows the body
+    /// took another screen's answer, which `PhoneDraftSync` then stops holding over the body's words.
     public func read(_ cardID: String, answers reading: PhoneJSON) {
-        guard answers[cardID] != reading else { return }
         let before = local(cardID)
-        answers[cardID] = reading
-        sync.changed(cardID, before: before, after: local(cardID))
+        if answers[cardID] != reading { answers[cardID] = reading }
+        sync.changed(cardID, before: before, after: local(cardID), read: true)
     }
 
     /// The captain changed the words in the card's field.
@@ -124,10 +124,14 @@ import Observation
     private func apply(_ cardID: String, _ parts: PhoneDraftParts) {
         if let taken = parts.answers {
             // A body on screen takes them at once, even its own kept answers, which replace another screen's answer
-            // waiting on a question being typed in, and reads them back; a body born later starts with them.
+            // waiting on a question being typed in, and reads them back; a body born later starts with them. A body
+            // skips a value it does not offer, such as a revised card's new option while the earlier body still shows,
+            // so the answers here take them even when a body did; a preview's setting stays out, since a preview that
+            // refuses it keeps and reads back its own.
             var filled = false
             for fill in (bodies[cardID] ?? [:]).values where fill(.array(taken)) { filled = true }
-            if !filled { set(\.answers, cardID, .array(PhoneDraftSync.withDraftAnswers(answers[cardID]?.list ?? [], taken))) }
+            let kept = filled ? taken.filter { !$0["json"].flag } : taken
+            if !kept.isEmpty { set(\.answers, cardID, .array(PhoneDraftSync.withDraftAnswers(answers[cardID]?.list ?? [], kept))) }
         }
         if let given = parts.words {
             if typing.contains(cardID) { waitingWords[cardID] = (given, words[cardID]) }

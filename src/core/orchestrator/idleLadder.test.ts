@@ -7,6 +7,7 @@
  */
 import { writeFileSync } from "node:fs";
 import { type Card, cardPresentation, cardTakesReplies } from "@shared/cards";
+import * as m from "@shared/i18n/messages.generated";
 import { describe, expect, it, vi } from "vitest";
 import {
   askedOn,
@@ -26,10 +27,12 @@ import {
   wakesThroughInbox,
 } from "../../../tests/helpers/idleLadderHarness";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { standingApproval } from "../../../tests/helpers/settleHarness";
 import { tableRowsRead } from "../../../tests/helpers/tableRowsRead";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { initOverflowDir } from "../overflow";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
+import type { MergeWait } from "../storage/taskRecords";
 import { TaskProtocol } from "../tasks/taskProtocol";
 import { TIMELINE_CAP } from "../tasks/timelineCompaction";
 import { SUPERVISOR_STEER } from "./crewRuntime";
@@ -46,7 +49,7 @@ fakeCrewTimersEachTest();
 describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
   const { clock, hostClock, clockedSetup, stopped, sweepWhenDue } = idleLadderHarness();
 
-  it("still says the last plan stands after compaction folds the note that carried it (INF-866 K2)", async () => {
+  it("still hands the last plan back after compaction folds the note that carried it (INF-866 K2, INF-9143)", async () => {
     const h = clockedSetup(fakeCrewmate());
     const { taskId } = await h.supervisor.intake.commission({
       title: "Long check",
@@ -64,7 +67,7 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
     const timeline = h.tasks.timeline(taskId);
     expect(timeline.some((event) => event.text === "Starting the check.")).toBe(false);
     expect(progress("Checked the last library.")).toBe(
-      "Noted on your task's timeline; your last plan stands.",
+      'Noted on your task\'s timeline; your saved plan, sent just now, reads 0 of 1 · Check libraries: [{"label":"Check libraries","short":"Check","state":"current"}]. If an item has moved, send the whole list with your next note.',
     );
   });
 
@@ -96,9 +99,12 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
     progress("Starting the library check.", plan);
     clock.now += 11_000;
     const before = h.tasks.timeline(taskId).length;
-    // INF-484 move 5: a note that omits the list is written, and the last list stands.
+    // INF-484 move 5: a note that omits the list is written, and the last list
+    // stands; INF-9143: its answer hands that list back.
     const kept = progress("The library check completed; preparing the test image.");
-    expect(kept).toBe("Noted on your task's timeline; your last plan stands.");
+    expect(kept).toBe(
+      'Noted on your task\'s timeline; your saved plan, sent just now, reads 0 of 3 · Check fixture libraries: [{"label":"Check fixture libraries","short":"Check","state":"current"},{"label":"Prepare test image","short":"Image","state":"next"},{"label":"Run the tests","short":"Test","state":"next"}]. If an item has moved, send the whole list with your next note.',
+    );
     expect(h.tasks.timeline(taskId)).toHaveLength(before + 1);
     expect(protocol.detail(taskId).plan?.items.map((item) => item.state)).toEqual([
       "current",
@@ -714,6 +720,40 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
     expect(supervisor.facts.crewStatus(taskId)[0]?.stalled).toBe("stalled 10h · 2 wakes");
   });
 
+  // INF-9997's review: Nudge is the same continue-task as Continue, which the
+  // captain chose to hide while a turn the app stopped under twice is held.
+  it("raises a crash-held task's card without Nudge, and refuses the continue-task an earlier card sends", async () => {
+    const harness = await stopped();
+    const { supervisor, crewmate, inbox, taskId, at, cards, events } = harness;
+    // The app stopped unexpectedly twice under the lane's turn.
+    const row = inbox.enqueue(taskId, "run the release checklist");
+    for (let end = 0; end < 2; end += 1) {
+      inbox.markDelivered([row]);
+      inbox.resetInFlight([], { unexpected: true });
+    }
+    expect(inbox.stuck(taskId)).toMatchObject({ crashes: 2 });
+    const prompts = crewmate.promptCalls.length;
+    for (const idle of [10, 20, 50, 80]) await at(minutes(idle));
+    const card = cards().find((entry) => entry.id === `card-stall-${taskId}`);
+    expect(card?.actions.map((action) => [action.label, action.default === true])).toEqual([
+      ["Back to backlog", true],
+      ["Discard", false],
+    ]);
+    expect(card?.body).toContain(
+      "<p>It stopped with nothing running and no question for you. Your first mate was told twice, and nothing has moved since.</p>",
+    );
+    expect(card?.body).toContain("there is no Nudge");
+
+    // A Nudge from a card raised before the hold runs nothing and says why.
+    supervisor.hostOps.runHostOp({ kind: "host", op: "continue-task", arg: taskId });
+    await settle();
+    expect(crewmate.promptCalls).toHaveLength(prompts);
+    expect(inbox.stuck(taskId)).toMatchObject({ crashes: 2 });
+    expect(events.filter((event) => event.type === "firstmate_note").at(-1)).toMatchObject({
+      text: expect.stringContaining(m.taskMoveCrashHeld()),
+    });
+  });
+
   it("a wake the paused Firstmate never took is not ignored: no stall card while the seat waits, and the clock runs from delivery (W1 S9)", async () => {
     const harness = await stopped();
     // The Firstmate's seat is paused: nothing takes the wakes it is sent.
@@ -1071,6 +1111,7 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
     // nudge names it rather than claim nothing is up (FI3-438).
     const noted = await stopped();
     noted.specs[0]?.onCard?.({ title: "FYI", body: "<p>The pin moved.</p>", actions: [] });
+    noted.supervisor.cards.closeOut({ kind: "crewmate", taskId: noted.taskId }, "idle");
     await noted.at(minutes(10));
     const fyi = noted.cards().find((card) => card.title === "FYI") as Card;
     expect(noted.crewmate.promptCalls.at(-1)).toBe(idleNoteNudgeText({ id: fyi.id, title: "FYI" }));
@@ -1094,6 +1135,7 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
   it("names the note up on the task at every rung, never claiming no card is up (FI3-438)", async () => {
     const { supervisor, crewmate, specs, ops, ledgerFacts, taskId, at, cards } = await stopped();
     specs[0]?.onCard?.({ title: "Released 0.1.30", body: "<p>0.1.30 is out.</p>", actions: [] });
+    supervisor.cards.closeOut({ kind: "crewmate", taskId }, "idle");
     await settle();
     const outcome = cards().find((card) => card.title === "Released 0.1.30") as Card;
     const note = { id: outcome.id, title: outcome.title };
@@ -1112,6 +1154,134 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
     supervisor.cardActions.act(`card-stall-${taskId}`, "nudge");
     await settle();
     expect(crewmate.promptCalls.at(-1)).toBe(idleNoteNudgeText(note));
+  });
+
+  // INF-12323: on Dec 11 INF-11625's crewmate, its merge note up, was nudged
+  // only about that note and answered from an earlier summary that every
+  // check passed, while one cancelled check in the host's reading kept its
+  // approved change out of every batch. The nudge names the kept merge's
+  // stop and the red checks of that reading.
+  it("names the kept merge's stop and the host's red checks beside the merge note (INF-12323)", async () => {
+    const { supervisor, crewmate, specs, ledgerFacts, tasks, taskId, at, cards } = await stopped();
+    const head = "800210e".padEnd(40, "0");
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: a cancelled matrix run keeps its unexpanded name in the host's reading
+    const cancelled = "android (${{ matrix.target }})";
+    seedDelivery(tasks, taskId, {
+      mode: "queue-pr",
+      headSha: head,
+      mergeAuthorization: standingApproval({
+        approvedHead: head,
+        waiting: { on: "checks", head, at: 1 },
+      }),
+      checks: {
+        headSha: head,
+        items: [
+          { name: "unit", state: "success" },
+          { name: cancelled, state: "cancelled" },
+        ],
+        complete: true,
+        absenceDeclared: false,
+      },
+    });
+    specs[0]?.onCard?.({
+      title: "Approved",
+      body: "<p>Approved; waits to merge.</p>",
+      actions: [],
+    });
+    supervisor.cards.closeOut({ kind: "crewmate", taskId }, "idle");
+    await settle();
+    const outcome = cards().find((card) => card.title === "Approved") as Card;
+    const note = { id: outcome.id, title: outcome.title };
+    const stop = { on: "checks", head, red: [cancelled] } as const;
+
+    await at(minutes(10));
+    expect(ledgerFacts.at(-1)).toEqual({ kind: "idle-nudge", thread: false, note, stop });
+    const nudge = crewmate.promptCalls.at(-1);
+    expect(nudge).toBe(idleNoteNudgeText(note, false, false, { ...stop, red: [...stop.red] }));
+    expect(nudge).toContain(`it stopped at ${head} because its checks have not all passed`);
+    expect(nudge).toContain(`these checks red: ${JSON.stringify(cancelled)}`);
+  });
+
+  // INF-12323: once the merge click resolves the merge card, no card is up, so the plain
+  // nudge goes, and it asked for "your merge card". With the kept merge stopped it names the
+  // stop and the red checks instead.
+  it("names the kept merge's stop in the plain nudge with no card up, never asking for a merge card (INF-12323)", async () => {
+    const { crewmate, ledgerFacts, tasks, taskId, at } = await stopped();
+    const head = "800210e".padEnd(40, "0");
+    seedDelivery(tasks, taskId, {
+      mode: "queue-pr",
+      headSha: head,
+      mergeAuthorization: standingApproval({
+        approvedHead: head,
+        waiting: { on: "checks", head, at: 1 },
+      }),
+      checks: {
+        headSha: head,
+        items: [{ name: "lint", state: "failure" }],
+        complete: true,
+        absenceDeclared: false,
+      },
+    });
+
+    await at(minutes(10));
+    expect(ledgerFacts.at(-1)).toEqual({
+      kind: "idle-nudge",
+      thread: false,
+      stop: { on: "checks", head, red: ["lint"] },
+    });
+    const nudge = crewmate.promptCalls.at(-1);
+    expect(nudge).toContain(`it stopped at ${head} because its checks have not all passed`);
+    expect(nudge).toContain('these checks red: "lint"');
+    expect(nudge).not.toContain("emit your merge card");
+  });
+
+  // A standing approval an older build saved can still wait on the retired round caps' `cap`,
+  // which no build gives any more; the nudge names that saved wait instead of a missing word.
+  it("names a kept merge's saved wait no build gives any more in plain words", async () => {
+    const { crewmate, ledgerFacts, tasks, taskId, at } = await stopped();
+    const head = "4be7c1d".padEnd(40, "0");
+    const saved = "cap" as string as MergeWait;
+    seedDelivery(tasks, taskId, {
+      mode: "queue-pr",
+      headSha: head,
+      mergeAuthorization: standingApproval({
+        approvedHead: head,
+        waiting: { on: saved, head, at: 1 },
+      }),
+    });
+
+    await at(minutes(10));
+    expect(ledgerFacts.at(-1)).toEqual({
+      kind: "idle-nudge",
+      thread: false,
+      stop: { on: "cap", head, red: [] },
+    });
+    const nudge = crewmate.promptCalls.at(-1);
+    expect(nudge).toContain(
+      `it stopped at ${head} because its saved wait "cap" is one this version no longer gives.`,
+    );
+    expect(nudge).not.toContain("undefined");
+    expect(nudge).not.toContain("round cap");
+  });
+
+  // INF-12323 review: a kept merge waiting in its batch line has not stopped. The ladder still
+  // nudges it while its crewmate owes a send-back, and that nudge asks it to finish as before.
+  it("names no stop for a kept merge waiting in its batch line, owing a send-back (INF-12323)", async () => {
+    const { crewmate, ledgerFacts, tasks, taskId, at } = await stopped();
+    const head = "800210e".padEnd(40, "0");
+    seedDelivery(tasks, taskId, {
+      mode: "queue-pr",
+      headSha: head,
+      mergeAuthorization: standingApproval({
+        approvedHead: head,
+        waiting: { on: "queue", head, at: 1 },
+        sentBack: { head, at: 2 },
+      }),
+    });
+
+    await at(minutes(10));
+    expect(ledgerFacts.at(-1)).toEqual({ kind: "idle-nudge", thread: false });
+    expect(crewmate.promptCalls.at(-1)).toBe(IDLE_NUDGE_TEXT);
   });
 
   // INF-1732: INF-1718's crewmate was nudged for a completion card on an

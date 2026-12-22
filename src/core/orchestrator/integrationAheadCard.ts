@@ -2,11 +2,13 @@ import type { Card } from "@shared/cards";
 import * as m from "@shared/i18n/messages.generated";
 import {
   AHEAD_CARD_WORDS,
+  ALLOW_VALUE,
   ASK_ROW_WORDS,
   allowFieldOf,
   INTEGRATION_ASK_WORDS,
   integrationApprovalLabel,
 } from "@shared/integrations";
+import { placeOf } from "@shared/placeFacts";
 import type { IntegrationAsk } from "@shared/writeAsk";
 import { WHOLE_ACTION } from "../integrations/scopes";
 import { escapeCardText } from "./cardText";
@@ -49,7 +51,7 @@ export function integrationAheadCard(
       options.joined?.has(ask.id)
         ? `<span class="inf-ask-joined">${ASK_ROW_WORDS.joined}</span>`
         : "",
-      `<label class="inf-ask-out"><input type="checkbox" name="${text(allowFieldOf(ask.id))}" value="allow" checked> ${text(AHEAD_CARD_WORDS.allow)}</label>`,
+      `<label class="inf-ask-out"><input type="checkbox" name="${text(allowFieldOf(ask.id))}" value="${ALLOW_VALUE}" checked> ${text(AHEAD_CARD_WORDS.allow)}</label>`,
       "</div>",
       !shared && ask.reason ? `<p class="inf-ask-why">${text(ask.reason)}</p>` : "",
       `<details class="inf-grants-more" data-inf-ask-whole><summary>${text(AHEAD_CARD_WORDS.example)}</summary>`,
@@ -94,26 +96,26 @@ export function integrationAheadCard(
 }
 
 function removes(ask: IntegrationAsk): boolean {
-  return ask.scope?.forge?.removes === true;
+  return placeOf(ask.scope)?.removes === true;
 }
 
 /**
  * What one row's yes covers, in the words its card's task yes uses, its
- * project or path in mono. A row whose scope is not a forge place names its
+ * container or path in mono. A row whose scope declares no place names its
  * action and the scope's own words.
  */
 function aheadLine(ask: IntegrationAsk): string {
   const text = escapeCardText;
   const scope = ask.scope;
-  const forge = scope?.forge;
+  const place = placeOf(scope);
   const mono = (value: string) => `<span class="inf-mono">${text(value)}</span>`;
-  if (forge?.project && forge.size === "changes")
-    return withMono((project) => m.integrationsPlaceChanges({ project }), forge.project);
-  if (forge?.project && forge.size === "removals")
-    return withMono((project) => m.integrationsPlaceRemovals({ project }), forge.project);
-  if (forge?.project && forge.size === "project")
-    return `${text(forge.removes ? INTEGRATION_ASK_WORDS.removeProject : INTEGRATION_ASK_WORDS.changeProject)} ${mono(forge.project)}`;
-  if (forge) return withMono(AHEAD_CARD_WORDS.exact, forge.path);
+  if (place?.container && place.size === "changes")
+    return withMono((project) => m.integrationsPlaceChanges({ project }), place.container);
+  if (place?.container && place.size === "removals")
+    return withMono((project) => m.integrationsPlaceRemovals({ project }), place.container);
+  if (place?.container && place.size === "container")
+    return `${text(place.removes ? INTEGRATION_ASK_WORDS.removeProject : INTEGRATION_ASK_WORDS.changeProject)} ${mono(place.container)}`;
+  if (place) return withMono(AHEAD_CARD_WORDS.exact, place.path);
   const label = text(ask.label ?? ask.action);
   if (!scope || (scope.key === WHOLE_ACTION.key && scope.words === WHOLE_ACTION.words))
     return `${label}: ${text(INTEGRATION_ASK_WORDS.taskWhole)}`;

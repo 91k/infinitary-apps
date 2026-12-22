@@ -1,5 +1,145 @@
 ---
-source: 7e9417b77cb76760
+source:
+  start:
+    "9049a0f0cef107e9"
+  "#a":
+    "b26f416c8da4462a"
+  "#activity":
+    "017caf22c8952697"
+  "#allowance":
+    "714d4bbd5bb2cfd0"
+  "#ask-before-merging":
+    "838723287bf71ba1"
+  "#automation":
+    "9eebe2d9a6562b50"
+  "#b":
+    "2dbc72f49fb0f3cb"
+  "#backlog":
+    "6f7a45c843430897"
+  "#batch":
+    "8aa16ce99fa6c2d7"
+  "#branch":
+    "e80865a3e3b5f55c"
+  "#c":
+    "81e5853c57094bca"
+  "#card":
+    "7bd89480b1d24838"
+  "#checks":
+    "e542e50d6aa8029f"
+  "#command-search":
+    "001dfbc63854a9cf"
+  "#computer-that-runs-work":
+    "82b7a5cbc6db7522"
+  "#computer-where-your-first-mate-lives":
+    "83a7f690d4e71aa8"
+  "#controlling":
+    "25ff0e7c86001454"
+  "#copy-of-your-first-mate":
+    "be61dea015d1c5e3"
+  "#crews-browser":
+    "0349846d2bc43163"
+  "#crewmate":
+    "39b92f4bb1bc4e9f"
+  "#d":
+    "ebc0a774ae62ad58"
+  "#decision":
+    "f7746dafcb680bde"
+  "#diagnostics":
+    "022a8fd60e082aaf"
+  "#f":
+    "ee8f8ab2a8017f06"
+  "#first-mate":
+    "1842816336fe15b9"
+  "#focus":
+    "40779bbd8e3a0ab7"
+  "#h":
+    "3e359f99e0b16e95"
+  "#home":
+    "d1c1bbcc980f76e1"
+  "#i":
+    "fb682d58afe0a6c2"
+  "#integration":
+    "31f6db3de6fc08fd"
+  "#k":
+    "958a3a35ab8b7aa2"
+  "#knowledge":
+    "efcd496b51396b92"
+  "#m":
+    "9f282abb56c3ed1e"
+  "#merge":
+    "cdd90e372cb4bc6f"
+  "#merge-card":
+    "55808c5e7e4d49cb"
+  "#message-box":
+    "fc074243970381c4"
+  "#n":
+    "3ba9355babb0a33f"
+  "#note":
+    "f40a336f3f0f8a4f"
+  "#o":
+    "3a90b48b16f0c6f5"
+  "#out-of-reach":
+    "bc6e8109702271f6"
+  "#p":
+    "6c66242a52eda500"
+  "#panel":
+    "e32ad6a4ac671a03"
+  "#personal-context":
+    "8bc5b214ad3cdcbd"
+  "#plan":
+    "0dc05d8fac256c31"
+  "#private-sites":
+    "d242df58a8ef70b9"
+  "#project":
+    "7b6ff2df7e14b465"
+  "#project-files":
+    "fbd3d089994fe8b8"
+  "#pull-request":
+    "72007872944e1c2d"
+  "#put-aside":
+    "d0cc4adbe5198d91"
+  "#q":
+    "c78e4bb9b92646c0"
+  "#queued":
+    "b214c89724953d29"
+  "#r":
+    "b2aa9c0b80cddc08"
+  "#record":
+    "cff062b569e3b3e3"
+  "#repository":
+    "b513a36b4fa0a72a"
+  "#rigor":
+    "e8c3ba9e26d8286d"
+  "#runbook":
+    "abf91c2cb196e25d"
+  "#s":
+    "d29b2c95197d1c92"
+  "#secret":
+    "ed678cca56a51457"
+  "#signed-in-sites":
+    "2351c3627608cfc8"
+  "#standing-direction":
+    "d15c59cf2426df2f"
+  "#subscription":
+    "d90a3416b6a35fd7"
+  "#t":
+    "4f2b8dac8632a07d"
+  "#tag":
+    "4a071ee377be71e9"
+  "#take-over":
+    "15b808858a363fc6"
+  "#task":
+    "bc882632075774be"
+  "#task-board":
+    "b4b120a22e0f5ee7"
+  "#thread":
+    "8c87d9a34ac8bb94"
+  "#w":
+    "e30e2ccdd1a9824d"
+  "#waiting-on-you":
+    "4ad8ca4404e95956"
+  "#working-copy":
+    "bea8f1f732cf43c1"
 title: Glosario
 description: Las palabras que Infinitary usa con un significado propio, cada una en una o dos frases, con un enlace a la página que la explica.
 ---
@@ -86,12 +226,12 @@ Consulta [Tus otras computadoras](/es/your-other-computers/#the-computer-where-y
 ### Controlando {#controlling}
 
 Lo que hace otra computadora que agregaste mientras Infinitary está abierto ahí: muestra a tu primer oficial desde la computadora donde vive.
-La parte superior de su ventana dice «Controlando tu primer oficial en» y el nombre de esa computadora.
+La parte superior de su ventana muestra el nombre de esa computadora después de un punto; deja el puntero sobre el punto, o llega a él con Tab, para leer «Controlando» y ese nombre.
 Consulta [Tus otras computadoras](/es/your-other-computers/#control-your-first-mate-from-another-computer).
 
 ### Copia de tu primer oficial {#copy-of-your-first-mate}
 
-Una copia en vivo del registro de tu primer oficial, guardada por una computadora que hace trabajo, para que esa computadora pueda [tomar el relevo](#take-over).
+Una copia en vivo del registro de tu primer oficial, guardada por una computadora que tiene **Puede ejecutar a tu primer oficial** activado, para que esa computadora pueda [tomar el relevo](#take-over).
 Consulta [Tus otras computadoras](/es/your-other-computers/#keep-a-copy-on-another-computer).
 
 ### Navegador de la tripulación {#crews-browser}
@@ -222,6 +362,12 @@ Aquello en lo que trabaja tu tripulación: un repositorio, o varios que van junt
 Cada tarea pertenece a un proyecto.
 Consulta [Proyectos](/es/projects/).
 
+### Archivos del proyecto {#project-files}
+
+La carpeta `.infinitary` en la raíz de un repositorio, con ajustes y automatizaciones que comparten todos los que trabajan en él.
+Infinitary la lee de la rama predeterminada, y una automatización nueva de ella espera a que la actives.
+Consulta [Archivos del proyecto](/es/project-files/).
+
 ### Solicitud de incorporación de cambios {#pull-request}
 
 Un cambio ofrecido para fusionarse donde se aloja tu proyecto, como en GitHub o GitLab, donde se ejecutan sus comprobaciones.
@@ -284,7 +430,9 @@ Consulta [El navegador de la tripulación](/es/the-crews-browser/#signed-in-site
 ### Directriz permanente {#standing-direction}
 
 Cómo quieres que se lleve tu trabajo de ahora en adelante, en tus propias palabras, que tu primer oficial guarda y sigue.
-Se aplica en todas partes, o a un proyecto.
+Una directriz para un proyecto la leen tu primer oficial y cada tripulante en las tareas de ese proyecto.
+Una directriz de **Solo el primer oficial** la lee solo tu primer oficial.
+Una directriz de **En todas partes** la leen tu primer oficial y cada tripulante en cada proyecto.
 Consulta [Conocimiento](/es/knowledge/#give-a-standing-direction).
 
 ### Suscripción {#subscription}
@@ -303,7 +451,7 @@ Consulta [Tareas y tripulantes](/es/tasks-and-crewmates/#tags).
 
 ### Tomar el relevo {#take-over}
 
-Iniciar a tu primer oficial en una computadora que guarda una copia de él, mientras la computadora donde vive está fuera de alcance.
+Iniciar a tu primer oficial en una computadora que puede ejecutarlo, desde la copia que guarda, mientras la computadora que lo ejecuta está fuera de alcance.
 Solo tu clic lo inicia.
 Consulta [Tus otras computadoras](/es/your-other-computers/#take-over).
 

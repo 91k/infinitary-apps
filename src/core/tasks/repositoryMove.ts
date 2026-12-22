@@ -104,9 +104,11 @@ export function moveWithinProject(
  * Refuses a move of `moves` within one project before anything is written:
  * a row that asks to ship as a pull request into a repository with no
  * remote (`refuseRemoteless`), and a row that would land apart from the
- * work it branches from, or from open work that branches from it, since a
- * task branches only from work in its own repository and that start would
- * be refused (`branchFromSource`).
+ * work it branches from or combines, or from open work that branches from
+ * it or combines it, since a task branches only from work in its own
+ * repository and that start would be refused (`branchFromSource`,
+ * `mergeFromSources`), and a row that names its own branch
+ * (`WorkShape.into`), which was checked only in its first repository.
  */
 export function refuseRepositoryMove(
   context: Pick<ProjectMoveContext, "writer" | "repos">,
@@ -122,6 +124,13 @@ export function refuseRepositoryMove(
   for (const { row, repoId: to } of moves) {
     if (to === row.repoId) continue;
     const handle = keyOrId(row);
+    // Its own branch was checked where it started (`checkTaskInto`), not in the repository it moves to.
+    const into = row.shape?.into?.trim();
+    if (into)
+      // i18n-exempt: a tool answer served to the first mate, not shown to a person
+      throw new TaskGraphRefusal(
+        `Refused: ${handle} goes into the branch ${into} of the ${repositoryName(context, row.projectId, row.repoId) ?? projectName} repository, so it cannot move to another repository; clear its into first.`,
+      );
     for (const reference of writer.references.list(row.id)) {
       if (reference.kind !== "branch-source") continue;
       const source = writer.resolve(reference.ref);
@@ -129,6 +138,22 @@ export function refuseRepositoryMove(
       // i18n-exempt: a tool answer served to the first mate, not shown to a person
       throw new TaskGraphRefusal(
         `Refused: ${handle} branches from ${keyOrId(source)}, which stays in the ${nameOf(source)} repository, so ${handle} cannot move to the ${nameOf(row)} repository; clear its branch_from first.`,
+      );
+    }
+    // A task that combines others (`merge_from`), a program part or the first mate's own, stays beside each.
+    for (const ref of row.shape?.merge_from ?? []) {
+      const source = writer.resolve(ref);
+      if (!source || landing(source) === to) continue;
+      // i18n-exempt: a tool answer served to the first mate, not shown to a person
+      throw new TaskGraphRefusal(
+        `Refused: ${handle} combines ${keyOrId(source)}'s work, which stays in the ${nameOf(source)} repository, so ${handle} cannot move to the ${nameOf(row)} repository.`,
+      );
+    }
+    for (const follower of writer.store.listOpenCombining(row.id, row.key)) {
+      if (landing(follower) === to) continue;
+      // i18n-exempt: a tool answer served to the first mate, not shown to a person
+      throw new TaskGraphRefusal(
+        `Refused: ${keyOrId(follower)} combines ${handle}'s work and stays in the ${nameOf(follower)} repository, so ${handle} cannot move to the ${nameOf(row)} repository.`,
       );
     }
     for (const id of writer.references.taskIdsNaming("branch-source", row.id, row.key)) {

@@ -1,4 +1,3 @@
-import type { ThisMac } from "@shared/devices";
 import { formatDate } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { SECRETS_WORDS } from "@shared/secrets";
@@ -14,7 +13,6 @@ import { useCallback, useEffect, useState } from "react";
 import { useShellStore } from "../app/store";
 import { Button } from "../design";
 import { useFirstMateName, useFirstMatePlace, useHereAs } from "../devices/useFirstMatePlace";
-import { isView } from "../devices/viewWords";
 import "./secrets.css";
 import { ROW_GAP, SECTION_GAP, SectionLabel, SettingError } from "./settingRows";
 
@@ -27,23 +25,9 @@ import { ROW_GAP, SECTION_GAP, SectionLabel, SettingError } from "./settingRows"
  * this Mac keeps task browsers, so a host with no browser engine draws
  * nothing here.
  *
- * It sits last in Settings → Secrets wherever this window offers that tab,
- * and stays in General where it does not: a build without protected storage,
- * or a computer that controls another (`signInsInSecrets`).
+ * It sits last in Settings → Secrets on every window, its one place
+ * (`secretsTabOf`).
  */
-
-/**
- * Whether the section lives in Secrets: this build keeps protected storage
- * and this window is the first mate's own, the same two facts that offer the
- * Secrets tab (the built-in Secrets section's gate and `showsSection`).
- */
-export function signInsInSecrets(secretsShown: boolean, thisMac: ThisMac | null): boolean {
-  return secretsShown && !isView(thisMac);
-}
-
-export function useSignInsInSecrets(): boolean {
-  return useShellStore((s) => signInsInSecrets(s.secretsShown, s.thisMac));
-}
 
 /** "signed in today", "signed in yesterday" or "signed in Oct 1": when the captain signed in. */
 export function savedWhen(at: number, now: number): string {
@@ -58,9 +42,6 @@ export function savedWhen(at: number, now: number): string {
 }
 
 export const WEBSITE_SIGN_INS_WORDS = {
-  get lead() {
-    return m.settingsWebsiteSignInsLead();
-  },
   get empty() {
     return m.settingsWebsiteSignInsEmpty();
   },
@@ -72,7 +53,6 @@ export type SignInPlace = { deviceId?: string };
 function SignInList({
   label,
   signIns,
-  inSecrets,
   empty,
   now,
   busy,
@@ -81,31 +61,14 @@ function SignInList({
 }: {
   label: string;
   signIns: readonly SavedSignIn[];
-  inSecrets: boolean;
   empty: string;
   now: number;
   busy: (site: string) => boolean;
   onRemove: (site: string) => void;
-  onAutomatic: (signIn: SavedSignIn, automatic: boolean) => void;
+  onAutomatic?: (signIn: SavedSignIn, automatic: boolean) => void;
 }) {
   return (
-    <ul
-      aria-label={label}
-      className={inSecrets ? "fm-settings-list fm-site-list" : undefined}
-      style={
-        inSecrets
-          ? undefined
-          : {
-              listStyle: "none",
-              margin: 0,
-              padding: 0,
-              background: "var(--bg-1)",
-              border: "1px solid var(--line-1)",
-              borderRadius: "var(--radius-m)",
-              overflow: "hidden",
-            }
-      }
-    >
+    <ul aria-label={label} className="fm-settings-list fm-site-list">
       {signIns.length === 0 ? (
         <li
           data-website-sign-ins-empty=""
@@ -118,7 +81,7 @@ function SignInList({
           {empty}
         </li>
       ) : (
-        signIns.map((signIn, index) => {
+        signIns.map((signIn) => {
           const name = <span className="fm-site-name">{signIn.site}</span>;
           const saved = (
             <span className="fm-site-saved" data-website-sign-in-saved="">
@@ -128,35 +91,37 @@ function SignInList({
           const rule = signIn.automatic ? USE_WITHOUT_ASKING_LABEL : ASK_EACH_TIME_LABEL;
           const controls = (
             <>
-              <label
-                className="fm-site-select"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "var(--space-2)",
-                  fontSize: "var(--text-xs)",
-                  color: "var(--fg-2)",
-                }}
-              >
-                {SIGN_IN_RULE_LABEL}
-                <select
-                  data-website-sign-in-rule=""
-                  value={signIn.automatic ? "automatic" : "ask"}
-                  disabled={!signIn.id || busy(signIn.site)}
-                  onChange={(event) => onAutomatic(signIn, event.target.value === "automatic")}
+              {onAutomatic && (
+                <label
+                  className="fm-site-select"
                   style={{
-                    font: "inherit",
-                    color: "var(--fg-1)",
-                    background: "var(--bg-2)",
-                    border: "1px solid var(--line-2)",
-                    borderRadius: "var(--radius-s)",
-                    padding: "var(--space-1) var(--space-2)",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "var(--space-2)",
+                    fontSize: "var(--text-xs)",
+                    color: "var(--fg-2)",
                   }}
                 >
-                  <option value="ask">{ASK_EACH_TIME_LABEL}</option>
-                  <option value="automatic">{USE_WITHOUT_ASKING_LABEL}</option>
-                </select>
-              </label>
+                  {SIGN_IN_RULE_LABEL}
+                  <select
+                    data-website-sign-in-rule=""
+                    value={signIn.automatic ? "automatic" : "ask"}
+                    disabled={!signIn.id || busy(signIn.site)}
+                    onChange={(event) => onAutomatic(signIn, event.target.value === "automatic")}
+                    style={{
+                      font: "inherit",
+                      color: "var(--fg-1)",
+                      background: "var(--bg-2)",
+                      border: "1px solid var(--line-2)",
+                      borderRadius: "var(--radius-s)",
+                      padding: "var(--space-1) var(--space-2)",
+                    }}
+                  >
+                    <option value="ask">{ASK_EACH_TIME_LABEL}</option>
+                    <option value="automatic">{USE_WITHOUT_ASKING_LABEL}</option>
+                  </select>
+                </label>
+              )}
               <Button
                 variant="secondary"
                 size="sm"
@@ -168,30 +133,17 @@ function SignInList({
             </>
           );
           return (
-            <li
-              key={signIn.site}
-              data-website-sign-in={signIn.site}
-              className={inSecrets ? undefined : "fm-site-controls fm-site-general"}
-              style={!inSecrets && index > 0 ? { borderTop: "1px solid var(--line-1)" } : undefined}
-            >
-              {inSecrets ? (
-                <details>
-                  <summary className="fm-settings-list-line">
-                    <span className="fm-site-identity">
-                      {name}
-                      {saved}
-                    </span>
-                    <span className="fm-site-rule">{rule}</span>
-                  </summary>
-                  <div className="fm-site-controls fm-settings-list-body">{controls}</div>
-                </details>
-              ) : (
-                <>
-                  {name}
-                  {saved}
-                  {controls}
-                </>
-              )}
+            <li key={signIn.site} data-website-sign-in={signIn.site}>
+              <details>
+                <summary className="fm-settings-list-line">
+                  <span className="fm-site-identity">
+                    {name}
+                    {saved}
+                  </span>
+                  <span className="fm-site-rule">{rule}</span>
+                </summary>
+                <div className="fm-site-controls fm-settings-list-body">{controls}</div>
+              </details>
             </li>
           );
         })
@@ -244,7 +196,6 @@ export function WebsiteSignInsSectionView({
   onRemove,
   onAutomatic,
   onRemoveAll,
-  inSecrets = false,
 }: {
   view: SavedSignInsView | null;
   now: number;
@@ -255,8 +206,6 @@ export function WebsiteSignInsSectionView({
   onAutomatic?: (signIn: SavedSignIn, automatic: boolean, place: SignInPlace) => void;
   /** Remove all on one computer: it signs out of every site, listed or not. */
   onRemoveAll?: (place: SignInPlace) => void;
-  /** Shown in Secrets, where the lead also names the sign-ins' own storage. */
-  inSecrets?: boolean;
 }) {
   const here = useHereAs();
   const firstMateName = useFirstMateName();
@@ -268,7 +217,7 @@ export function WebsiteSignInsSectionView({
     (site: string): boolean =>
       removing?.site === site && removing.deviceId === deviceId;
   const any = view.signIns.length > 0 || computers.some((one) => one.signIns.length > 0);
-  const label = inSecrets ? SECRETS_WORDS.signedInSites : m.settingsWebsiteSignInsHeading();
+  const label = SECRETS_WORDS.signedInSites;
   const heading = (name: string) => (
     <div
       style={{
@@ -291,18 +240,19 @@ export function WebsiteSignInsSectionView({
           marginBottom: ROW_GAP,
         }}
       >
-        {inSecrets ? m.settingsWebsiteSignInsStorage() : WEBSITE_SIGN_INS_WORDS.lead}
+        {m.settingsWebsiteSignInsStorage()}
       </div>
       {computers.length > 0 && heading(thisComputer)}
       <SignInList
         label={label}
-        inSecrets={inSecrets}
         signIns={view.signIns}
         empty={WEBSITE_SIGN_INS_WORDS.empty}
         now={now}
         busy={busy()}
         onRemove={(site) => onRemove(site, {})}
-        onAutomatic={(signIn, automatic) => onAutomatic?.(signIn, automatic, {})}
+        {...(onAutomatic
+          ? { onAutomatic: (signIn, automatic) => onAutomatic(signIn, automatic, {}) }
+          : {})}
       />
       {onRemoveAll && (
         <RemoveAll
@@ -316,7 +266,6 @@ export function WebsiteSignInsSectionView({
           {heading(computer.name)}
           <SignInList
             label={m.settingsWebsiteSignInsOn({ computer: computer.name })}
-            inSecrets={inSecrets}
             signIns={computer.signIns}
             empty={
               computer.unreachable
@@ -326,9 +275,12 @@ export function WebsiteSignInsSectionView({
             now={now}
             busy={busy(computer.deviceId)}
             onRemove={(site) => onRemove(site, { deviceId: computer.deviceId })}
-            onAutomatic={(signIn, automatic) =>
-              onAutomatic?.(signIn, automatic, { deviceId: computer.deviceId })
-            }
+            {...(onAutomatic && !computer.browserDisabled
+              ? {
+                  onAutomatic: (signIn, automatic) =>
+                    onAutomatic(signIn, automatic, { deviceId: computer.deviceId }),
+                }
+              : {})}
           />
           {onRemoveAll && (
             <RemoveAll
@@ -349,8 +301,9 @@ export function WebsiteSignInsSectionView({
   );
 }
 
-export function WebsiteSignInsSection({ inSecrets = false }: { inSecrets?: boolean } = {}) {
+export function WebsiteSignInsSection() {
   const place = useFirstMatePlace();
+  const disabled = useShellStore((s) => s.browserDisabled);
   const [view, setView] = useState<SavedSignInsView | null>(null);
   const [removing, setRemoving] = useState<(SignInPlace & { site: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -360,6 +313,7 @@ export function WebsiteSignInsSection({ inSecrets = false }: { inSecrets?: boole
   }, []);
   useEffect(() => {
     void load();
+    return window.infinitary.policy?.onWorkerChange?.(() => void load());
   }, [load]);
   const remove = async (site: string, where: SignInPlace) => {
     setRemoving({ site, ...where });
@@ -413,9 +367,10 @@ export function WebsiteSignInsSection({ inSecrets = false }: { inSecrets?: boole
       removing={removing}
       error={error}
       onRemove={(site, where) => void remove(site, where)}
-      onAutomatic={(signIn, allowed, where) => void automatic(signIn, allowed, where)}
+      {...(!disabled
+        ? { onAutomatic: (signIn, allowed, where) => void automatic(signIn, allowed, where) }
+        : {})}
       onRemoveAll={(where) => void removeAll(where)}
-      inSecrets={inSecrets}
     />
   );
 }

@@ -31,7 +31,8 @@ export type Rule = {
 
 /**
  * A device enrolled to approve from elsewhere (docs/secrets.md, "Remote
- * decisions"): a P-256 public key held for this purpose alone, not the
+ * decisions"): a public key held for this purpose alone (P-256, or
+ * the RSA-2048 key Windows Hello holds on a Windows PC), not the
  * device's paired-view identity. `generation` rises on every re-enrollment so
  * a decision signed under an older enrollment is refused.
  */
@@ -47,6 +48,13 @@ export type ApprovalDevice = {
    * Pairing alone grants nothing without the enrolled key; older keys omit it.
    */
   paired?: string;
+  /**
+   * The paired computer that controls the home whose system confirmed this
+   * device's setting up, while the home could not confirm the person
+   * (docs/secrets.md, "Setting up from a computer that controls it"); absent
+   * when the home confirmed it itself.
+   */
+  confirmedOn?: string;
 };
 
 /** The protected record that produces authority: rules, approval devices and the home they bind to. */
@@ -56,9 +64,23 @@ export type Authority = {
   revision: number;
   rules: Rule[];
   devices: ApprovalDevice[];
+  /**
+   * The secrets set to Always allowed (docs/secrets.md, "Always allowed"):
+   * any crew run or brokered use naming only these runs with no card, unless
+   * a saved Never covers it. A list beside the rules, never an Allow rule
+   * without an operation, which an older build's check refuses so that its
+   * whole store would read as tampered; an older build keeps this list inside
+   * the record's check, ignores it and asks, and drops it on its next save.
+   * Absent when empty, so a record without it keeps its digest.
+   */
+  alwaysAllowed?: string[];
 };
 
-export type Evaluation = { effect: RuleEffect; matched: string[] };
+/**
+ * `allowedBy` names why a use is allowed with no card when it is a typed fact
+ * the crew is told: every secret it names is set to Always allowed.
+ */
+export type Evaluation = { effect: RuleEffect; matched: string[]; allowedBy?: "setting" };
 
 type Head = { revision: number; digest: string };
 type Stored = { authority: Authority; mac: string };
@@ -150,31 +172,36 @@ export class ProtectedAuthority {
     return structuredClone(this.current);
   }
 
-  /** What the captain approves before a save: the digest of the next revision. */
-  proposal(next: Pick<Authority, "rules" | "devices">): { authority: Authority; digest: string } {
+  /**
+   * What the captain approves before a save: the digest of the next revision.
+   * A change that names no `alwaysAllowed` keeps the current list, so a rule or
+   * device change never drops a key's setting.
+   */
+  proposal(next: AuthorityChange): { authority: Authority; digest: string } {
+    const allowed = next.alwaysAllowed ?? this.current.alwaysAllowed ?? [];
     const authority: Authority = {
       home: this.current.home,
       revision: this.current.revision + 1,
       rules: next.rules,
       devices: next.devices,
+      ...(allowed.length > 0 ? { alwaysAllowed: [...allowed] } : {}),
     };
     return { authority, digest: sha256(canonical(authority)) };
   }
 
   /** The challenge is held by its Settings question, separately from use approvals. */
-  removal(
-    next: Pick<Authority, "rules" | "devices">,
-    paired: string,
-    expires: number,
-    now: () => number,
-  ) {
+  removal(next: AuthorityChange, paired: string, expires: number, now: () => number) {
     const current = this.current;
     if (!paired || !current.devices.some((device) => device.paired === paired)) return undefined;
+    // Exactly one rule, device or Always allowed key goes, and nothing else changes.
+    const allowed = current.alwaysAllowed ?? [];
+    const nextAllowed = next.alwaysAllowed ?? allowed;
     if (
-      next.rules.length + next.devices.length !==
-        current.rules.length + current.devices.length - 1 ||
+      next.rules.length + next.devices.length + nextAllowed.length !==
+        current.rules.length + current.devices.length + allowed.length - 1 ||
       !isSubsequence(current.rules, next.rules) ||
-      !isSubsequence(current.devices, next.devices)
+      !isSubsequence(current.devices, next.devices) ||
+      !isSubsequence(allowed, nextAllowed)
     )
       return undefined;
     const { authority, digest } = this.proposal(structuredClone(next));
@@ -193,6 +220,41 @@ export class ProtectedAuthority {
     };
   }
 
+  /**
+   * A setup a computer that controls the home confirmed (`controller`): the
+   * next revision keeps every rule and every other device as they are and
+   * adds, or replaces at a higher generation, exactly one device recorded as
+   * confirmed on that computer. Undefined for any other change, so this way
+   * never removes a device or touches a decision.
+   */
+  enrollment(
+    next: AuthorityChange,
+    controller: string,
+  ): { authority: Authority; digest: string } | undefined {
+    const current = this.current;
+    const added = next.devices.filter(
+      (device) => !current.devices.some((kept) => canonical(kept) === canonical(device)),
+    );
+    const [device] = added;
+    if (!controller || added.length !== 1 || !device || device.confirmedOn !== controller)
+      return undefined;
+    const before = current.devices.find((kept) => kept.device === device.device);
+    const others = (devices: readonly ApprovalDevice[]) =>
+      devices.filter((one) => one.device !== device.device);
+    if (
+      canonical(next.rules) !== canonical(current.rules) ||
+      (next.alwaysAllowed !== undefined &&
+        canonical(next.alwaysAllowed) !== canonical(current.alwaysAllowed ?? [])) ||
+      canonical(others(next.devices)) !== canonical(others(current.devices)) ||
+      device.generation !== (before?.generation ?? 0) + 1
+    )
+      return undefined;
+    return this.proposal({
+      rules: structuredClone(next.rules),
+      devices: structuredClone(next.devices),
+    });
+  }
+
   /** Save a revision the caller has already checked fresh authentication for. */
   async save(authority: Authority): Promise<"stored" | "invalid" | "locked" | "unavailable"> {
     if (authority.home !== this.current.home || authority.revision !== this.current.revision + 1)
@@ -204,12 +266,19 @@ export class ProtectedAuthority {
   }
 
   /**
-   * Never precedes Ask, then Allow; every required secret must pass; no match
-   * asks. A run may answer to more than one key (`PreparedRecipient.operations`):
-   * a rule naming any of them meets it.
+   * Never precedes Always allowed, then Ask, then Allow; every required secret
+   * must pass; no match asks. A run may answer to more than one key
+   * (`PreparedRecipient.operations`): a rule naming any of them meets it.
+   * `standing` false is the administrator's policy turning Always allowed
+   * off (`disableSecretsWithoutAsking`): the saved list then applies to nothing.
    */
-  evaluate(secrets: string[], operation: string | readonly string[]): Evaluation {
-    return evaluateRules(this.current.rules, secrets, operation);
+  evaluate(secrets: string[], operation: string | readonly string[], standing = true): Evaluation {
+    return evaluateRules(
+      this.current.rules,
+      secrets,
+      operation,
+      standing ? (this.current.alwaysAllowed ?? []) : [],
+    );
   }
 
   private async write(authority: Authority): Promise<"stored" | "locked" | "unavailable"> {
@@ -246,19 +315,27 @@ export class ProtectedAuthority {
   }
 }
 
-/** Metadata-only rehearsal and the live check share this one evaluation. */
+/**
+ * Metadata-only rehearsal and the live check share this one evaluation. Per
+ * secret: a saved Never refuses; then a secret set to Always allowed
+ * (`alwaysAllowed`) allows, outranking its Ask and Allow rules; then Ask,
+ * Allow and no match. The use is allowed only when every secret is.
+ */
 export function evaluateRules(
-  rules: Rule[],
-  secrets: string[],
+  rules: readonly Rule[],
+  secrets: readonly string[],
   operation: string | readonly string[],
+  alwaysAllowed: readonly string[] = [],
 ): Evaluation {
   const keys: readonly string[] = typeof operation === "string" ? [operation] : operation;
   const matched: string[] = [];
-  const effects = secrets.map((secret) => {
+  const effects = secrets.map((secret): RuleEffect | "setting" => {
     const applies = rules.filter(
       (rule) =>
         rule.secret === secret && (rule.operation === undefined || keys.includes(rule.operation)),
     );
+    const never = applies.filter((rule) => rule.effect === "never");
+    if (never.length === 0 && alwaysAllowed.includes(secret)) return "setting";
     for (const effect of ["never", "ask", "allow"] as const) {
       const hits = applies.filter((rule) => rule.effect === effect);
       if (hits.length > 0) {
@@ -273,11 +350,25 @@ export function evaluateRules(
       ? "ask"
       : effects.includes("never")
         ? "never"
-        : effects.every((one) => one === "allow")
+        : effects.every((one) => one === "allow" || one === "setting")
           ? "allow"
           : "ask";
-  return { effect, matched: [...new Set(matched)] };
+  // Named only when the setting alone is why this use runs with no card: a
+  // use whose other key an exact-run Allow covers still runs as that rule's
+  // run does, from private copies.
+  return {
+    effect,
+    matched: [...new Set(matched)],
+    ...(effect === "allow" && effects.every((one) => one === "setting")
+      ? { allowedBy: "setting" as const }
+      : {}),
+  };
 }
+
+/** A change to the saved authority; one that names no `alwaysAllowed` keeps the current list. */
+export type AuthorityChange = Pick<Authority, "rules" | "devices"> & {
+  alwaysAllowed?: string[];
+};
 
 function validAuthority(authority: Authority): boolean {
   const ids = new Set<string>();
@@ -300,6 +391,11 @@ function validAuthority(authority: Authority): boolean {
         (rule.note === undefined || typeof rule.note === "string")
       );
     }) &&
+    (authority.alwaysAllowed === undefined ||
+      (Array.isArray(authority.alwaysAllowed) &&
+        authority.alwaysAllowed.every(
+          (ref, index, all) => validRef(ref) && all.indexOf(ref) === index,
+        ))) &&
     Array.isArray(authority.devices) &&
     authority.devices.every((device) => {
       const fresh = typeof device.device === "string" && !devices.has(device.device);
@@ -313,7 +409,9 @@ function validAuthority(authority: Authority): boolean {
         typeof device.publicKey === "string" &&
         device.publicKey.length > 0 &&
         (device.paired === undefined ||
-          (typeof device.paired === "string" && device.paired.length > 0))
+          (typeof device.paired === "string" && device.paired.length > 0)) &&
+        (device.confirmedOn === undefined ||
+          (typeof device.confirmedOn === "string" && device.confirmedOn.length > 0))
       );
     })
   );
@@ -344,4 +442,15 @@ function isSubsequence<T>(current: readonly T[], next: readonly T[]): boolean {
     if (at < next.length && canonical(member) === canonical(next[at])) at += 1;
   }
   return at === next.length;
+}
+
+/**
+ * Every secret reference the saved authority names, so a new secret never
+ * takes one: a rule's, or one set to Always allowed whose secret was forgotten.
+ */
+export function namedSecrets(authority: Authority | undefined): string[] {
+  return [
+    ...(authority?.rules.map((rule) => rule.secret) ?? []),
+    ...(authority?.alwaysAllowed ?? []),
+  ];
 }

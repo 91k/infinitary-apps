@@ -1,5 +1,29 @@
 ---
-source: 6298f79a1d1c8bf2
+source:
+  start:
+    "989446edf4bba757"
+  "#what-you-need":
+    "d78ccea7d31cbdb1"
+  "#1-install-infinitary":
+    "a8986359157edc55"
+  "#2-start-it":
+    "06c78753821318b5"
+  "#3-let-your-other-computer-in":
+    "c72bf6daf023e320"
+  "#4-make-a-link":
+    "fc29f647be5f206e"
+  "#5-join-from-your-other-computer":
+    "f6f020334a5a6d56"
+  "#6-connect-a-subscription":
+    "303332e2e33e7a8c"
+  "#if-your-other-computer-already-has-a-first-mate":
+    "41015fc5fef7876c"
+  "#update-it":
+    "be02f4a860e023fb"
+  "#stop-it":
+    "410b23e22dddaa67"
+  "#when-something-goes-wrong":
+    "c13851b777e93360"
 title: 沒有螢幕的電腦
 description: 在 Linux 伺服器或其他沒人坐在前面的電腦上用指令啟動 Infinitary，讓大副住在那裡，再從你的 Mac、Linux 電腦或 Windows PC 控制它。
 ---
@@ -19,7 +43,7 @@ description: 在 Linux 伺服器或其他沒人坐在前面的電腦上用指令
 
 ## 你需要什麼 {#what-you-need}
 
-- **一台有 x64 處理器和 systemd 的 Linux 電腦**，例如 Ubuntu 或 Fedora。
+- **一台有 x64 或 ARM64 處理器和 systemd 的 Linux 電腦**，例如 Ubuntu 或 Fedora。
   在 Ubuntu 24.04 或 26.04 以及 Fedora 上，套件會帶來 Infinitary 在那裡需要的其他所有東西。
 - **那裡的一個一般帳號，不是 root。**
   下面的每個步驟都要透過 SSH 登入那個帳號來做。
@@ -46,7 +70,7 @@ sudo apt install ./infinitary-*.deb
 在 Fedora 上，用同樣的方式安裝 .rpm：`sudo dnf install ./infinitary-*.rpm`。
 套件也會安裝 git 和 Xvfb，Infinitary 在那裡執行需要它們。
 
-在其他 x64 Linux 系統上，下載 AppImage，並用 `chmod +x` 讓它可以執行。
+在其他 x64 或 ARM64 Linux 系統上，下載 AppImage，並用 `chmod +x` 讓它可以執行。
 它需要安裝 git、Xvfb 和 FUSE 2，還需要桌上型電腦有、伺服器卻常常缺少的程式庫，例如 GTK 3。
 這一頁寫著 `infinitary` 的地方，都改為輸入 AppImage 檔案的路徑。
 
@@ -126,7 +150,7 @@ infinitary link
 請改為保留那位大副，把它搬到沒有螢幕的電腦上：
 
 1. 依照[加入電腦](/zh-hant/your-other-computers/#add-a-computer)的方式，把沒有螢幕的電腦加入給它。
-2. 在那台電腦的選單裡（在它那一列的三個點裡），選擇[把你的大副搬到這裡](/zh-hant/your-other-computers/#move-your-first-mate)。
+2. 在那台電腦那一列，打開[執行你的大副](/zh-hant/your-other-computers/#move-your-first-mate)。
 
 它的任務、卡片和對話都會跟著過去。
 你要在那裡重新登入你的訂閱方案，而[機密](/zh-hant/secrets/)會留在它離開的那台電腦上。
@@ -135,6 +159,15 @@ infinitary link
 
 用和第 1 步相同的方式安裝新的套件。
 那裡的 Infinitary 會注意到新版本，自己停止，再用新版本重新啟動。
+
+要從你的另一台電腦免密碼更新 Ubuntu 或 Fedora 套件，請在那台電腦上執行一次以下指令：
+
+```sh
+sudo /opt/infinitary/resources/updater/infinitary-allow-updates on
+```
+
+`infinitary help run` 也會顯示同一行。
+之後，那台電腦的 **更新** 會安裝新版本，在那裡不會要求任何東西，你加入的電腦也會自動更新。
 
 ## 停止 {#stop-it}
 

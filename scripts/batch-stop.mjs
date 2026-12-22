@@ -1,8 +1,9 @@
 /** A batch stops at its first code-check failure (docs/testing.md, "The
  * swept batch"; the captain's pick on INF-3925, "Stop a batch at its first
  * code-check failure, in both today's batch checks and the per-person batch
- * checks"), and once a confirm fails again on the test files it named (the
- * captain's pick on INF-5113, "Start now: stop at a failed confirm").
+ * checks"), and stops its Mac and Windows checks once a confirm fails again
+ * on the test files it named (the captain's pick on INF-5113, revised on
+ * INF-9435 to let the Linux lanes finish).
  *
  * The code checks (verify.yml's `Code checks and build (Linux)` job: the
  * typecheck, the lints, the size and generated-file checks and the build)
@@ -12,19 +13,20 @@
  *
  * A confirm runs each failed test file three more rounds on the same version
  * (scripts/batch-confirm.ts). When a round fails, the failure repeats, so the
- * batch holds and its repair sends a change back or fixes forward whatever
- * the checks still running show; a confirm that passed was a flake, and the
- * batch runs on. A confirm that failed before any round ran - a failed job
- * whose log named no test file, as when its test machine dropped out - says
- * nothing about the tests, so it never stops the batch.
+ * batch holds and stops its Mac and Windows checks while its Linux test and
+ * journey lanes finish so the repair sees most failures in one run; a confirm
+ * that passed was a flake, and the batch runs on. A confirm that failed before
+ * any round ran - a failed job whose log named no test file, as when its test
+ * machine dropped out - says nothing about the tests, so it never stops the
+ * batch.
  *
  * batch-checks.yml runs a watch job beside its checks: it reads this run's
- * jobs until every other job ended, and names the first stop it finds. On a
- * stop, a stop job per check enters that check's concurrency group with
- * cancel-in-progress, which cancels the check and every job it called, and
- * passes. One job after the stops, the stopped job, then fails naming what
- * failed, so the batch ends failed minutes after it did and its one red line
- * of its own points at the real failure rather than twenty stops. The
+ * jobs while a failure can still cancel work, and names the first stop. On a
+ * code-checks stop, a stop job per sweep job and Windows job enters that job's
+ * concurrency group with cancel-in-progress, which cancels the job, and passes;
+ * on a confirm stop, only the Mac and Windows stop jobs run. One job after the
+ * stops, the stopped job, then fails naming what failed, so the batch's one red
+ * line of its own points at the real failure rather than twenty stops. The
  * batch's code holds only a read of the project, and GitHub cancels a single
  * job only through its concurrency group, never through the run's API.
  *
@@ -129,12 +131,83 @@ const wait = (seconds) => new Promise((resolve) => setTimeout(resolve, seconds *
 
 const lastPart = (name) => name.split(" · ").at(-1);
 
+const completed = (job) => job.status === "completed";
+const skipped = (job) => completed(job) && job.conclusion === "skipped";
+
+const isLater = (job) => job.name.endsWith(", later failures)");
+const isGroupConfirm = (job) => job.name.includes(" · Desktop checks / ") && job.name.includes(CONFIRM);
+
+// GitHub lists one unexpanded, skipped job or one row per selected matrix
+// entry. A visible subset, even if every row passed, cannot release the watch.
+function confirmMatrixEnded(jobs) {
+  if (!jobs.length || !jobs.every(completed)) return false;
+  if (jobs.length === 1 && skipped(jobs[0]) && lastPart(jobs[0].name).includes("${{")) return true;
+  const step = `Confirm failed files (matrix size: ${jobs.length})`;
+  return jobs.some((job) => job.steps?.some(({ name }) => name === step));
+}
+
+/** The Windows check's jobs after its build, one per journey (windows.yml's check), all of which a batch runs. */
+const WINDOWS_CHECKS = [
+  " · Install and run the Windows app (fresh Windows 11)",
+  " · Show the card overlay over a game (fresh Windows 11)",
+];
+
+function windowsEnded(jobs) {
+  if (jobs.some((job) => job.name.endsWith(" · Windows installer") && skipped(job))) return true;
+  const windows = jobs.filter((job) => job.name.includes(" · Windows installer / "));
+  // The Windows-only tests run beside the build (windows.yml's tests), so a
+  // stop can still need to cancel them whatever the build and checks did.
+  const tests = windows.find((job) => job.name.endsWith(" · Run the Windows-only tests"));
+  if (tests && !completed(tests)) return false;
+  const build = windows.find((job) => job.name.endsWith(" · Build the Windows installer"));
+  if (build && completed(build) && (FAILED.includes(build.conclusion) || build.conclusion === "cancelled")) return true;
+  // A successful build is not the end: its checks may not be listed yet, and
+  // GitHub may list part of a matrix first, so the batch's checks end only
+  // once each journey's job is listed and ended.
+  return WINDOWS_CHECKS.every((name) => windows.some((job) => job.name.endsWith(name) && completed(job)));
+}
+
+/** The later confirm waits for the sweep, but can still stop Windows. */
+function batchState(jobs, read) {
+  const checks = codeChecksState(jobs);
+  if (checks === "passed" && failedConfirms(jobs).every((job) => read.has(job.id))) {
+    if (confirmMatrixEnded(jobs.filter(isLater))) return "ended";
+    if (windowsEnded(jobs) && confirmMatrixEnded(jobs.filter(isGroupConfirm))) return "ended";
+  }
+  const fallback = runState(jobs);
+  // This sweep has a final batch job even if it skips. Two quiet readings
+  // between a build and its dependent check do not make the check terminal.
+  return checks === "passed" && fallback === "quiet" ? "running" : fallback;
+}
+
 /**
- * The merge batch's rule: it stops when the code checks failed, or a confirm
- * failed again on the test files it named, and ends once its last check job
- * is among the ended ones (`runState`). It reads a failed confirm's log once;
- * a log GitHub cannot give yet is read again.
+ * The called checks a batch's stop jobs enter jobs of (batch-checks.yml's
+ * `stop`), by their own names: the sweep, the hosted Mac allocation retry,
+ * whose lanes share the sweep's groups, and the Windows check.
  */
+const BATCH_STOPPED_UNDER = ["Desktop checks", "Hosted Mac allocation retry", "Windows installer"];
+
+// A Mac lane's own name: `Unit tests (Mac)`, `Desktop journeys (Mac; group 1/10)`.
+const MAC_LANE = /\(Mac[;)]/;
+
+/** The callers a job's name runs under, each by its own name, outermost first. */
+const callers = (name) => name.split(" / ").slice(0, -1).map(lastPart);
+
+/**
+ * Whether a batch's stop of `kind` cancels `job` while it still runs, read
+ * from its name. Failed code checks stop every job under the sweep, the
+ * retry and the Windows check but the verification request, which ends in
+ * seconds, and the code checks themselves; a confirm that failed again
+ * stops only the Mac lanes and the Windows jobs among them.
+ */
+function batchStops(kind, job) {
+  const under = callers(job.name);
+  if (!BATCH_STOPPED_UNDER.some((caller) => under.includes(caller))) return false;
+  if (job.name.endsWith(CODE_CHECKS) || job.name.endsWith(" · Check verification request")) return false;
+  return kind === "code-checks" || under.includes("Windows installer") || MAC_LANE.test(lastPart(job.name));
+}
+
+/** A failed confirm's log is read once; a log GitHub cannot give yet is read again. */
 export const batch = {
   async stop(jobs, { github, context, core, read }) {
     if (codeChecksState(jobs) === "failed") {
@@ -142,6 +215,7 @@ export const batch = {
         kind: "code-checks",
         failed: codeChecksFailure(jobs),
         notice: "The code checks failed, so the stop jobs cancel the rest of this batch.",
+        idle: "The code checks failed, and no other check was left running to stop.",
       };
     }
     for (const job of failedConfirms(jobs)) {
@@ -160,15 +234,18 @@ export const batch = {
         return {
           kind: "confirm",
           failed: `${lastPart(job.name)} failed again on ${files.join(" ")}`,
-          notice: "A confirm failed again on the test files it named, so the stop jobs cancel the rest of this batch.",
+          notice:
+            "A confirm failed again on the test files it named, so the stop jobs cancel the Mac and Windows checks while the Linux lanes finish.",
+          idle: "A confirm failed again on the test files it named, and no Mac or Windows check was left running to stop.",
         };
       }
       core.notice(`${lastPart(job.name)} failed before it ran a test file, so the batch runs on.`);
     }
     return null;
   },
-  state: runState,
-  none: "Every check ended with no failed code checks and no confirm that failed again, so nothing stops this batch.",
+  stops: batchStops,
+  state: batchState,
+  none: "No remaining check can trigger a stop that cancels work in this batch.",
 };
 
 /** What a cut's stop job's name holds (release.yml's `stop`). */
@@ -185,6 +262,24 @@ export const UPLOAD = [" · Upload every download", " · Preview uploads; upload
 
 const watched = (job) =>
   !job.name.endsWith(WATCH) && !job.name.includes(STOP_CUT) && !UPLOAD.some((end) => job.name.endsWith(end));
+
+/**
+ * How the names of the cut's jobs that no stop enters end, beside the watch,
+ * its stops and the upload (release.yml's `stop`): the watch waits for the
+ * source's selection, every stoppable job waits for the phone and release
+ * notes checks, the verification request ends in seconds before any lane
+ * starts, and the publication, a publishing run's or a rehearsal's, starts
+ * only once the upload passed.
+ */
+export const CUT_UNSTOPPED = [
+  " · Select source and version",
+  " · Check compatible phone release",
+  " · Check release notes",
+  " · Check release notes · catalog",
+  " · Check verification request",
+  " · Check every copy and switch downloads",
+  " · Check every copy; switch nothing",
+];
 
 /**
  * The cut's failed jobs in one reading, the first to end first, by their
@@ -223,18 +318,24 @@ export const cut = {
       kind: "failed",
       failed: failed.join(", "),
       notice: `${failed[0]} failed, so the stop jobs cancel the rest of this cut.`,
+      idle: `${failed[0]} failed, and no other job was left running to stop.`,
     };
   },
+  stops: (_kind, job) => watched(job) && !CUT_UNSTOPPED.some((end) => job.name.endsWith(end)),
   state: cutState,
   none: "Every job before the upload ended with none failed, so nothing stops this cut.",
 };
 
 /**
  * The watch job: reads the run's latest jobs every half minute until its
- * rule says every other job ended, and writes the output `stop`: the kind of
+ * rule has nothing left to watch, and writes the output `stop`: the kind of
  * stop the rule found (the batch's `code-checks` or `confirm`, the cut's
  * `failed`), or `none`; on a stop, the output `failed` says what failed in
- * words. A job is created only once the jobs it needs end, so a run without
+ * words, and `running` how many of the jobs the stop jobs cancel were still
+ * queued or running in that reading. The error line after a stop says other
+ * jobs show as cancelled only when one was (INF-6177: alpha run 30's last
+ * running job failed, and its line said the rest showed as cancelled). A job
+ * is created only once the jobs it needs end, so a run without
  * the job that marks its end ends the watch only when two readings in a row
  * find nothing else running. A reading GitHub refuses is read again; the
  * batch's watch job is continue-on-error, and the cut's watch step is, so a
@@ -258,12 +359,14 @@ export async function watch({ github, context, core, everySeconds = 30, rule = b
     if (jobs) {
       const found = await rule.stop(jobs, { github, context, core, read });
       if (found) {
-        core.notice(found.notice);
+        const running = jobs.filter((job) => !completed(job) && rule.stops(found.kind, job)).length;
+        core.notice(running ? found.notice : found.idle);
         core.setOutput("stop", found.kind);
         core.setOutput("failed", found.failed);
+        core.setOutput("running", String(running));
         return;
       }
-      const state = rule.state(jobs);
+      const state = rule.state(jobs, read);
       quiet = state === "quiet" ? quiet + 1 : 0;
       if (state === "ended" || quiet >= 2) {
         core.notice(rule.none);

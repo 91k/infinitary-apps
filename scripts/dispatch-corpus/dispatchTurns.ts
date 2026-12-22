@@ -7,7 +7,7 @@
 
 import { decode } from "@toon-format/toon";
 import { basename } from "node:path";
-import { parseServedInput } from "../../src/shared/servedFrame.ts";
+import { parseServedInput, userTextOf, withoutWordsMarks } from "../../src/shared/servedFrame.ts";
 import { cardWordOf } from "./cards.ts";
 
 // --------------------------------------------------------------------------
@@ -71,7 +71,10 @@ const OPERATE_TOOLS = [
  * anything. `integrations` lists what the captain connected and
  * `use_integration` reads through one: a change there waits for the
  * captain's click on a card the host raises, not on the first mate's move
- * (docs/integrations.md). `open_work` reads open messages and cards back. */
+ * (docs/integrations.md). `open_work` reads open messages and cards back,
+ * and `read_more` the next page of a long answer another tool gave.
+ * `say_on_call` speaks an answer on a live call and changes nothing, so a
+ * turn that only said its answer answered. */
 const READ_TOOLS = [
   "crew_status",
   "supervision_log",
@@ -82,14 +85,18 @@ const READ_TOOLS = [
   "integrations",
   "use_integration",
   "open_work",
+  "read_more",
+  "say_on_call",
 ];
 /** Card hygiene: neutral inside any turn, and self-management on its own. */
 const BOOKKEEPING_TOOLS = ["close_card"];
 /**
- * Auxiliary: the character side channel. `emote` paints a reaction and
- * changes no card, task or consult state (src/core/pi/emoteTool.ts), so it
- * neither carries a class nor makes the turn that used it unclassifiable -
- * it drops out before the class is read, exactly like whitespace.
+ * Auxiliary: the character side channel. A recorded `emote` call (the tool
+ * the first mate used before its emote became a mark in its words,
+ * src/core/orchestrator/emoteMarks.ts) painted a reaction and changed no
+ * card, task or consult state, so it neither carries a class nor makes the
+ * turn that used it unclassifiable - it drops out before the class is read,
+ * exactly like whitespace.
  */
 const AUXILIARY_TOOLS = ["emote"];
 export const CARD_TOOL = "emit_card";
@@ -290,7 +297,8 @@ export function extractTurnsFromJsonl(
         at,
         model,
         contract,
-        text: textFromContent(msg.content),
+        // A user message's text blocks are one served text cut at the words marks.
+        text: userTextOf(msg.content),
       });
       turns.push(current);
       pendingCalls.clear();
@@ -379,7 +387,8 @@ export function parseTurnText(raw: string): {
   ops: string[];
   user: string | null;
 } {
-  const framed = parseServedInput(raw);
+  // The words marks only cut the model's text blocks (`servedTextBlocks`).
+  const framed = parseServedInput(withoutWordsMarks(raw));
   if (framed) {
     const bodies = (kind: string) =>
       framed.filter((segment) => segment.kind === kind).map((segment) => segment.body);

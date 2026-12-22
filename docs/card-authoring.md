@@ -37,15 +37,16 @@ An author marks its own way to say no, such as Not now or Abandon, with `decline
 A merge card and the app's own cards never take Decline.
 The core adds Decline to the card it shows and the saved card never holds it, so the window, the phone and the change marks all read one card.
 Decline is drawn quiet, first in the footer to the left of the choices, is reached with Tab, and `cards.decline` presses it from command search.
-Pressing it records the captain's answer "no to every choice" through the choice path under the reserved id `app-decline` (`DECLINE_ACTION_ID` in `src/shared/cardLeave.ts`), and its author gets the one card-choice message that says so.
+When the footer's count, Decline and the choices would not fit one row, the count and Decline stand beside the card's field instead, keeping their keys, while the field keeps 280 px (`useFooterLift`, `src/renderer/src/cards/footerLift.ts`; the design skill's ResponseCard footer).
+Pressing it records the captain's answer "none of these choices" through the choice path under the reserved id `app-decline` (`DECLINE_ACTION_ID` in `src/shared/cardLeave.ts`), and its author gets the one card-choice message (`DECLINE_WORDS`) saying the captain's typed words, if any, say why: settled elsewhere (read that work and go on from it without redoing or undoing it), no longer applies (drop the question), or otherwise go on without these choices.
 On an answer task Decline closes the task as answered, as any choice does, unless the card is marked `continues`.
-On a card for a step only the captain can do, Decline drops that step's task and closes the card, and the first mate hears it with the steps still waiting on it (`docs/required-actions.md`, "Confirmation and deferral").
+On a card for a step only the captain can do, Decline drops that step's task and closes the card, and the first mate hears it with the steps still waiting on it (`docs/required-actions.md`, "Confirmation and deferral"), moving each waiting step's wait onto the task the captain's words name when they name the task doing the step.
 An available crewmate shows its own findings and decisions on its own card, rather than reporting only for the first mate to relay them.
 A note is never a progress update; routine progress belongs in the quiet feed, and emitting zero cards is correct when nothing needs them.
 
 Every card has one minimize corner that only puts it away and never ends a task (INF-1879); named buttons make decisions and Done receipts an answer.
-Putting a decision or pending note away sends no choice, refusal or close steer to its author (`docs/card-threads.md`).
-So a card never offers a "Keep" or "Dismiss" button of its own; a decision's way to say no is a choice, its author's own marked one or the app's Decline.
+Putting a decision or pending note away sends no choice, refusal or close steer to its author (`docs/card-threads.md`), and a decision carrying the app's Decline says on Put aside that it still waits on the captain and that Decline ends it (merge cards, app cards, notes and decisions with their own marked no keep the shared Put aside words).
+So a card never offers a "Keep" or "Dismiss" button of its own; a decision's way out without a pick is a choice, its author's own marked one or the app's Decline.
 
 ### The preview is the decision
 
@@ -56,8 +57,9 @@ It is not a separate kind.
 Such a card is a decision because it has actions: the same chrome, exactly the declared actions, one `default`.
 Two things read the body's shape instead (`isPreviewBody` in `src/shared/cards.ts`: the body carries a `<style>` sheet, a `<canvas>`, or a `<script>` outside every `<figure>`) - the change bars leave a preview alone, and the first mate's on-screen-card line quotes no excerpt from it.
 A body without one of those is prose, and is held to the prose rules however it is laid out.
-Its questions follow a narrower test (`isPlayableBody`: a `<canvas>`, or a `<script>` outside every `<figure>`): only a body that runs controls of its own is a playable preview, whose form controls are settings - the question lint leaves them alone, the footer counts them answered, and none is tagged Default or stepped through.
-A body that only brings a `<style>` sheet asks its questions as every other decision does.
+A named control is a question on every card, whatever its shape (INF-8777's approved plan): on a preview it arrives unpicked, a skippable one marks the option a skip sends and is tagged Default, it ends with a Something else row, it is a step for the keys and the footer, and the footer counts it in a decision's words.
+A preview's own settings are unnamed controls that stage their values with `inf.stage`, or a hidden field: those are no questions, take no tag and are never stepped, and a staged setting counts as picked.
+Only whether a preview's drawings open from a press follows a narrower test (`isPlayableBody`: a `<canvas>`, or a `<script>` outside every `<figure>`; "Pictures" below).
 A script inside a figure only moves that figure (FI3-796, the captain's yes), so its card keeps the shape lint, the change bars, the excerpt and the width rule; it still runs on the mount path, as every scripted body does.
 
 ## Actions and effects
@@ -82,8 +84,8 @@ The effects an agent may declare:
 | effect | what the host does |
 |---|---|
 | `{ kind: "settle", mode: "merge" }` | Settles the card's task by the repository's delivery posture: on a direct-pr repository it re-checks every check on the proposed change's head, puts the change in where the project lives - merges the pull request on GitHub, fast-forwards the default branch onto the sent-up working copy on a plain Git host, never forced (`docs/forge.md`) - and only then removes the task worktree; on a local-only repository it merges the task branch into the current checkout and removes the worktree. The agent never learns which - one effect, one button, labelled "Merge the pull request" or "Merge the branch" by the posture the brief named ("Merge in the next batch" on batched pull requests, whose click puts the change in line for its next batch), and, where a click keeps the captain's approval (`docs/delivery-rigor.md`, "A kept merge approval"), "Merge when checks pass" while checks are pending or unreadable, and "Merge after fixing errors" when checks fail, unless the captain's override passes the checks at the card's version. |
-| `{ kind: "settle", mode: "discard" }` | Removes the worktree without merging. Unlanded work is refused unless `confirm: true` is set, which an author sets only when the body already says the branch holds unlanded commits or uncommitted edits. |
-| `{ kind: "open", target: "settings" \| "subscriptions" \| "projects", sign_in? }` | The shell opens Settings on that section. `sign_in` names the host whose sign-in Settings -> Projects starts on arrival (github.com's lands on Settings -> Integrations, which owns it, `docs/integrations.md`), exactly as a "Not signed in to <host>" refusal's way names it (contract v4.9), so the code is already on screen. |
+| `{ kind: "settle", mode: "discard" }` | Discard drops the task without merging. On a merge card, the app asks for confirmation first. The app saves unmerged work on the task's kept ref (`refs/infinitary/kept/<task-id>`) before removing the working copy. |
+| `{ kind: "open", target: "settings" \| "subscriptions" \| "projects", sign_in?, section?, item? }` | The shell opens Settings on that section. `sign_in` names the host whose sign-in Settings -> Projects starts on arrival (github.com's lands on Settings -> Integrations, which owns it, `docs/integrations.md`), exactly as a "Not signed in to <host>" refusal's way names it (contract v4.9), so the code is already on screen. `section` and `item`, with target `settings`, name one row from the shared list of places (`src/shared/settingsPlaces.ts`), such as `integrations` and `inbox` for the Infinitary command switch: the button's label on rest and focus names it ("Settings › Integrations › Infinitary command"), and its press opens that section with the row in view, its control focused with the ring and the row marked until focus or a press leaves it. The host refuses a section or row the list lacks and names the ones it holds; a listed row this window does not draw, such as Show in dock away from a Mac, opens its section with one line saying this computer has no such setting. |
 
 A settle effect needs the card's `task_id`.
 A crewmate whose task has its own browser may also give the card one door to it, `browser_button`, which is not an action: the host draws it as chrome between the body and the buttons, and its click opens the task's browser view without answering the card (`docs/task-browser.md`, "From a card").
@@ -101,14 +103,17 @@ Every merge card's strip ends with the host's line on whether its click closes t
 The stage draws that line at the left end of the card's buttons row, beside the buttons it describes ("The host's settle facts" below).
 A closing merge says the task continues too while a question or another pull request on the task is open, and changes back when that clears (INF-2525; `docs/forge.md`, "A requested merge").
 A crewmate's card rule tells it to settle its open questions before it raises the merge card; nothing refuses the card, and the line above catches a miss (the captain's answer "words" on INF-2525).
-A review that skips the branch rules labels it Merge, skipping the rules, and after the lint the host adds what the click does at the end of the body (`.inf-call`): the version, every rule it may skip and every failed check (`docs/forge.md`, "A merge past the branch rules").
+A review that skips the branch rules labels it Merge, skipping the rules, or Merge with failed checks when it skips no rule, and after the lint the host adds what the click does at the end of the body (`.inf-call`): the version, every rule it skips, every failed check and each rule set the sign-in is exempt from (`docs/forge.md`, "A merge past the branch rules").
 A `request_write` action is a crewmate's ask to send a write it kept: the host labels it Send it to GitHub, after the host's own name, or Submit feedback for a `/feedback` draft, leaves the crewmate's Not now, and after the lint adds the exact call at the end of the body (`docs/forge.md`, "A write that asks").
 It does this before the lint, so the lint reads the card the captain will actually get: a merge card that declares only the merge gives the two actions a decision needs, and one more of the crewmate's own still fits.
 The crewmate is told to declare no labels, so its `emit_card` schema asks for none on either backend; every other action the host keeps needs a label of its own, and one without words refuses the card (`labeledActions`).
 The first mate's schema still asks every action for a label, because no host words its buttons.
 
 Two things the host deliberately does not take over.
-`confirm` on the discard is a claim about what the BODY says, not a fact the host holds, and setting it would destroy unlanded work without the captain choosing; left off, a destructive discard returns the structured `unlanded-work` refusal and its ways out, which is the captain's confirmation.
+The host marks only the Discard it adds beside Merge with `confirmDiscard: true` on the action, not `confirm` on the effect.
+On desktop and both phone apps the first press asks inline, including a choice shortcut or a pick from the swipe menu.
+Cancel takes focus and sends nothing; only the second Discard sends the choice, which drops the task and saves unmerged work on the task's kept ref.
+Only the first mate's own `settle_task` discard needs `confirm: true` to bypass the `unlanded-work` refusal.
 And a non-settle action the author declared - its own deferral, a question it wants answered alongside - survives untouched: a card carries exactly the actions its author declares beside the completion pair.
 
 There is still no keep button; putting this merge card aside starts no author turn and keeps the task, working copy and any PR open.
@@ -134,10 +139,12 @@ In the same transaction the host keeps the put-off on the closed card's row (`ca
 A time is a one-time rule, a task's close is an event rule on the app's own "A task closes" event, and any other event is an event rule on that event; the captain's word saves no rule.
 The rule is turned on at once, since the click that saved it was the captain's, lists in Automation like any rule, and its making and its deletion each write the feed line any rule's do.
 A put-off never closes an answer task and never closes the decision row its click left open.
-The task counts as stopped by the captain: the whose-turn sort and the idle ladder read the `putOff` witness, so it raises no nudge, wake or stall card (`docs/report-sort.md`).
+The task counts as stopped by the captain until it moves on its own: the whose-turn sort, the idle ladder and the Heartbeat's standing list read the `putOff` witness, so it raises no nudge, wake, stall card or idle row (`docs/report-sort.md`).
+The witness ends once, after the click, the task's crewmate reports a check-back, a steer that carried no put-off card's choice or reply reaches the task (the first mate's, the captain's on a card not put off, a check-back's time coming, the host's after a turn that ended with its job still running), or another lane row reaches the task, such as a job's end or a batch's or pull request's news, which the put-off keeps as `moved` (`PutOffs.witness`, `PutOffs.noteRowsOut` from `CrewTurns.deliverRows`); a standing notice (`isStandingNotice`), a row carrying on an earlier turn or conversation, and the turn that only hears a put-off card's choice or a thread reply under one move nothing.
+From then the task is read as if nothing were put off, so a job that fails or a look-again that passes is noticed as for any task, and the card still comes back at its moment.
 The next-move check counts the task and every part under it as held by the captain, so no standing-still wake or card follows a put-off (`docs/report-sort.md`, "The next-move check").
-Its posture reads what the put-off waits for (`PutOffs.postureOf`): a task's close or an app event of its own reads as waiting on another task's work (`dependency`), a time as a timed wait, an outside integration's event as waiting on that integration, and one only the captain's word brings back as waiting on the captain.
-A close put-off's awaited task counts among the task's waits: while nobody has started it, the task waits on unstarted work, which wakes the first mate to start it as any wait on unstarted work does.
+While it holds the task, its posture reads what the put-off waits for (`PutOffs.postureOf`): a task's close or an app event of its own reads as waiting on another task's work (`dependency`), a time as a timed wait, an outside integration's event as waiting on that integration, and one only the captain's word brings back as waiting on the captain.
+While the put-off holds the task, a close put-off's awaited task counts among the task's waits: while nobody has started it, the task waits on unstarted work, which wakes the first mate to start it as any wait on unstarted work does.
 The next-move check reads that awaited task as begun work through the task that waits, from the moment the put-off was kept, so it is not left on request unseen.
 
 When the rule runs, it raises the card instead of waking the first mate: the same card, under its own id, with its body and actions, back on top of the stack and placing the captain gate again; the rule then finishes and leaves Automation.
@@ -160,12 +167,13 @@ The strip is at most two parts, each the card's full width: the status line, and
   A state keeps its detail for rest: the checks' counts, how long they took, when they started and when they were last read (`3 skipped · 1 passed in 7m · started 9:01 PM · read 9:13 PM`, `docs/forge.md` "The checks cell's time"); a review's version, risk and risk note; a batch check's own words while nothing is wrong; the captain's words behind an override and how long they stand; the plain words a section's runbook draws for rest.
   Words on rest ride the state's `title` for the pointer.
   For the keyboard a state with such words is a Tab stop, by itself or through the link its words hold, and while it holds focus the same words show on a line under the states (`data-rest`), which never moves the reference.
-  At the line's far end stands the reference, in quiet mono: the project (or "Default workspace"), the PR number as a link when one is recorded on the task, the lines the offered change adds and deletes (`+128 −42`, with `+128 added · −42 deleted` on rest, INF-820), and the task's effective care only when it is not Default (`Quick care`, `Careful care`, including a per-task ask).
-  The reference wraps under the states as a whole when the card is narrow, and a state or a reference wider than the card is cut by an ellipsis, never widening the card.
+  At the line's far end stands the reference, in quiet mono: the project (or "Default workspace"), the PR number as a link for the change the card offers (its completion offer or merge review, else the task's current change), the lines the offered change adds and deletes (`+128 −42`, with `+128 added · −42 deleted` on rest, INF-820; omitted for a card whose target is not the task's current change so it never shows another change's counts), and the task's effective care only when it is not Default (`Quick care`, `Careful care`, including a per-task ask).
+  The reference wraps under the states as a whole when they do not fit one line together, so no state is cut while the reference could move under it; only a state or a reference wider than the card is cut by an ellipsis, never widening the card.
   The strip names no model and no computer, because the card's top line shows both; the branch is deliberately not shown.
   The host reads the lines from git at the offered version: the head the last check reading saw, else the task's branch.
-  It counts from the recorded batch version the change builds on, the approved version a stacked part still builds on, or the merge base with the default branch (`WorkspaceService.changeLines`).
+  It counts from the recorded batch version the change builds on, the approved version a stacked part still builds on, or the merge base with the branch work goes into, the project's working branch when set (`WorkspaceService.changeLines`).
   Git uses histogram alignment for repetitive text, detects renames, and counts no text lines for binary files.
+  Files the offered version's `.gitattributes` marks `linguist-generated` are counted apart and named after the written lines (`+128 −42 · +9,310 −8 generated`, with `+9,310 added · −8 deleted in generated files` on rest), so a regenerated file neither swells the count nor hides; a change that touches no generated file shows the written lines alone.
   The task keeps the count with both versions.
   For work on another computer, the computer holding the Git history measures the count with its revision read; an older build may still use the old count.
   The lines show only while that reading is of the version on offer and are read again when that version or its base moves; an unread change shows nothing, never a zero.
@@ -184,9 +192,10 @@ The strip is at most two parts, each the card's full width: the status line, and
   A failed check whose newest run on the default branch failed too (`TaskDelivery.mainChecks`, INF-1915 fix 1) reads Fails on main too when the crewmate has not diagnosed it, and under its line the host writes, in the open, that main's newest run of this check failed as well, at which version and when it was read, so the captain sees what failed and why it is outside the change without opening anything; a diagnosed check keeps the crewmate's verdict as its row and gets the same host line under it.
 - A Review finding card, one naming a review with no merge or settle of its own, carries the reference alone: no state and nothing under the line (`taskFactsPartOf`, "Review finding attribution" below).
   A card already up with the whole strip takes the reference alone at its next refresh.
-- The strip is rendered from the task record every time the card is emitted or revised; the host refreshes open strips on task changes and their running times on the shared tick.
+- The strip is rendered from the task record every time the card is emitted or revised, scoped to the change the card's completion offer or merge review names (or the task's current change when neither is set); a card whose target is not the task's current change reads its link, checks and review from that pull request's own `ChangeRecord` and omits line counts.
+  The host refreshes open strips on task changes and their running times on the shared tick.
   Host fact refreshes update both the shown and staged card without an author revision or thread message, so the card, record and paired view read the same delivery facts.
-  Each refresh shares a task's fact strip across those revisions inside the task-read projection; a task write invalidates it, and the next refresh reads again so time wording stays current.
+  Each refresh shares a fact strip across those revisions inside the task-read projection, keyed by strip part and target so two open merge cards targeting different pull requests on one task do not share a cached strip; a task write invalidates it, and the next refresh reads again so time wording stays current.
   The shown strip takes a refresh in place: its frame keeps the one document it was born with and the bridge rewrites only what changed (`markup`, `docs/ui-plugins.md` "Bridge v2"), so a press on its pull request link that the minute's refresh lands in still opens the pull request (FI3-1093).
   Each state and each part of the reference names its fact in `data-fact` (one of `SETTLE_FACTS`, `src/shared/cards.ts`), so a test finds a fact by what it is (`factsStrip` in `tests/e2e/stack.ts`), never by its label's words.
   The stage lifts the strip out of the body (`splitSettleFacts`, `src/shared/cards.ts`) and shows it in a sandboxed frame of its own across the card's foot, above the buttons, so a long body never scrolls it out of view.
@@ -230,6 +239,8 @@ It rates every dimension `low`, `medium` or `high`, with `why`, one line of at m
 The card tool refuses a merge card with no risk, a risk with a dimension left out or a level off the scale, and a risk on any other card, each in words that name the fix (`RISK_MISSING_REFUSAL`, `src/core/pi/cardTool.ts`), at every rigor level.
 The refusal is recorded like any other ("A refused merge card").
 The first mate's schema has no risk, so its cards carry none.
+The description points at the Rigor levels runbook's `radar.md` section: before publishing, the crewmate reads its standing directions against the reading, since a direction may name one to set care, leave the merge to the captain or make it wait (`docs/delivery-rigor.md`, "Directions that read the risk radar").
+The app's merge decision reads the same declaration at the merge offer.
 
 The app validates the declaration and adds no measurements of the change.
 The assessment rides the card (`Card.risk`, `cards.risk_json`) and the task's delivery facts (`delivery.risk`), and a revision replaces both.
@@ -261,9 +272,9 @@ That copy outlives the temporary folder the file came from and goes with the tas
 Two files of one name, the same file twice, a folder and an empty file are refused, and a refusal names the path, never the content.
 The app's own sign-ins and keys on that computer are refused by place, as the files command refuses them, links and other names followed (`isProtectedFile`, `protectedPlaces`, `src/core/files/fileReach.ts`).
 The card carries only the reference (`cardFileSchema`, `src/shared/cardFiles.ts`): the name, size, sha256 and where the copy is, and the home stamps `computer` with the computer the task runs on, never what the crewmate claimed.
-The bytes never ride the card: they move only when the captain clicks Save on a computer or presses Open on the iPhone or iPad.
+The bytes never ride the card: they move only when the captain clicks Save or View on a computer or presses Open on the iPhone or iPad.
 
-Each file draws one row of host chrome between the body and the buttons (`CardFiles`, `src/renderer/src/cards/CardFiles.tsx`; the design skill's ResponseCard, "Files for the captain"): its name, its size and Save, and on a merge card where the file came from.
+Each file draws one row of host chrome between the body and the buttons (`CardFiles`, `src/renderer/src/cards/CardFiles.tsx`; the design skill's ResponseCard, "Files for the captain"): its name, its size, View for a file the viewer shows (below) and Save, and on a merge card where the file came from.
 Save is never a card action: it answers nothing, runs no effect, and the body's frame never sees it.
 The click asks the window's own process (`inf:cards:save-file`, a host channel), which asks the home for the file a piece of 1 MB at a time (`inf:cards:file`, a `views` read) and saves it into Downloads on the computer whose window was clicked (`saveIntoDownloads`, `src/core/files/downloadsSave.ts`).
 The pieces land in a hidden part file, checked against the card's size and sha256, and only then take a name.
@@ -276,8 +287,18 @@ Open uses the system's opener on the recorded path, not the kept copy, so edits 
 If the file is gone, Open forgets it and the row says to save again; if the system cannot open the file, the host asks it to select the file in its folder instead.
 A download is marked with macOS quarantine or Windows Mark of the Web before the host records it; Linux has no equivalent mark.
 
+A file whose own bytes say it is a PDF, a recording (MP4, MOV, M4V or WebM), a picture (PNG, JPEG, WebP or GIF) or a sound (MP3, M4A or WAV) also offers View before Save, on an open card, a past card and the task's Files tab.
+The host records what the bytes say when it keeps the file (`kind`, `card-file-kind.md`), and a file kept before that offers View by its name, the bytes still deciding when it is pressed; a PDF past 256 MB keeps Save alone.
+View opens the app's own file viewer over the whole window (the design skill's FileViewer): the name, the page or the time, zoom for a PDF, Save to Downloads, which is the row's own Save, and Close.
+Its pages turn with the arrows, Page Up and Page Down, Home and End, and zoom with + and -; a recording or a sound plays only on Play or Space, never looping, and the arrows seek; Esc closes it and hands focus back to the row.
+A file that will not draw says so and keeps Save.
+The file draws in a frame of its own whose bytes come through `inf:cards:file`, as Save's do, so a window on another computer views as it saves (`docs/live-prototype-security.md`, "The file viewer's frame").
+
 A card with one to four files draws a row for each; one with five or more folds (INF-4427): the first three in the crewmate's order, then one counting row reading how many more files there are and their total size, with Show all and Save all, so the folded strip is never taller than four rows.
 Show all opens every row in a list that scrolls after six rows, and the counting row stays below it, counting every file, with Show fewer and Save all; the toggle keeps the focus.
+In a card whose body would scroll with those rows whole, two or more files fold further, to the counting row alone (#627): it reads every file's count and total size, then the files' names in mono as one list in the app's language, cut with an ellipsis and whole on hover, with Show all and Save all; Show all opens every row as above and Show fewer folds back to the one row, and one file keeps its own row.
+The card decides from what the middle's title, asked line and body content need against the room the middle would have with the rows whole and the card grown to its cap (`useBodyWouldScroll`, `CardFiles.tsx`); folded, that room leaves out what the whole rows took, so folding never gives back the room that would unfold it, and the layout cannot loop.
+It decides again when the window, the body or its revision changes, and a list the captain opened stays open until they fold it.
 The fold is display only: a crewmate may still hand any number of files, and a revision's new list folds again from its own count.
 Save all asks the window's own process (`inf:cards:save-files`, a host channel) to save every file into one new folder in Downloads named for the task's title, or `title (2)` and on when a folder or file of that name is there, so it never writes into an existing folder (`saveAllIntoDownloads`, `src/core/files/downloadsSave.ts`).
 Each file is read and checked as a single Save is; one that cannot be saved is named on the counting row with why, while the rest still land.
@@ -286,8 +307,9 @@ Saved rows then offer Open and name the folder, while the counting row offers Op
 A revision passes its files again, and its list replaces the card's; a revision with none draws none.
 Files ride only the crewmate's own task's card, never a contribution to someone else's.
 A saved-story merge card takes its files only from its story's `files`, never from emit_card's, and each of its rows also says whether the file is in the change, made from this version or made from an earlier one (`docs/forge.md`, "Files on a merge card").
-The first mate's cards carry none.
-A past card draws no Save rows.
+The first mate's cards carry none, except a required step's card, which the host builds with the files of the card that declared the step (`docs/required-actions.md`, "The step's own card").
+A past card draws the same rows from the card's latest version, matching what `inf:cards:file` serves, and bytes still move only on the click (INF-9315 part 1).
+The task record's Files tab gathers every card's files, pictures, recordings and sound clips in one list, each once, with the same rows and a Save all across cards that saves into one folder named for the task (`docs/task-card-tabs.md`, "The Files tab").
 A desktop older than major 16 whose hello does not list `card-files` gets the card without them (`legacyCardSnapshot`, `src/core/connection/cardCompatibility.ts`), and a computer that runs work sends a card's files to every home it takes work from.
 The crewmate's instructions tell it to hand the captain files on its card only where its computer takes work on the home's own major, and the first mate's sends a file for the captain back to its card only while every computer that runs work does (`computersFor`, `everyComputerTakesCardFiles`, `src/core/orchestrator/taskPlacement.ts`).
 On the iPhone and iPad (INF-7850 part 2) each file is a row with Open in place of Save, folding at five as the window's do, with no Save all; Open reads the file a piece at a time through the same `inf:cards:file` read and shows it in the system viewer, whose Share hands it on, keeping its copy only while the viewer shows it (`docs/ios.md`, "Files on a card").
@@ -344,9 +366,9 @@ A refused card is never shown, and the refusal text names the fix:
 - a product fact (D-9): a card with actions is a decision: it gives 2 or 3 actions (`CARD_MECHANICS`) and has exactly one `default`.
   The count reads the card the captain gets, so a crewmate's merge card counts the host's merge and discard pair (never the host's Review carefully beside them, `docs/delivery-rigor.md`), and the host's signed-in site on a request card is added after the lint (`docs/task-browser.md`, "Signed-in sites"), because the crewmate never learns that a site is listed.
   The refusal names the rule, the actions it counted and the fix: one action needs the other choice beside it, or a note with no actions when nothing is asked; four or more keep the two or three that matter.
-- consent: a decision that is not a preview asks a `required` radio, checkbox or select question unpicked (contract 4.56): one that arrives `checked` or `selected` is refused, with the question's name and the fix - leave it unpicked and mark the recommendation `data-inf-recommended` ("Questions in the body" below);
-- consent: a decision that is not a preview marks an option on every radio or select question the captain may skip (INF-4425): one that is not `required`, arrives unanswered and marks no option `data-inf-recommended` is refused, with the question's name and both fixes - mark the option a skip should send, or add `required` ("Questions in the body" below);
-- consent: a decision that is not a preview ends every radio group, select and group of two or more checkboxes with a Something else row (FI3-1002): one without the row and without `data-inf-options-only` is refused, with the question's name and the row to add ("Something else" below);
+- consent: a decision, a preview included, asks a `required` radio, checkbox or select question unpicked (contract 4.56): one that arrives `checked` or `selected` is refused, with the question's name and the fix - leave it unpicked and mark the recommendation `data-inf-recommended` ("Questions in the body" below);
+- consent: a decision, a preview included, marks an option on every radio or select question the captain may skip (INF-4425): one that is not `required`, arrives unanswered and marks no option `data-inf-recommended` is refused, with the question's name and both fixes - mark the option a skip should send, or add `required` ("Questions in the body" below);
+- consent: a decision, a preview included, ends every radio group, select and group of two or more checkboxes with a Something else row (FI3-1002): one without the row and without `data-inf-options-only` is refused, with the question's name and the row to add ("Something else" below);
 - consent: an action whose id or label reads like a merge or a landing carries a `settle` effect - a "Merge the pull request" button with no effect would run nothing when clicked, which is exactly the Sep 4-5 dogfood failure - and no action from an agent carries the host's own effect;
 - consent, at the crewmate boundary only: a declared merge card has **Why**, **What changed**, **Before**, **After** headings in order; `COMPLETION_CARD_HEADINGS` in `src/shared/cardHeadings.ts` is their shared home, and `bodyHeadings` reads the markup, not mentions in prose; each heading may instead be the catalog's words for it in the language the app speaks (`cardHeadingWhy` and its three siblings, read by `languageCompletionHeadings` in `src/core/prompts/captainLanguage.ts`), and the Before and After picture rule reads those sections too, while a saved story keeps the host's English outline; the refusal names the first missing or misplaced heading and its repair; completion notes follow the standing instruction alone because the host cannot distinguish them from other notes;
 - a product fact (INF-680): a decision, a preview included, that names a control or stages a setting `anything_else` is refused, because that is the answer the words in the app's own field ride with a click ("The card's one field" below);
@@ -363,7 +385,7 @@ The saved story's title wins over the title field, and its risk and required act
 A breaking marker in a title, such as the built-in naming runbook's `!:`, is metadata, not excited copy; the saved title keeps it.
 Version-2 saved stories use Why, What changed, Before and after, and Checked, with commands and unfinished work folded (`docs/forge.md`, "Saved change stories").
 A story's free-form part, the crewmate's own picture-first account of what changed, takes the place of the What changed bullets on the merge card (`docs/forge.md`, "A free-form part").
-Both surfaces use the same title, named by the naming runbook; code versions stay in typed data, never rendered prose, by author instruction rather than a refusal check.
+Both surfaces use the same title, chosen by the author under the destination project’s instructions; code versions stay in typed data, never rendered prose, by author instruction rather than a refusal check.
 Each view's caption sits above its own table on the card: Before and After head a changed view's columns, a new view's table is headed New, and empty sections disappear.
 Version-1 stories keep their existing drawing; the report, legacy descriptions and free-form completion outline stay unchanged.
 The host renders its body from the same version as the PR and keeps the risk chart, requirements and merge controls under their existing owners.
@@ -383,7 +405,8 @@ The crewmate reads the refusal as the tool's error text, and the card never reac
 FI3-401 is why that is not enough: on PR #549 the gate refused a card a second after the crewmate asked, the crewmate still reported "Merge card emitted", and the first mate relayed the card and later explained its absence with a mechanism that does not exist.
 
 So the host keeps the refusal as a fact.
-The card tool hands every refusal of such a card to `CrewmateToolDelegate.onCardRefused`, whichever step made it, and the supervisor records it on the task (`TaskService.delivery.recordCardRefusal`): `delivery.cardRefusal` holds the card's title, when, a typed `reason` (`checks`, `ci-cap`, `review`, `shape` or `other`) and `why`, the host's own words, and the timeline gets a host note.
+The card tool hands every refusal of such a card to `CrewmateToolDelegate.onCardRefused`, whichever step made it, and the supervisor records it on the task (`TaskService.delivery.recordCardRefusal`): `delivery.cardRefusal` holds the card's title, when, a typed `reason` (`checks`, `review`, `shape` or `other`) and `why`, the host's own words, and the timeline gets a host note.
+A refusal an older build saved may carry `ci-cap`, the retired CI round cap's reason, which no build gives any more; the contract lists it until its next major.
 It stands until a merge card goes up, which clears it.
 While it stands, the crewmate's report wake names it after the report - the card, when, why, that it did not reach the captain, and that none of the crewmate's cards is on the screen when none is - and `crew_status` carries it as `cardRefused`.
 Nothing reads the report's words; the fact sits beside them.
@@ -398,7 +421,7 @@ A reply in its thread is not on that record, so the host says only that no actio
 INF-2828 is why the host says so: a crewmate wrote the captain's approval of its vault consent card itself, reported it, withdrew the card, and the first mate started the session that reads the vault on that report.
 `close_card` on a decision answers its author with the record's ending (`WITHDRAWN_UNCHOSEN`): the captain chose none of its actions, and its record ends as the withdrawal.
 A crewmate's withdrawals of its decisions are kept for the turn (`TaskRuntime.withdrawnThisTurn`), and the report wake that ends the turn names each one after the report, saying the captain chose none of its actions.
-A by-key `tasks` read names who ended each card in `decisions` (`by`), so a later reader tells the captain's choice from its author's withdrawal.
+A by-key `tasks` read names who ended each card in `decisions` (`by`) and how (`data.how`), so a later reader tells the captain's choice from its author's withdrawal, even a choice whose declared id is the withdrawal's own `closed`.
 Nothing reads the report's words; the fact sits beside them, and the host refuses no withdrawal, since a question the captain answered elsewhere is still withdrawn this way.
 
 ## Revising a card
@@ -412,12 +435,15 @@ There is no one-card-per-topic cap - several open decisions on one task are legi
   The version it replaced is kept in `card_revisions` (`CardStore.history`), so a revision is one card with history.
   The host marks what is new since the captain last saw the card ("What changed since you looked" below); the author never does.
 - If none is open, a new card is created as usual.
-  A decision that asks again a question the captain already answered on a closed card, under the same control name with the same options, is refused unless `asks_again` names that card and why (`docs/card-threads.md`, "A question already answered").
+  A decision that asks again a question the captain already answered or closed with the app's Decline on a closed card, under the same control name with the same options, is refused unless `asks_again` names that card and why (`docs/card-threads.md`, "A question already answered").
+  An author's own declining choice and any put-off still let the question return.
 - App-raised singletons (`card-fm-auth`, flagship quota cards) are only overwritten when the id matches that singleton.
 
 Every emitter sees what is on screen: the first mate's context lists every open card, and a crewmate's report wake names its cards.
 On a task whose crewmate already has a card open, the first mate's new `emit_card` is refused with "write on that card instead of a second one beside it": it reads that card with `tasks card` and writes on it under its id, never beside it (`docs/card-threads.md`, "Shared cards").
 The refusal reads every task the card names, its `task_id` and each task in its `related` list, so a first mate note or decision that only names that task is turned away the same way.
+A card declared `answering` in a turn that read a message the captain typed in the main message box is let through, beside the crewmate's card: the captain asked the first mate, and an answer written only in the crewmate's thread went unseen.
+In such a turn the refusal says to send the card again with `answering` true when it answers that message; a message typed under a card is still answered in that card's thread.
 
 When the captain says a card repeats an earlier one, the first mate's `flag_duplicate` stamps `duplicate_of`, `duplicate_note`, and `duplicate_at` on the card, closes it, and writes one feed line.
 It has no user surface; the label feeds the duplicate metric.
@@ -465,6 +491,7 @@ The frame does, and only the frame (`docs/live-prototype-security.md` is the sec
   The host's own startup note names its hero pictures through the same checks (`keepPictureFile`), kept by content under the reserved owner `release-notes` (`docs/release-notes.md` "Its pictures").
   The frame scheme's `images` host serves exactly those names (`src/main/frames/frameProtocol.ts`), so no picture's bytes ride the body, SQLite or the `inf:cards` push, and the card row records each picture's id, alt, size and group (`cards.pictures`).
   A `data:` picture and any other URL are left as written; the frame loads the first and nothing else.
+  A scheme is two characters or more, so a Windows path such as `C:\...\evidence\shot.png` is a path the rules above judge, never a URL left as written, which the frame would show blank with no refusal (INF-9011).
   The first mate has no working copy, so a path in one of its cards is refused.
 - **Groups.**
   Several `<img>` inside `<figure class="inf-pictures">` are one group, laid out by the frame stylesheet alone (`FRAME_BASE_STYLE`): the first leads under the plain `img` rule (never past the body's width; over 360 px tall, shrunk to fit 360 px and letterboxed on `--bg-1`, whole), the rest are 88 x 60 thumbnails cropped to their top, five shown and a mono `+N` tile counting the rest, and the author's `<figcaption>` is the group's caption.
@@ -477,8 +504,9 @@ The frame does, and only the frame (`docs/live-prototype-security.md` is the sec
   A click on a group's `+N` tile opens the set at the first picture the strip does not show.
   A diagram opens in the same viewer (INF-3107): a click, or `Enter` or `Space` after Tab reaches it, on the outermost inline drawing in a figure, or on one drawn the width of what holds it, posts the same message with one picture - the drawing as it stands, each element's look read off the card and written on it, with the card's faces for the families it uses, at its own size, as an SVG picture with no script or handler.
   The viewer fits it to the window, larger than its own size where there is room, and toggles its own size; a small mark beside words, a drawing in a control or a caption, and a playable preview's drawings open nothing from a press.
-  A drag selecting words in a diagram keeps them selected and opens nothing, even when the mouse ends on the box past the last letter.
-  A deliberate click, including after words were selected earlier, opens the diagram at once (`frameScript.ts`).
+  A drag selecting words in a diagram keeps exactly those words selected and opens nothing, even when the mouse ends on the box past the last letter: the bridge keeps the range the drag made over words and puts it back at a release on a shape, where Chromium may have cleared it or moved it to other words in the box.
+  A double- or triple-click on a diagram's words selects them and opens nothing, so a mouse click on its words (`text` or a `foreignObject` text box) opens it only after `DIAGRAM_WORDS_WAIT_MS`, half a second, the Mac's double-click time, which a frame cannot read; a press, the frame losing focus or words selected in that time cancel it.
+  A click on the rest of the diagram, a keyboard press and a finger's tap open it at once, and every one of them opens it even right after words were selected in it or elsewhere (`frameScript.ts`).
   A body's own script may ask for one of its drawings with `inf.picture(svg)`, which posts the same message marked `asked`; a playable preview's drawing opens then, as the map part's Full screen does where the app opens no part full screen.
   A picture inside a link, a button, a `summary`, a `label` or a `data-inf-action` element is that control's, and a body script that handles the click first (`preventDefault`) keeps it.
   The host shows only its own `images` copies, `data:` raster pictures and the bridge's own diagrams (`isDrawingSource`); any other source opens nothing.
@@ -581,11 +609,13 @@ One text in the shared card rules (`CARD_AUTHORING`, `src/core/prompts/cardContr
 A question carries it when its options differ under two or more qualities of the whole product.
 It carries none when the choice is a look, wording or layout, whose drawing or preview is the comparison; when its options differ inside one quality; or for a yes or no, a consent or a plan card's careful-review list.
 A review finding's question always carries it (Review finding attribution, below), as does a question about a pull request comment.
-The author writes a plain table marked `data-inf-tradeoff` inside the question's fieldset, under its options.
+The author writes a plain table marked `data-inf-tradeoff` inside the question's fieldset, after its options.
+A table written after the question's fieldset instead, outside every fieldset, weighs the nearest fieldset that ends before it, and the whole body only when none does, so a later question offering the same value as an earlier one, such as `as-built`, still draws its chart in its own place (INF-9666).
 Its first row is an empty cell, then one cell per heading where the options differ, two or more; a heading names a quality of the whole product the person wants more of, in one or two words that would fit an unrelated change, written as the author chose it.
 The rules ask for the fewest headings that show the difference and give user experience, security, privacy, reliability, control, save cost, maintainability and ship fast as examples, never a closed set: the author chooses whatever headings the choice turns on.
 With a table, each option's label is a dozen words at most, with one line naming the headings on which the options are level and one naming the pick and what it gives up; the reasons sit in the table, folded under the chart.
 Each later row is one option, a `<tr data-inf-option="<value>">` naming the value of the question's own radio or checkbox it stands for, its option's words in a few words in the first cell, then one cell per heading with `data-inf-level` of `high`, `medium` or `low` and a few words for this change.
+Each row names a different option, and none names the write-in, so each mark on the chart stands for one option the question offers (INF-9058).
 High is always better: high is the most of what the heading names, so a heading is named positively for what the person wants more of: save cost, never cost; easy to undo, never hard to undo; ship fast, never work now.
 
 Every reader - the window, a view of another computer and the phone - draws the table when it builds the body's markup (`withTradeoffCharts`, `src/shared/tradeoffChart.ts`, from `cardBodyMarkup`), so a revision's refresh keeps the drawing and the core measures the drawn size.
@@ -595,13 +625,47 @@ A write-in or any option without a row keeps its own row, after the chart.
 The As built pill sits on the option marked `data-inf-current` and the Recommended pill, or Default on a question the captain may skip, on the one marked `data-inf-recommended`, whose shape takes the accent.
 Each mark's ring takes its control's shape: round for a radio, and a box with 3px corners for a checkbox (`data-inf-tradeoff-ring="box"`), which fills with the accent and a check when picked, so a question that lets the captain pick several still reads that way on the chart.
 A press on an option's mark picks the question's own option, and the mark shows it picked (`FRAME_TAG_SCRIPT`); the option's own control stays the keyboard's way to reach and pick it, its mark drawing the focus, so the chart adds no stop to the Tab order and is hidden from screen readers, which read the controls and the table.
+Under Vim or tmux keys, the card cursor treats a mark's words as its option: `{`, `}` and 1 to 9 land on them, and Space and Enter pick the option (`docs/keyboard.md`, "Selecting words by keys").
 The table as written stays where the author put it, folded as The tradeoff as a table.
 The radar tiles wrap to one column and the plane's words wrap in a narrow card, so neither scrolls sideways.
 In a plane too narrow for a pill, the As built and Recommended tags become small words beside the option's, broken only between words.
 There the ring is left out and a picked option shows by its accent border.
-The app reads no heading's or option's words: at the `emit_card` boundary the card checks refuse only a table it could not draw (`tradeoffProblem`): fewer than two headings, a row naming no option of its question, a row without a level in every heading's cell, or no row for the option marked `data-inf-current`, or that mark on anything but an option's own input.
+The app reads no heading's or option's words: at the `emit_card` boundary the card checks refuse only a table it could not draw (`tradeoffProblem`): fewer than two headings, a row naming no option of its question (a bare or empty `data-inf-option` names none), a row naming the question's write-in, two rows naming one option, a row without a level in every heading's cell, or no row for the option marked `data-inf-current`, or that mark on anything but an option's own input.
+A saved card whose table the check now refuses, such as one whose rows name no option, shows its options and its table as written.
 A question need not offer what the project does now: a table in a question with no option marked `data-inf-current` is sound, whatever kind of card holds it.
 A view or phone too old to know the chart shows the table as written.
+
+### Old and new wording
+
+A card that asks the captain to confirm a change to wording already in force - a standing direction, an automation rule's prompt, a runbook, a project's instructions file - shows that wording in one element any card may carry (INF-11387's plan, outside request #406).
+One sentence in the shared card rules (`CARD_AUTHORING`, `src/core/prompts/cardContract.ts`) tells every author when to use it, and the Keep card the core draws for a correction that rewords a direction writes the same element (`docs/decision-models.md`).
+The author writes a `<figure data-inf-wording>` holding the wording in force in a `<blockquote data-inf-before>` and the proposed wording in a `<blockquote data-inf-after>`, each plain text: the whole wording when it is short, and each changed paragraph in a figure of its own otherwise.
+The app reads no word of it and decides nothing about it: it compares the two quotes word by word and marks what changed.
+
+Every reader - the window, a view of another computer and the phone - draws the figure when it builds the body's markup (`withWordings`, `src/shared/wordingMarks.ts`, from `cardBodyMarkup`, beside `withTradeoffCharts`), so all of them draw the same marks and the core measures the drawn size.
+Each quote takes its label from the catalog, Current wording and Proposed wording, in the reader's language, and the edge spaces of each quote are dropped.
+Words the proposed wording removes are a `del` struck through on `--danger-dim`, and words it adds an `ins` on `--ok-dim`, both `--fg-1`; punctuation is compared apart from words and an emoji is marked whole (`markWordings`).
+Two wordings past 600 pieces on either side, or sharing fewer than a quarter of the longer one's words, show whole and unmarked.
+The two sides stand side by side while each keeps 20rem and stack on a narrower card, and a body holding the figure is wide (`src/core/pi/cardWidth.ts`).
+A figure the app cannot draw - one missing a quote, holding two of one kind, or left unclosed, or whose quote holds markup or is left unclosed - stays as written, as does the figure in a view or phone too old to know it: the two quotes still read whole, one above the other.
+
+### Text to take out
+
+Text the captain will take out of the app as written - a drafted email, a message or reply to paste, a command - sits whole in one block marked `data-inf-copy`, holding only that text (outside request #501; INF-11793's plan, part block-copy, the captain's choice: marked blocks only).
+One sentence in the shared card rules (`CARD_AUTHORING`, `src/core/prompts/cardContract.ts`) tells every author, the first mate included; the administrator command a step's card draws is such a block (`terminalBlock`, `src/core/orchestrator/requiredActionCard.ts`).
+Any element but a form control may carry the mark: a `<div>` of paragraphs for an email, a `<pre>` for a command.
+A marked block of raw lines, with no paragraphs, `<br>` or other blocks inside, keeps its line breaks, blank lines and indents as a `<pre>` does, so an email written as typed shows and copies line for line.
+An unmarked block, a `<pre>` of logs or code among them, gets no Copy; the captain's selected words still copy with Copy beside Annotate.
+
+The card frame's bridge draws the Copy (`FRAME_COPY_SCRIPT`, `src/shared/plugins/frameCopyScript.ts`), so every reader draws the same one: the window, a window on another computer, the iPhone, iPad and Android apps, a shared card and a past card.
+The block sits in a `--line-1` box on `--bg-1` with `--radius-m`, and the Copy floats in its top-right corner (top-left in a right-to-left language) as a small `--text-xs` button on `--bg-2`, so the text wraps beside it and never under it.
+Its word is the catalog's Copy, in the frame's language, drawn from an attribute rather than as text, so the block's text holds no Copy; a press shows Copied in `--ok` for 1.5 seconds.
+It is a Tab stop with the focus ring, and Enter or Space presses it (`docs/keyboard.md`, "A new feature").
+
+A press copies the block's shown text as plain text: every line, blank line and indent the captain sees, without the button's word, a hidden part, or the app's colors and fonts.
+Only a person's press copies - a click, a tap, a finger's held press, or Enter or Space on the focused button; a body's script that clicks it does nothing.
+Where the browser refuses the copy, as a phone's web view may, the frame posts the one-way `copy` message, and a phone's host puts the text on the device's own clipboard only inside the captain's press; the window needs it never.
+A past card's Copy keeps working, since copying answers nothing.
 
 ### Style
 
@@ -628,6 +692,7 @@ The vocabulary beyond plain text:
 - Data: a `<script type="application/json" src>` naming a JSON file in the working copy or the evidence folder, which the host checks and keeps and the body's script reads through the bridge (Data by reference, above).
 - Parts: an empty `<script data-inf-part="map"></script>` naming one of the app's own parts, whose code every reader puts in its place (Parts by reference, above).
 - A tradeoff: a `<table data-inf-tradeoff>` under a question's options, which every reader draws as a chart (The tradeoff chart, below).
+- Old and new wording: a `<figure data-inf-wording>` holding a `<blockquote data-inf-before>` and a `<blockquote data-inf-after>`, which every reader draws marked (Old and new wording, above).
 - Sizing: whatever units the body needs; relative ones follow the card.
 
 Links open through the app's safe external opener: https anywhere, plus http to loopback (`localhost`, `127.0.0.1`, `[::1]`) and to genuine `.localhost` subdomains, single-level or nested (`http://app.localhost:1355`, `http://task-1.soapbox.localhost:1355`).
@@ -644,6 +709,7 @@ A `<button data-inf-draft="words">` starts the captain's message for the captain
 Words already typed stay after them, and a second such press replaces the first one's words while the box still starts with them.
 The bridge posts the press as its `draft` message, and the window takes it only as it opens a link: from the card on screen, its frame holding the window's focus, so a script that clicks the button or posts the message while focus is elsewhere moves nothing.
 While the message box is held - a recording, the dictation key's pick, the first-launch gate - a press does nothing, as Go to the main message does.
+A past card keeps its starters and its Copy working, since talking to the first mate while it is shown is how a person acts on it and a copy answers nothing: its other body buttons are disabled and dim as its footer's do (`docs/renderer.md`, "Solid cards and task-record stack").
 
 ### Scripting
 
@@ -731,7 +797,7 @@ The rule reads the resolved author's body, not the host facts strip, on every em
 Stored `regular` is a short plain note; absent width is default-wide.
 Explicit `wide` or `full` preserves content-required room: wide for tables of 4+ columns, code lines over 60 characters, verified pictures 900px or wider, picture groups or previews; full for tables of 6+ columns or pictures 1,600px or wider.
 An author's wide/full hint can only widen.
-One host note sets its own: the welcome is regular, the width its 520-unit picture was drawn for (`addRecordedFirstmateNote`, `docs/first-launch.md` "The welcome").
+Host notes that carry a 520-unit picture set their own width to regular (`addRecordedFirstmateNote`, such as the first crewmate's note and saved welcome cards from earlier installs; `docs/first-launch.md` "The stage greeting").
 Each paged card keeps its own width.
 
 Settings → Appearance → Default card size offers Usual, Wide, Full and Maximized (`appearance.defaultCardSize`, optional for older saved records).
@@ -749,12 +815,19 @@ After a restore, entries open at Default card size, which still decides the rest
 The state survives a restart, and turning the switch either way starts from restored.
 The host's stored width and the author's width hints do not change.
 
+A maximized card in a wide window keeps the author's measure and scales nothing (`docs/renderer.md`, "Maximized cards").
+Prose, questions, panels and folded sections read in a centered 66-character column.
+Drawings placed directly in the body, or in a plain section or article directly in it, keep their own width, centered, and tables, code and pictures there take more room, centered, up to 2,400 px, a table wider than that room scrolling sideways in its box; inside a folded section, a panel, a grid, a row, a list item, a table cell or any section with a class or style of its own, each keeps to its box.
+A body that holds its own `<style>`, a `<canvas>` or a script outside every figure is a preview: maximized, the whole body is centered at the Full card's 1,040 px, with the layout its author wrote.
+The body's document carries `data-inf-maximized`, `reading` or `preview`, while its card is maximized, which a preview's own style sheet may read.
+
 Default-wide cards yield to docked panels, up to 800px, folding panels only when less than 560px remains.
 Content-required or dragged widths still fold panels below 720px as before.
 Regular cards now fold panels when they cannot retain their requested width (FI3-489); this also applies to a drag of 560px or less.
 The fold is temporary and restores the saved panel choices when the card leaves.
 A lone card offers Show panels edge tabs only when returning it to regular would unfold the panels, using the same placement rule and measured docked clearance.
 At narrower widths, including the minimum window with expanded panels, the tabs are absent rather than offering a click that leaves the panels folded.
+A panel command that asks a panel, such as Find a task, makes the same moves without the click, collapsing an open thread first, wherever they would unfold the panels (`docs/keyboard.md`, "A panel's commands").
 Dragging from 480px to full and double-click reset are unchanged.
 Full is capped at 1,040px.
 The prompt stays 560px.
@@ -774,6 +847,8 @@ Available hooks:
 - CSS variables: the full token set (`--fg-1`, `--fg-2`, `--fg-3`, `--accent`, `--line-1`, `--bg-1`, `--surface-input`, `--font-ui`, `--font-mono`, `--radius-m`, ...).
   Both themes work; the frame follows the app theme via `data-theme`.
 - Elements: semantic text, tables, code, buttons, and form controls.
+  The card frame never scrolls sideways: a code line wraps, and a table wider than the card scrolls sideways inside its own box, which a trackpad, its scroll bar, the arrow keys once Tab reaches it, or a drag on a phone moves (`CARD_TABLE_STYLE`, `src/renderer/src/cards/prototypeSrcdoc.ts`).
+  A table directly in the body, or up to five boxes deep in it through folded sections, lists, panels, sections, figures and other boxes with no class but `inf-panel`, `inf-muted` or `inf-mono` and no style of their own, scrolls so; one in a table cell or any other box (a flex row or a grid may size it by its content), one with a style of its own, and one in a preview keep a table's own layout and are cut off at the card's edge when wider.
   A `<blockquote>` draws a hairline at its start, as the task record draws the captain's words; the class `inf-lit` lights one quote with the accent, and a `<span class="inf-quote-k">` inside it is its micro label.
 - Classes: `inf-mono`, `inf-muted`, `inf-row`, `inf-grid`, and `inf-panel`.
 - Inline `style` attributes and a body's own `<style>` sheet both apply; the body's rules come after the design system's, so they win.
@@ -791,7 +866,7 @@ A card cannot merge its own PR.
 ### Task keys
 
 A task key a body writes as text (`FI3-572`, in prose or in `inf-mono`) becomes a link to that task with no markup from the author (FI3-594; the design skill's core rule "Task keys" and ResponseCard, "Task keys in a body").
-Resting on it opens the task's summary beside the card, and a click or Enter opens the task's record in front.
+It links in two parts (#311), as every key does: resting on its number part opens the task's summary beside the card, resting on its project part the project's, and a click or Enter on either opens the task's record in front.
 Hide or Esc returns to the card the key was clicked from.
 Only a key that is exactly a recorded task's key links: a key-shaped word that names no task stays text, and so does a lowercase key or one inside a link, a button, a toggle's summary, a form control, a drawing, a `role=button` element, a draft button or a `data-inf-action` element.
 A key in a choice's label links (INF-3945): a click or Enter on it opens the task and leaves the checkbox or radio as it was, while a click on the label's other words still picks the choice.
@@ -804,7 +879,15 @@ A key gesture is navigation, never an action: it runs no effect, so it works on 
 The card's own task has one door on the card: its key leads the head's meta line (INF-358; the captain's "on all the decision cards we should figure out how we give the user a way to go to the task from there", and "let's make sure the task key is added to all decision cards about a task, so it's not inconsistent").
 `useCardTask` (`src/renderer/src/cards/cardTask.ts`) reads which task a card is about from the board the window holds: the card's `taskId`, which every crewmate card and every host card about a task carries; a card about no task draws none.
 The first mate's own card (`firstmateOwnCard` in `src/shared/cards.ts`: written by the first mate, its head first mate) draws no key in its head, even a decision whose buttons act on a task, and names its tasks in its words, where each key links (INF-2714).
-`CardTaskKey` draws it in the quiet look: resting opens the task's summary, and the captain's click or Enter opens the task's record in front of the card (`openRecord` with `from`), never `openTask`, which would only bring the same card forward.
+Its head names their projects instead (#311): the host stamps `Card.projects` on the stage's snapshot (`firstmateCardProjects`, `src/core/orchestrator/cardProjects.ts`), never on the row - the project of the task its buttons act on (`task_id`), then those of the tasks its newest emit named in `related`, which `emit_card` saves on the card's filing line (`cardRelated`) and a revision replaces, one per project, each with the task that brought it in; a task that no longer resolves drops out.
+The record's related links are not read: every card on the same task shares them and a revision never removes one, so an earlier card's named task would head a later card.
+The named projects follow the order the card lists its tasks in `related`.
+`CardProjectParts` (`src/renderer/src/cards/TaskKey.tsx`) draws the first two as project parts before first mate and the rest as `+N`; a part's rest opens the project's summary, and the captain's click or Enter opens the record of its task in front of the card.
+The Cards list's row reads the same as text.
+The first mate declares no project of its own: the captain chose "Only from the tasks its buttons act on or it names", so a card about no task heads as before.
+`CardTaskKey` draws it in the quiet look and in two parts (#311; the design skill's core rule "Task keys", "Two parts"): the project part at full strength, whose rest opens the project's summary (`ProjectSummary`, `src/renderer/src/plugins/point/`), and the dim number part, whose rest opens the task's, so a card's project reads at a glance when several projects send cards.
+The captain's click or Enter on either part opens the task's record in front of the card (`openRecord` with `from`), never `openTask`, which would only bring the same card forward.
+Every other key splits the same way: the window's own (`TaskKeyLink`), a card body's (above) and a panel's (`PanelTaskKeyText`).
 Hide or Esc on that record, or on the task's other tabs opened from the card, returns to the card while it is still shown (`docs/task-card-tabs.md`, "From a card").
 
 ### Knowledge references
@@ -818,7 +901,7 @@ A stable build links none, and the body reads as written.
 
 A pull request a body names by its number is a link to its page, written `<a class="inf-mono" href="its page">PR #N</a>` (FI3-1307, the captain's "i feel that should be a consistent experience whenever we render a PR number").
 The rule is the author's: `CARD_AUTHORING` tells both personas to write the link, and the host reads no number out of a body.
-The page comes from a tool's answer, never a guess: a task's is the `change` on its `tasks` row (`docs/task-record.md`, "Pull requests in the record"), and a crewmate also has its own in the `open_change` and `check_change` answers and any other's in a `github_read` answer.
+The page comes from a tool's answer, never a guess: a task's is the `change` on its by-key `tasks` read (`docs/task-record.md`, "Pull requests in the record"), and a crewmate also has its own in the `open_change` and `check_change` answers and any other's in a `github_read` answer.
 A number whose page no answer gave stays plain mono, and a title holds no link.
 The frame stylesheet draws a link in mono as every pull request link the app draws (`a.inf-mono`): `--accent`, underlined only while the pointer rests on it, with the focus ring, and a click opens the page through the safe opener above.
 How often recorded cards follow it is scored by hand (`pr_link_share`, `docs/replay-harness.md`), never linted.
@@ -836,10 +919,11 @@ Every option under a question is one the captain would seriously consider (INF-4
 An option that gets a person nothing the recommended one does not already give is left out, and a question left with one option is stated as a fact, not asked.
 The rule's one home is `FLEET_WORK` (`src/core/prompts/fleetWork.ts`), which the first mate and every crewmate read once; no check reads an option's words, since whether an option gets anything is the author's judgment.
 Each section's question takes its own name, so the record reads one answer per section.
-The rule names no form: a section's question is presented however suits that decision.
+Each option shows in the open as a radio button or checkbox, so the captain reads every label, with what it gets and gives up, without opening anything (outside request #493, where short dropdowns hid each choice and its effect); a `<select>` is kept for a long list of like names, such as projects, models or a release's changes.
+The rule's one home is the card contract's questions part (`src/core/prompts/cardContract.ts`), which every crewmate and the first mate's questions guide read; no check refuses a dropdown, since whether a list is long and alike is the author's judgment.
 A decision proposing new tasks lets the captain file or start each: file puts it in the backlog, where it waits for Start, and start begins it now or, with its moment, once what it waits on is done ("starts once INF-12 merges").
 
-The author writes the questions and presents them however they read best - radio buttons, checkboxes, a `<select>`, a `<textarea>`, a text field, a preview's own controls.
+The author writes the questions and presents them with ordinary controls - radio buttons and checkboxes for options shown in the open, a `<select>` for a long list of like names, a `<textarea>`, a text field, a preview's own controls.
 `emit_card` gains no parameter.
 The form carries the two closed facts the host needs, and the bridge reads them in the frame:
 
@@ -848,21 +932,25 @@ The form carries the two closed facts the host needs, and the bridge reads them 
 - **Choices arrive unpicked; the recommendation is a mark** (contract 4.56, FI3-517 direction A: "highlight recommended options but always still require user explicitly choosing it").
   A radio, checkbox or select question is written with nothing `checked` or `selected`, a select opens on an empty `<option value="">Choose</option>`, and the input or `<option>` the author recommends carries `data-inf-recommended`, which the app tags Recommended without picking it.
   The bridge compares the captain's pick with the marked options to say whether an answer is `changed` or `as proposed`.
+  Where a project or task is set to Decide automatically on Decision cards, the app takes the default action with every question's marked option, or its picked option or prefill, at once (`docs/fleet.md`, "Decision cards"); a required question with neither keeps that card waiting for the captain.
+  Under Recommend defaults the same answers arrive picked in the card's draft while the card waits for the captain's press.
   An option marked `data-inf-current` is what the code does now: the app tags it As built, an outline pill before any Recommended tag, and a select gets an "As built:" line under it (INF-3598).
   The mark picks nothing, never joins the answer and leaves `changed` alone; the review findings wake asks for it on every finding's question, which always includes an option for what the code does now.
-  A text field's proposal is still its own `value` (a hidden field's, its first value), and a preview's controls keep their current settings, which its footer choices submit.
+  A text field's proposal is still its own `value` (a hidden field's, its first value), and a preview's own unnamed controls, staged with `inf.stage` or carried in a hidden field, keep their current settings, which its footer choices submit.
   A card with no mark - one written before 4.56 - falls back on `defaultChecked` and the `selected` option.
   One question is the exception: a plan card's careful review ticks, where the parts its planner recommends arrive both `checked` and marked (the captain's written-in answer on the smoother-delivery plan: "when there are pieces that are recommended to do careful review, their checkbox should be checked by default").
-  On a card that declares two or more parts the app draws them, one tick named `careful` on each part's row of "When each part and step starts", beside the answer that builds the part, and a part's `review` reason ticks and marks it (`planPartsStrip`).
+  On a card that declares parts, one included, the app draws them, one tick named `careful` on each change part's row of "When each part and step starts", beside the answer that builds the part, and a part's `review` reason ticks and marks it (`planPartsStrip`).
+  An answer part's row says it finds the answer and changes nothing and takes no tick, since an answer ships nothing to review, so a plan of answers alone asks no careful question (`drawsCarefulTicks`).
   Careful review is never an option of another question, so the captain can pick any approach and still have its part reviewed carefully (the captain's words on INF-7994: "careful review vs not is an orthogonal choice that should not affect the technical decisions"); a tick on a part their answer leaves out files nothing.
-  The `emit_card` tool refuses a part declaring `when.careful` and, on such a card, a part whose `when` names the ticks' answer or a careful question written in the body (`carefulAskRefusal`); a card saved with `when.careful` before the ticks was carried into them once (`docs/saved-data-compatibility.md`, "Plan chains saved before the careful review ticks").
-  A plan card naming several pieces without declaring parts still writes that list itself, as an optional checkbox question.
+  The `emit_card` tool refuses a part declaring `when.careful` and, on such a card, a part or step whose `when` names the ticks' answer or a careful question written in the body (`carefulAskRefusal`); a card saved with `when.careful` before the ticks was carried into them once (`docs/saved-data-compatibility.md`, "Plan chains saved before the careful review ticks").
+  A plan card that builds work without declaring parts still writes that list itself, as an optional checkbox question, even for a lone piece.
+  A plan of one part or one piece offers careful review as a plan of more does (the captain on INF-9056: "one part still needs to offer that option, cuz otherwise how would i ask for a careful build?").
   The ticks are optional, so an untouched list reads `as proposed`; the first mate files each ticked part at Careful and each unticked one at the project's default (the handoff text in `src/core/prompts/cardContract.ts`).
   Review carefully stays on merge cards.
 - **`required` marks a question the captain must answer.**
   An answer is there when the control is non-empty, or when the question is not `required`.
 - **A question the captain may skip sends its marked option** (INF-4425, INF-4422 direction A).
-  On a decision that is not a preview, a question that is not `required` and marks an option may be skipped, so the app tags its marked option Default rather than Recommended: the option a skip sends.
+  On a decision, a question that is not `required` and marks an option may be skipped, so the app tags its marked option Default rather than Recommended: the option a skip sends.
   While nothing in that question is picked, written in or changed, its Default radio or checkbox is drawn as a hollow `--accent` ring (a rounded square for a checkbox), and any pick in the question removes the ring.
   The captain's first tick in such a checkbox question ticks its Default rows beside it, so the tick adds to what a skip would send instead of replacing it, and the captain unticks any Default row they do not want (`keepDefaults`, `src/shared/plugins/frameTagScript.ts`; INF-7513's finding 3).
   An author leaves a question optional only when it would act on the marked option without asking; a skippable radio or select question that marks none is refused.
@@ -877,9 +965,9 @@ The form carries the two closed facts the host needs, and the bridge reads them 
   Names and option values stay short and stable - a word, not a sentence - so a revision keeps the captain's picks and the record reads the same question across versions.
   Nothing refuses a card without them; the footer click records the question as "no prompt" instead (`docs/card-evidence.md` "Question definitions").
 
-The card lint (`preansweredRefusal` in `src/core/pi/cardLint.ts`) holds the first fact at the emit boundary: on a decision that is not a preview, a `required` question whose radio or checkbox is written `checked`, or whose select opens on an option with a value - one marked `selected`, or the first enabled option a dropdown picks by itself - is refused, with the question's name and the fix.
+The card lint (`preansweredRefusal` in `src/core/pi/cardLint.ts`) holds the first fact at the emit boundary: on a decision, a preview included, a `required` question whose radio or checkbox is written `checked`, or whose select opens on an option with a value - one marked `selected`, or the first enabled option a dropdown picks by itself - is refused, with the question's name and the fix.
 It groups and reads `required` the way the bridge does: by name, a disabled control is no question, and one required control makes its question required.
-Optional questions, text fields, notes and previews pass that rule; `unmarkedSkippableQuestions` refuses an optional radio or select question that arrives unanswered and marks no option, read the same way.
+Optional questions, text fields, a preview's hidden fields and staged settings, and notes pass that rule; `unmarkedSkippableQuestions` refuses an optional radio or select question that arrives unanswered and marks no option, read the same way.
 
 A body may also stage a JSON snapshot under a name with `inf.stage(name, value, apply)` (`undefined` unstages it): a preview's tuned look, say.
 It joins the answers as one more question, always `changed`, and is worded as JSON.
@@ -888,10 +976,11 @@ It joins the answers as one more question, always `changed`, and is worded as JS
 The host side (`src/shared/plugins/bridge.ts`, `FrameController`, `StackedCard` in `src/renderer/src/app/stage/StackedCard.tsx`):
 
 - The bridge watches the named controls only after the host's `form` message, which only a card body's mount sends.
-  On every `input`, `change` and document change it posts the one-way `answers` message: `answered`, `of`, `changed`, `picked`, `defaults` (the skippable questions left untouched, whose Default a click would send), and the answers themselves, which are the shell's draft.
-- The footer shows the count as its queue group: "1 to answer" while required questions lack an answer, else "2 of 3 picked", then " · 2 defaults" for the skipped questions and " · 1 changed"; words written under Something else count as a pick.
-  On a card whose body is not a playable preview (`isPlayableBody`; a style sheet alone does not make one) the count is a stepper through the questions, in the order the body draws them: the count goes to the next unanswered question, arrows beside it go to the previous and the next, and ⌘J and ⇧⌘J, Enter, Shift+Enter and the number keys answer them from the keyboard (`docs/keyboard.md`, "Moving between a card's questions").
-  An author needs nothing more than the facts above for it: each named question is a stop, its picked or Recommended option where focus lands.
+  On every `input`, `change` and document change it posts the one-way `answers` message: `answered`, `of`, `steps`, `changed`, `picked`, `defaults` (the skippable questions left untouched, whose Default a click would send), and the answers themselves, which are the shell's draft.
+- The footer shows the count as its queue group on every card, a preview included: "1 to answer" while required questions lack an answer, else "2 of 3 picked", then " · 2 defaults" for the skipped questions and " · 1 changed"; words written under Something else and a preview's staged setting count as a pick.
+  When the frame reports reachable questions, the count is a stepper through them, in the order the body draws them: the count goes to the next unanswered question, arrows beside it go to the previous and the next when there are at least two, and ⌘J and ⇧⌘J, Enter, Shift+Enter and the number keys answer them from the keyboard (`docs/keyboard.md`, "Moving between a card's questions").
+  `of` counts collected answers, including staged settings; `steps` counts only named questions with a reachable control and updates when visibility changes.
+  Focus lands on the reachable picked or Recommended option, or the first reachable control.
   Only the default closing button waits for required answers; it stays focusable and clicking or pressing Enter focuses the first empty required question without sending.
   Other choices send whatever is picked.
   Options marked `data-inf-recommended` get an app-drawn tag without changing their selected state; unmarked legacy cards still use their authored defaults.
@@ -903,6 +992,8 @@ The host side (`src/shared/plugins/bridge.ts`, `FrameController`, `StackedCard` 
   A card that ended without a choice sent no answers, so its past card shows nothing picked.
   A closing choice records them on the card row (`cards.answers_json`, migration 54) and the task's `card_resolved` event (`data.answers`); the first mate's resolutions context line and a build brief grounded in the task (`renderBasisSection`) carry them the same way.
 - A revision keeps the captain's picks by name: every new document of the card gets the shell's draft back with the `form` message, and the bridge reapplies each choice answer, including recommended picks, whose name the new body still has (an option that no longer exists is left at the new proposal).
+  The shell's draft takes another window's or the app's change to a choice even when the body on screen could not show it, such as a revised card's new option arriving while the earlier body still shows, so the new document starts from that change rather than the earlier pick (`src/renderer/src/app/cardDrafts.ts`; the phone's `PhoneCardDrafts` alike).
+  The body on screen keeps such an answer too: the bridge's readings carry it for that question until the captain touches it, so a reading the body sends for another question never sends the earlier pick back (`fillForm`, `src/shared/plugins/frameFormScript.ts`).
   A renamed question starts fresh; a revised proposal never overrides a pick.
   The bridge then dresses the new document as a pick of the captain's would, so each restored pick shows on its tradeoff chart mark and a question the captain may skip, answered by the draft, shows no Default ring (`startForm`, `src/shared/plugins/frameFormScript.ts`).
 - The same `collect` reply carries the question definitions the fresh reading saw - each name's prompt, kind, options with their labels and the authored proposal - which the core records beside the choice and never words into the wake (`docs/card-evidence.md`).
@@ -923,12 +1014,13 @@ The frame stylesheet dresses a plain `fieldset`, `legend`, radio and checkbox ro
 ### Something else
 
 FI3-1002 (the captain: "when we author cards and give a choice for the user, we should always give a way for the user to write something that's none of the provided options").
-The captain's Approve and build chose the author's own row with the app checking for it, the words "Something else", a field shown only once the row is picked, radio buttons, dropdowns and checkbox groups alike, an opt-out with a mark on that question, and no row on a preview's controls.
+The captain's Approve and build chose the author's own row with the app checking for it, the words "Something else", a field shown only once the row is picked, radio buttons, dropdowns and checkbox groups alike, and an opt-out with a mark on that question.
+Its exemption for a preview's controls ended for named controls with INF-8777's approved plan: a preview's named question ends with the row too, and its own settings stay unnamed or staged.
 
 - **The check.**
-  The card lint (`writeInGaps` in `src/core/pi/cardLint.ts`) refuses a decision that is not a preview when a radio group, a select with an option, or a group of two or more checkboxes has no `data-inf-write-in` row and no `data-inf-options-only` on its `<fieldset>` or `<select>`.
+  The card lint (`writeInGaps` in `src/core/pi/cardLint.ts`) refuses a decision, a preview included, when a radio group, a select with an option, or a group of two or more checkboxes has no `data-inf-write-in` row and no `data-inf-options-only` on its `<fieldset>` or `<select>`.
   The refusal names the question and the row to add.
-  It groups the way the bridge does; a lone checkbox, a text field, a disabled question, a note and a preview pass, and the row's words are the instruction's, never checked.
+  It groups the way the bridge does; a lone checkbox, a text field, a disabled question, a note and a preview's unnamed or staged settings pass, and the row's words are the instruction's, never checked.
   A card stored before the check keeps its body as written.
 - **The field.**
   The bridge gives each row a text field of its own, after the row's label or under the select, with no `name`: one line that grows to three, at most 500 characters (`CARD_WRITTEN_MAX`), placeholder "Say what you want instead", named "Your own answer to:" and the question's wording.
@@ -962,17 +1054,18 @@ INF-924 made that box and the reply row one field, on the captain's Approve and 
 - **The field.**
   It is host chrome (`ReplyRow`, `src/renderer/src/cards/CardThread.tsx`), in a row of its own under a hairline after the body and its attachment and above the buttons, so it stays in view however long the body is.
   It reads "anything to add?"
-  (`CARD_REPLY_HINT`) while empty, with ⇧⌘L at its far end, and the clip beside it takes files and pictures.
+  (`CARD_REPLY_HINT`) while empty, with ⇧⌘L at its far end, and the clip inside it at its left end takes files and pictures; nothing else shares its row, and Point at sits first in the card's head (`docs/card-threads.md`, "Pointing at a card").
   It grows to five lines, then scrolls; it holds a reply's 4,000 characters (`CARD_REPLY_MAX_CHARS`), and its count shows from 80 percent of that (`docs/composer.md`, "The card reply row").
   In a card too short for both, the field gives way before the body: the middle keeps one `--space-4` of room so the body stays in sight (a frame out of sight never draws), and the field's row shrinks and scrolls (`ResponseCard`).
 - **Chat.**
-  A quiet ghost button with a speech bubble, `Chat` (`CARD_CHAT_LABEL`), sits at the right edge of the button row after the default, or alone on a card with no buttons.
-  It shows ⏎ as its key, because Enter in the field does the same; it takes no number key, so ⌘1 stays on the default.
+  A quiet ghost button with a speech bubble, Chat in the app's language (the catalog's `cardChat`), sits at the right edge of the button row after the default, or alone on a card with no buttons.
+  It shows ⏎ as its key, because Enter in the field does the same, and ⌘⏎ (Ctrl+Enter on Linux and Windows) while focus rests on one of the body's questions; it takes no number key, so ⌘1 stays on the default.
   It lights once the field holds something to send; with nothing typed it puts the caret in the field.
   It never closes the card.
-  With the thread open beside the card, the field sits at the thread's foot with its own Chat beside the clip (`docs/card-threads.md`).
+  With the thread open beside the card, the field sits at the thread's foot and the buttons under it, Chat still last after the default, the two sharing the last line when the buttons wrap; where no buttons come under the field, Chat sits alone at the right edge of a row under it (`docs/card-threads.md`).
 - **The two sends.**
-  Enter or Chat sends the field's words, files and pictures to the author as a reply (`docs/card-threads.md`); a reply carries the body's picks among its settings, never the words as an answer beside them.
+  Enter or Chat sends the field's words, files and pictures to the author as a reply (`docs/card-threads.md`); a reply carries the body's picks among its settings, never the words as an answer beside them. ⌘Enter, or Ctrl+Enter, on a named question of the body is Chat's send from inside the body: it sends the same reply, and with the field empty it sends the answers alone, with no words, once the person picked one, a Recommended option included; it never chooses and never closes the card (`docs/keyboard.md`, "Moving between a card's questions").
+  A body's script that keeps that key for itself (`preventDefault`) keeps it, and an unnamed control sends nothing.
   Any other button carries the trimmed words as one more answer, `{ name: "anything_else", values: [], changed: true, written }` (`withAnythingElse`), on the path every answer takes: the author's wake, the card row, the task's `card_resolved` event, the first mate's resolutions line and a basis brief.
   On a merge or discard the app runs the click and the first mate reads the words on the card's resolutions line, because the crewmate's task closes.
   A note's own Done or Got it carries them the same way on `inf:cards:note-done`'s third argument, sent only when the field holds something; the core presses the note first and then sends the words as the captain's reply under it, to its author, or to the first mate when Done closed its task (`CardActions.replyWithNotePress`), because a reply waiting under the note would keep Done from closing the task.
@@ -993,12 +1086,14 @@ INF-924 made that box and the reply row one field, on the captain's Approve and 
   A crewmate's choice message reads the files, each note with where it points, and the pictures by name after its answers, with the pictures in its turn; a first mate card's choice turn reads the same, its pictures loaded from the row.
   An answer task's closing choice keeps them on `card_resolved` too, so the first mate's closing notice carries them, and a builder built on that answer reads them after the answers in its basis section, with the pictures among its brief's own.
   A reviewer's finding card hands them to the builder in its review hand-off; the captain's action that reopens a card sends them with the reply it writes.
-  Where no author hears the choice - a merge, a discard or an app card's own button the app carried out, or a card nobody reads - the first mate is told once, as a choice the app already carried out, with what went with it.
+  Where no author hears the choice - a merge, a discard or an app card's own button the app carried out, or a card nobody reads - the first mate is told once, as a choice the app already carried out, with what went with it, words typed alone included, so work it files from them names that card as its source (INF-9547).
+  Two buttons already carry the words to a reader, so the first mate hears only the notes, files and pictures that went with them: an open-browser or saved sign-in button whose browser is gone at the press tells its crewmate, and Yes, and make it standing wakes the first mate with the whole choice once its write is sent.
+  Merge anyway is the one button whose words reach both: the first mate in the carried-out choice, and the crewmate in the captain's override of its checks.
   A note's Done, Got it or Close sends them as the reply under the note, as its words go.
   A request's open-browser button that leaves the card docked beside the page answers nothing, so the field gets back what the press took and Return control sends them as a reply first (INF-4587); one whose browser is gone answers the card, and they go with that answer.
   A body script's own choice carries nothing from the field.
   A note's own button and every choice stay pressable while a note editor is open, and the press that closes that editor only queues its note (`pressQueuedNote`).
-  A view asks its home's healthcheck: against a home that does not list `choice-attachments` the buttons stay off while a file, picture or note waits, with "Send the file as a reply first" (`CARD_FILES_FIRST`) or "Send the notes as a reply first" at the row's left and on each button, as before, and any press there (an ended card's Close among them) sends only its words.
+  A view reads its home's welcome (`thisMac.choiceAttachments`): against a home that does not list `choice-attachments` the buttons stay off while a file, picture or note waits, with "Send the file as a reply first" (`CARD_FILES_FIRST`) or "Send the notes as a reply first" at the row's left and on each button, as before, and any press there (an ended card's Close among them) sends only its words.
   The phone reads the same change from its computer's welcome and carries its photos and queued notes the same way, or waits with the same words, and its past card names what went (`docs/ios.md`, "Cards on the phone").
 - **The name.**
   `anything_else` is the app's: the shape lint refuses an author's control or staged setting of that name, and a crewmate's `CARD_AUTHORING` says the app draws the field.
@@ -1012,7 +1107,7 @@ INF-924 made that box and the reply row one field, on the captain's Approve and 
 
 The first mate's computer keeps each open card's unsent draft - the body's picks by question, the words in the card's own field and its queued notes - for every window that shows the card, the window on that computer included (INF-5446, the captain's ask: answers selected on a card show up on other devices too, like when the card is not finished).
 A pick or the field's words in one window show in the others a moment later, and they are still there after either computer restarts.
-Nothing in a draft is sent to anyone until the captain presses a button or sends a reply; no agent, published view, card record or export reads it.
+Nothing in a draft is sent to anyone until the captain presses a button or sends a reply; no agent, published view, card record or export reads it, except the voice on the captain's own call, which reads and changes the draft of the card in front as the captain's hand would (`docs/live-voice.md`, "Answering the card in front").
 
 - `CardDrafts` (`src/core/orchestrator/cardDrafts.ts`) is the one writer of `card_drafts`, one row per part: `answer:<name>`, `words` or `notes`, each with the draft revision that last changed it.
   The table's triggers delete a card's draft in the same write that resolves or removes the card, and a change for a card that is no longer open is refused (`closed`), so a draft never comes back after the card closes.
@@ -1028,9 +1123,13 @@ Nothing in a draft is sent to anyone until the captain presses a button or sends
   A part changed here and not yet sent is never overwritten by another window's change; it goes next and is the later change.
   The answer to a change names each part it passed over because another window changed it after `since` (`passed`), so the window never reads another window's equal value as its own change having gone.
   A part changed while the first mate's computer is out of reach instead keeps the revision the window had then, through any answer that comes back meanwhile, unless that answer took this window's own value of the part; the window saves each part not yet sent, with the revision it goes against, the revision it last took and the card's opening, in its own storage beside its saved picks, so that pick goes on return, or after this window's restart, unless another window changed the same question meanwhile.
+- A reply sent from a window or the phone takes the field whole and empties it, so the request that records the reply also empties the draft's words and notes at a new revision, and the picks stay (`CardDrafts.replied`, INF-12482).
+  The window's own change emptying them goes only after its pause, so an app that quits within that pause would otherwise bring the sent words back into the field after its restart, where the card's next choice carries them again.
+  A reply through the captain's command, or from a view whose hello does not list `card-drafts`, sends words typed elsewhere, so the draft keeps its words and notes.
 - Every accepted change goes to every window as a live frame on `inf:cards:draft`, outside the journal (`docs/connection.md`, "Live pushes"), only to a window whose hello lists the `card-drafts` change.
 - Another window's picks reach a body already on screen through the bridge's `fill` message, which sets each choice by name at once, even one that holds focus; a body born later takes them from the shell's draft, as a revision does.
   A change to a question being typed in - a text field or a Something else field holding focus in a focused window - waits until focus leaves it, and then shows only if the captain typed nothing there since it arrived; a later change replaces the one waiting, even one back to what the question shows.
+  While it waits, the body's reading still shows the words typed before it arrived, and the window counts that reading as no change of its own, even when a change to another question of the card arrived before it, so however long the captain pauses there those words never go back over the waiting change (`src/renderer/src/app/draftSync.ts`; the phones do the same, `docs/ios.md`, "Unsent picks on the phone").
   A preview's staged setting, live or at a birth (after a restart too), goes through the `apply` the preview staged it with, and a press sends only what the preview stages back, so it sends what the preview shows.
   While the captain types in one of the preview's own text fields, a live setting waits like a typed question, and any words typed there after it arrived drop it, even where the preview stages them only later.
   A preview that staged a setting with no `apply`, or whose `apply` refuses or fails on it, keeps what it shows and sends (`src/shared/plugins/frameFormScript.ts`).
@@ -1058,8 +1157,8 @@ So the card carries the answer itself rather than a pointer to it: a builder spa
 ## Replying to a card
 
 Every card is the head of a thread with its AUTHOR (`docs/card-threads.md`).
-`CARD_REPLY` is the third constant in `cardContract.ts` and the third thing every persona includes exactly once: revise the card when the captain's words change what it should say (same id), answer in prose when nothing on it changes, and a reply is prose only and resolves nothing but its author's signed-off line, a crewmate's or the first mate's on its own card (`docs/card-threads.md`, "Signing off").
-A crewmate's `reply(card_id, text)` is the prose half; `emit_card` under the same id is the other, and the host puts one "revised: …" line in the thread when it lands.
+`CARD_REPLY` is the third constant in `cardContract.ts` and the third thing every persona includes exactly once: revise the card when the captain's words change what it should say (same id), answer in prose when nothing on it changes, and a reply is prose only and resolves nothing but its author's signed-off or settling line, a crewmate's or the first mate's on its own card (`docs/card-threads.md`, "Signing off" and "Settled by your reply").
+A crewmate's `reply(card_id, text)` is the prose half; `emit_card` under the same id is the other, and the host puts one line in the thread when it lands, saying what the revision changed (`docs/card-threads.md`, "A revision's line").
 Any first mate or crewmate may also write on a card it did not author, as itself (`docs/card-threads.md`, "Shared cards"): it reads the card with `tasks card`, revises it with `emit_card` and `expected_revision` or writes a reply alone, and its line ends a captain question only when `answers_message` names it, as the answerer's own line does.
 
 ## Closing a card
@@ -1068,6 +1167,7 @@ Any first mate or crewmate may also write on a card it did not author, as itself
 A note may be closed freely.
 Close a decision only when the choice no longer applies.
 Only the card's own author may close it: the first mate its own cards (`card-fm-…`), a crewmate the cards it emitted - the on-the-captain's-behalf close retired with the close rule (cards-as-threads phase 1).
+When the first mate calls `close_card` on another author's card, the refusal says the captain ends a card with Decline or a choice, and the first mate passes their words to its author with `reply` (or revises it under its full id with `expected_revision`), or once its task has closed, tells the captain that Decline ends it.
 Unknown ids fail loudly.
 Prefer closing an obsolete card over stacking a correction, and prefer revising it over either.
 
@@ -1076,10 +1176,14 @@ Prefer closing an obsolete card over stacking a correction, and prefer revising 
 The record ends a withdrawn card at once, whoever ended it: its row resolves, its gate lifts, its question counts as unanswered, and every reader in the crew reads it as closed (INF-3071).
 When the captain had seen the card in its current lifecycle, and it was on the stage and not put aside, the stack keeps drawing it in its place, marked ended, until the captain closes it; one they never saw leaves as before.
 `EndedCards` (`src/core/orchestrator/endedCards.ts`) holds those cards, saved on the resolved row's `ended_json` so a restart keeps them, and only `EndedCards.stack`, the stack the views read and are pushed, adds them; `CardService.snapshot` never does.
-An ended card carries `ended` (who ended it, the reason, when and the thread's app line from `endedLineWords` in `src/shared/endedCard.ts`), no actions, a note's one button reading Close, and a corner that closes it too.
+An ended card carries `ended` (who ended it, the reason, when, and the thread's app line from `endedLineOf` in `src/shared/endedCard.ts`, saved in English beside the fact it was worded from, which each view words in its own language), no actions, a note's one button reading Close, and a corner that closes it too.
 Close tells nobody: the past card still reads "Withdrawn by its author".
 A reply under an ended card goes to its author, or to the first mate once its task has closed, as under an open card.
+Its author answers it as under an open card: the first mate's turn names the card in its about line, its closing words land in the card's thread, a line naming the captain's message with `answers_message` answers it, and the answer check names the card by its title (`EndedCards.get` beside the open stack).
+The ended card keeps no answer hold, since its row is resolved, so the captain's newest line under it, written after it ended and still unanswered, is what it waits on (`CardThreads.endedQuestion`).
+A crewmate's wake for a reply typed under an ended card says it has ended, so the crewmate answers in the thread instead of showing the card again.
 A crewmate's sign-off (`reply` with `signs_off`, `docs/card-threads.md` "Signing off") ends its answering card the same way, with no reason: `CardThreads.signOff` hands `CardService.resolve` its `ends`, so the crewmate's last line stays readable in the thread above the ended line.
+A decision its author marked as settled by the captain's reply (`settles`, `docs/card-threads.md` "Settled by your reply") ends the same way, its ended line "Settled by your reply" with the author's words in place of the withdrawal's (`settledLineOf`).
 `close_card`'s reason is the line the captain reads, so its parameter asks for one plain line written for them, and its answer says when the card stays up.
 
 ## A card places the gate
@@ -1087,6 +1191,7 @@ A crewmate's sign-off (`reply` with `signs_off`, `docs/card-threads.md` "Signing
 A card with actions is a captain decision, so it is on the record the way every captain decision is (the owner's call 3 on the primitives review, 2026-09-26: "every card with actions places the captain gate on its task; host cards file an operation task").
 A card with actions and a task id - a crewmate's (`CrewmateCards.addCrewmateCard`), the first mate's (`addFirstmateCard`), or the host's own, including the stall card and the crewmate's sign-in card, which now carries its task - places the `captain` gate on that task with the card id as its ref, and a reviewer's question card places it on the builder it asks about too (`IdleLadder.syncCaptainGate`, INF-5004; `docs/task-graph.md` "Gates on active rows").
 A host card with actions and no task files an open `operation` row gated on the card (`TaskService.capture.fileHostCardTask`), so it has a row for "waiting on you" to count.
+A host card with no task that its owner says several tasks wait on, a Secrets card listing several tasks' uses, places the `captain` gate on each of them instead, counts as a card about each wherever `asksAbout` is read, and files no row (`TaskService.listedTasks`; `docs/secrets.md`, "Uses that wait together").
 A note places nothing on its own; its crewmate places the gate by declaring `waiting_on_captain` in its report, naming the note (`docs/report-sort.md`).
 
 A choice releases its gate with the action on the `card_resolved` event.
@@ -1137,7 +1242,7 @@ The captain's words on INF-1467: "tasks the fleet decided to start that the capt
 The first mate sets that mark when it starts work the captain did not ask for - a step of a sequence it runs, a helper another task needs, a crewmate's request, or work it starts unasked, including a crewmate's filing it starts (`update_task internal_step`, on open work before it starts); work started by the captain's message, card choice or schedule is theirs.
 The app sets the same mark on each step it files when a merge card that listed it merges, since the captain asked for the change, not that step (`TaskDeliveries.activateAfterMergeSteps`, INF-4574).
 A drop, cancel or finish of such work stays on the task's record and in Activity, and a merge or release still leaves its one note, because code reached the project without the captain's click, unless the captain already closed its story or merge card.
-The crewmate on such a change is told to show the captain a card only for what only they can give - a merge click, a consent, a sign-in - or a note for something it found that they should see (`FLEET_STARTED_CHANGE_WORDS`, `src/core/orchestrator/intentBrief.ts`).
+The crewmate on such a change is told to show the captain a card only for what only they can give - a merge click, a consent, a sign-in - or a note for something it found that they should see (`FLEET_STARTED_CHANGE_WORDS`, `src/core/orchestrator/crewStartedWords.ts`).
 The crewmate on such an answer is told its report is the answer, for the first mate, and that a next move it recommends goes in that report, not on a card (`FLEET_STARTED_ANSWER_WORDS`, INF-4574).
 The note has no actions, so it places no gate and nothing in the whose-turn sort reads it.
 Activity's line for a drop the first mate made reads `Dropped:` and the same sentence (`droppedLine`), and an `update_task` drop's reason is that sentence too.
@@ -1150,17 +1255,20 @@ Five sentence habits (contract 4.58, FI3-542): one fact per sentence in at most 
 The design skill's `copy/Vocabulary.prompt.md` ("How a line reads") is their home and says where they came from.
 They are scored by hand on recorded cards (`clear_copy_share`, `docs/replay-harness.md`) and never linted.
 
-A card about a change (INF-2326) says near its start whether people using the project will notice it, or whether it changes only how the project is built, checked or documented.
-`CARD_AUTHORING` carries it to every card author, and the merge card's What changed section asks for that effect first.
-The design skill's `copy/Vocabulary.prompt.md` ("A card about a change") is its home.
-It is scored by hand on recorded cards (`change_effect_share`, `docs/replay-harness.md`).
+A card about a change (INF-2326) says near its start whether people using the project will notice it, naming any loss beside any gain, or that it changes only how the project is built, checked or documented.
+A card recommending for or against a change (INF-13270's approved plan) also says in the open, in one or two sentences beside its recommendation, how serious the problem is and which quality it touches, as far as its evidence shows, and what people would notice, lose or risk if the recommendation is followed, or that nothing changes for them.
+One recommending against a change also says what the change would put at risk, and another choice it offers gets a sentence only for a cost beyond leaving things as they are.
+`CARD_AUTHORING` carries both to every card author, and the merge card's What changed section asks for that effect first.
+The design skill's `copy/Vocabulary.prompt.md` ("A card about a change") is their home.
+They are scored by hand on recorded cards (`change_effect_share` and `change_stakes_share`, `docs/replay-harness.md`).
 
 The first mate and crew choose a card's words themselves, technical terms included: no served rule steers them off a technical name or asks them to explain one (`STRATEGY.md`).
 `CARD_AUTHORING` keeps two word habits that match the app's own controls: file means the backlog and start means now or with its moment, offering both for each proposed task; and a key or a file path sits in mono.
 The design skill's vocabulary governs the app's own words, not what the models write.
 
 A time of day is the captain's local time (FI3-1006): `CARD_AUTHORING` tells both personas that every time they write for the captain, on a card, in a reply or in a report, is in the captain's time zone unless the captain asks for another, converted from UTC and never UTC alone.
-They are told the zone: the first mate's context block carries `captain_time_zone` each turn, and a crewmate's prompt ends with the same fact, named when its session opens.
+They are told the zone: the first mate's context block carries `captain_time_zone` each turn, and a crewmate's turns carry the same fact, held as standing directions are (`timeZoneNoteFor`, `src/core/orchestrator/promptContext.ts`): the first turn of each conversation carries it, and a later turn carries it again only when the zone or its offset changed, a fold dropped it or the conversation never read it.
+It never sits in the prompt a conversation is stamped with, so a daylight saving shift reaches a running crewmate as that one line on its next turn instead of starting its conversation over (`docs/claude-client.md`).
 It is this Mac's zone with its offset from UTC at that moment, such as `America/Los_Angeles (UTC-07:00)` (`src/core/prompts/timeZone.ts`), so a model need not know the zone's daylight-saving rules.
 
 Words for the captain are in the captain's language (INF-3674): `CARD_AUTHORING` tells both personas to write cards, replies and reports in the language the context names, unless the captain asks otherwise, and tells a crewmate that commits, pull requests, change stories, code and its comments, and the project's documents keep the project's own language.
@@ -1213,9 +1321,9 @@ A crewmate's prompt keeps only what every crewmate needs - the question-card fla
   The builder first checks the plan against the current code and asks one specific question on a card only when something the plan relied on changed or a question was left unanswered.
 - The captain's **Approve and build** submits the current values, including unchanged defaults, and authorizes implementation, not merging; the captain's explicit build or ship words do the same, in a reply too, with no second approval.
   Selection, praise, finish/keep, dismissal, script-triggered actions, a preview's own report, settings capture and controls do not; feedback revises the preview.
-- Before a plan card goes up, its planner checks the plan against what the project does now, work merged or under way on the same part (closed tasks included, found by several of the ask's words), and the captain's earlier choices there, in a few searches (INF-7851's approved plan).
-  Every plan card folds the result in a closed part, its first folded part after the questions, whose summary reads "How this fits" in the captain's language, a few lines kept current on each revision: what already exists, each closest related task by key with its state, each earlier choice the plan keeps or changes, or the searches that found nothing (the captain's words on INF-7809's How this fits line: "this should be hidden in an expand").
-  A finding that changes the captain's decision is in the open too: an ask already met leads the card, and a plan that would undo an earlier choice asks about it in its own question, naming the card where it was made.
+- Before a plan card, or any card recommending that a change be started, filed or skipped, goes up, its author checks the change against what the project does now, work merged or under way on the same part (closed tasks included, found by several of the ask's words), and the captain's earlier choices there, in a few searches (INF-7851's approved plan, widened by INF-13270's).
+  Every such card folds the result in a closed part, its first folded part after the questions, whose summary reads "How this fits" in the captain's language, a few lines kept current on each revision: what already exists, each closest related task by key with its state, each earlier choice the change keeps or changes, or the searches that found nothing (the captain's words on INF-7809's How this fits line: "this should be hidden in an expand").
+  A finding that changes the captain's decision is in the open too: an ask already met leads the card, a change that would undo an earlier choice asks about it in its own question, naming the card where it was made, and one that undoes none says so in a few words beside its recommendation.
   No host check reads the part, and the host never judges whether two pieces of work overlap; the plan fit evaluation shows whether a planner follows it (`docs/account-evaluation.md`).
 - A planner never edits product code: on an approval by reply it reports the approval words and current settings with needs_firstmate, and the first mate starts a builder grounded on that answer.
 - The first mate starts the builder without planning again, naming the answer's task as `basis`; the host carries its report, card, thread, choice and latest answers into the brief (`docs/sequences.md`).
@@ -1237,17 +1345,17 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   A card that implies a next step is a decision with that step as its `default`; on any card carrying a settle effect the host appends the checks' state, a review, the captain's override, the project, the proposed change, its lines and a rigor level other than Default as the fact strip (`SettleFacts.strip`, v2.0 ruling D4, a status line since INF-3709's plan), so bodies never repeat them and the lint asks for none of them; a revision keeps the replaced version in `card_revisions` (migration 24).
   `keepsOpen` is retired (orchestrator contract v4.65, `src/core/prompts/contract-revisions/README.md`): no prompt or tool description offers it and `emit_card` refuses it; migration 73 removes the old actions from open cards before the click path is removed.
   A card carries exactly the actions its author declares (cards/tasks/agents P0, captain rulings D1-D8): no automatic Later, no park; a deferral is an action the author offers, and a Not until choice (above) is the one the host brings back.
-  The ONE exception is the merge card (contract v3.6, captain lock 3; INF-2744): a crewmate declares a `merge` action and the host replaces every merge and settle action on that card with the merge labelled for the posture plus the danger discard or Not now, leaving the author's other actions untouched - the labels and the count were facts the host held and an agent was transcribing, and `confirm` is deliberately not host-set, because it is a claim about the body and auto-confirming would destroy unlanded work without the captain choosing.
+  The ONE exception is the merge card (contract v3.6, captain lock 3; INF-2744): a crewmate declares a `merge` action and the host replaces every merge and settle action on that card with the merge labelled for the posture plus the danger discard or Not now, leaving the author's other actions untouched - the labels and the count were facts the host held and an agent was transcribing.
   The only host-authored cards are the agent-down set (`card-auth-*`, the paused seat's cards - `card-fm-no-headroom` titled per class (a spent allowance's leads with "Keep going on credits", host op `keep-going-on-credits`, when credits are available and the switch is off, and otherwise with "Recheck allowance", host op `try-again`), `card-fm-refused` "<provider> is not answering your first mate right now" with "Try <provider> again" (host op `try-again`) and "Open settings", the flagship-move card, and `card-fm-move-back` "Move your first mate back to <provider>?"
-  (W1 S9, `docs/architecture.md` §16.8; a refused card never says signing in again clears it) - `card-fm-quiet`, the first mate failure card, and `card-fm-pictures-unread` "Your first mate's model cannot read pictures" with "Move to <model>" (host op `move-flagship` naming the model; `docs/inbox.md` "Pictures ride the row by reference") or "Open settings"), `card-forge-<host>` (a sign-in where projects live that the host refused), `card-ask-<message>` - the answer-delivery notice (`docs/task-capture.md` "Answer delivery": "Your first mate may have missed your message", the captain's own words escaped in a lit quote with when they sent it and one typed reason, with Ask again and Leave it), `card-project-setup-<project>` - the setup card a first mate proposal puts up (`docs/fleet.md` "Asking the first mate to add a project": "Add <name> as a project?" with Add project, which reads the card's own answers, and Not now; only that button declines, while the minus keeps the offer pending), and `card-stall-<task>` - the idle ladder's rung 3 (captain decision 2026-09-26, `docs/report-sort.md` "The idle ladder"): after two wakes about a stuck crewmate went ignored the work cannot move without the captain, so the host raises one card with Nudge, Back to backlog and Discard, and a reply row the first mate answers (`docs/card-threads.md`, "Who answers a card"), `card-credits-offer-<account>` - the crew's run-out card (`docs/quota.md` "Keep going on credits"): an account whose allowance is spent while its provider says credits are available, with Keep going on credits (host op `keep-going-on-credits`), raised once per account until its allowance answers again, and `card-next-move-<task>` - the next-move check's card (INF-3846, `docs/report-sort.md` "The next-move check"): a part of begun work that still waits for a start after the first mate was told, with Start it (host op `start-task`) and Leave it, and a reply row the first mate answers, and `card-last-part-<task>` - the host's decision on a part the captain stopped that is left as its parent's last open part (INF-6663, `docs/report-sort.md` "The last part the captain stopped"): one title for every such part, a figure of the parent and its parts, Start now (host op `start-task`) and Keep it waiting, and a reply row the first mate answers; every other host moment - a refused settle, a dead gate, a reasoning wait, a quiet crewmate, a steer past its budget - is a feed line plus one `[fm-op]` wake.
-  Every host card takes a reply: its builder names who answers it, or `CardService.put` names the first mate; the cards shown while the first mate is down take one too, kept until it is back, and only the welcome, the first mate's own note, is marked as taking none (`docs/card-threads.md`, "Who answers a card").
+  (W1 S9, `docs/architecture.md` §16.8; a refused card never says signing in again clears it) - `card-fm-quiet`, the first mate failure card, and `card-fm-pictures-unread` "Your first mate's model cannot read pictures" with "Move to <model>" (host op `move-flagship` naming the model; `docs/inbox.md` "Pictures ride the row by reference") or "Open settings"), `card-forge-<host>` (a sign-in where projects live that the host refused), `card-ask-<message>` - the answer-delivery notice (`docs/task-capture.md` "Answer delivery": "Your first mate may have missed your message", the captain's own words escaped in a lit quote with when they sent it and one typed reason, with Ask again and Leave it), `card-project-setup-<project>` and `card-project-setup-batch-<hash>` - the setup cards a first mate proposal puts up (`docs/fleet.md` "Asking the first mate to add a project": "Add <name> as a project?" with Add project for one project, or "Add N projects?" with Add projects for 2 to 24 projects, reading the card's own answers, and Not now; only that button declines, while the minus keeps the offer pending), and `card-stall-<task>` - the idle ladder's rung 3 (captain decision 2026-09-26, `docs/report-sort.md` "The idle ladder"): after two wakes about a stuck crewmate went ignored the work cannot move without the captain, so the host raises one card with Nudge, Back to backlog and Discard, and a reply row the first mate answers (`docs/card-threads.md`, "Who answers a card"), `card-credits-offer-<account>` - the crew's run-out card (`docs/quota.md` "Keep going on credits"): an account whose allowance is spent while its provider says credits are available, with Keep going on credits (host op `keep-going-on-credits`), raised once per account until its allowance answers again, and `card-next-move-<task>` - the next-move check's card (INF-3846, `docs/report-sort.md` "The next-move check"): a part of begun work that still waits for a start after the first mate was told, with Start it (host op `start-task`) and Leave it, and a reply row the first mate answers, and `card-last-part-<task>` - the host's decision on a part the captain stopped that is left as its parent's last open part (INF-6663, `docs/report-sort.md` "The last part the captain stopped"): one title for every such part, a figure of the parent and its parts, Start now (host op `start-task`) and Keep it waiting, and a reply row the first mate answers; every other host moment - a refused settle, a dead gate, a reasoning wait, a quiet crewmate, a steer past its budget - is a feed line plus one `[fm-op]` wake.
+  Every host card takes a reply: its builder names who answers it, or `CardService.put` names the first mate; the cards shown while the first mate is down take one too, kept until it is back, and only a saved welcome card from an earlier install is marked as taking none (`docs/card-threads.md`, "Who answers a card").
   One card shape on the wire (cards/tasks/agents P1, ruling D1 a): `cardSchema` is strict with no `kind` and carries `author` (crewmate | firstmate | host); the chip is derived (`cardPresentation`: actions = decision, host author = attention, none = note) and the store's `kind` column is history (new rows write `card`).
   An action's `effect` is the only host semantics - `settle {merge|discard}` (merge resolved by the task's posture in `mergeModeFor`, so no agent learns merge-pr from land), `open {settings|subscriptions}` (and `open {browser}` on a crewmate's request card, `docs/task-browser.md` "Asking for help"), and the host's own `host` ops on the agent-down cards - and `CardActions.act` dispatches on it, never on an action id; an agent card's action with no effect is a reply to its author, while a host alert's effect-free Keep waiting closes that alert without steering an author.
   There is no author-supplied Keep button because the minus puts the card aside without ending work.
   A card body has NO sanitizer (captain decision 2026-09-15, direction C; review in `docs/live-prototype-security.md`, authoring in `docs/card-authoring.md`): it renders verbatim and the boundary is the sandbox, the frame CSP (`default-src 'none'`, every script by hash, `img-src data: app-frame:` - the body's own pictures and the host's verified copies) and the host's bridge validation - measured end to end by `tests/e2e/card-containment.spec.ts`, which is the corpus the deleted allowlists used to be tested against.
   Never reintroduce a tag/attribute/CSS allowlist: it degraded honest markup and stopped nothing, since a body runs its own script anyway.
   Tokens and helper classes are an authoring PREFERENCE the prompts ask for, never a filter.
-  The one thing the removal ADDED is the effect gate: an action carrying an effect is never declared to the body's frame (`bridgeActionIds`), so only the captain's click on host chrome settles a task.
+  The one thing the removal ADDED is the effect gate: an action carrying an effect is never declared to the body's frame (`bridgeActionIds`), so only the captain's click on host chrome, or their spoken yes on a call, settles a task.
   Migration 29 stamped `cards.author` by id pattern and rewrote every OPEN card's reserved ids into effects (`migrateLegacyActions`, logged in `card_effect_backfill`; closed rows untouched); the replay engine translates recorded reserved ids the same way, and `fake_merge_buttons` counts a merge-shaped action with no settle effect.
 - Card pictures by reference (card pictures phase 2 of the locked plan `fm3000-card-images-proposal-s1`; `docs/card-authoring.md` "What contains a body" is the one home): a picture is an `<img src="<working-copy path>" alt>` in the body and `emit_card` has no `images` parameter.
   `verifyCardImages` (`src/core/pi/cardImages.ts`) verifies each (PNG, JPEG or WebP, 8 MB each, 64 MB a card, no count cap), copies it to `crewmates/<taskId>/cards/<taskId>-<32 hex>.<ext>`, rewrites only `src`/`width`/`height`, and hands `cards.pictures` (migration 41) to the row; the frame scheme's `images` host serves those names alone (`@shared/cardPictures` mints and parses them).
@@ -1291,6 +1399,8 @@ The visual rules are the design skill's (`components/cards/ResponseCard.prompt.m
   A change to presence or to the window's front starts the reading again from that moment, so a card drawn while locked is reported after the unlock, and one drawn on an untouched computer at the next touch, if it is still drawn in front.
   A computer that cannot tell (`watched` false: Linux, or an isolated run unless `INFINITARY_PRESENCE=system`) reports as soon as the body draws in front.
   The window coming back to the front with the focus inside a card's frame gives the page no focus of its own, so the report also reads the window again when a frame's bridge says its window gained or lost the focus (`focused`, `docs/ui-plugins.md` "Focus and the frames").
+  A sighting the home did not take goes again while the same update stays drawn in front with someone there (`docs/renderer.md`); a view that reads only sends none, as the home refuses them.
+  When the shown card is the only new one, a press on its "1 new" sends its sighting at once with none of the conditions above, the press itself saying someone is there (design skill `CardStack`).
   `CardService.seenUpdate` deduplicates the exact identifier, rejects stale reports and broadcasts the shared current-update mark without moving or hiding a card.
   The same sighting retains its offer for revision comparisons; an older home uses the unchanged two-argument `inf:cards:seen` path and local unread fallback (`docs/card-evidence.md`).
 - **Compared with what.**
@@ -1302,7 +1412,7 @@ The visual rules are the design skill's (`components/cards/ResponseCard.prompt.m
   `cardParts` (`src/core/orchestrator/cardChanges.ts`) reads a body through htmlparser2, the shape lint's parser: a part is the outermost paragraph (`p`, `pre`, `blockquote`), list item (`li`, `dt`, `dd`), table row, figure (`figure`, or a lone `img`, `svg`, `canvas`, `picture`) or question (`fieldset`, `label`, a `role="group"` or `radiogroup` container).
   Headings, containers and bare text only hold parts.
   Two parts match when their markup does - tag names, attributes in any order, text with whitespace collapsed - as a multiset, so a part that only moved is not new.
-  The name of a host picture copy (a fresh random name on every call) and the host's fact strip and follow-up rows are ignored.
+  The name of a host picture copy (a fresh random name on every call), the host's fact strip and follow-up rows, and a plan card's Critique line and button (`docs/delivery-rigor.md`, "Critiquing a plan") are ignored.
 - **What the captain sees.**
   The snapshot carries `Card.changes`: when the shown version was written, how many parts are new and how many of the seen version's parts are gone, and where each new part starts in the body.
   The card's head draws "Revised 14:02 · 2 parts new · 1 removed" under the title; the body's frame draws a 2 px accent bar beside each new part, in a gutter it borrows from the card's padding so the text does not move (`cardBodyMarkup`, `CARD_CHANGES_STYLE`).
@@ -1310,7 +1420,7 @@ The visual rules are the design skill's (`components/cards/ResponseCard.prompt.m
   A figure that moves by its own script is a part like any other, and the mount path draws its bars as srcdoc does; a change to the script alone is no change.
   A change only to the title or the buttons gets the line alone, and a change only to what the host itself rewrites gets nothing.
 - **What the crewmate is told (FI3-627).**
-  The captain's reply is best met by editing only the parts the captain's words changed, so the comparison above can mark them; the `body_file` parameter and the card body folder note nudge toward that and allow a full rewrite when the answer itself changed shape (the opening sentence then says what changed).
+  The captain's reply is best met by editing only the parts the captain's words changed, so the comparison above can mark them; the `body_file` parameter, which the card body folder note points to, nudges toward that and allows a full rewrite when the answer itself changed shape (the opening sentence then says what changed).
   It is a nudge, never a rule.
   When a crewmate revises a card the captain has seen, the `emit_card` result also carries the app's own count (`CardService.revisionChanges`, the same comparison against the newest seen version, read on the newest write instead of the stage's): parts new and removed, and "Rewritten" with no change bars when over half is new.
   A preview gets the counts only, a card never seen gets none, and nothing is refused.
@@ -1363,8 +1473,10 @@ The visual rules are the design skill's (`components/cards/ResponseCard.prompt.m
   It stops at the first origin:
   1. The captain's message that filed or started the task reads "You asked · time" with their words in the grey bubble.
      So do the captain's words a crewmate's report passed on, for work filed from that report: "You asked · the time they typed them", counting the tasks back to the task whose card or Crewmate tab held them (INF-3202).
+     When that message was typed under a card (`typed_card_id` and `typed_line`), or reached through a "started from your reply under a card" note (`recordStartedFromCard`, which resolves to that typed message or else to the reply's own text and time in the card's thread without reopening a closed message's thread, INF-9278), the line reads "You replied on “card title” · time" (or "You replied · time" when no saved title exists), with the reply's words in the bubble.
   2. An automation that filed it reads "Run by an automation · time" with the automation's name and no bubble, never its setup words.
   3. A card click it was filed from reads "You chose on “card title” · time", naming the card the click was on (INF-2744), with the button's words and anything the captain wrote with it in the bubble.
+     Both "You replied on" and "You chose on" lines carry the source card's id (`CardAsked.cardId`), so clicking or activating the label with the keyboard on desktop, or tapping it on iPhone and iPad, brings that card forward (or opens it as a past card whose Hide returns to the current card).
      With no origin anywhere, a message of the captain's aimed at that work alone reads "You said · time"; with nothing of theirs, the line reads "From INF-2081" with that task's title and no bubble.
      A source on another task adds "· through N tasks" to the label.
   4. The walk reads no task beyond a change the first mate marked its own (`shape.internal_step` on a change, the mark that tells its crewmate "the captain did not ask for it"), since no message of the captain's started it (INF-3653).
@@ -1373,16 +1485,22 @@ The visual rules are the design skill's (`components/cards/ResponseCard.prompt.m
      A step the app filed when a merge card that listed it merged carries the mark too, and its walk goes on to the merged task's origin, since the captain's merge click started it (`filedAtMerge` in `src/core/tasks/taskOrigin.ts`, INF-4574).
      The merge's link says whether it filed the task or set one that already existed to start (`TaskGraph.mergesThatFiled`, INF-5647), so an existing task keeps its own line even when the merge linked it in the millisecond it was filed.
      A message whose only effect on a task was a merge or other settle, an interruption, or a sweep across several tasks it did not file or start is never quoted.
+  5. The walk names, and never quotes, the task a crewmate found a follow-up on (`file_followup`, the `discovered-from` link a crewmate writes, `foundOn` in `src/core/tasks/taskOrigin.ts`, INF-10811): a follow-up records a defect or risk found outside that task's work, so the message that started that work never asked for it, as a message's own work leaves a crewmate's follow-ups out (`docs/task-capture.md`, "How a message ends").
+     With no origin saved on the follow-up itself and no message aimed at it alone, its cards read "From" the task it was found on, even when the first mate started it on that task's report.
+     A program a crewmate started is part of its own work, which waits on it, so the program and its parts still read the message that started the crewmate's task; so does a takeover branched from the task it continues, through the work it took over.
 - **What the app saves.**
   Each `ask` event says whether its message filed or started the task (`starts`): `spawn_crewmate`, `create_task`, a start through `update_task`, a card or operation the first mate filed for it, and the host's fallback question.
   An event saved before `starts` counts when `spawn_crewmate` or `create_task` attached it, or when it was the message's first task and a card the first mate filed or the fallback attached it.
   A task the first mate files or starts while answering an automation run, a card click or a crewmate's report, with no message of the captain's, saves that origin on a `note` event (`TaskService.capture.saveOrigin`): the automation's id, its name as it ran and the run's number, since a one-time automation leaves Settings and runs are kept only 30 days; the card, the button's words and what was written; or the reporting task, whose own origin the line reads, with the automation run that task came from kept beside it (`RUN_NOTE_KEY`), which rule notes and the run's history read and the line does not.
+  Each part `start_plan` files from an approved plan saves the captain's click that closed the plan card as its own origin, in the filing's write (`startApprovedPlan` in `src/core/orchestrator/planStarts.ts`, INF-9788 finding 1), so a part's cards read "You chose on" the plan card instead of walking up to the plan's older ask; a dismissal, a declining choice or the app's own choice under Decision cards saves none.
   A turn serving a notice about a task an automation run led to offers that run as its origin, unless the notice tells of the captain's own Start (`turnOriginOf`).
   A crewmate's report names where the captain typed the words it passes on with `captain_words_from`: a card of its own task by id, or `crewmate-tab` (INF-3202).
   The host reads the captain's newest words there with when they were typed, through the reader an override citation uses (`CaptainOverrides.relayedCaptainWords`), keeps them on the report's event and in its wake's `captainWords`, and refuses a card on another task or one with none of the captain's words.
   Work filed from that report keeps those words and their time with its reporting task, and the line quotes them instead of reading on to the reporting task's own origin; a report that names none leads on to it as before.
   When one turn read several (a run, a notice about work that same run led to and a word-less report of such work count as one, the report kept as the origin with the run beside it), the first mate names the one it answers with `origin` on `spawn_crewmate` or `create_task`, and the host refuses a name the turn did not read; with several and none named it saves none, except that a filing answering no captain message after the turn read more than one automation run, a word-less report's run counted, is refused with each run named, so the work keeps its automation and its notes (INF-6250).
   A filing that names an `origin` saves it even when a message of the captain's was read in the same turn, and one that names neither while the turn read a message and an automation's run is refused, so the line never names a message the work did not answer (INF-8162).
+  A card choice the turn read only as a line of its context's `captain_resolutions`, such as the captain's choice on a crewmate's card, which wakes that crewmate and never the first mate, may be named with `origin` too, and the work saves it as that card's choice (INF-14715); it is not one of the turn's sources, so it gives the action none of the captain's authority, is never the origin of a filing that names none, and a later turn that was not told of it cannot name it.
+  When the first mate names none, work it files for such a choice under a group keeps no origin of its own, and its line quotes the message that started the group.
   A run is named by its automation's id, or by that id and its number (`r-intake#41`, `runSelector`), and a notice about work it led to also by that task's id or key; an automation's id two read runs share names neither, and the refusal names each by its number, or a run saved before runs had numbers, or a report's, by the key of the task its notice or report is about (`AskCapture.runNames`).
   The host never guesses an origin from timing, and tasks filed before the change are not filled in afterwards.
 - **A long message.**
@@ -1396,7 +1514,15 @@ The visual rules are the design skill's (`components/cards/ResponseCard.prompt.m
   The mark is optional and stored as `Card.answering` in `cards.answering`; a revision without it removes it.
   The captain's acceptance of a marked card ends the message's wait on it (`docs/task-capture.md`, "How a message ends").
 
-Tests: `taskService.capture.test.ts` "finds the captain's message a task's cards are about through the task graph", `taskOrigin.test.ts` (one chain per real card INF-2299 replayed, and INF-3650's first-mate-started change), `turnOrigins.test.ts`, `firstmateAgent.capture.test.ts` "saves the automation run or report a filing answered as the work's origin" and "keeps the captain's words a report passed on as the origin of work filed from it", `captainOverrides.test.ts` "reads the words a report passes on with when they were typed, and refuses where there are none", `crewTurns.whoseTurn.test.ts` "keeps the captain's approval words a relay names, with when he typed them", `cardService.test.ts` "puts the captain's message on each card about it", `cardTool.test.ts` "carries the answering mark", `src/renderer/src/cards/askedWords.test.ts`, the browser test `tests/browser/card-asked-line.test.tsx` (a short message whole, a long one in two lines that opens from the keyboard with its paragraphs and folds again, then an automation, a click and a task), the phone's `CardValuesTests` and `PhoneJourney`'s asked line.
+Tests: `taskService.capture.test.ts` "finds the captain's message a task's cards are about through the task graph", `taskOrigin.test.ts` (one chain per real card INF-2299 replayed, INF-3650's first-mate-started change, INF-9444's crewmate follow-up with every chain of up to three hops across one, and replies typed under a card), `turnOrigins.test.ts`, `firstmateAgent.capture.test.ts` "saves the automation run or report a filing answered as the work's origin", "keeps a crewmate card's choice the turn was told of as the origin of work that names it" and "keeps the captain's words a report passed on as the origin of work filed from it", `captainOverrides.test.ts` "reads the words a report passes on with when they were typed, and refuses where there are none", `crewTurns.whoseTurn.test.ts` "keeps the captain's approval words a relay names, with when he typed them", `cardService.test.ts` "puts the captain's message on each card about it", `cardTool.test.ts` "carries the answering mark", `src/renderer/src/cards/askedWords.test.ts`, the browser test `tests/browser/card-asked-line.test.tsx` (a short message whole, a long one in two lines that opens from the keyboard with its paragraphs and folds again, then an automation, a click opening a closed source card, a reply naming and opening a live source card by keyboard, and a task), the phone's `CardValuesTests` and `PhoneJourney`'s asked line.
+
+## The model in a first mate card header
+
+A card the first mate writes through `emit_card` names the model behind that version, with its applied reasoning level when the session knows it.
+A revision with new content gets the writing request's facts; a thread reply, a preference change or a refresh does not change them.
+The live card and its saved offer keep the same facts when a window reconnects or the app restarts.
+A reopened past card shows the last-seen offer’s writer above the title, outside the past strip.
+Older cards, host-generated notices and a card the first mate merely relays get no new label.
 
 ## The Quick answer mark
 
@@ -1459,7 +1585,7 @@ Every card has one leaving control, the minimize minus, after Maximize (INF-1879
 The phone draws the received corner and uses generated fallback words with an older core; a client without the corner uses the older safe minimize request instead of its destructive close.
 A decision or attention card stays open under Waiting on you and comes back when its author changes it.
 A note stays open too, and its task stays under Waiting on you until the captain presses the note's own footer button (INF-2794).
-That button is Done when the click will close the task, on the answer note of an active answer task, and Got it otherwise; `noteDoneOf` in the same file owns the label and rest words, and the core puts it on every live note as `noteDone`.
+That button is Done when the click will close the task, on the answer note of an active answer task, and Got it otherwise; `noteDoneOf` in the same file owns the label and rest words, catalog messages (`cardAnswerDone`, `cardGotIt` and their rest lines); the core puts it on every live note as `noteDone`, worded in its own language beside the facts (`said`) that the window (`wordedNoteDone`) and the phone word in their own.
 Got it reads the note: the record keeps it, its past card says the captain chose Got it, and an open task's crewmate gets the read wake.
 Words left in the card's field go with either button ("The two sends").
 The footer button is the note's first choice, so ⌘1 presses it, and `cards.done` presses it by name.
@@ -1485,7 +1611,8 @@ The journey has one section per table row and runs whenever the cards change.
 
 The renderer keeps answers and reply drafts in their existing stores while a card is minimized.
 `useCardReadingPlace` keeps its body’s reading place across remounts for the same run, for live cards, task records (`record:<task>`) and past cards (`past:<card>`); the stack's retirement leaves the last two alone, and closing a record or past card forgets its place.
-A person's own wheel, touch or key before a saved place is reachable ends the pending restore.
+A person's own scroll before a saved place is reachable ends the pending restore: a wheel, touch or key the card's own page hears, or a scroll through the body's frame, whose wheel and keys reach only the frame's page, read from the body standing above both where the restore left it and its own end (INF-11003).
+So a body that ends short of its saved place, such as one whose fold read last visit reloads closed, stands at its end and still scrolls to its top.
 Only the shown copy of a live card saves its place or ends its restore: the copy the stage prepares unseen is bare, so its body has less room to scroll, and whatever its scroller does there, such as a restore its final height cuts short, saves nothing, and the restore runs again once the copy is shown (INF-2043).
 A record also keeps the sections the captain opened, per task, and hands them to its frame at birth (`openSections` view state), until the record is closed, which reopens compact; a live card's own `<details>` still reload closed.
 Bringing it back focuses the card at the default size; after a restart it returns with its picks and without an unsent reply.

@@ -60,9 +60,23 @@ export function startCorrections(options: {
     supervisor,
     now: ticker.now,
     project,
+    newDirectionId: () => knowledge.directions.newId(),
     direction: (id) => {
       const read = knowledge.directions.read({ id: id.replace(/^d:/, "") });
       return read.state === "ready" ? read.direction : undefined;
+    },
+    keptDirections: (projectId) => {
+      try {
+        return projectId
+          ? knowledge.directions.applying(projectId)
+          : knowledge.directions.standing({ kind: "firstmate", origin: "agent", canCreate: false });
+      } catch (error) {
+        // The collection failing to open leaves inspect's other facts readable.
+        return {
+          state: "unavailable",
+          reason: error instanceof Error ? error.message : String(error),
+        };
+      }
     },
   });
   const sources = new CorrectionSources({
@@ -75,6 +89,7 @@ export function startCorrections(options: {
     project,
   });
   supervisor.cards.setDirectionRetention((...args) => cases.retains(...args));
+  supervisor.cards.setKeepReach((cardId, actionId) => cases.keepReach(cardId, actionId));
   const stops = [
     cards.onCaptainInteraction((id) => {
       const input = cards.captainInput(id);
@@ -128,6 +143,7 @@ export function startCorrections(options: {
       stopped = true;
       for (const stop of stops) stop();
       supervisor.cards.setDirectionRetention();
+      supervisor.cards.setKeepReach();
       consumer.dispose();
     },
   };

@@ -75,19 +75,12 @@ function resource(destination: Record<string, string>): { attributes: KeyValue[]
   return { attributes: attributes({ "service.name": "infinitary", ...destination }) };
 }
 
+/** OTLP JSON's pieces, for the organization's own signals (`orgTelemetryFormats.ts`). */
+export { attributes as otlpAttributes, nanos as otlpNanos, resource as otlpResource };
+
 /** Claude's own client reports Claude work (piece 1 passes its records on), so Claude Code's format never repeats it. */
 function isClaudeClientRow(row: UsageRow): boolean {
   return row.provider === CLAUDE_PROVIDER_ID;
-}
-
-/** The rows a destination Claude's own client already reports to still needs. */
-export function withoutClaudeClient<Row extends UsageRow>(rows: readonly Row[]): Row[] {
-  return rows.filter((row) => !isClaudeClientRow(row));
-}
-
-/** The spans such a destination still needs: every turn, and each call but Claude's own client's. */
-export function withoutClaudeCalls(spans: readonly ReportedSpan[]): ReportedSpan[] {
-  return spans.filter((span) => span.attributes["gen_ai.provider.name"] !== CLAUDE_PROVIDER_ID);
 }
 
 function grouping(of: {

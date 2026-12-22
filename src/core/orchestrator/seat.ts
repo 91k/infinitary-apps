@@ -1,7 +1,11 @@
 import type { CutOffClass } from "@shared/authFailure";
 import { HERE } from "@shared/deviceNames";
 import * as m from "@shared/i18n/messages.generated";
+import { englishOf, type Said, said } from "@shared/i18n/said";
 import { FIRSTMATE_SESSION_ID } from "@shared/observe";
+import type { SummaryPoint } from "@shared/summaryPoint";
+import { appToolTextTokens } from "../axi/appToolSwitch";
+import { seatCommandsNote } from "../axi/seatCommands";
 import type { AppPaths } from "../paths";
 import {
   buildFirstmateSystemPrompt,
@@ -10,14 +14,17 @@ import {
   toolFingerprints,
   toolsFingerprint,
 } from "../pi/piResources";
+import { FIRSTMATE_SUMMARY_INSTRUCTIONS } from "../prompts/firstmateSummary";
+import { estimateTokens } from "../routing/capability";
 import { requestTimeoutErrorMessage, turnTimeoutErrorMessage } from "../session/bounds";
-import { SESSION_COMPACTION } from "../session/compaction";
+import { automaticCompaction, summaryCompaction } from "../session/compaction";
 import {
   type ContractStamp,
   LOCAL_MACHINE_ID,
   type SessionBinding,
   type SessionResume,
   type SessionSpec,
+  type ThinkingLevel,
 } from "../session/session";
 import type { BoundTool } from "../session/tools";
 import type { TurnTimeLimit } from "./turnWakes";
@@ -43,9 +50,11 @@ import type { TurnTimeLimit } from "./turnWakes";
 export const FIRSTMATE_CAPTAIN_THINKING_LEVEL = "medium" as const;
 export const FIRSTMATE_OPERATIONAL_THINKING_LEVEL = "low" as const;
 
-export type FirstmateThinkingLevel =
-  | typeof FIRSTMATE_CAPTAIN_THINKING_LEVEL
-  | typeof FIRSTMATE_OPERATIONAL_THINKING_LEVEL;
+/**
+ * A captain turn's level is the home's own (`captainThinking`, read from its
+ * settings file by `readFirstmateEffort`), medium unless it names another.
+ */
+export type FirstmateThinkingLevel = ThinkingLevel;
 
 /**
  * Hard wall-clock abort of ONE uninterrupted Firstmate inference. A request
@@ -222,16 +231,29 @@ export function seatPausedLine(pause: SeatPauseClass, sentence: string, provider
 
 /**
  * The feed line once the seat runs somewhere new (`FirstmateAgent`'s
- * announced move): where Firstmate went, or, when its instructions changed,
- * that it carries on in a new conversation there.
+ * announced move), as a fact each window and phone words in its own
+ * language: where Firstmate went and whether its conversation carried over
+ * (`carried`, the same session reopened) or a new one started there, with
+ * the digest of recent turns (`seatDigest.ts`); or, when its instructions
+ * changed, that it carries on in a new conversation there.
  */
+export function seatMovedSaid(
+  to: { provider: string; model: string },
+  move: { reason?: SeatPauseClass | "instructions" | undefined; carried: boolean },
+): Said {
+  const where = { provider: to.provider, model: to.model };
+  if (move.reason === "instructions") return said("feedFirstMateRenewedInstructions", where);
+  return move.carried
+    ? said("feedFirstMateMovedKeptConversation", where)
+    : said("feedFirstMateMovedNewConversation", where);
+}
+
+/** `seatMovedSaid` in English: the feed line's saved text. */
 export function seatMovedLine(
   to: { provider: string; model: string },
-  reason?: SeatPauseClass | "instructions",
+  move: { reason?: SeatPauseClass | "instructions" | undefined; carried: boolean },
 ): string {
-  return reason === "instructions"
-    ? `Your first mate's instructions changed, so it carries on in a new conversation on ${to.provider} (${to.model}).`
-    : `Your first mate moved to ${to.provider} (${to.model}).`;
+  return englishOf(seatMovedSaid(to, move));
 }
 
 /** The instructions text and its sha (`instructions_sha` in the contract entry). */
@@ -279,12 +301,15 @@ export type ServedState = {
 export function firstmateContractStamp(
   tools: readonly BoundTool[],
   backend: SeatBackend = "pi",
+  commands?: readonly BoundTool[],
 ): ContractStamp {
+  // A command's help is its tool's own words, so the tools behind the commands are stamped too.
+  const contract = [...tools, ...(commands ?? [])];
   return {
     version: FIRSTMATE_CONTRACT_VERSION,
-    promptSha: firstmatePromptSha(backend),
-    toolsSha: toolsFingerprint(tools),
-    tools: toolFingerprints(tools),
+    promptSha: firstmatePromptSha(backend, commands && seatCommandsNote(commands)),
+    toolsSha: toolsFingerprint(contract),
+    tools: toolFingerprints(contract),
   };
 }
 
@@ -300,12 +325,43 @@ export type SeatSessionInput = {
    * own tools from them.
    */
   tools: readonly BoundTool[];
+  /** The typed tools `tools`' command tool runs (`SeatServing`); absent serves no commands. */
+  commands?: readonly BoundTool[];
+  /**
+   * Beside `commands`, the tools the same seat served tools would carry:
+   * Automatic's point comes sooner by what serving commands saves.
+   */
+  typed?: readonly BoundTool[];
   /** The captain-owned instructions served after the prompt (docs/sequences.md); absent serves none. */
   instructions?: ServedInstructions;
   resume?: SessionResume;
-  /** The summary rule, read live (Settings → Intelligence); absent is the app's own. */
+  /** The person's summary point, read live (Settings → Intelligence); absent is Automatic. */
+  summaryPoint?: () => SummaryPoint;
+  /** A summary rule in place of the point's, for a harness that sets its own. */
   compaction?: SessionSpec["compaction"];
 };
+
+/**
+ * The tokens a seat served `commands` through its command tool `tools`
+ * carries fewer than the same seat served `typed`, its tools as tools: their
+ * text and the tools seat's prompt, less the command tool's text and the
+ * prompt that lists the commands (`seatCommandsNote`). `typed` is read from
+ * the tools a seat served tools is built with, never the commands' own: those
+ * add the project reads a tools seat lacks and leave out its `read_more`, so
+ * counting them would put the point below where a tools seat summarizes.
+ */
+export function seatUnservedToolTokens(
+  backend: SeatBackend,
+  tools: readonly BoundTool[],
+  commands: readonly BoundTool[],
+  typed: readonly BoundTool[],
+): number {
+  const typedSeat = estimateTokens(buildFirstmateSystemPrompt(backend)) + appToolTextTokens(typed);
+  const commandSeat =
+    estimateTokens(buildFirstmateSystemPrompt(backend, seatCommandsNote(commands))) +
+    appToolTextTokens(tools);
+  return Math.max(0, typedSeat - commandSeat);
+}
 
 /**
  * The Firstmate seat as a session: one rolling session in the neutral
@@ -314,15 +370,18 @@ export type SeatSessionInput = {
  * byte-stable Firstmate prompt with the captain's text served after it, at
  * the operational thinking level that each captain turn raises for that
  * turn only (WI-13). Its record is the binding backend's own: Pi's rolling
- * file under `firstmate/sessions`, the app's copy of the Claude client's
- * transcript under `firstmate/claude`, or the app's Pi-dialect record of an
- * Antigravity conversation, whose program keeps its own beside it under
- * `firstmate/antigravity` (the one reader tells them apart by a file's
- * first line, never its path). Its turns are steered, never
+ * file under `firstmate/sessions`, or the app's copy of the Claude client's
+ * transcript under `firstmate/claude` (the one reader tells them apart by a
+ * file's first line, never its path). Its turns are steered, never
  * queued, so it needs a backend that steers natively.
  */
 export function seatSessionSpec(input: SeatSessionInput): SessionSpec {
-  const { paths, binding, tools } = input;
+  const { paths, binding, tools, commands, typed, summaryPoint } = input;
+  // Automatic's point for what this seat is served: one served commands
+  // summarizes after the same work as one served tools.
+  const automatic = automaticCompaction(
+    commands && typed ? seatUnservedToolTokens(binding.backend, tools, commands, typed) : 0,
+  );
   return {
     machine: LOCAL_MACHINE_ID,
     owner: FIRSTMATE_SESSION_ID,
@@ -331,7 +390,7 @@ export function seatSessionSpec(input: SeatSessionInput): SessionSpec {
     model: input.model,
     thinking: { level: FIRSTMATE_OPERATIONAL_THINKING_LEVEL, perTurn: true },
     instructions: {
-      base: buildFirstmateSystemPrompt(binding.backend),
+      base: buildFirstmateSystemPrompt(binding.backend, commands && seatCommandsNote(commands)),
       ...(input.instructions ? { served: input.instructions } : {}),
     },
     builtins: "none",
@@ -341,7 +400,7 @@ export function seatSessionSpec(input: SeatSessionInput): SessionSpec {
       record: {
         dir: binding.backend === "claude" ? paths.firstmateClaudeDir : paths.firstmateSessionsDir,
         ...(input.resume ? { resume: input.resume } : {}),
-        stamp: firstmateContractStamp(tools, binding.backend),
+        stamp: firstmateContractStamp(tools, binding.backend, commands),
       },
     },
     bounds: {
@@ -355,7 +414,10 @@ export function seatSessionSpec(input: SeatSessionInput): SessionSpec {
         retries: FIRSTMATE_RETRIES,
       },
     },
-    compaction: input.compaction ?? SESSION_COMPACTION,
+    compaction:
+      input.compaction ??
+      (summaryPoint ? () => summaryCompaction(summaryPoint(), automatic) : automatic),
+    summaryInstructions: FIRSTMATE_SUMMARY_INSTRUCTIONS,
     needs: { steer: "native" },
   };
 }

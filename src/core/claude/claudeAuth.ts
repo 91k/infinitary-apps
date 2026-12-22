@@ -27,6 +27,7 @@ import {
   checkClaudeClient,
   claudeClientIssueReason,
   claudeClientIssueText,
+  LOGIN_IDLE_MS,
   LOGIN_TIMEOUT_MS,
   NO_BROWSER,
   pasteCodeLink,
@@ -44,9 +45,17 @@ import {
   type ReadClaudeStoreOptions,
   readClaudeStore,
 } from "./claudeQuota";
+import {
+  type ClaudeRenewalLine,
+  type ClaudeRenewalRecord,
+  type ClaudeRenewalStep,
+  claudeRenewalRecordAt,
+  cleanRenewalText,
+  refreshLineCollector,
+} from "./claudeRenewalRecord";
 import { runExclusiveStoreTask, tryExclusiveStoreTask } from "./claudeStoreLease";
 import { OWN_FOLDER_PREFIX } from "./claudeTranscript";
-import { askClaudeUsage } from "./claudeUsageRead";
+import { askClaudeUsage, renewalStepEnd } from "./claudeUsageRead";
 
 /**
  * The Claude account backend (account-broker phase 7). Each Claude account
@@ -239,11 +248,24 @@ export type ClaudeAuthBackendOptions = {
    */
   access?: () => Promise<ClaudeAccessRead>;
   /**
-   * The idle renewal step in an account's folder (`askClaudeUsage`).
-   * Injectable for tests; a test that injects `available` and not this gets
-   * a step that fails, so no unit test spawns the developer's real client.
+   * The idle renewal step in an account's folder (`askClaudeUsage`), handed
+   * this run's client output. Injectable for tests; a test that injects
+   * `available` and not this gets a step that fails, so no unit test spawns
+   * the developer's real client. A stand-in that resolves answered, with
+   * nothing when it has no plan windows to tell of; one that throws did not.
    */
-  usageRead?: (configDir: string) => Promise<void>;
+  usageRead?: (
+    configDir: string,
+    output: (text: string) => void,
+    // biome-ignore lint/suspicious/noConfusingVoidType: a stand-in that answered may resolve with nothing.
+  ) => Promise<{ planWindows: boolean } | void>;
+  /**
+   * The local file each renewal's record goes to (`claudeRenewalRecord.ts`);
+   * absent, nothing is recorded.
+   */
+  renewalRecord?: string;
+  /** How long a started `claude auth login` may go without printing its link; production `LOGIN_IDLE_MS`. */
+  loginIdleMs?: number;
 };
 
 export class ClaudeAuthBackend implements AccountBackend {
@@ -255,7 +277,9 @@ export class ClaudeAuthBackend implements AccountBackend {
   private readonly configDir: () => string;
   private readonly pasteCode: boolean;
   private readonly readAccess: () => Promise<ClaudeAccessRead>;
-  private readonly usageRead: (configDir: string) => Promise<void>;
+  private readonly usageRead: NonNullable<ClaudeAuthBackendOptions["usageRead"]>;
+  private readonly renewalRecord: ClaudeRenewalRecord | undefined;
+  private readonly loginIdleMs: number;
 
   constructor(options: ClaudeAuthBackendOptions = {}) {
     const keychain = options.keychain ?? absentKeychain;
@@ -275,6 +299,7 @@ export class ClaudeAuthBackend implements AccountBackend {
       ((dir, readOptions) => readClaudeStore(dir, { ...readOptions, keychain }));
     this.configDir = options.configDir ?? defaultClaudeConfigDir;
     this.pasteCode = options.pasteCode ?? false;
+    this.loginIdleMs = options.loginIdleMs ?? LOGIN_IDLE_MS;
     this.readAccess =
       options.access ??
       (options.readStore || options.available ? async () => ({}) : () => readClaudeAccess());
@@ -284,7 +309,10 @@ export class ClaudeAuthBackend implements AccountBackend {
         ? async () => {
             throw new Error("A test that stands in for the client names its usage read.");
           }
-        : (configDir) => askClaudeUsage({ configDir, utilityQos: true }));
+        : (configDir, output) => askClaudeUsage({ configDir, utilityQos: true, output }));
+    this.renewalRecord = options.renewalRecord
+      ? claudeRenewalRecordAt(options.renewalRecord)
+      : undefined;
   }
 
   /**
@@ -335,6 +363,14 @@ export class ClaudeAuthBackend implements AccountBackend {
     if (request.type !== "oauth") {
       throw new Error("A Claude subscription signs in through Claude, not with a key.");
     }
+    // The first step goes before anything that can wait, so the screen
+    // leaves "Connecting" at once and offers Cancel while the checks run.
+    request.bridge.notify({
+      providerId: request.providerId,
+      accountId: request.accountId,
+      kind: "progress",
+      message: m.accountsClaudeChecking(),
+    });
     // No client, no account: the sentence says what to do (F14). An
     // existing machine login changes nothing here - nothing could run it.
     const issue = claudeClientIssueText(await this.client());
@@ -364,6 +400,8 @@ export class ClaudeAuthBackend implements AccountBackend {
 
   /** The vendor's own sign-in into `dir`: a pasted code where work runs, else the browser here. */
   private signInto(request: AccountLoginRequest, dir: string, fresh: boolean): Promise<void> {
+    // A Cancel pressed during the checks before it has no run to stop yet.
+    if (request.bridge.signal?.aborted) return Promise.reject(new Error("Sign in cancelled"));
     return this.pasteCode
       ? this.loginWithPastedCode(request, dir, fresh)
       : this.loginWithBrowser(request, dir, fresh);
@@ -576,6 +614,7 @@ export class ClaudeAuthBackend implements AccountBackend {
           message: "Opening Claude in your browser to sign in...",
         });
         let ran: Awaited<ReturnType<RunClaude>>;
+        const silent = this.silentLimit(() => asked, stopped);
         try {
           ran = await this.run(["auth", "login", "--claudeai"], dir, {
             timeoutMs: left,
@@ -587,14 +626,19 @@ export class ClaudeAuthBackend implements AccountBackend {
               const link = pasteCodeLink(output);
               if (!link) return;
               asked = true;
-              if (fromAView) bridge.openExternal(link).catch(() => {});
-              bridge.notify({
+              const notice = {
                 providerId: request.providerId,
                 accountId: request.accountId,
-                kind: "auth_url",
+                kind: "auth_url" as const,
                 message: "Finish signing in with your browser, then come back here.",
                 url: link,
-              });
+              };
+              bridge.notify(notice);
+              if (fromAView) {
+                void bridge.openExternal(link).catch(() => {
+                  bridge.notify({ ...notice, openFailed: true });
+                });
+              }
               bridge
                 .prompt({
                   promptId: randomUUID(),
@@ -612,6 +656,8 @@ export class ClaudeAuthBackend implements AccountBackend {
           // not the thrown timer, says whether this sign-in finished.
           if (await this.newLogin(dir, decision.before)) return { kind: "signed_in" };
           throw caught;
+        } finally {
+          clearTimeout(silent);
         }
         // The store is the authority, not the exit code, and not the page the
         // vendor showed. A failed exchange still redirects there.
@@ -631,6 +677,20 @@ export class ClaudeAuthBackend implements AccountBackend {
       bridge.signal?.removeEventListener("abort", stop);
       stop();
     }
+  }
+
+  /**
+   * The vendor's login prints its link as soon as it starts. One that has
+   * printed none within `loginIdleMs` is stopped through its paste, with
+   * words, rather than left to the five-minute limit.
+   */
+  private silentLimit(
+    asked: () => boolean,
+    stopped: (reason: unknown) => void,
+  ): ReturnType<typeof setTimeout> {
+    return setTimeout(() => {
+      if (!asked()) stopped(new Error(m.accountsClaudeLoginSilent()));
+    }, this.loginIdleMs);
   }
 
   /** The machine login is already here: say so, and do not open a browser. */
@@ -677,6 +737,7 @@ export class ClaudeAuthBackend implements AccountBackend {
           : await this.loginDecision(dir, true);
         if (decision.kind !== "login") return decision;
         let ran: Awaited<ReturnType<RunClaude>>;
+        const silent = this.silentLimit(() => asked, stopped);
         try {
           ran = await this.run(["auth", "login", "--claudeai"], dir, {
             timeoutMs: LOGIN_TIMEOUT_MS,
@@ -710,6 +771,8 @@ export class ClaudeAuthBackend implements AccountBackend {
         } catch (caught) {
           if (await this.newLogin(dir, decision.before)) return { kind: "signed_in" };
           throw caught;
+        } finally {
+          clearTimeout(silent);
         }
         return (await this.newLogin(dir, decision.before, ran.code))
           ? { kind: "signed_in" }
@@ -792,30 +855,81 @@ export class ClaudeAuthBackend implements AccountBackend {
    */
   async renew(account: AccountRef, reason: RenewReason): Promise<RenewalOutcome> {
     if (reason !== "vendor_rejected") return { outcome: "unsupported" };
+    const started = Date.now();
+    const { step, ...outcome } = await this.renewOnce(account);
+    await this.recordRenewal(account, outcome, step, Date.now() - started);
+    return outcome;
+  }
+
+  /** The outcome, and the client step when one ran. */
+  private async renewOnce(
+    account: AccountRef,
+  ): Promise<RenewalOutcome & { step?: ClaudeRenewalStep }> {
     // The client runs the token command again itself after a refusal; the
     // app has nothing of its own to renew.
     if (await this.access()) return { outcome: "unsupported" };
     const dir = this.folderOf(account);
-    const claimed = await tryExclusiveStoreTask(dir, async (): Promise<RenewalOutcome> => {
-      const options = { preferKeychain: true, bypassCache: true };
-      const before = await this.readStore(dir, options);
-      if (before.state !== "present") {
-        return { outcome: before.state === "absent" ? "no_credential" : "unreadable" };
-      }
-      const answered = await this.usageRead(dir).then(
-        () => true,
-        () => false,
-      );
-      const after = await this.readStore(dir, options);
-      if (after.state !== "present") return { outcome: "unreadable" };
-      if (credentialMarker(after.auth) !== credentialMarker(before.auth)) {
-        return { outcome: "renewed" };
-      }
-      return { outcome: answered ? "unchanged" : "failed" };
-    });
+    const claimed = await tryExclusiveStoreTask(
+      dir,
+      async (): Promise<RenewalOutcome & { step?: ClaudeRenewalStep }> => {
+        const options = { preferKeychain: true, bypassCache: true };
+        const before = await this.readStore(dir, options);
+        if (before.state !== "present") {
+          return { outcome: before.state === "absent" ? "no_credential" : "unreadable" };
+        }
+        const output = refreshLineCollector();
+        const step = await this.usageRead(dir, output.write).then(
+          (answer): ClaudeRenewalStep => ({
+            ended: "answered",
+            ...(answer ? { planWindows: answer.planWindows } : {}),
+            lines: output.lines(),
+          }),
+          (caught: unknown): ClaudeRenewalStep => ({
+            ended: renewalStepEnd(caught),
+            lines: output.lines(),
+            error: cleanRenewalText(caught instanceof Error ? caught.message : String(caught)),
+          }),
+        );
+        const after = await this.readStore(dir, options);
+        if (after.state !== "present") return { outcome: "unreadable", step };
+        if (credentialMarker(after.auth) !== credentialMarker(before.auth)) {
+          return { outcome: "renewed", step };
+        }
+        return { outcome: step.ended === "answered" ? "unchanged" : "failed", step };
+      },
+    );
     return claimed.ran
       ? claimed.value
       : { outcome: claimed.refusal === "session_active" ? "deferred_session" : "deferred_busy" };
+  }
+
+  /**
+   * One line in the local renewal record: typed outcomes, the client's
+   * version and the step's cleaned lines, the account by its internal id.
+   * The usage answer's windows are noted as present or not and never read
+   * as an allowance reading (docs/claude-renew-probe.md, "The record").
+   */
+  private async recordRenewal(
+    account: AccountRef,
+    outcome: RenewalOutcome,
+    step: ClaudeRenewalStep | undefined,
+    ms: number,
+  ): Promise<void> {
+    if (!this.renewalRecord) return;
+    const client = await this.client().catch(() => undefined);
+    const version = client && client.state !== "missing" ? client.version : undefined;
+    const line: ClaudeRenewalLine = {
+      at: new Date().toISOString(),
+      account: account.accountId,
+      outcome: outcome.outcome,
+      ...(step ? { step: step.ended } : {}),
+      ...(step?.planWindows !== undefined ? { planWindows: step.planWindows } : {}),
+      ...(version ? { client: version } : {}),
+      ms,
+      ...(step && step.lines.length > 0 ? { lines: step.lines } : {}),
+      ...(step?.error ? { error: step.error } : {}),
+    };
+    await this.renewalRecord.append(line);
   }
 
   /**
@@ -884,12 +998,7 @@ export class ClaudeAuthBackend implements AccountBackend {
       const identity = {
         ...(read.identity.label ? { label: read.identity.label } : {}),
         ...(read.identity.organization ? { organization: read.identity.organization } : {}),
-        ...(read.auth.subscriptionType
-          ? {
-              plan: planLabel(read.auth.subscriptionType),
-              side: planSide(read.auth.subscriptionType),
-            }
-          : {}),
+        ...(read.auth.subscriptionType ? { plan: planLabel(read.auth.subscriptionType) } : {}),
       };
       return {
         state: "healthy",
@@ -951,7 +1060,7 @@ function parseJsonStatus(stdout: string): AccountStatus | undefined {
       ? {
           ...(email ? { label: email } : {}),
           ...(organization ? { organization } : {}),
-          ...(subscription ? { plan: planLabel(subscription), side: planSide(subscription) } : {}),
+          ...(subscription ? { plan: planLabel(subscription) } : {}),
         }
       : undefined;
   return {
@@ -970,15 +1079,6 @@ function planLabel(subscriptionType: string): string {
     enterprise: "Enterprise",
   };
   return known[subscriptionType] ?? subscriptionType;
-}
-
-/**
- * Which side of the person's life a plan serves (docs/claude-client.md,
- * "Work and personal plans"): an organization's Team or Enterprise seat is
- * work, and every plan a person buys for themselves is personal.
- */
-function planSide(subscriptionType: string): "work" | "personal" {
-  return subscriptionType === "team" || subscriptionType === "enterprise" ? "work" : "personal";
 }
 
 /**

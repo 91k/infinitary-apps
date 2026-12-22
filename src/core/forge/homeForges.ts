@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import type { FmEvent } from "@shared/events";
 import { GITHUB_COM, kindOfHost } from "@shared/forge";
 import { type ChangeRequestKind, changeRequestHostAt, changeRequestKind } from "@shared/forgeKinds";
@@ -9,9 +8,7 @@ import {
   type ForgeProjectListing,
   forgeSignInCardId,
 } from "@shared/forges";
-import type { NamingRule } from "@shared/runbooks";
 import type { HostCapabilities } from "../host";
-import { configureGitSignIn } from "../hostEnv";
 import type { CrewSupervisor } from "../orchestrator/crewSupervisor";
 import type { FirstmateAgentOptions } from "../orchestrator/firstmateAgent";
 import type { AppPaths } from "../paths";
@@ -20,7 +17,7 @@ import type { TaskService } from "../tasks/taskService";
 import type { RepoRegistry } from "../workspace/repoRegistry";
 import type { Forge, ForgeLocation } from "./forge";
 import { githubCliFor } from "./githubCli";
-import { forgeHealthNote } from "./healthNote";
+import { forgeHealthNoteLine } from "./healthNote";
 import {
   conditionalGets,
   createForgeResolver,
@@ -81,11 +78,16 @@ export type HomeForges = {
    * the crew holds the stack; then the first read of every sign-in.
    */
   attachCrew: (crew: {
-    supervisor: Pick<CrewSupervisor, "cards" | "resumeForgeSignInTasks">;
+    supervisor: Pick<
+      CrewSupervisor,
+      "cards" | "resumeForgeSignInTasks" | "finishCardForgeSignIn" | "forgeSignInWaits"
+    >;
     tasks: Pick<TaskService, "listLive">;
     broadcastEvent: (event: FmEvent) => void;
     /** The version tracking record, where the star ask keeps the github.com sign-in's answer. */
     settings: TrackingStore;
+    /** Retries failed project-setup clones waiting on `host`; returns how many resumed. */
+    resumeProjectSetups?: (host: string) => Promise<number>;
   }) => void;
 };
 
@@ -93,8 +95,6 @@ export function startHomeForges(options: {
   host: Pick<HostCapabilities, "app">;
   paths: Pick<AppPaths, "forgesDir">;
   repos: RepoRegistry;
-  /** The active naming runbook's rule, read at each request; null when none is on. */
-  namingRule: () => NamingRule | null;
   /** The sign-ins' view, pushed to the window on each change. */
   push: (view: ReturnType<ForgeSignIns["view"]>) => void;
   /**
@@ -103,7 +103,7 @@ export function startHomeForges(options: {
    */
   beforeAct?: () => Promise<void>;
 }): HomeForges {
-  const { host, paths, repos, namingRule } = options;
+  const { host, paths, repos } = options;
   const forgeEndpoints = { packaged: host.app.packaged };
   // Every GitHub read the app makes, through one store of answers GitHub
   // tagged: an unchanged answer is a 304 that spends no allowance (INF-2149).
@@ -119,11 +119,9 @@ export function startHomeForges(options: {
     servers: forgeSignInServers({ ...forgeEndpoints, githubFetch: githubReads }),
     projectHosts: () =>
       repos
-        .list()
-        .flatMap((repo) =>
-          repo.host?.name && repo.host.kind !== "git"
-            ? [{ host: repo.host.name, kind: repo.host.kind }]
-            : [],
+        .hosts()
+        .flatMap(({ host }) =>
+          host?.name && host.kind !== "git" ? [{ host: host.name, kind: host.kind }] : [],
         ),
     // A host now known: its projects stamped plain Git hosts are its kind's.
     onSignedIn: (known) => repos.stampKnownHosts([known]),
@@ -145,7 +143,6 @@ export function startHomeForges(options: {
     const forgeHost = location.host ?? GITHUB_COM;
     return new GitHubForge(location, {
       fetch: githubReads,
-      namingRule,
       token: () => forgeSignIns.token(forgeHost),
       apiBaseUrl: githubApiBaseFor(forgeHost, forgeEndpoints),
       onSignInRejected: () => forgeSignIns.rejected(forgeHost),
@@ -154,7 +151,6 @@ export function startHomeForges(options: {
   const gitlabForge = (location: ForgeLocation) => {
     const forgeHost = location.host ?? "gitlab.com";
     return new GitLabForge(location, {
-      namingRule,
       token: () => forgeSignIns.token(forgeHost),
       apiBaseUrl: gitlabApiBaseFor(forgeHost, forgeEndpoints),
       onSignInRejected: () => forgeSignIns.rejected(forgeHost),
@@ -165,13 +161,11 @@ export function startHomeForges(options: {
     // Any address but bitbucket.org is a Bitbucket Data Center server.
     if (forgeHost !== "bitbucket.org")
       return new DataCenterForge(location, {
-        namingRule,
         token: () => forgeSignIns.token(forgeHost),
         serverUrl: bitbucketDataCenterBaseFor(forgeHost, forgeEndpoints),
         onSignInRejected: () => forgeSignIns.rejected(forgeHost),
       });
     return new BitbucketForge(location, {
-      namingRule,
       token: () => forgeSignIns.token(forgeHost),
       apiBaseUrl: bitbucketApiBaseFor(forgeHost, forgeEndpoints),
       onSignInRejected: () => forgeSignIns.rejected(forgeHost),
@@ -305,17 +299,6 @@ export function startHomeForges(options: {
     rows.sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
     return { signedIn: true, reachable, changes: rows };
   };
-  // Git that never prompts, and answers GitHub only with that sign-in:
-  // every child the core starts carries the app's helper (hostEnv.ts). The
-  // hosts are read at each spawn, so a GitHub Enterprise sign-in made since
-  // is answered by the app's alone too.
-  configureGitSignIn({
-    askpass: host.app.packaged
-      ? join(host.app.resourcesDir, "git-askpass")
-      : join(host.app.appDir, "resources", "git-askpass"),
-    signInDir: paths.forgesDir,
-    hosts: () => forgeSignIns.gitHosts(),
-  });
   return {
     signIns: forgeSignIns,
     forgeFor,
@@ -335,7 +318,7 @@ export function startHomeForges(options: {
     attachIntegrations: (changed) => {
       integrationsChanged = changed;
     },
-    attachCrew: ({ supervisor, tasks, broadcastEvent, settings }) => {
+    attachCrew: ({ supervisor, tasks, broadcastEvent, settings, resumeProjectSetups }) => {
       // The release note's star ask (docs/release-notes.md "The star ask"):
       // read whenever the github.com sign-in reads ok, so the next note,
       // built offline at startup, knows the answer.
@@ -366,10 +349,28 @@ export function startHomeForges(options: {
               (task.delivery?.changeLabel !== undefined || task.delivery?.prNumber !== undefined),
           ).length;
       };
+      const onSignInReady = (forgeHost: string, forgeName?: string) => {
+        supervisor.cards.hostCards.clearAuthDecisionCard(forgeSignInCardId(forgeHost));
+        void supervisor.resumeForgeSignInTasks(forgeHost);
+        void (async () => {
+          const resumedSetups = (await resumeProjectSetups?.(forgeHost)) ?? 0;
+          supervisor.finishCardForgeSignIn(forgeHost, forgeName, {
+            suppressWake: resumedSetups > 0,
+          });
+        })().catch((caught: unknown) => {
+          console.warn("[forge] sign-in resume failed:", caught);
+        });
+      };
+      // A sign-in card saved before the waiting mark is a waiting task's only
+      // where no sign-in is on file: the host's refusal needs one on file.
+      // Presence alone: the sign-in file is never read for it.
+      supervisor.forgeSignInWaits.readsSignIns((forgeHost) =>
+        forgeSignIns.nameOf(forgeHost) === undefined ? undefined : forgeSignIns.present(forgeHost),
+      );
       // The one host card when the host refused it - "sign in again", gone
       // the moment the host answers again - and a feed line when the host
-      // cannot be reached, when a project lives there. Nothing at all while
-      // nothing is signed in.
+      // cannot be reached, when a project lives there, or when a sign-in
+      // succeeds. Nothing at all while nothing is signed in.
       onForgeHealth = (change) => {
         const cardId = forgeSignInCardId(change.host);
         if (change.to === "needs_reauth") {
@@ -380,20 +381,20 @@ export function startHomeForges(options: {
             waitingChangesOn(change.host),
             { cli: forgeSignIns.wayOf(change.host) === "cli" },
           );
-        } else if (change.to === "ok" || change.to === "none") {
+        } else if (change.to === "ok") {
+          onSignInReady(change.host, change.name);
+        } else if (change.to === "none") {
           supervisor.cards.hostCards.clearAuthDecisionCard(cardId);
-          if (change.to === "ok") void supervisor.resumeForgeSignInTasks(change.host);
         }
         if (change.host === GITHUB_COM && change.to === "ok") void starRead.read();
-        const note = forgeHealthNote(change, projectsOnForge(change.host));
-        if (note) broadcastEvent({ type: "firstmate_note", text: note });
+        const note = forgeHealthNoteLine(change, projectsOnForge(change.host));
+        if (note) broadcastEvent({ type: "firstmate_note", ...note });
       };
       // A short-lived sign-in renewed itself (health stays ok, so no change
       // above fires): a card a git refusal raised for the ended one comes
       // down, and the work it held goes again.
       onForgeRenewed = (forgeHost) => {
-        supervisor.cards.hostCards.clearAuthDecisionCard(forgeSignInCardId(forgeHost));
-        void supervisor.resumeForgeSignInTasks(forgeHost);
+        onSignInReady(forgeHost, forgeSignIns.nameOf(forgeHost));
       };
       // The first read of every sign-in, at boot, below the UI - after the
       // health log dates this start and the sign-in on file.

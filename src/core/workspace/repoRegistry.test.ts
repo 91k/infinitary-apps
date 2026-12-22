@@ -403,6 +403,64 @@ describe("RepoRegistry while Batched pull requests is off", () => {
  * the project parsed its whole saved batch record again and scanned the
  * runbook folders on disk, and the app reads projects many times a minute.
  */
+// INF-8759 piece 2: "a project records that its merges need a review. The
+// sources are its rule sets or its first pull request read as needing a
+// review", and the fact shows in Settings, Projects, where the person may
+// turn it on or off.
+describe("RepoRegistry's record that a project's merges need a review", () => {
+  const project = () => {
+    const fleet = scratchDir("infinitary-fleet-");
+    const db = openInMemoryDatabase();
+    seedProject(db, {
+      id: "meter",
+      name: "meter",
+      path: join(fleet, "meter"),
+      origin: "https://github.com/o/meter.git",
+      delivery: "direct-pr",
+    });
+    const registry = new RepoRegistry(db, fleet);
+    const reload = () =>
+      new RepoRegistry(db, scratchDir("infinitary-reloaded-fleet-")).get("meter");
+    return { registry, reload };
+  };
+
+  it("keeps the first finding, from its rules or a pull request, and never overwrites it", () => {
+    const { registry, reload } = project();
+    expect(reload()?.reviewGate).toBeUndefined();
+    registry.recordReviewGate("meter", { at: 1_000, from: "pull", task: "ab12cd34", number: 7 });
+    registry.recordReviewGate("meter", { at: 2_000, from: "rules" });
+    expect(reload()?.reviewGate).toEqual({
+      state: "on",
+      at: 1_000,
+      from: "pull",
+      task: "ab12cd34",
+      number: 7,
+    });
+  });
+
+  it("keeps the person's off, which no later finding turns on again", () => {
+    const { registry, reload } = project();
+    registry.recordReviewGate("meter", { at: 1_000, from: "rules" });
+    registry.configure("meter", { reviewGate: false });
+    expect(reload()?.reviewGate).toMatchObject({ state: "off", from: "person" });
+    registry.recordReviewGate("meter", { at: 3_000, from: "pull", task: "cd34ef56", number: 9 });
+    expect(reload()?.reviewGate).toMatchObject({ state: "off", from: "person" });
+    registry.configure("meter", { reviewGate: true });
+    expect(reload()?.reviewGate).toMatchObject({ state: "on", from: "person" });
+  });
+
+  it("writes nothing when the person's switch says what is already kept, and keeps an off said first", () => {
+    const { registry, reload } = project();
+    registry.recordReviewGate("meter", { at: 1_000, from: "rules" });
+    registry.configure("meter", { reviewGate: true });
+    expect(reload()?.reviewGate).toEqual({ state: "on", at: 1_000, from: "rules" });
+    const off = project();
+    off.registry.configure("meter", { reviewGate: false });
+    off.registry.recordReviewGate("meter", { at: 2_000, from: "rules" });
+    expect(off.reload()?.reviewGate).toMatchObject({ state: "off", from: "person" });
+  });
+});
+
 describe("RepoRegistry reads of a batched project", () => {
   const MAIN = "9d1c7e2a4b6f8091a3c5e7d9f1b3a5c7e9d1f3b5";
   const approved = (taskId: string, head: string) => ({
@@ -531,6 +589,49 @@ describe("RepoRegistry on a host on the person's own server", () => {
     known = [];
     expect(registry.stampKnownHosts(known)).toBe(0);
     expect(registry.get(meter.id)?.host?.kind).toBe("github");
+  });
+});
+
+/**
+ * A project's name, folder and host read alone (INF-15070): the alpha.214
+ * freeze record caught the window held while standing directions and every
+ * git start built each project's whole view only to read these. They answer
+ * what the views answer, in the list's order, and build no view.
+ */
+describe("RepoRegistry's reads of a project's name, folder and host alone", () => {
+  it("answers each project's name, folder and stamped host in the list's order, building no view", () => {
+    const fleet = scratchDir("infinitary-fleet-");
+    const db = openInMemoryDatabase();
+    const offered = vi.fn(() => true);
+    const registry = new RepoRegistry(db, fleet, { batchesOffered: offered });
+    const add = (id: string, origin: string | null, addedAt: number) =>
+      seedProject(db, { id, name: id, path: join(fleet, id), origin, addedAt });
+    add("meter", "https://github.com/acme/meter.git", 1_764_400_300_000);
+    add("ledger", "https://github.corp.example/acme/ledger.git", 1_764_400_100_000);
+    add("notes", "git@git.example.com:me/notes.git", 1_764_400_200_000);
+    add("sketches", null, 1_764_400_400_000);
+    registry.stampKnownHosts([{ host: "github.corp.example", kind: "github" }]);
+
+    expect(registry.namesAndPaths()).toEqual(
+      ["ledger", "notes", "meter", "sketches"].map((id) => ({
+        id,
+        name: id,
+        path: join(fleet, id),
+      })),
+    );
+    expect(registry.nameAndPath("notes")).toEqual({
+      id: "notes",
+      name: "notes",
+      path: join(fleet, "notes"),
+    });
+    expect(registry.nameAndPath("harbor")).toBeUndefined();
+    expect(registry.hosts()).toEqual([
+      { id: "ledger", host: { kind: "github", name: "github.corp.example" } },
+      { id: "notes", host: { kind: "git", name: "git.example.com" } },
+      { id: "meter", host: { kind: "github", name: "github.com" } },
+      { id: "sketches", host: null },
+    ]);
+    expect(offered).not.toHaveBeenCalled();
   });
 });
 

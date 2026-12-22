@@ -1,12 +1,8 @@
 import { cardParts, unmatchedParts } from "@shared/cardParts";
 import { cardMediaUrl, cardPictureUrl } from "@shared/cardPictures";
-import {
-  CARD_CHANGE_MARKS_MAX,
-  type Card,
-  type CardAction,
-  type CardChanges,
-  isPreviewBody,
-} from "@shared/cards";
+import { CARD_CHANGE_MARKS_MAX, type Card, type CardChanges, isPreviewBody } from "@shared/cards";
+import { actionsKey } from "@shared/quietRevision";
+import { appTool } from "../axi/appToolWords";
 
 export { cardParts } from "@shared/cardParts";
 
@@ -60,12 +56,6 @@ export function mediaOf(version: Pick<Card, "pictures">, identities: boolean): M
   return media;
 }
 
-export function actionsKey(actions: readonly CardAction[]): string {
-  return JSON.stringify(
-    actions.map((action) => [action.id, action.label, action.default ?? false, action.effect]),
-  );
-}
-
 /**
  * The changes from the version the captain last saw to the version on the
  * stage, written at `at`; undefined when nothing the captain sees changed. More
@@ -109,5 +99,5 @@ export function revisionNotice(changes: (CardChanges & { preview: boolean }) | u
   if (changes.preview) return ` ${counts}`;
   if (!changes.rewritten)
     return ` ${counts} The captain will see a change bar beside each new part.`;
-  return ` ${counts} More than half is new, so they will see "Rewritten" with no change bars. That is fine when the answer itself changed shape. If you meant to change only a few parts, you can still edit those in place and call emit_card again before you close out.`;
+  return ` ${counts} More than half is new, so they will see "Rewritten" with no change bars. That is fine when the answer itself changed shape. If you meant to change only a few parts, you can still edit those in place and call ${appTool("emit_card")} again before you close out.`;
 }

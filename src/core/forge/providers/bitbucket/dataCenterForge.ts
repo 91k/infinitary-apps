@@ -3,8 +3,7 @@ import { CONTRIBUTION_MERGE_REFUSAL } from "@shared/contributions";
 import { branchComparePage, forgePlace } from "@shared/forge";
 import type { ForgeProject } from "@shared/forges";
 import type { PresentationDestination } from "@shared/presentationDestination";
-import type { NamingRule } from "@shared/runbooks";
-import { requireNamed } from "../../../workspace/naming";
+import type { PullReviewer } from "@shared/pullReview";
 import type { ForgeApi } from "../../api";
 import {
   checkTimes,
@@ -18,10 +17,14 @@ import {
   type ForgeLocation,
   type ForgePull,
   type ForgePullComment,
+  type ForgePullOptions,
   type ForgeReadiness,
   ForgeWriteError,
   isFullCommitId,
   type MergeAnswer,
+  SEND_DRAFT_OPERATION,
+  type WhichChange,
+  whichOf,
 } from "../../forge";
 import {
   DATA_CENTER_DEFAULT_PAGE_LENGTH,
@@ -42,7 +45,13 @@ import {
   dataCenterProjectKey,
   dataCenterRepositoryPath,
 } from "./dataCenterProjects";
-import { type DataCenterReviewerJson, dataCenterReview } from "./reviews";
+import {
+  bitbucketDraftAsks,
+  type DataCenterReviewerJson,
+  dataCenterReview,
+  dataCenterReviewers,
+  dataCenterUser,
+} from "./reviews";
 
 /**
  * Bitbucket Data Center 8.19 or newer over its REST API (`docs/forge.md`,
@@ -68,10 +77,7 @@ import { type DataCenterReviewerJson, dataCenterReview } from "./reviews";
  * merge, which is the maintainers'. Data Center runs no checks of its own,
  * so it offers no run logs, runs or release files (`workflows` is absent).
  */
-export type DataCenterForgeOptions = DataCenterOptions & {
-  /** The active naming runbook's rule, read at each merge; null when none is on. */
-  namingRule?: () => NamingRule | null;
-};
+export type DataCenterForgeOptions = DataCenterOptions;
 
 type RefJson = {
   id?: string;
@@ -94,6 +100,7 @@ type PullRequestJson = {
   fromRef?: RefJson;
   toRef?: RefJson;
   reviewers?: DataCenterReviewerJson[];
+  author?: { user?: { name?: unknown; slug?: unknown } | null } | null;
   links?: { self?: { href?: unknown }[] };
   properties?: { mergeCommit?: { id?: unknown } | null } | null;
 };
@@ -259,8 +266,8 @@ export class DataCenterForge implements Forge {
   }
 
   /** The main branch's head and the build statuses on it, for the main-failure wake. */
-  async branchChecks(): Promise<{ sha: string; checks: ForgeChecks }> {
-    const branch = await this.defaultBranch();
+  async branchChecks(into?: string): Promise<{ sha: string; checks: ForgeChecks }> {
+    const branch = into ?? (await this.defaultBranch());
     const sha = await this.headOf(this.repositoryPath(), branch);
     return { sha, checks: await this.checks({ branch, headSha: sha, url: null }) };
   }
@@ -336,7 +343,7 @@ export class DataCenterForge implements Forge {
     }
   }
 
-  async branchPage(branch: string): Promise<string | null> {
+  async branchPage(branch: string, into?: string): Promise<string | null> {
     const { owner, name, source } = this.location;
     if (source || !owner || !name) return null;
     return branchComparePage({
@@ -344,7 +351,7 @@ export class DataCenterForge implements Forge {
       host: this.host,
       owner,
       name,
-      base: await this.defaultBranch(),
+      base: into ?? (await this.defaultBranch()),
       branch,
     });
   }
@@ -414,21 +421,27 @@ export class DataCenterForge implements Forge {
    * contribution's is listed in the person's fork, as the requests going
    * out of it.
    */
-  async changeFor(branch: string): Promise<ForgeChange | null> {
+  async changeFor(branch: string, which?: WhichChange): Promise<ForgeChange | null> {
     const listed = await this.read<{ values?: PullRequestJson[] } | null>(
       `${this.sourcePath()}/pull-requests?state=OPEN&direction=OUTGOING&at=${encodeURIComponent(`refs/heads/${branch}`)}&limit=50`,
     );
     if (!Array.isArray(listed?.values)) throw unreadableError(this.place, "its pull requests");
     const source = this.sourceRepository();
     // Another repository's pull request from a branch of the same name is not this branch's.
-    const open = listed.values.find(
+    const ours = listed.values.filter(
       (request) =>
         request.fromRef?.id === `refs/heads/${branch}` &&
         (source
           ? this.isRepository(request.fromRef, source.key, source.slug) &&
             this.isRepository(request.toRef, this.projectKey(), this.slug(), false)
-          : this.isRepository(request.fromRef, this.projectKey(), this.slug())),
+          : this.isRepository(request.fromRef, this.projectKey(), this.slug()) &&
+            this.isRepository(request.toRef, this.projectKey(), this.slug())),
     );
+    // This host's list takes no base, so the pair is found in what it answered.
+    const open = whichOf(ours, which, (request) => ({
+      number: request.id,
+      base: request.toRef?.id?.replace(/^refs\/heads\//, ""),
+    }));
     return open ? this.changeOf(open) : null;
   }
 
@@ -511,14 +524,9 @@ export class DataCenterForge implements Forge {
         `No merge strategy was read for #${id} on ${this.place}, so nothing was sent.`,
         true,
       );
-    const title = requireNamed(
-      change.title ?? "",
-      // i18n-exempt: names the request in an error served to the crewmate
-      "pull request title",
-      this.options.namingRule?.() ?? null,
-    );
-    // A saved story squashes under its plain summary, never its rendered evidence (INF-228 F2).
-    const body = (change.squashMessage ?? change.body)?.trim() ?? "";
+    const title = change.squashSubject ?? change.title ?? "";
+    // An explicitly empty squash body must not fall back to the public description.
+    const body = change.squashMessage ?? change.body?.trim() ?? "";
     let request: PullRequestJson;
     try {
       request = await this.pullRequest(id);
@@ -567,15 +575,33 @@ export class DataCenterForge implements Forge {
         throw new ForgeError("refused", `${caught.message} Nothing was merged.`);
       throw caught;
     }
+    const unbound = typeof answer?.id === "number" && answer.id !== id;
     if (answer?.state !== "MERGED" || answer.id !== id) {
-      // A 200 is not a merge on its own: the server says merged, or it did not.
-      const after = await this.pullRequest(id);
-      if (after.state !== "MERGED")
-        throw new ForgeError("refused", `${this.place} did not confirm the merge of #${id}.`);
+      // A wrong request's answer cannot turn a sent write into a refusal.
+      const after = await this.pullRequest(id, true).catch((caught: unknown) => {
+        if (!unbound) throw caught;
+        throw new ForgeWriteError(
+          "uncertain",
+          caught instanceof ForgeError ? caught.failure : "transient",
+          caught instanceof Error ? caught.message : String(caught),
+        );
+      });
+      if (after.state !== "MERGED") {
+        const error = new ForgeError(
+          "refused",
+          `${this.place} did not confirm the merge of #${id}.`,
+        );
+        if (unbound) throw new ForgeWriteError("uncertain", "transient", error.message);
+        throw error;
+      }
       answer = after;
     }
     const sha = answer.properties?.mergeCommit?.id;
-    return typeof sha === "string" && isFullCommitId(sha) ? { sha } : {};
+    const mergedHead = answer.fromRef?.latestCommit;
+    return {
+      ...(typeof sha === "string" && isFullCommitId(sha) ? { sha } : {}),
+      ...(typeof mergedHead === "string" && isFullCommitId(mergedHead) ? { mergedHead } : {}),
+    };
   }
 
   async markReady(change: ForgeChange, beforeSend: () => void): Promise<ForgeChange> {
@@ -591,10 +617,11 @@ export class DataCenterForge implements Forge {
         "The prerequisite pull request changed; review its current version first.",
       );
     if (!current.draft) return current;
-    const updated = await this.client.request(
+    const updated = await this.client.write(
       "PUT",
       this.pullRequestPath(request.id),
       this.update(request, { draft: false }),
+      SEND_DRAFT_OPERATION,
       beforeSend,
     );
     const ready = this.changeOf(updated.body as PullRequestJson | null, request.id);
@@ -606,7 +633,7 @@ export class DataCenterForge implements Forge {
     return ready;
   }
 
-  async pull(number: number): Promise<ForgePull> {
+  async pull(number: number, options?: ForgePullOptions): Promise<ForgePull> {
     const request = await this.pullRequest(number);
     // Only a state Data Center names is a reading: an answer with none is unreadable, never closed.
     if (!request.state || !PULL_REQUEST_STATES.has(request.state))
@@ -620,13 +647,25 @@ export class DataCenterForge implements Forge {
     const from = request.fromRef?.repository;
     const readiness = open ? await this.readiness(request) : "computing";
     // A veto is held by a review only as the reviewers' own statuses say.
-    const review = readiness === "blocked" ? dataCenterReview(request.reviewers) : undefined;
+    const review =
+      readiness === "blocked"
+        ? dataCenterReview(request.reviewers)
+        : readiness === "draft"
+          ? await bitbucketDraftAsks(
+              dataCenterReviewers(request.reviewers),
+              dataCenterUser(request.author?.user)[0]?.name,
+              () => this.defaultReviewers(request),
+            )
+          : undefined;
     const change = this.changeOf(request);
     return {
       number: request.id,
       ...(change.url ? { url: change.url } : {}),
       state: open ? "open" : "closed",
       merged,
+      ...(options?.recipients
+        ? { requestedReviewers: dataCenterReviewers(request.reviewers) }
+        : {}),
       ...(merged && typeof mergedSha === "string" && isFullCommitId(mergedSha)
         ? { mergedSha }
         : {}),
@@ -760,10 +799,15 @@ export class DataCenterForge implements Forge {
     };
   }
 
-  private async pullRequest(id: number): Promise<PullRequestJson> {
+  private async pullRequest(id: number, afterWrite?: true): Promise<PullRequestJson> {
     const request = await this.read<PullRequestJson | null>(this.pullRequestPath(id));
-    // An answer about another pull request is no reading of this one.
-    if (!request || request.id !== id) throw unreadableError(this.place, `pull request #${id}`);
+    if (!request || request.id !== id) {
+      const error = unreadableError(this.place, `pull request #${id}`);
+      // A post-write identity failure cannot prove that the requested write failed.
+      if (afterWrite && request && typeof request.id === "number")
+        throw new ForgeWriteError("uncertain", error.failure, error.message);
+      throw error;
+    }
     return request;
   }
 
@@ -817,6 +861,37 @@ export class DataCenterForge implements Forge {
 
   private async read<T>(path: string): Promise<T> {
     return this.client.get<T>(path);
+  }
+
+  /**
+   * The default reviewers Data Center's conditions name for this pull
+   * request's source and target (its default reviewers REST API).
+   */
+  private async defaultReviewers(request: PullRequestJson): Promise<PullReviewer[]> {
+    const from = request.fromRef;
+    const to = request.toRef;
+    if (
+      typeof from?.repository?.id !== "number" ||
+      typeof to?.repository?.id !== "number" ||
+      !from.id ||
+      !to.id
+    )
+      throw new ForgeError(
+        "transient",
+        "Bitbucket named no source and target for the pull request.",
+      );
+    const query = new URLSearchParams({
+      sourceRepoId: String(from.repository.id),
+      targetRepoId: String(to.repository.id),
+      sourceRefId: from.id,
+      targetRefId: to.id,
+    });
+    const users = await this.read<unknown>(
+      `/rest/default-reviewers/1.0/projects/${encodeURIComponent(this.projectKey())}/repos/${encodeURIComponent(this.slug())}/reviewers?${query}`,
+    );
+    if (!Array.isArray(users))
+      throw new ForgeError("transient", "Bitbucket listed no default reviewers.");
+    return users.flatMap((user) => dataCenterUser(user as { name?: unknown; slug?: unknown }));
   }
 
   private projectKey(): string {

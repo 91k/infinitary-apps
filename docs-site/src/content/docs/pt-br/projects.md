@@ -1,5 +1,31 @@
 ---
-source: 094c188eba624425
+source:
+  start:
+    "ffd055e0083c7e6c"
+  "#add-a-project":
+    "c5bba8ab6df7d818"
+  "#your-github-gitlab-or-bitbucket-sign-in":
+    "8b807317fe0ac828"
+  "#several-repositories-in-one-project":
+    "32a59e372a5d527f"
+  "#move-a-repository-to-another-project":
+    "c8f36ce7b626de8d"
+  "#tags":
+    "6943174dfe3fb49d"
+  "#working-copies":
+    "d41ec02a271c0d74"
+  "#focus-on-one-project":
+    "063e21dd28f4633a"
+  "#how-changes-reach-your-project":
+    "6049a8fd02f8feb8"
+  "#settings-from-a-projects-files":
+    "082a97436fcc7e45"
+  "#the-accounts-a-project-uses":
+    "6b0171e915a198d4"
+  "#remove-a-project":
+    "075fb61057ceb150"
+  "#next":
+    "064e29330dd32907"
 title: Projetos
 description: Como adicionar um projeto ao Infinitary, reunir vários repositórios em um só, criar etiquetas para ele, focar a janela em um deles, escolher como as mudanças dele são mescladas e removê-lo.
 ---
@@ -14,20 +40,22 @@ Seus projetos ficam listados em **Ajustes → Projetos**, e pressionar a linha d
 Você pode adicionar um projeto de dois jeitos.
 
 - **Peça ao seu imediato.**
-  Diga em qual projeto trabalhar, por exemplo “Clone o projeto em” seguido do link dele.
-  Seu imediato traz um cartão que diz qual é o projeto e os ajustes dele.
-  Nada é adicionado até você pressionar **Adicionar projeto** nesse cartão.
+  Diga em qual projeto trabalhar, por exemplo “Clone o projeto em” seguido do link dele, ou peça um trabalho para começar em um novo projeto.
+  Quando o seu pedido nomeia um trabalho a fazer, o cartão de configuração começa com esse trabalho, recolhe as configurações sugeridas em uma linha e começa quando você pressiona **Iniciar**.
+  Quando ainda não há trabalho para iniciar, o cartão diz qual é o projeto e os ajustes dele, e nada é adicionado até você pressionar **Adicionar projeto**.
 - **Adicione você mesmo.**
   Abra **Ajustes → Projetos** e use a linha **Adicionar projeto** no pé da lista.
 
-A linha **Adicionar projeto** tem três botões:
+A linha **Adicionar projeto** tem quatro botões:
 
-1. **Pasta neste computador** adiciona uma pasta que você já tem.
+1. **Pasta neste computador** adiciona uma pasta que você já tem no computador onde seu imediato mora.
+   Em um computador que controla seu imediato, ela nomeia esse computador, como **Pasta em Mac mini**, e recebe o caminho da pasta lá.
    Se a pasta ainda não usa git, o Infinitary inicia o git nela com um primeiro commit vazio.
 2. **Repositório do GitHub**, **Repositório do GitLab** ou **Repositório do Bitbucket** clona um projeto de onde ele fica.
    Escolha-o em **Seus repositórios do GitHub**, use **Buscar um repositório** para procurar ou cole o link dele.
    Com muitos repositórios, alguns podem não ter sido verificados, e a lista avisa; cole um link para adicionar um que esteja faltando.
 3. **Novo projeto** cria um projeto vazio com o nome que você digitar.
+4. **Migrar uma configuração do kunchenguid/firstmate** abre o seletor de pastas no computador do seu imediato e prepara o pedido de migração com o caminho dessa pasta na caixa de mensagem sem enviar (ou prepara só o texto a partir de outro computador); veja [Migrar do kunchenguid/firstmate](/pt-br/from-firstmate/).
 
 Um projeto clonado ou novo vai para a sua pasta de projetos.
 A linha **Novos projetos vão para** mostra essa pasta, e **Escolher pasta** a muda.
@@ -38,6 +66,8 @@ Digite até quatro letras ou números, e as tarefas do próximo projeto são num
 Deixe em branco, e o Infinitary cria uma chave a partir do nome do projeto.
 
 Para um projeto em outro host, peça ao seu imediato.
+
+Se houver contas limitadas a projetos selecionados, **Adicionar projeto** as lista com as caixas desmarcadas. Marque só as contas que o novo projeto pode usar. As contas em **Todos os projetos** já o incluem.
 
 ## Seu login do GitHub, do GitLab ou do Bitbucket {#your-github-gitlab-or-bitbucket-sign-in}
 
@@ -58,10 +88,14 @@ As mudanças de um projeto do Bitbucket são oferecidas como solicitações de p
 A descrição de uma solicitação de pull do Bitbucket traz a história como texto, e as imagens dela ficam no cartão.
 Um projeto do Bitbucket também pode escolher solicitações de pull em lote, e as mesclagens dele seguem as estratégias e a fila de mesclagem que o branch principal dele tem no bitbucket.org.
 Em um projeto do Bitbucket, sua tripulação também pode ler os pipelines do projeto e o log de uma etapa, colocar um arquivo de versão em Downloads e acordar com novos comentários na solicitação de pull dele, como no GitHub e no GitLab; o Bitbucket não oferece download dos artefatos de um pipeline.
-Seu login fica neste computador.
+Seu login fica no computador onde seu imediato mora.
 
 Se um login parar de funcionar, um cartão pede que você faça login de novo.
 O trabalho que precisa dele espera até você fazer isso.
+
+Em **Configurações → Integrações**, pressione **Alterar** em **Commits como**, abaixo de um login no grupo de um computador, para definir o nome e o e-mail dos novos commits de tarefas nesse computador.
+Escolha **Usar as configurações do Git** para manter o padrão.
+Isso não altera seu login nem os commits anteriores.
 
 ## Vários repositórios em um projeto {#several-repositories-in-one-project}
 
@@ -124,7 +158,7 @@ Seus arquivos ficam como estão até você mesclar uma mudança.
 
 Com dois projetos ou mais, a barra do topo mostra uma pílula de projeto.
 Pressione-a, ou pressione ⇧⌘P (Ctrl+Shift+P no Linux e no Windows), para abrir uma fileira com seus projetos.
-Cada pílula conta as tarefas que aguardam você e as tarefas que estão trabalhando.
+Cada pílula conta as tarefas que aguardam você, a tripulação trabalhando agora e as tarefas ociosas em Trabalhando, como uma que aguarda suas verificações.
 Escolha um projeto para focar a janela nele.
 
 Enquanto um projeto está em foco:
@@ -133,6 +167,7 @@ Enquanto um projeto está em foco:
 - Atividade mostra só as linhas sobre esse projeto e as linhas que não são de nenhuma tarefa.
 - Os cartões sobre outros projetos esperam até o foco mudar.
   Nada é fechado, e todos os projetos continuam mandando avisos.
+- As linhas acima da caixa de mensagem e a [conversa inteira](/pt-br/the-first-mate/#the-whole-conversation) mostram só as mensagens e os cartões desse projeto e os que não são de nenhum projeto.
 - Uma linha curta ao lado da pílula diz quantas tarefas aguardam você em outros projetos, como “2 aguardando em outros projetos”.
 - Seu imediato fica sabendo do foco a cada mensagem que você envia.
   A não ser que você cite outro projeto, ele põe o trabalho novo nesse projeto, e suas respostas e ações sobre muitas tarefas cobrem só esse projeto e dizem o que deixaram de fora.
@@ -140,6 +175,8 @@ Enquanto um projeto está em foco:
 Para ver onde o trabalho de um projeto está rodando sem focar nele, aponte para um tripulante no centro da janela, ou toque nele no seu celular.
 Enquanto o resumo dele está aberto, cada tripulante de outro projeto fica com um quarto da luz, em cada computador, e ninguém se move.
 Feche o resumo e a luz volta.
+
+Toda chave de tarefa no cabeçalho de um cartão, no seu texto, no seu título e na sua conversa, na página de uma tarefa, no painel Atividade e nos Ajustes tem uma parte do projeto, como `WEB` em `WEB-12`: aponte para ela para ver as contagens e os repositórios desse projeto.
 
 Pressione o **×** ao lado da pílula (**Mostrar todos os projetos**), ou escolha **Todos os projetos** na fileira, para ver tudo de novo.
 O Infinitary lembra do seu foco quando você o reinicia.
@@ -152,13 +189,23 @@ Como no seu computador, os cartões sobre outros projetos esperam fora do **Iní
 ## Como as mudanças chegam ao seu projeto {#how-changes-reach-your-project}
 
 Abra um projeto em **Ajustes → Projetos** para escolher como o trabalho terminado dele é mesclado.
+
+**Branch de trabalho** nomeia o branch de onde o trabalho novo começa, com o qual ele é atualizado e para o qual ele é oferecido.
+A pasta do projeto é atualizada nesse branch depois de uma mesclagem.
+Um computador pareado é pedido a atualizar antes que o trabalho novo desse projeto comece lá.
+Deixe vazio para usar o branch padrão do projeto.
+Um nome que não é um branch onde o projeto vive é recusado, e o trabalho não começa de outro branch.
+Uma pull request que você aponta para outro branch continua apontada para lá.
+Quando você nomeia um branch para um único trabalho, essa tarefa começa dele e a alteração dela vai para ele.
+Essa alteração abre a própria pull request e é mesclada sozinha quando você a aprova, mesmo quando o projeto mescla em lotes.
+Os detalhes da tarefa e o cartão de mesclagem dela nomeiam esse branch.
 **Para onde vão as alterações** oferece:
 
 - **solicitações de pull**: cada mudança é oferecida como uma solicitação de pull no GitHub, no GitLab ou no Bitbucket.
 - **solicitações de pull em lote**: suas mudanças aprovadas são combinadas em uma única solicitação de pull em lote, com um commit para cada mudança, e mescladas assim que as verificações dela passam.
-- **mesclagem local**: a mudança é mesclada no projeto neste computador, sem solicitação de pull.
+- **mesclagem local**: a mudança é mesclada no projeto no computador onde seu imediato mora, sem solicitação de pull.
 
-Um projeto que fica só neste computador oferece apenas **mesclagem local**.
+Um projeto que fica só no computador onde seu imediato mora oferece apenas **mesclagem local**.
 
 Quando uma mudança está pronta, o tripulante dela traz um cartão de mesclagem.
 O botão do cartão diz o que ele faz, como **Mesclar a solicitação de pull**, **Mesclar o branch** ou **Mesclar no próximo lote**.
@@ -167,17 +214,53 @@ Se as verificações ainda estiverem em execução, o botão diz **Mesclar quand
 Em um projeto com solicitações de pull em lote, o painel **Lotes** deixa você conduzir os lotes à mão, e seu imediato faz o mesmo quando você pede.
 **Começar agora** começa o lote em espera antes de acabar a espera entre lotes.
 **Pausar** segura os novos lotes, mesmo depois dessa espera e de um reinício, até você apertar **Retomar**.
+Esses botões funcionam do mesmo jeito na janela do Infinitary em outro computador que controla seu imediato.
 **Parar** fecha o lote em verificação depois de perguntar: as mudanças dele voltam para o começo da fila, mantêm a aprovação e esperam pausadas até você começá-las.
 As verificações dele ainda em andamento onde o projeto fica são canceladas, exceto no Bitbucket Data Center, cujas verificações outro serviço executa.
-**Tentar de novo** roda de novo as verificações de um lote retido.
+**Tentar de novo** aparece em destaque em um lote retido quando uma configuração bloqueia a mesclagem, nenhum reparo está trabalhando nele ou nada está movendo ele (o reparo parou, nenhuma verificação está rodando e nenhuma correção está a caminho), combinando o lote novamente e rodando todas as verificações outra vez.
+Quando nada está movendo um lote retido, seu imediato fica sabendo uma vez e o faz andar: cutuca o reparo, tenta o lote de novo ou diz a você o que o impede.
+Um lote espera as verificações que a própria solicitação de pull dele executa, mesmo quando o branch de cada mudança não executou nenhuma.
+Quando um lote espera duas horas sem nenhuma verificação começar, seu imediato fica sabendo uma vez e oferece uma saída, como desligar **Exigir verificações nas solicitações de pull** em um projeto cujas solicitações de pull não executam verificações.
+Quando as verificações de um lote são aprovadas, o painel **Lotes** diz **mesclando** em vez de **verificando**.
+Se a mesclagem falhar onde o projeto fica, como durante uma queda lá, o Infinitary tenta de novo a cada olhada, e os detalhes do lote dizem quantas tentativas falharam e a última resposta que recebeu.
+Quando um lote cujas verificações foram aprovadas ainda não foi mesclado meia hora depois, seu imediato fica sabendo uma vez e diz a saída que serve, como esperar, parar o lote e começá-lo de novo, ou mesclá-lo você mesmo onde o projeto fica.
+Enquanto um reparo está trabalhando ou uma correção aguarda sua aprovação, o painel **Lotes** mostra apenas o estado (com **Revisar a correção** ou **Abrir cartão** quando um cartão espera por você), e as ações manuais ficam em **Configurações → Projetos** em **Intervir você mesmo**.
+O painel diz o que está acontecendo, como **em reparo há 14 min** ou **precisa de você há 14 min**, quem tem o próximo passo e a última linha do relatório do reparo, e mostra sua barra de verificações só enquanto verificações estão rodando.
+Abaixo das mudanças em espera, uma linha conta quantas se encaixam no próximo lote, estão sendo reconstruídas, aguardam um reparo, aguardam outra mudança sobre a qual foram construídas (nomeada pela chave dela) ou ainda não foram verificadas, e nomeia a correção de um lote retido que espera ali, então os números somam as mudanças em espera.
+Enquanto as verificações de um lote retido rodam de novo com a correção dele, essa linha conta as mudanças em espera contra a versão dessa execução, marcada **na execução antecipada**, e não pede a nenhuma mudança que se reconstrua até essa execução virar a versão do lote; sem essa execução, diz quantas aguardam o reparo do lote.
+Seu cartão de detalhes, pelo botão do cabeçalho do painel ou pela linha de um lote, que o abre nesse lote, lista cada verificação que falhou, a correção e as mudanças do lote, e como cada mudança em espera se encaixa no próximo lote, inclusive quando verificada contra o instantâneo de um lote retido sem misturar o trabalho em espera no reparo dele.
+
+Quando as verificações do seu projeto reescrevem os arquivos gerados dele em um lote (os arquivos que o `.gitattributes` dele marca como `linguist-generated`), uma mudança que entra em conflito com o lote só nesses arquivos entra mesmo assim.
+Esses arquivos mantêm a cópia do lote, o lote os reescreve, e a descrição da solicitação de pull em lote cita esses arquivos.
 
 **Perguntar antes de mesclar** decide quem mescla.
-Ele vem ligado em um projeto novo, então o trabalho terminado espera a sua palavra.
+Essa opção vem ativada em novos projetos.
+Ao receber uma proposta de mesclagem, o modelo compara o cartão e a lista de arquivos alterados com suas diretrizes permanentes, sem ler o diff.
+Ele também lê o desenho de risco do cartão, então uma diretriz pode citar as avaliações dele, como “mescle sem perguntar uma mudança avaliada como baixa em tudo” ou “me pergunte antes sobre qualquer mudança avaliada como alta em Desfazer”; uma avaliação que o tripulante deixou de fora nunca conta como baixa.
+Se uma diretriz permitir a mudança, o aplicativo mescla a versão proposta e informa qual diretriz seguiu.
+Se você pediu para decidir, o cartão espera seu clique.
+Quando um reparo muda um trabalho que você já aprovou, como a correção de um lote parado refeita sobre um trabalho mais novo, o novo cartão de mesclagem é comparado às suas diretrizes da mesma forma, então uma correção que elas abrangem é mesclada sem o seu clique.
+Se nenhuma diretriz decidir, vale a configuração do projeto.
+Seu imediato também pode definir que uma tarefa seja mesclada sozinha ao começar, quando uma das suas diretrizes cita esse tipo de trabalho, como a correção de um lote parado; o cartão de mesclagem dela ainda espera o seu clique quando essa diretriz diz para perguntar sobre a mudança, as avaliações de risco dela não atendem essa diretriz ou o modelo de decisão não tem uma leitura clara dessa diretriz; depois que o cartão aparece, uma mudança posterior nessa diretriz não interrompe a mesclagem.
+Se você adicionar ou mudar uma diretriz enquanto uma mesclagem aprovada por uma delas ainda espera, o modelo lê de novo essa mesma versão: a mesclagem segue se uma diretriz ainda a permitir e, se não, espera por você, e a tarefa diz qual diretriz mudou.
 Desligue-o, e o trabalho que passa nas verificações pode ser mesclado sem perguntar a você.
+
+**Mesclagens precisam de revisão** liga sozinho quando as regras do projeto, ou a primeira solicitação de pull dele, mostram que uma mesclagem espera a revisão de uma pessoa, e você também pode ligar ou desligar.
+Enquanto está ligado, cada solicitação de pull abre como rascunho, e **Enviar para revisão** no cartão dela a marca como pronta para revisão.
+Se o serviço do projeto recusa rascunhos, a solicitação de pull não abre até você desligar esta opção.
+
+Mesmo com esta opção desativada, você pode enviar um rascunho existente da tarefa para revisão sem aprovar a mesclagem.
+
+**Cartões de decisão** decide quem responde aos cartões de decisão de um tripulante neste repositório.
+**Me perguntar**, o padrão, espera por você em cada cartão.
+**Recomendar padrões** continua esperando por você, com as respostas recomendadas de cada cartão já marcadas, então um toque na opção sugerida as aceita.
+**Decidir automaticamente** aceita na hora a opção sugerida e as respostas recomendadas de cada cartão, e uma nota mostra o que foi decidido; responda embaixo dela para mudar o rumo.
+Mesclar, segredos, gastos, logins e outros consentimentos sempre perguntam a você.
+Para definir só em uma tarefa, peça ao seu imediato.
 
 **Cuidado** define o quanto o trabalho é verificado: **Rápido**, **Padrão** ou **Cuidadoso**.
 A descrição de uma solicitação de pull traz a história da mudança sem linhas ocultas.
-No GitHub, uma mudança **Cuidadoso** termina a descrição com um registro de revisão só quando as verificações do projeto leem um.
+No GitHub, uma mudança **Cuidadoso** termina a descrição com um registro de revisão, oculto na página, só quando as verificações do projeto leem um.
 
 **Informar a ajuda de IA** fica ligado em um projeto cujas mudanças passam por solicitações de pull.
 Quando um tripulante revisa a solicitação de pull de outra pessoa, o comentário que ele publica começa com uma linha dizendo que um tripulante do Infinitary o escreveu.
@@ -185,25 +268,16 @@ Mude a linha e pressione **Salvar**, ou desligue a chave para deixá-la de fora.
 
 ## Ajustes a partir dos arquivos de um projeto {#settings-from-a-projects-files}
 
-Um repositório pode definir seu próprio **Escopo**, **Cuidado** e **Exigir verificações nas solicitações de pull** em `.infinitary/settings.json` no seu branch padrão.
+Um repositório pode definir seu próprio **Escopo**, **Cuidado**, **Exigir verificações nas solicitações de pull** e **Branch de trabalho** em `.infinitary/settings.json` no seu branch padrão, para que todos que trabalham nele os compartilhem.
+Um ajuste que o arquivo nomeia aparece na página do projeto com o arquivo e a versão de onde veio, e só muda no arquivo.
+Uma alteração que o Infinitary não mesclou espera por **Aplicar** na página do projeto.
+Veja [Arquivos do projeto](/pt-br/project-files/) para cada ajuste, um exemplo e o que fica em Ajustes.
 
-```json
-{
-  "$schema": "https://docs.getinfinitary.com/schemas/project-settings.schema.json",
-  "scope": "The website and its blog.",
-  "rigor": "reviewed",
-  "requireChecks": true
-}
-```
+## As contas de um projeto {#the-accounts-a-project-uses}
 
-`rigor` é `quick`, `standard` ou `reviewed`, para **Rápido**, **Padrão** ou **Cuidadoso**.
-
-- Um ajuste que o arquivo nomeia aparece na página do projeto em **Ajustes → Projetos** com o arquivo e a versão de onde veio, e só muda no arquivo.
-- Um ajuste que o arquivo deixa de fora continua sendo seu para mudar em Ajustes, e remover um ajuste do arquivo traz de volta o valor que Ajustes guardou.
-- Num projeto de vários repositórios, cada arquivo define só o próprio repositório.
-- Uma alteração que você mesmo mesclou vale na hora.
-  Qualquer outra alteração espera na página do repositório com **Antes**, **Depois** e **Aplicar**.
-- Etiquetas, **Para onde vão as alterações**, **Perguntar antes de mesclar** e o limite de custo ficam em Ajustes.
+Assim que uma conta é limitada com **Usar em**, a página de um projeto em **Ajustes → Projetos** mostra uma linha **Contas**: as contas em que o trabalho dele pode rodar, no computador onde seu imediato mora e nos seus outros computadores.
+Para mudar, abra o menu da conta em **Ajustes → Inteligência** e escolha **Usar em**; veja [Escolher o que cada conta faz](/pt-br/subscriptions-and-quota/#choose-which-account-does-what).
+Se nenhuma conta puder rodar o projeto, o trabalho dele espera até que alguma possa.
 
 ## Remover um projeto {#remove-a-project}
 

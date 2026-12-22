@@ -8,6 +8,7 @@ import {
   scheduleDetailsWords,
 } from "./automation";
 import { automationValue } from "./automationActionValue";
+import { commitSchema } from "./workIdentity";
 
 function automationRule(current: unknown, id: unknown): AutomationRule {
   const list = current as AutomationList;
@@ -38,7 +39,7 @@ export const automationLines = {
       enable: z.boolean().optional(),
       reconnect: z.literal(true).optional(),
     }),
-    line: `Edit one automation by id when asked: its name, spec, prompt or projectId (null takes it off); what you leave out stays. standingStarts is the captain's standing answer to offers to start work that readers of its runs propose, by kind: reproduce or plan, each "start" (file and start the step) or "later" (file it to wait on request), with no Build row; it replaces the answers the rule had, a kind left out asks again, and {} clears them. enable true turns a draft or a paused one on. reconnect true has an event rule that waits (stopped) listen to what its integration's id is connected to now. ${scheduleDetailsWords()} Its current value is the app's record of each rule: lastFired is when it last ran (null if never), and failing says since when an event rule's every look has failed; app_state read automation.history with its id lists its recent runs. A rule with source comes from a file in that project's repository: its name, spec, prompt and projectId change only in that file, so propose a change to the file instead; enable and standingStarts still work, and pending is a change to its file that runs only after the captain's Apply in Settings.`,
+    line: `Edit one automation by id when asked: its name, spec, prompt or projectId (null takes it off); what you leave out stays. standingStarts is the captain's standing answer to offers to start work that readers of its runs propose, by the runbook offer's id, each the id of one of its choices that may stand, such as {"reproduce": "start"} to file and start every reproduce step or {"plan": "later"} to file each plan to wait on request, with no row; it replaces the answers the rule had, an offer left out asks again, and {} clears them. enable true turns a draft or a paused one on. reconnect true has an event rule that waits (stopped) listen to what its integration's id is connected to now. ${scheduleDetailsWords()} Its current value is the app's record of each rule: lastFired is when it last ran (null if never), and failing says since when an event rule's every look has failed; app_state read automation.history with its id lists its recent runs. A rule with source comes from a file in that project's repository: its name, spec, prompt and projectId change only in that file, so propose a change to the file instead; enable and standingStarts still work, and pending is a change to its file that runs only after the captain's Apply in Settings.`,
     toRequest: (v, current) => {
       const rule = automationRule(current, v.id);
       const projectId =
@@ -110,7 +111,7 @@ export const automationLines = {
     tier: "yours",
     change: "inf:automation:apply",
     current: "inf:automation:list",
-    value: z.strictObject({ id: automationIdSchema, commit: z.string().regex(/^[0-9a-f]{40}$/) }),
+    value: z.strictObject({ id: automationIdSchema, commit: commitSchema }),
     line: "A change to a project file rule that the captain did not merge runs only after their Apply in Settings.",
     toRequest: (v, current) => [automationRule(current, v.id).id, v.commit],
     readValue: (current) => automationValue(current, true),

@@ -3,10 +3,11 @@ import {
   crewLiveSchema,
   crewPictureSchema,
   crewResultTextSchema,
-  crewTranscriptSchema,
+  crewTranscriptReadSchema,
 } from "../crewTranscript";
 import { crewCountsSchema } from "../events";
 import { feedLineSchema } from "../feed";
+import { panelReadSchema } from "../panelSignIns";
 import {
   privateSiteChangeSchema,
   privateSiteSchema,
@@ -23,23 +24,25 @@ import {
   taskBrowserReturnSchema,
   taskBrowserSizeSchema,
 } from "../taskBrowser";
-import { taskBoardReadSchema, taskBoardSchema, taskDetailSchema, taskViewSchema } from "../tasks";
+import {
+  TASK_KEYS_PER_READ,
+  taskBoardReadSchema,
+  taskBoardSchema,
+  taskDetailSchema,
+  taskSearchReadSchema,
+  taskViewSchema,
+} from "../tasks";
 import { type ChannelDeclaration, okSchema } from "./common";
 
 /** The feed, the crew's counts, the task board and records, and a task's browser. */
-/**
- * How many keys one exact-key lookup carries (`inf:tasks:keys`): a bound on
- * the request's size, well above the keys a window draws at once; a window
- * with more sends several.
- */
-export const TASK_KEYS_PER_READ = 500;
-
 export const taskChannels = {
+  // `{ panel: true }` reads it as a panel or a card is handed it, each
+  // Claude sign-in email written as its account's name (`panel-read-names.md`).
   "inf:feed:recent": {
     effect: "read",
     surface: "core",
     reach: "views",
-    request: z.tuple([]),
+    request: z.tuple([panelReadSchema.optional()]),
     response: z.array(feedLineSchema),
   },
   "inf:crew:counts": {
@@ -74,23 +77,28 @@ export const taskChannels = {
     request: z.tuple([z.string().trim().min(1).max(64)]),
     response: z.object({ id: z.string(), key: z.string(), title: z.string() }),
   },
+  // `{ panel: true }` reads the record as a panel or a card is handed it, as
+  // `inf:feed:recent` does.
   "inf:tasks:detail": {
     effect: "read",
     surface: "core",
     reach: "views",
-    request: z.tuple([z.string().min(1).max(64)]),
+    request: z.tuple([z.string().min(1).max(64), panelReadSchema.optional()]),
     response: taskDetailSchema,
   },
   // The task card's Crewmate tab (docs/task-card-tabs.md, "The Crewmate
   // tab"): the crewmate's sessions read as a transcript, its running turn's
   // words that its session does not hold yet, and one call's whole result
   // or one picture it holds, read when the tab opens or shows it.
+  // The second argument is the revision the reader holds, as long as its
+  // sessions make it; when the transcript has not moved since, the answer
+  // carries no lines (`crewmate-transcript-held.md`).
   "inf:tasks:crewmate": {
     effect: "read",
     surface: "core",
     reach: "views",
-    request: z.tuple([z.string().min(1).max(64)]),
-    response: crewTranscriptSchema,
+    request: z.tuple([z.string().min(1).max(64), z.string().optional()]),
+    response: crewTranscriptReadSchema,
   },
   "inf:tasks:crewmate:live": {
     effect: "read",
@@ -115,11 +123,12 @@ export const taskChannels = {
   },
   // Closed work the board no longer lists, found by typed text (FI3-579
   // piece 3): the Tasks filter's "earlier" group. Empty text finds nothing.
+  // `{ board: true }` lists the board's rows whose goal holds it first.
   "inf:tasks:search": {
     effect: "read",
     surface: "core",
     reach: "views",
-    request: z.tuple([z.string().max(200)]),
+    request: z.tuple([z.string().max(200), taskSearchReadSchema.optional()]),
     response: z.array(taskViewSchema),
   },
   // The recorded tasks with exactly these keys, live or closed at any age

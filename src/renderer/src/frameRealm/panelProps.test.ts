@@ -1,5 +1,5 @@
 import type { FrameBridgeApi, FrameStoreRequest } from "@shared/plugins/bridge";
-import { PANEL_SERVER_ACTION } from "@shared/plugins/frameDocument";
+import { PANEL_FILES_SHOW_ACTION, PANEL_SERVER_ACTION } from "@shared/plugins/frameDocument";
 import { describe, expect, it, vi } from "vitest";
 import {
   cardData,
@@ -140,6 +140,32 @@ describe("PanelProps in the frame realm", () => {
       [PANEL_SERVER_ACTION, { action: "count", input: { since: 1 } }],
       [PANEL_SERVER_ACTION, { action: "refresh" }],
     ]);
+  });
+});
+
+// Outside issue #623's plan, part 2: a page shows a file its server.ts kept
+// by asking the host, which answers whether the app's viewer opened; a panel
+// with no server.ts keeps no file, so its show rejects without asking.
+describe("showing a kept file in the frame realm", () => {
+  const kept = "0123456789abcdef0123456789abcdef";
+
+  it("asks the host's files.show and answers whether the viewer opened", async () => {
+    const { api: bridge } = fakeBridge();
+    vi.mocked(bridge.action).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    const props = framePanelProps({ id: "notes", reads: [], sql: [], server: true }, bridge);
+    await expect(props.files.show(kept)).resolves.toBe(true);
+    await expect(props.files.show(kept)).resolves.toBe(false);
+    expect(vi.mocked(bridge.action).mock.calls).toEqual([
+      [PANEL_FILES_SHOW_ACTION, { id: kept }],
+      [PANEL_FILES_SHOW_ACTION, { id: kept }],
+    ]);
+  });
+
+  it("rejects in a panel with no server.ts, asking the host nothing", async () => {
+    const { api: bridge } = fakeBridge();
+    const props = framePanelProps({ id: "meter", reads: [], sql: [] }, bridge);
+    await expect(props.files.show(kept)).rejects.toThrow('"meter" has no server.ts');
+    expect(vi.mocked(bridge.action)).not.toHaveBeenCalled();
   });
 });
 
@@ -293,6 +319,32 @@ describe("pointing, moves, the view and the rail in the frame realm", () => {
       { text: "2 waiting", strong: true },
     ]);
     expect(bridge.api.action).toHaveBeenCalledWith("rail.show", true);
+  });
+
+  // The approved plan for less memory at rest (part "panels-let-go"): a page
+  // let go is born again from the place its panel kept.
+  it("hands the rail page the place its panel kept, and sends a keep to the host", async () => {
+    const bridge = fakeBridge();
+    expect(frameRail({ collapsed: false }, bridge.api, () => {}).kept).toBeNull();
+    const rail = frameRail({ collapsed: false, kept: { stop: "row:t1" } }, bridge.api, () => {});
+    expect(rail.kept).toEqual({ stop: "row:t1" });
+    await rail.keep({ stop: "row:t2" });
+    expect(bridge.api.action).toHaveBeenCalledWith("rail.keep", { stop: "row:t2" });
+  });
+
+  // Review of the let-go change: the phone keeps no place and refuses a keep,
+  // and a panel that keeps without a catch must not leave a rejection there.
+  it("logs a keep the host refuses and settles it", async () => {
+    const bridge = fakeBridge();
+    const refusal = new Error("rail.keep is not an action this panel declared");
+    const action = vi.fn(async () => {
+      throw refusal;
+    });
+    (bridge.api as unknown as { action: typeof action }).action = action;
+    const warned: unknown[][] = [];
+    const rail = frameRail({ collapsed: false }, bridge.api, (...args) => warned.push(args));
+    await expect(rail.keep({ stop: "row:t2" })).resolves.toBeUndefined();
+    expect(warned).toEqual([["rail.keep:", refusal]]);
   });
 
   it("reads the keys its commands have now from view state, each naming its command, leaving out an entry with no drawn key", () => {

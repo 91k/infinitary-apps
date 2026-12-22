@@ -1,6 +1,6 @@
-import { ENDED_CHIP_LABEL } from "@shared/endedCard";
 import * as m from "@shared/i18n/messages.generated";
 import type React from "react";
+import { useLayoutEffect, useRef } from "react";
 import { Badge, type BadgeTone } from "../core/Badge";
 import { ICON_BUTTON_SIZE } from "../core/IconButton";
 import { ModelChip } from "../core/ModelChip";
@@ -23,6 +23,11 @@ export type ResponseCardKind = "decision" | "note" | "attention" | "record" | "e
  */
 export type ResponseCardProps = {
   kind?: ResponseCardKind;
+  /**
+   * Whether the head draws the kind's chip; false for a view that is no card
+   * of any kind, such as the conversation (docs/composer.md "The conversation").
+   */
+  kindChip?: boolean;
   /** Host-owned record header on the same card surface. */
   chrome?: React.ReactNode;
   recordTaskId?: string;
@@ -48,8 +53,8 @@ export type ResponseCardProps = {
    * answer"). Never cut short and never a control.
    */
   quick?: boolean;
-  /** Mono metadata line: relative time, crewmate ref. */
-  meta?: string;
+  /** A short author label keeps its place like a task key; a task title may truncate. */
+  meta?: string | { author: string };
   /**
    * Where its task runs, for a card from a task on a computer that runs
    * work ("on Mac mini"): read right after the meta line, which gives way to
@@ -78,6 +83,12 @@ export type ResponseCardProps = {
    */
   comment?: React.ReactNode;
   /**
+   * Host chrome after the field on its row: the footer's count and Decline,
+   * when beside the choices they would need a second row of buttons (design
+   * skill `components/cards/ResponseCard.prompt.md`, "Height").
+   */
+  commentEnd?: React.ReactNode;
+  /**
    * Host chrome above the action row, the card's full width: a settle
    * card's fact strip, in view however long the body is. The actions take
    * the row under it.
@@ -98,6 +109,12 @@ export type ResponseCardProps = {
    * its browser's page leaves with the page instead (docs/task-browser.md).
    */
   corner?: boolean;
+  /**
+   * The card's Point at, first in the head's corner before find (design
+   * skill `components/cards/ResponseCard.prompt.md`, "Point at"); alone at
+   * the head's top right where the head draws no corner.
+   */
+  pointAt?: React.ReactNode;
   children?: React.ReactNode;
   width?: number | string;
   minHeight?: number;
@@ -181,7 +198,12 @@ const cardKinds: Record<ResponseCardKind, { readonly label: string; tone: BadgeT
     tone: "neutral",
   },
   /** Its author ended it; nothing on it waits (INF-3071). */
-  ended: { label: ENDED_CHIP_LABEL, tone: "neutral" },
+  ended: {
+    get label() {
+      return m.uiCardKindEnded();
+    },
+    tone: "neutral",
+  },
 };
 
 /** The chip a card's head draws for its kind; the card list's rows draw the same one. */
@@ -232,6 +254,7 @@ const beforeChip: React.CSSProperties = { marginInlineEnd: `calc(${HEAD_GAP}px -
 
 export function ResponseCard({
   kind = "note",
+  kindChip = true,
   chrome,
   recordTaskId,
   title,
@@ -239,16 +262,18 @@ export function ResponseCard({
   taskKey,
   reviewFinding,
   quick,
-  meta,
+  meta: metadata,
   place,
   model,
   actions,
   attachment,
   comment,
+  commentEnd,
   facts,
   aside,
   closeRef,
   corner = true,
+  pointAt,
   children,
   width = 560,
   minHeight = 340,
@@ -263,12 +288,15 @@ export function ResponseCard({
   bodyStyle,
   bodyRef,
 }: ResponseCardProps) {
+  const meta = typeof metadata === "object" ? metadata.author : metadata;
   const k = cardKinds[kind] || cardKinds.note;
   // While the find field is open it stands where the meta line, the task's
   // key and the model chip were, so nothing under the head moves.
   const findField = useCardFindField();
   // The title and the revised line give way to the chrome beside them.
   const asideRoom = aside ? `calc(20px + ${aside.width}px + var(--space-4))` : "20px";
+  const middleRef = useRef<HTMLDivElement>(null);
+  useScrolledUnder(middleRef);
   return (
     <section
       data-response-card=""
@@ -329,7 +357,7 @@ export function ResponseCard({
                   minWidth: 0,
                 }}
               >
-                {corner && (
+                {(corner || pointAt) && (
                   // As tall as the corner's buttons, so the chips stay level
                   // with them on the first line however many lines follow.
                   <span
@@ -337,9 +365,11 @@ export function ResponseCard({
                     style={{ height: ICON_BUTTON_SIZE, marginInlineEnd: -HEAD_GAP }}
                   />
                 )}
-                <Badge tone={k.tone} dot style={{ flexShrink: 0 }}>
-                  {k.label}
-                </Badge>
+                {kindChip && (
+                  <Badge tone={k.tone} dot style={{ flexShrink: 0 }}>
+                    {k.label}
+                  </Badge>
+                )}
                 {reviewFinding && (
                   <Badge tone="warn" style={{ flexShrink: 0 }}>
                     {m.cardReviewFinding()}
@@ -411,9 +441,7 @@ export function ResponseCard({
                             <span
                               data-card-meta=""
                               style={{
-                                // Asks for no room and grows to its words: the
-                                // line breaks on what the rest needs.
-                                width: 0,
+                                width: typeof metadata === "object" ? "max-content" : 0,
                                 flexGrow: 1,
                                 maxWidth: "max-content",
                                 overflow: "hidden",
@@ -446,7 +474,15 @@ export function ResponseCard({
                   )
                 )}
               </div>
-              {corner && <CardCorner buttonRef={closeRef} />}
+              {corner ? (
+                <CardCorner buttonRef={closeRef} lead={pointAt} />
+              ) : (
+                pointAt && (
+                  <span style={{ display: "inline-flex", alignItems: "center", flexShrink: 0 }}>
+                    {pointAt}
+                  </span>
+                )
+              )}
             </div>
           ))}
       <div
@@ -457,6 +493,7 @@ export function ResponseCard({
         // reversed column starts this scroller at its end; `order` keeps the
         // title on top and the reading order as written.
         data-card-middle=""
+        ref={middleRef}
         style={{
           flex: 1,
           // Beside the card's field the middle keeps a floor, so in a short
@@ -545,15 +582,25 @@ export function ResponseCard({
         <div
           ref={bodyRef}
           data-card-body=""
+          // Its top edge fades while it is scrolled (design/styles.css).
+          onScroll={(event) =>
+            event.currentTarget.toggleAttribute(
+              "data-card-scrolled",
+              event.currentTarget.scrollTop > 0,
+            )
+          }
           style={{
             flex: 1,
             minHeight: 0,
+            // The air above the body sits outside its scroller, so a scrolled
+            // line stops under the line above it instead of flush against it.
+            marginTop: 12,
             // Keep the frame's width independent of overflow: a scrollbar that
             // takes width shrinks fluid content, whose height report can remove
             // that same scrollbar and start an endless resize feedback loop.
             overflowY: "auto",
             scrollbarGutter: "stable",
-            padding: "12px 20px 18px",
+            padding: "0 20px 12px",
             fontSize: "var(--text-base)",
             color: "var(--fg-2)",
             lineHeight: "var(--leading-body)",
@@ -591,7 +638,14 @@ export function ResponseCard({
             padding: "var(--space-3) 16px",
           }}
         >
-          {comment}
+          {/* One tree whether or not `commentEnd` stands beside the field, so
+              a lift never remounts the field and loses its caret. */}
+          <div
+            style={{ display: "flex", alignItems: "center", gap: "var(--space-3)", minWidth: 0 }}
+          >
+            <div style={{ flex: 1, minWidth: 0 }}>{comment}</div>
+            {commentEnd}
+          </div>
         </div>
       )}
       {!bare && (actions || facts) && (
@@ -627,4 +681,32 @@ export function ResponseCard({
       {!bare && footer && <div style={{ padding: "0 16px 16px", flexShrink: 0 }}>{footer}</div>}
     </section>
   );
+}
+
+/**
+ * Marks the middle while its title has scrolled up under the head, so its
+ * top edge fades there (design/styles.css). The middle is a reversed column:
+ * its scroll position counts up from its end, so what is hidden above is
+ * what scrolling up would still show. Its size and its contents' sizes
+ * change that as much as a scroll does.
+ */
+function useScrolledUnder(ref: React.RefObject<HTMLDivElement | null>) {
+  useLayoutEffect(() => {
+    const middle = ref.current;
+    if (!middle) return;
+    const mark = () =>
+      middle.toggleAttribute(
+        "data-card-scrolled",
+        middle.scrollHeight - middle.clientHeight + middle.scrollTop > 1,
+      );
+    mark();
+    const observer = new ResizeObserver(mark);
+    observer.observe(middle);
+    for (const child of middle.children) observer.observe(child);
+    middle.addEventListener("scroll", mark, { passive: true });
+    return () => {
+      observer.disconnect();
+      middle.removeEventListener("scroll", mark);
+    };
+  });
 }

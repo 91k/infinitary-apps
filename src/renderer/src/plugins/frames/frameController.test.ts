@@ -4,7 +4,7 @@ import {
   type PersonalStoreChange,
   type PersonalStoreRequest,
 } from "@shared/personal/manifest";
-import type { HostMessage } from "@shared/plugins/bridge";
+import type { FrameAnswers, HostMessage } from "@shared/plugins/bridge";
 import { FRAME_MAX_IN_FLIGHT, FRAME_MAX_SUBSCRIPTIONS } from "@shared/plugins/bridge";
 import type { MediatedFetchResult } from "@shared/plugins/fetch";
 import { PANEL_SERVER_ACTION } from "@shared/plugins/frameDocument";
@@ -376,7 +376,7 @@ describe("FrameController", () => {
     expect(api.read).toHaveBeenCalledWith(
       "sql",
       { sql: "SELECT COUNT(*) AS n FROM v_usage_v1" },
-      { sql: ["v_usage_v1"] },
+      { sql: ["v_usage_v1"], panel: true },
     );
     expect(posted.at(-1)).toMatchObject({ type: "data", sub: 1, value: { rows: [{ n: 1 }] } });
     controller.receive({
@@ -1132,14 +1132,45 @@ describe("a card body's task keys (FI3-594)", () => {
     const onTask = vi.fn();
     const { controller } = harness({ taskKeys: ["FI3-572"], onTask });
     born(controller);
-    controller.receive(gesture("rest", "FI3-572", { box }));
+    controller.receive(gesture("rest", "FI3-572", { box, part: "number" }));
     controller.receive(gesture("leave", "FI3-572"));
-    controller.receive(gesture("open", "FI3-572"));
+    controller.receive(gesture("open", "FI3-572", { part: "number" }));
     expect(onTask.mock.calls).toEqual([
-      ["rest", "FI3-572", box],
-      ["leave", "FI3-572", undefined],
-      ["open", "FI3-572", undefined],
+      [{ gesture: "rest", key: "FI3-572", part: "number", box }],
+      [{ gesture: "leave", key: "FI3-572", part: "number" }],
+      [{ gesture: "open", key: "FI3-572", part: "number" }],
     ]);
+  });
+
+  // #311, the captain's "the project key part hover previews the project, and
+  // the number part hover previews the task".
+  it("hands on which part of the key a gesture was on, and nothing a frame says about a project", () => {
+    const onTask = vi.fn();
+    const { controller } = harness({ taskKeys: ["FI3-572"], onTask });
+    born(controller);
+    controller.receive(gesture("rest", "FI3-572", { box, part: "project", project: "p-other" }));
+    controller.receive(gesture("open", "FI3-572", { part: "project" }));
+    expect(onTask.mock.calls).toEqual([
+      [{ gesture: "rest", key: "FI3-572", part: "project", box }],
+      [{ gesture: "open", key: "FI3-572", part: "project" }],
+    ]);
+  });
+
+  it("reads a gesture with no part, from a frame built before keys split, as the number part's", () => {
+    const onTask = vi.fn();
+    const { controller } = harness({ taskKeys: ["FI3-572"], onTask });
+    born(controller);
+    controller.receive(gesture("rest", "FI3-572", { box }));
+    expect(onTask).toHaveBeenCalledWith({ gesture: "rest", key: "FI3-572", part: "number", box });
+  });
+
+  it("drops a gesture naming a part the window does not know", () => {
+    const onTask = vi.fn();
+    const { controller } = harness({ taskKeys: ["FI3-572"], onTask });
+    born(controller);
+    controller.receive(gesture("rest", "FI3-572", { box, part: "repository" }));
+    controller.receive(gesture("open", "FI3-572", { part: "" }));
+    expect(onTask).not.toHaveBeenCalled();
   });
 
   it("drops a gesture on a key the document was not told, a rest with no box, and an old document's", () => {
@@ -1153,7 +1184,7 @@ describe("a card body's task keys (FI3-594)", () => {
     controller.receive(gesture("open", "FI3-572"));
     expect(onTask).not.toHaveBeenCalled();
     controller.receive(gesture("open", "FI3-572", {}, "doc-2"));
-    expect(onTask).toHaveBeenCalledWith("open", "FI3-572", undefined);
+    expect(onTask).toHaveBeenCalledWith({ gesture: "open", key: "FI3-572", part: "number" });
   });
 });
 
@@ -1284,6 +1315,57 @@ describe("a card body's form (inline decisions, contract 4.22)", () => {
       controller.receive({ fm: 2, type: "answers", ...bad });
     }
     expect(onAnswers).not.toHaveBeenCalled();
+  });
+
+  it("INF-8777: a replacement document invalidates steps before it reads the retained draft", () => {
+    const active: FrameAnswers = { ...reading, steps: 2 };
+    let observed = active;
+    const { controller, posted } = harness({
+      form: {
+        fill: () => observed.answers,
+        onAnswers: (fresh) => {
+          observed = fresh;
+        },
+        onDocumentChange: () => {
+          observed = { ...observed, steps: undefined };
+        },
+      },
+    });
+    controller.receive({ fm: 2, type: "ready", document: "survey" });
+    controller.receive({ fm: 2, type: "answers", document: "survey", ...active });
+    controller.expectDocument();
+    controller.receive({ fm: 2, type: "answers", document: "survey", ...active });
+    expect(observed.steps).toBeUndefined();
+    const beforeBirth = posted.length;
+    controller.receive({ fm: 2, type: "ready", document: "revised-survey" });
+    expect(posted.slice(beforeBirth)).toContainEqual({ fm: 2, type: "form", fill: active.answers });
+    controller.receive({ fm: 2, type: "answers", document: "revised-survey", ...active, steps: 1 });
+    expect(observed.steps).toBe(1);
+    controller.dispose();
+  });
+
+  it("INF-8777: accepts a step count only within the frame's answer total", () => {
+    const { controller, onAnswers } = formHarness();
+    controller.receive({ fm: 2, type: "ready" });
+    for (let of = 0; of <= reading.answers.length; of++) {
+      const report = {
+        ...reading,
+        answered: of,
+        changed: 0,
+        picked: 0,
+        of,
+        answers: reading.answers.slice(0, of),
+      };
+      for (const steps of [undefined, 0, 1, 2, 3]) {
+        onAnswers.mockClear();
+        const withSteps = steps === undefined ? report : { ...report, steps };
+        controller.receive({ fm: 2, type: "answers", ...withSteps });
+        if (steps === undefined || steps <= of)
+          expect(onAnswers).toHaveBeenCalledExactlyOnceWith(withSteps);
+        else expect(onAnswers).not.toHaveBeenCalled();
+      }
+    }
+    controller.dispose();
   });
 
   it("collects a fresh reading for a footer click, and gives up on a frame that does not answer", async () => {
@@ -1669,7 +1751,7 @@ it("admits annotation picks only for current known parts and range endpoints", (
     box,
     focus: false,
   });
-  expect(onAnnotation).toHaveBeenCalledWith(target, box, false);
+  expect(onAnnotation).toHaveBeenCalledWith(target, box, false, false);
   onAnnotation.mockClear();
   for (const message of [
     { document: "retired-document", target },

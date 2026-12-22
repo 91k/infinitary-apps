@@ -32,7 +32,7 @@ function platforms() {
     };
   const stand: NativeSecretsPlatforms = {
     darwin: compose("darwin"),
-    linux: compose("linux"),
+    linux: (name) => compose("linux")(name),
     win32: (name) => compose("win32")(name),
   };
   return { stand, composed, hosts };
@@ -74,6 +74,25 @@ describe("nativeSecrets", () => {
     expect(hosts).toEqual([{ keychainFile: noFile }, { keychainFile: noFile }]);
   });
 
+  // Intent: INF-10221's review: Linux custody asks the session's screen at each
+  // Unlock and ask card, so the reading itself, not one value, reaches it.
+  it("hands Linux custody the desktop session's screen reading", () => {
+    const { stand } = platforms();
+    const seen: (() => Promise<boolean>)[] = [];
+    const screen = async () => false;
+    nativeSecrets(
+      { platform: "linux", choice: own("release"), keychainFile: noFile, screen },
+      {
+        ...stand,
+        linux: (name, host) => {
+          seen.push(host.screen);
+          return stand.linux(name, host);
+        },
+      },
+    );
+    expect(seen).toEqual([screen]);
+  });
+
   it("opens no native store for an isolated or chosen folder, or off macOS, Linux and Windows", () => {
     const { stand, composed } = platforms();
     const elsewhere: UserDataChoice[] = [{ kind: "isolated", dir: "/scratch" }, { kind: "switch" }];
@@ -92,15 +111,19 @@ describe("nativeSecrets", () => {
 // locked again after an Unlock that answered yes. Unlock answers yes only when
 // Secrets' own silent reads then work.
 describe("interactiveUnlock", () => {
-  // The Secrets custody's own two slots; `post-quantum` is the standby lock's.
-  type Answers = Record<Exclude<CustodySlot, "post-quantum">, CustodyRead["kind"]>;
+  // The Secrets custody's own two slots; `post-quantum` and `forge-sign-ins` are the standby lock's.
+  type Answers = Record<
+    Exclude<CustodySlot, "post-quantum" | "forge-sign-ins">,
+    CustodyRead["kind"]
+  >;
   function custody(answers: Answers) {
     const reads: CustodySlot[] = [];
     const handed: Buffer[] = [];
     const store: SecretCustody = {
       read: async (slot) => {
         reads.push(slot);
-        const answer = slot === "post-quantum" ? "absent" : answers[slot];
+        const answer =
+          slot === "post-quantum" || slot === "forge-sign-ins" ? "absent" : answers[slot];
         if (answer !== "value") return { kind: answer } as CustodyRead;
         const bytes = Buffer.from([7, 7, 7]);
         handed.push(bytes);

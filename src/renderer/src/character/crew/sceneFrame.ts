@@ -2,11 +2,10 @@ import { CLUSTER_LAYOUT } from "./computers";
 import { DEFAULT_ORBIT, type OrbitFrame } from "./orbit";
 
 /**
- * Framing the crew scene to the room the open side panels leave
- * (docs/crew-orbits.md, "The room the panels leave"; INF-8767's approved
- * plan). The room is the window less each rail that holds an expanded
- * panel; a folded rail or a collapsed header gives 0. The caller gives the
- * fit to the window's height; the width comes from the room.
+ * Framing the crew scene to the room the rails' reservations leave
+ * (INF-8767's approved plan). docs/crew-orbits.md, "The room the panels leave", says
+ * what each rail reserves. The caller gives the fit to the window's height;
+ * the width comes from the room.
  */
 
 /** How far the scene reaches each side of the first mate's center, scene px, clear air included. */
@@ -22,7 +21,7 @@ export type FirstMatePlace = "slide" | "keep";
 export type SceneFrameInput = {
   /** The window's width, px. */
   width: number;
-  /** Px each rail holding an expanded panel takes from the window's side. */
+  /** Px each rail reserves from the window's side. */
   rails: { left: number; right: number };
   reach: SceneReach;
   /** The fit to the window's height, already at or over its floor where it has one. */
@@ -116,10 +115,10 @@ export function frameSceneScaleCss(heightFit: string): string {
   return `min(${heightFit}, max(${CLUSTER_LAYOUT.minFit}, ${room} / ${across}))`;
 }
 
-/** `frameScene`'s slide for the stylesheet, px right of the window's center, from `--crew-fit-scale`. */
+/** `frameScene`'s slide for the stylesheet, px right of the window's center, from `--crew-rest-scale`. */
 export const FRAME_SCENE_OFFSET_CSS = (() => {
-  const lo = "(var(--crew-room-left) + var(--crew-reach-left) * var(--crew-fit-scale) - 50vw)";
-  const hi = "(50vw - var(--crew-room-right) - var(--crew-reach-right) * var(--crew-fit-scale))";
+  const lo = "(var(--crew-room-left) + var(--crew-reach-left) * var(--crew-rest-scale) - 50vw)";
+  const hi = "(50vw - var(--crew-room-right) - var(--crew-reach-right) * var(--crew-rest-scale))";
   const middle = `((${lo} + ${hi}) / 2)`;
   // CSS clamp lets its lower bound win when the bounds cross; widening both
   // to the middle makes the crossed case the room's middle, as frameScene does.

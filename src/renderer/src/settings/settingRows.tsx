@@ -46,18 +46,23 @@ export function SectionLabel({ children }: { children: React.ReactNode }) {
 export function SettingRow({
   id,
   title,
+  titleTag,
   description,
   detail,
+  below,
   control,
   controlOnTitle = false,
   error,
 }: {
   /** A stable hook for the row, so a control with no visible label is findable. */
-  id?: string;
+  id: string;
   title: string;
+  /** A short tag after the title, such as the first mate's computer's First mate. */
+  titleTag?: React.ReactNode;
   description: React.ReactNode;
   /** What the setting holds, when the words alone do not show it (a folder's path). */
   detail?: React.ReactNode;
+  below?: React.ReactNode;
   control: React.ReactNode;
   /**
    * Put the control at the top right, on the title's line, and give the text
@@ -67,7 +72,21 @@ export function SettingRow({
   controlOnTitle?: boolean;
   error?: string | null;
 }) {
-  const titleText = (
+  const titleText = titleTag ? (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: "var(--space-2)",
+        fontSize: "var(--text-base)",
+        color: "var(--fg-1)",
+        fontWeight: 500,
+      }}
+    >
+      {title}
+      {titleTag}
+    </div>
+  ) : (
     <div style={{ fontSize: "var(--text-base)", color: "var(--fg-1)", fontWeight: 500 }}>
       {title}
     </div>
@@ -82,7 +101,8 @@ export function SettingRow({
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        gap: "var(--space-4)",
+        columnGap: "var(--space-4)",
+        flexWrap: below ? "wrap" : undefined,
         padding: "14px 18px",
       }}
     >
@@ -110,6 +130,7 @@ export function SettingRow({
         {error && <SettingError error={error} />}
       </div>
       {!controlOnTitle && control}
+      {below}
     </div>
   );
 }

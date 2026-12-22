@@ -1,21 +1,20 @@
-import { statSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { armWatchdog, isFreezeRecorderEnabled } from "../core/freeze/watchdog";
 import { hostPlatform } from "../core/platform";
+import { computerTrustSettled, trustComputerRootsInBackground } from "../core/trustedRoots";
 import { appExecutable } from "./appExecutable";
-import { compileCacheBuild, startCompileCache } from "./compileCache";
 import { keepFaultSignalsFatal } from "./faultSignals";
 import { preferHybridKeyExchange } from "./hybridKeyExchange";
 import { linkCommand, runLinkCommand } from "./linkCommand";
 import { hasNoScreen, NO_SCREEN_WORDS } from "./noScreen";
 import { personWordArg } from "./personWordArg";
-import { installMainProcessErrorHandlers } from "./processErrors";
+import { errorText, installMainProcessErrorHandlers } from "./processErrors";
 import { resetCommand } from "./reset/command";
-import { askLoginShellEarly, runCommand } from "./runCommand";
+import { askLoginShellEarly, RUN_WORDS, runCommand } from "./runCommand";
 import { takeRunAgentMark } from "./runEnvironment";
 import { statusCommand } from "./runStatus";
 import { helpCommand, startAtBootCommand } from "./startAtBoot";
+import { windowStartFailed } from "./startFailed";
 import { workCommand } from "./workCommand";
 
 /**
@@ -100,10 +99,9 @@ async function commandDataChoice() {
 
 /**
  * Finishes a reset the person asked before the app quit (./reset/atStart.ts,
- * docs/reset.md), before anything of this start opens the data folder - the
- * compile cache below writes into it. False when this start goes no further:
- * another start is finishing it, or another program holds the folder, which
- * one box then says. Never awaits readiness, which waits for this module.
+ * docs/reset.md), before anything of this start opens the data folder. False
+ * when this start goes no further: another start is finishing it, or another
+ * program holds the folder, which one box then says. Never awaits readiness, which waits for this module.
  */
 async function finishAskedReset(windowless = false): Promise<boolean> {
   try {
@@ -130,40 +128,29 @@ async function finishAskedReset(windowless = false): Promise<boolean> {
   }
 }
 
-/**
- * Arms the freeze recorder's watchdog where this build runs the recorder,
- * before the app's own code loads, so the recorder that takes it names a
- * stall from its first heartbeat (docs/freeze-recorder.md, "At startup").
- */
-async function armFreezeRecorder(): Promise<void> {
-  const { app } = await import("electron");
-  const build = { packaged: app.isPackaged, version: app.getVersion(), env: process.env };
-  if (isFreezeRecorderEnabled(build)) armWatchdog();
-}
-
-/**
- * Turns on the compile cache in the data folder the app opens, before its
- * code loads (./compileCache.ts). Returns the step to take once it has
- * loaded. A cache that cannot start never stops the app from starting.
- */
-async function cacheCompiledCode(): Promise<(() => void) | null> {
-  try {
-    const { app } = await import("electron");
-    const build = compileCacheBuild(app.getVersion(), statSync(fileURLToPath(import.meta.url)));
-    return startCompileCache(await commandDataDir(), build);
-  } catch {
-    return null;
-  }
-}
-
 if (word) {
   const { showPersonWord } = await import("./personWord");
   void showPersonWord(word);
 } else if (work) {
-  const { prepareWorkMode, runWorkMode } = await import("./work");
-  // On Linux with no display, the work mode's own starts here, before
-  // Chromium opens one (./ownDisplay.ts).
-  if (await prepareWorkMode(work)) runWorkMode(work, dirname(fileURLToPath(import.meta.url)));
+  // A start that throws ends with its error and exit code 1, so the service manager or
+  // command that started it starts it again. Left to Electron, a rejected entry only
+  // reaches the uncaught-exception listeners, which log it (./processErrors.ts), and the
+  // process stays running with nothing on stdout or in its work log.
+  try {
+    const { prepareWorkMode, runWorkMode } = await import("./work");
+    // On Linux with no display, the work mode's own starts here, before
+    // Chromium opens one (./ownDisplay.ts).
+    if (await prepareWorkMode(work)) {
+      // Its first request trusts this computer's certificates (src/core/trustedRoots.ts). Read
+      // only once no early end is left: Electron on Linux can crash with a signal when the
+      // process exits while the reading thread is still starting.
+      await trustComputerRootsInBackground();
+      runWorkMode(work, dirname(fileURLToPath(import.meta.url)));
+    }
+  } catch (error) {
+    await new Promise((done) => process.stderr.write(`${errorText(error)}\n`, done));
+    process.exit(1);
+  }
 } else if (status) {
   // Read before readiness: no screen, lock, core, migration or saved-data write.
   const { runStatusCommand } = await import("./runStatus");
@@ -173,8 +160,23 @@ if (word) {
 } else if (link) {
   // Asked and answered before readiness, which waits for this module: no
   // screen, Dock icon, lock or core. The running app's door makes the link.
-  if (hostPlatform() === "darwin") (await import("electron")).app.setActivationPolicy("prohibited");
-  const result = await runLinkCommand(link, await commandDataDir());
+  const { app } = await import("electron");
+  if (hostPlatform() === "darwin") app.setActivationPolicy("prohibited");
+  const { readManagedPolicy } = await import("../core/policy/managedPolicy");
+  const { POLICY_ADDRESS_FOLDER, policyUserAgent } = await import("../core/policy/policyAddress");
+  const { readStandIns } = await import("../core/standIns");
+  const dataDir = await commandDataDir();
+  const result = await runLinkCommand(link, dataDir, undefined, async () => {
+    const policy = await readManagedPolicy({
+      standIns: readStandIns(app.isPackaged, process.env),
+      address: {
+        folder: join(dataDir, POLICY_ADDRESS_FOLDER),
+        userAgent: policyUserAgent(app.getVersion()),
+        loadOnly: true,
+      },
+    });
+    return policy.effective;
+  });
   if (result.out) await new Promise((done) => process.stdout.write(result.out, done));
   if (result.error) await new Promise((done) => process.stderr.write(result.error, done));
   process.exit(result.code);
@@ -209,21 +211,42 @@ if (word) {
   // Its agent's mark is taken first, so nothing this run starts inherits it.
   const agentMark = takeRunAgentMark(process.env);
   askLoginShellEarly(run);
-  if (await finishAskedReset(true)) {
-    await armFreezeRecorder();
-    const loaded = await cacheCompiledCode();
-    const { startApp } = await import("./app");
-    loaded?.();
-    await startApp(dirname(fileURLToPath(import.meta.url)), { args: run, agentMark });
+  // A start that throws before the app is ready - loading the app's code, its own display's key in
+  // the data folder on Linux, keeping the folder private on Windows - ends with its reason and exit
+  // code 1, as a start that fails once ready does (`endRun`, ./runLife.ts), so the service manager
+  // that started it starts it again. Left to Electron, a rejected entry reaches only the
+  // uncaught-exception listeners, which log it (./processErrors.ts), and the run stays up saying
+  // nothing. `endRun` itself lives in the app's code, which may be what failed to load.
+  try {
+    if (await finishAskedReset(true)) {
+      // Armed before the app's own code loads; a window arms its own only as it starts its own core.
+      (await import("./freezeArming")).armFreezeRecorder();
+      const { startApp } = await import("./app");
+      await startApp(dirname(fileURLToPath(import.meta.url)), { args: run, agentMark });
+    }
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    await new Promise((done) =>
+      process.stderr.write(`${RUN_WORDS.couldNotStart(reason).join("\n")}\n`, done),
+    );
+    // An exit while the certificate list's reading thread starts crashes Electron on Linux.
+    await computerTrustSettled();
+    process.exit(1);
   }
 } else if (hasNoScreen(hostPlatform(), process.env, process.argv)) {
   // The window cannot open with no screen: say what to do instead, with no crash.
   process.stderr.write(`${NO_SCREEN_WORDS.join("\n")}\n`);
   process.exit(1);
-} else if (await finishAskedReset()) {
-  await armFreezeRecorder();
-  const loaded = await cacheCompiledCode();
-  const { startApp } = await import("./app");
-  loaded?.();
-  await startApp(dirname(fileURLToPath(import.meta.url)));
+} else {
+  // A start that throws before the app is ready - loading the app's code, or making and keeping
+  // the data folder private on Windows - says why and ends with 1 (./startFailed.ts), instead of
+  // staying up with no window and, past the folder's lock, taking every later launch.
+  try {
+    if (await finishAskedReset()) {
+      const { startApp } = await import("./app");
+      await startApp(dirname(fileURLToPath(import.meta.url)));
+    }
+  } catch (error) {
+    await windowStartFailed(error, commandDataChoice);
+  }
 }

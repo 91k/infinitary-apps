@@ -1,22 +1,31 @@
 import { z } from "zod";
 import { crewSpeedSchema } from "./crewSpeed";
-import { folderNoticedSchema, folderRefreshCauseSchema } from "./folderRefresh";
+import {
+  fetchFailureSchema,
+  folderNoticedSchema,
+  folderRefreshCauseSchema,
+  statusFailureSchema,
+} from "./folderRefresh";
 import {
   type IntelligenceBucket,
   intelligenceBucketSchema,
   reasoningChoiceSchema,
 } from "./modelSlots";
+import { modelSwitchSchema } from "./modelSwitch";
 import {
   awayCopySchema,
   computerMoveSchema,
   homeCopySchema,
+  hoursWatchSchema,
+  lineKeepSchema,
+  linePlaceSchema,
   moveCancelSchema,
   placementRequirementsSchema,
   placementWaitSchema,
 } from "./placement";
 import { repoDeliverySchema } from "./repos";
 import { rigorSchema } from "./rigor";
-import { taskPolicyStateSchema } from "./taskPolicies";
+import { startDirectionSchema, taskPolicyStateSchema } from "./taskPolicies";
 
 /**
  * The work shape and the tier policy over it (captain-approved design
@@ -172,6 +181,13 @@ export const workShapeSchema = z.object({
   /** The captain named a specific model (bare id or provider-qualified key). */
   override_model_id: z.string().optional(),
   /**
+   * The Difficulty level a switch of the started task chose, with the app's
+   * pick in it (docs/task-record.md, "Switching a started task to another
+   * model"); Premium is `premium_ask` instead. A repair or reopen routes at
+   * it as rule R11 does, so the task keeps the level it was switched to.
+   */
+  level_ask: intelligenceBucketSchema.exclude(["premium"]).optional(),
+  /**
    * A review's model the decision model picked from the person's standing
    * directions (`provider/model`, docs/delivery-rigor.md, "Which model
    * reviews"): a preference, never a pin. Routing tries it first while it
@@ -218,6 +234,12 @@ export const workShapeSchema = z.object({
    */
   autonomy_ask: z.boolean().optional(),
   /**
+   * The captain's heard standing direction, with its item, that the first
+   * mate cited for `autonomy_ask` true at the start (`startDirectionSchema`);
+   * the host sets it only after checking the direction, never from the ask.
+   */
+  autonomy_direction: startDirectionSchema.optional(),
+  /**
    * The captain said in words where this task runs (docs/helper.md, "A
    * task's own Runs on"): a computer that runs work by its device id, or
    * `this-mac` (`RUNS_ON_THIS_MAC`). The Firstmate passes it only then, at
@@ -245,10 +267,18 @@ export const workShapeSchema = z.object({
     .optional(),
   /** A started task's move to another computer, written only by the host (`computerMoveSchema`). */
   computer_move: computerMoveSchema.optional(),
+  /** The captain's keep of the task in its computer's heavy-run line, written only by the host (`lineKeepSchema`). */
+  line_kept: lineKeepSchema.optional(),
+  /** The end of a direction's hours watched for a started Automatic task, written only by the host (`hoursWatchSchema`). */
+  hours_watch: hoursWatchSchema.optional(),
+  /** A switch to another model waiting for its crewmate's turn to end, written only by the host (`modelSwitchSchema`). */
+  model_switch: modelSwitchSchema.optional(),
   /** A cancelled move the computer it waited on has not confirmed yet, written only by the host (`moveCancelSchema`). */
   move_cancel: moveCancelSchema.optional(),
   /** The commit this Mac last brought home of its branch on a computer that runs work, written only by the host (`homeCopySchema`). */
   home_copy: homeCopySchema.optional(),
+  /** Places of its heavy runs that left a line for its move, written only by the host (`linePlaceSchema`). */
+  line_places: z.array(linePlaceSchema).max(64).optional(),
   /** What it left on computers it moved off while they were out of reach, written only by the host (`awayCopySchema`). */
   away_copies: z.array(awayCopySchema).max(16).optional(),
   /**
@@ -300,6 +330,15 @@ export const workShapeSchema = z.object({
    */
   branch_from: z.string().optional(),
   /**
+   * The tasks, by key in the order listed, whose saved work this task
+   * brings in, each as one commit of its own (docs/programs.md, "Parts that
+   * combine"): written by the program runner when a task() call's `from`
+   * lists two or more parts, or declared by the first mate. Never beside
+   * `branch_from`: the task starts at the branch work goes into, and its
+   * brief names each listed task's saved commit.
+   */
+  merge_from: z.array(z.string()).optional(),
+  /**
    * The earlier part of a plan, by key, whose approved merge starts this
    * task (docs/task-graph.md, "A part that starts at approval"): one of its
    * `blocks` prerequisites, declared by the first mate to name which wait
@@ -346,13 +385,19 @@ export const workShapeSchema = z.object({
    */
   built_on: z.object({ task: z.string(), branch: z.string(), head: z.string() }).optional(),
   /**
-   * The name the first mate wrote for this task's branch from the naming
-   * runbook's words, before its code (docs/architecture.md, "A task's
-   * branch"). The host checks git would take it when it is written, and
-   * appends a short code from the task's id when the working copy is
-   * first made; with none, the branch is named from the title.
+   * The final name chosen before the working copy exists. Only an unnamed
+   * task gets a title slug with a code (docs/architecture.md, "A task's branch").
    */
   branch: z.string().optional(),
+  /**
+   * The branch this task starts from and its change goes into, written by
+   * the first mate from the captain's words for this one piece of work
+   * (docs/forge.md, "A task's own branch"). It wins over the project's
+   * working branch and the host's default branch (`branchWorkGoesInto`),
+   * and a change going into a branch other than the project's working
+   * branch opens its own pull request and merges alone.
+   */
+  into: z.string().optional(),
   /**
    * The program this task runs (INF-799 piece 2, docs/programs.md): a plain
    * JavaScript script the first mate declared, the args it reads, and the
@@ -452,6 +497,10 @@ export const workShapeSchema = z.object({
         reach: z.string().optional(),
         remote: z.string().optional(),
         cause: folderRefreshCauseSchema,
+        /** How the fetch failed, on `fetch-failed` (INF-14571); absent on a repair filed before it. */
+        fetch: fetchFailureSchema.optional(),
+        /** How git status failed, on `unreadable` (INF-14995); absent on a repair filed before it. */
+        status: statusFailureSchema.optional(),
         /** The merged task whose refresh was refused, by key, or the task that found the folder. */
         after: z.string().optional(),
         /** What found the folder so (INF-572); absent on a repair a merge filed before it. */
@@ -517,12 +566,14 @@ export const CAPTAIN_OWNED_SHAPE_FIELDS = [
   "basis",
   "premium_ask",
   "override_model_id",
+  "level_ask",
   "override_speed",
   "override_reasoning",
   "escalate_from",
   "rigor_ask",
   "delivery_ask",
   "autonomy_ask",
+  "autonomy_direction",
   "runs_on_ask",
   "placement_requirements",
   "internal_step",
@@ -531,12 +582,14 @@ export const CAPTAIN_OWNED_SHAPE_FIELDS = [
   "skipped_plan_because",
   "result_schema",
   "branch_from",
+  "merge_from",
   "start_at_approval",
   "needs_merge",
   "side_effect",
   "side_effect_moment",
   "side_effect_tag",
   "branch",
+  "into",
   "program",
 ] as const satisfies readonly (keyof WorkShape)[];
 
@@ -561,6 +614,10 @@ export const HOST_KEPT_SHAPE_FIELDS = [
   "placement_wait",
   "start_wait_since",
   "computer_move",
+  "line_kept",
+  "hours_watch",
+  "line_places",
+  "model_switch",
   "move_cancel",
   "home_copy",
   "away_copies",
@@ -614,6 +671,7 @@ export const workShapeAskSchema = workShapeSchema
     rigor_ask: true,
     delivery_ask: true,
     autonomy_ask: true,
+    autonomy_direction: true,
     runs_on_ask: true,
     placement_requirements: true,
     internal_step: true,
@@ -622,12 +680,14 @@ export const workShapeAskSchema = workShapeSchema
     skipped_plan_because: true,
     result_schema: true,
     branch_from: true,
+    merge_from: true,
     start_at_approval: true,
     needs_merge: true,
     side_effect: true,
     side_effect_moment: true,
     side_effect_tag: true,
     branch: true,
+    into: true,
     program: true,
   })
   .extend({

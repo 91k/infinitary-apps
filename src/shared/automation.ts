@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { SERVED_LOCALE, servedNumber } from "./i18n/format.ts";
+import * as m from "./i18n/messages.generated.ts";
 import { fencedListReminder, fencedSpans } from "./outsideData";
 import { projectFileFaultSchema } from "./projectFiles";
 
@@ -114,21 +115,25 @@ export const automationNotesSchema = z.strictObject({
 export type AutomationNotes = z.infer<typeof automationNotesSchema>;
 
 /**
- * A rule's standing answer to an offer to start work (docs/automation.md,
- * "Standing answers to offers to start work"): for each kind of step a
- * reader of the rule's runs proposes, `start` files and starts it and
- * `later` files it to wait on request, with no Build row; a kind left out
- * keeps the row for the captain's pick.
+ * A rule's standing answers to offers to start work (docs/automation.md,
+ * "Standing answers to offers to start work"): by the id of a runbook's
+ * reader offer, the id of one of its choices that may stand, which files
+ * the offer's task with no row; an offer left out keeps the row for the
+ * captain's pick. The built-in offers' ids, reproduce and plan, are the
+ * kinds answers were kept under before offers had ids, so saved answers
+ * keep their meaning (docs/saved-data-compatibility.md, "Reader offers").
  */
-export const STANDING_START_ANSWERS = ["start", "later"] as const;
-export const automationStandingStartsSchema = z.strictObject({
-  reproduce: z.enum(STANDING_START_ANSWERS).optional(),
-  plan: z.enum(STANDING_START_ANSWERS).optional(),
-});
+const standingId = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+export const automationStandingStartsSchema = z.record(standingId, standingId).refine(
+  (answers) => Object.keys(answers).length <= 16,
+  // i18n-exempt: a refusal served to the first mate's model
+  "A rule keeps at most 16 standing answers.",
+);
 export type AutomationStandingStarts = z.infer<typeof automationStandingStartsSchema>;
-export type StandingStartAnswer = (typeof STANDING_START_ANSWERS)[number];
+/** A choice's id on the offer it answers. */
+export type StandingStartAnswer = string;
 
-/** A rule's standing answers to keep, or none when every kind asks. */
+/** A rule's standing answers to keep, or none when every offer asks. */
 export function standingStartsKept(answers: AutomationStandingStarts | undefined): {
   standingStarts?: AutomationStandingStarts;
 } {
@@ -166,6 +171,14 @@ export const automationRuleSchema = z.strictObject({
    * `reconnect` picks what is connected now.
    */
   stopped: z.string().optional(),
+  /**
+   * Why `stopped` is set: `connection` for a removed or replaced connection
+   * or a rule saved before rules kept one, which a save with `reconnect`
+   * picks again; `use-on` for a connection whose Use on keeps the rule's
+   * project out, which no save of the rule changes. Absent from a home older
+   * than the `integration-use-on` change, whose only stop is `connection`.
+   */
+  stoppedBy: z.enum(["connection", "use-on"]).optional(),
   /**
    * A turned-on event rule whose every look failed for an hour
    * (docs/automation.md, "When every look fails"): when the first failed look
@@ -248,6 +261,11 @@ export const automationListSchema = z.discriminatedUnion("state", [
 ]);
 export type AutomationList = z.infer<typeof automationListSchema>;
 
+/**
+ * The reason an unreadable list carries, in English, since the first mate
+ * reads it too (`app_state`'s `automation.rule`). Settings words its own line
+ * in the person's language (`settingsAutomationUnreadable`).
+ */
 export const AUTOMATION_UNREADABLE = "Your automations cannot be read right now.";
 
 /**
@@ -346,13 +364,39 @@ export type AutomationPreview = z.infer<typeof automationPreviewSchema>;
 /**
  * Schedule details a saved prompt may hold, filled in when it runs (Insert
  * schedule detail in Settings → Automation): each is a fixed placeholder
- * replaced by a plain value, never an expression.
+ * replaced by a plain value, never an expression. Its label is worded in the
+ * person's language each time it is read; its token stays English, since the
+ * first mate reads it in the prompt.
  */
 export const SCHEDULE_DETAILS = [
-  { id: "time", label: "Scheduled time", token: "{{scheduled time}}" },
-  { id: "zone", label: "Time zone", token: "{{time zone}}" },
-  { id: "missed", label: "Missed runs", token: "{{missed runs}}" },
-  { id: "events", label: "Events", token: "{{events}}" },
+  {
+    id: "time",
+    get label() {
+      return m.settingsAutomationInsertScheduledTime();
+    },
+    token: "{{scheduled time}}",
+  },
+  {
+    id: "zone",
+    get label() {
+      return m.settingsAutomationInsertTimeZone();
+    },
+    token: "{{time zone}}",
+  },
+  {
+    id: "missed",
+    get label() {
+      return m.settingsAutomationInsertMissedRuns();
+    },
+    token: "{{missed runs}}",
+  },
+  {
+    id: "events",
+    get label() {
+      return m.settingsAutomationInsertEvents();
+    },
+    token: "{{events}}",
+  },
 ] as const;
 
 /** The details a rule of this kind fills: an event rule's events, a schedule's time. */

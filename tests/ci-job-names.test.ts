@@ -22,8 +22,15 @@ const releaseNeeds = {
   ...Object.fromEntries(
     ["notes", "verify", "linux", "phone", "release", "update"].map((id) => [id, pass]),
   ),
-  // windows.yml's build, which lists the one round its check runs.
-  build: { ...pass, outputs: { rounds: "[1]" } },
+  // windows.yml's build, which lists the one round its check runs and its two journeys.
+  build: {
+    ...pass,
+    outputs: {
+      rounds: "[1]",
+      round_count: "1",
+      checks: '["card-overlay-windows","installed-windows"]',
+    },
+  },
 };
 // A main check that waited for the alpha cut from main run 204, as run
 // 42232009514 did, so the wait's own jobs are named too (alpha-wait.yml).
@@ -227,9 +234,107 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
     trigger: "Manual request",
     scenario: {
       github: { event_name: "workflow_dispatch" },
-      needs: { build: { result: "success", outputs: { rounds } } },
+      needs: {
+        build: {
+          result: "success",
+          outputs: {
+            rounds,
+            round_count: String(JSON.parse(rounds).length),
+            checks: '["card-overlay-windows","installed-windows"]',
+          },
+        },
+      },
     },
   })),
+  // The Android check on request: its build job, its chooser and two dealt emulator jobs.
+  {
+    file: "android.yml",
+    trigger: "Manual request",
+    scenario: {
+      github: { event_name: "workflow_dispatch" },
+      inputs: { journeys: true },
+      needs: {
+        request: {
+          result: "success",
+          outputs: {
+            count: "2",
+            jobs: JSON.stringify([
+              {
+                number: 1,
+                parts: "words",
+                classes: "com.getinfinitary.app.journeys.WordsOnDeviceJourney",
+              },
+              {
+                number: 2,
+                parts: "join-read",
+                classes: "com.getinfinitary.app.journeys.JoinAndReadJourney",
+              },
+            ]),
+          },
+        },
+      },
+    },
+  },
+  // The Android check's cache refill on main (android-cache.yml): a push that changes what Gradle downloads, its weekly
+  // run and a request, each calling android.yml's build job alone, here a fill that failed, whose Gradle cache the
+  // last job discards.
+  ...(
+    [
+      ["Main push", "push"],
+      ["Weekly", "schedule"],
+      ["Manual request", "workflow_dispatch"],
+    ] as const
+  ).map(([trigger, event_name]) => ({
+    file: "android-cache.yml",
+    trigger,
+    scenario: {
+      github: { event_name, sha: "a".repeat(40) },
+      needs: { fill: { result: "failure" } },
+    },
+  })),
+  {
+    file: "android.yml",
+    trigger: "Manual request",
+    scenario: { github: { event_name: "workflow_dispatch" }, inputs: { parts: "play-listing" } },
+  },
+  // The Android app's Play release (android-release.yml, docs/android.md "Releases on Google Play"): an upload, whose
+  // call of android.yml runs every journey part, and a move.
+  {
+    file: "android-release.yml",
+    trigger: "Requested Play upload",
+    scenario: {
+      github: { event_name: "workflow_dispatch" },
+      inputs: { version: "0.1.0", move: "none" },
+      needs: {
+        resolve: { result: "success", outputs: { mode: "upload" } },
+        lane: { result: "success" },
+        bundle: { result: "success" },
+        internal: { result: "success" },
+        request: {
+          result: "success",
+          outputs: {
+            count: "1",
+            jobs: JSON.stringify([
+              {
+                number: 1,
+                parts: "words",
+                classes: "com.getinfinitary.app.journeys.WordsOnDeviceJourney",
+              },
+            ]),
+          },
+        },
+      },
+    },
+  },
+  {
+    file: "android-release.yml",
+    trigger: "Requested Play move",
+    scenario: {
+      github: { event_name: "workflow_dispatch" },
+      inputs: { version: "0.1.0", move: "closed", build: "3" },
+      needs: { resolve: { result: "success", outputs: { mode: "closed" } } },
+    },
+  },
   {
     file: "replay.yml",
     trigger: "Manual request",
@@ -252,6 +357,11 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
   },
   {
     file: "size-warning.yml",
+    trigger: "Manual request",
+    scenario: { github: { event_name: "workflow_dispatch" } },
+  },
+  {
+    file: "appimage-relaunch.yml",
     trigger: "Manual request",
     scenario: { github: { event_name: "workflow_dispatch" } },
   },
@@ -305,6 +415,20 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
     trigger: "Manual request",
     scenario: { github: { event_name: "workflow_dispatch" } },
   },
+  // The installed browser policy check (docs/testing.md, "The installed
+  // browser policy check on request"), started only by a task's request.
+  {
+    file: "installed-browser-policy.yml",
+    trigger: "Manual request",
+    scenario: { github: { event_name: "workflow_dispatch" } },
+  },
+  // The Claude managed tier check (docs/testing.md, "The Claude managed tier
+  // check on request"), started only by a task's request.
+  {
+    file: "claude-managed-tier.yml",
+    trigger: "Manual request",
+    scenario: { github: { event_name: "workflow_dispatch" } },
+  },
   // INF-3759's plan, pieces 2 and 3: a pushed task branch runs a pull
   // request's one job, named for the push.
   { file: "ci.yml", trigger: "Branch push", scenario: { github: { event_name: "push" } } },
@@ -315,6 +439,13 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
     scenario: { github: { event_name: "pull_request" } },
   },
   { file: "docs-site.yml", trigger: "Branch push", scenario: { github: { event_name: "push" } } },
+  // The shared card page's browser tests (docs/card-links.md, "Testing the page").
+  {
+    file: "share-page.yml",
+    trigger: "Pull request",
+    scenario: { github: { event_name: "pull_request" } },
+  },
+  { file: "share-page.yml", trigger: "Branch push", scenario: { github: { event_name: "push" } } },
   // The docs site's publish run (docs/docs-site.md, "Publishing"), on main
   // by the operator it is limited to.
   {
@@ -425,6 +556,24 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
     trigger: "Manual request",
     scenario: { github: { event_name: "workflow_dispatch" } },
   },
+  {
+    file: "contributor-stop.yml",
+    trigger: "Pull request",
+    scenario: {
+      github: {
+        event_name: "workflow_run",
+        repository: "infinitary-labs/infinitary-apps",
+        event: {
+          workflow_run: {
+            path: ".github/workflows/contributors.yml",
+            event: "pull_request",
+            head_repository: { full_name: "contributor/infinitary-apps" },
+          },
+        },
+      },
+      needs: { watch: { outputs: { failed: "true" } } },
+    },
+  },
   // The failed-check note (failed-checks.yml, docs/public-ci.md "Outside
   // contributors"): a check workflow finishing for an outside pull request,
   // and a dry run started by hand.
@@ -527,6 +676,18 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
     trigger: "Manual request",
     scenario: { github: { event_name: "workflow_dispatch" } },
   },
+  // The measured test times' refresh (test-times.yml, docs/test-cohorts.md
+  // "Balanced groups"): its daily run, and a run started by hand.
+  {
+    file: "test-times.yml",
+    trigger: "Daily",
+    scenario: { github: { event_name: "schedule" } },
+  },
+  {
+    file: "test-times.yml",
+    trigger: "Manual request",
+    scenario: { github: { event_name: "workflow_dispatch" } },
+  },
   // The feedback labels (feedback-labels.yml, docs/feedback.md "Triage"): a
   // new issue whose body carries the app's feedback mark.
   {
@@ -592,6 +753,8 @@ describe("CI job names (INF-2410 scheme A, trigger first)", () => {
   it("covers every workflow", () => {
     const called = new Set([
       "alpha-wait.yml",
+      "android-play-pictures.yml",
+      "android-release-launch.yml",
       "batch-checks.yml",
       "linux-startup.yml",
       "mac-installer.yml",
@@ -624,6 +787,8 @@ describe("CI job names (INF-2410 scheme A, trigger first)", () => {
     }
     expect(callOnly.toSorted()).toEqual([
       "alpha-wait.yml",
+      "android-play-pictures.yml",
+      "android-release-launch.yml",
       "batch-checks.yml",
       "linux-startup.yml",
       "mac-installer.yml",
@@ -693,20 +858,26 @@ describe("CI job names (INF-2410 scheme A, trigger first)", () => {
         "Main push · Desktop checks / Main push · Unit tests (Linux; group 1/3)",
         "Main push · Desktop checks / Main push · Unit tests (Linux; group 2/3)",
         "Main push · Desktop checks / Main push · Unit tests (Linux; group 3/3)",
-        "Main push · Desktop checks / Main push · Integration tests (Linux; group 1/2)",
-        "Main push · Desktop checks / Main push · Integration tests (Linux; group 2/2)",
+        "Main push · Desktop checks / Main push · Integration tests (Linux; group 1/3)",
+        "Main push · Desktop checks / Main push · Integration tests (Linux; group 2/3)",
+        "Main push · Desktop checks / Main push · Integration tests (Linux; group 3/3)",
         "Main push · Desktop checks / Main push · Environment checks (Linux; group 1/2)",
         "Main push · Desktop checks / Main push · Environment checks (Linux; group 2/2)",
         "Main push · Desktop checks / Main push · Browser tests (Linux)",
         // On GitHub's Macs, which a project with no Mac queues of its own
-        // reaches, the parallel journeys are four groups beside the native job.
-        "Main push · Desktop checks / Main push · Native tests, replay and package (Mac)",
-        "Main push · Desktop checks / Main push · Parallel journeys (Mac; group 1/4)",
-        "Main push · Desktop checks / Main push · Parallel journeys (Mac; group 2/4)",
-        "Main push · Desktop checks / Main push · Parallel journeys (Mac; group 3/4)",
-        "Main push · Desktop checks / Main push · Parallel journeys (Mac; group 4/4)",
-        "Main push · Desktop checks / Main push · Desktop journeys (Mac; group 1/2)",
-        "Main push · Desktop checks / Main push · Desktop journeys (Mac; group 2/2)",
+        // reaches, the parallel journeys are seven groups beside the replay
+        // and package job and the Mac's unit tests job, and the desktop
+        // journeys ten (INF-10880).
+        "Main push · Desktop checks / Main push · Replay and package (Mac)",
+        "Main push · Desktop checks / Main push · Unit tests (Mac)",
+        ...[1, 2, 3, 4, 5, 6, 7].map(
+          (group) =>
+            `Main push · Desktop checks / Main push · Parallel journeys (Mac; group ${group}/7)`,
+        ),
+        ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(
+          (group) =>
+            `Main push · Desktop checks / Main push · Desktop journeys (Mac; group ${group}/10)`,
+        ),
       ]),
     );
     const run = {
@@ -734,13 +905,14 @@ describe("CI job names (INF-2410 scheme A, trigger first)", () => {
       runId: 1,
       journeys: false,
     });
-    // A missing Mac lane is still an incomplete check, and so is any one of its seven jobs.
+    // A missing Mac lane is still an incomplete check, and so is any one of its
+    // nineteen jobs: two native, seven parallel and ten desktop groups.
     const short = jobs.filter((job) => !job.name.includes("(Mac"));
     expect(() => verifyMainEvidence(run, short, "infinitary-labs/infinitary-apps", source)).toThrow(
       "every full-check owner",
     );
     const macJobs = jobs.filter((job) => job.name.includes("(Mac"));
-    expect(macJobs).toHaveLength(7);
+    expect(macJobs).toHaveLength(19);
     for (const missing of macJobs)
       expect(
         () =>
@@ -757,7 +929,7 @@ describe("CI job names (INF-2410 scheme A, trigger first)", () => {
     const linux = names.filter((name) =>
       /^Main push · Desktop checks \/ .* \(Linux(; group \d+\/\d+)?\)$/.test(name),
     );
-    expect(linux).toHaveLength(9);
+    expect(linux).toHaveLength(10);
     for (const name of linux) {
       const without = jobs.filter((job) => job.name !== name);
       expect(
@@ -788,7 +960,7 @@ describe("CI job names (INF-2410 scheme A, trigger first)", () => {
   });
 
   // The batch run's own job names, and the proof they give, are held in
-  // tests/batch-pull.test.ts.
+  // tests/batch-pull.alpha.test.ts.
   it("names a covered push so the alpha follows it to the batch run", () => {
     const covered = runJobNames("main.yml", SCENARIOS[3]!.scenario).map((name) => ({
       name,

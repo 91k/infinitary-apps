@@ -4,6 +4,7 @@ The standard action button; primary is an ice-cyan fill with dark text, everythi
 <Button variant="ghost">Not now</Button>
 ```
 Variants: primary / secondary (hairline) / ghost / danger (outline).
+Under the pointer a primary fills `--accent-hover`, on which its `--on-accent` words still read at least 4.5:1; never `--accent-strong`, which drops Light's dark words below that (`docs/themes.md`, "Words on the accent").
 Sizes sm/md/lg.
 Sentence case labels, never uppercase.
 
@@ -34,6 +35,6 @@ Only opt in where an asynchronous wait actually exists, not on local toggles or 
 
 Pending acknowledges the request, never its success.
 Card work that continues after dismissal must report its result or refusal through the persistent activity feed.
-An unaccepted request leaves its card available with a concise inline error (`--danger`, `--text-sm`, `role="alert"`).
+An unaccepted request leaves its card available with a concise inline error (`--danger`, `--text-sm`, `role="alert"`) right above its action row (`ResponseCard.prompt.md`, "A refused press").
 Settings requests keep failures beside the control in the existing error/description area.
 Never drop rejected promises.

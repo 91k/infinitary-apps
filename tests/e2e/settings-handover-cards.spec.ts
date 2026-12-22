@@ -5,6 +5,7 @@ import { claimLink } from "@core/devices/dial";
 import { type ElectronApplication, expect, type Locator, type Page, test } from "@playwright/test";
 import * as m from "@shared/i18n/messages.generated";
 import { readHomeNumber } from "../../src/core/devices/homeNumber";
+import { CardStore } from "../../src/core/storage/cardStore";
 import { openDatabase } from "../../src/core/storage/db";
 import { KeptJobs } from "../../src/core/tasks/keptJobs";
 import { seedTask } from "../../src/core/tasks/seedTask";
@@ -29,8 +30,8 @@ import {
 } from "./scenarios/askedWithoutEvidence";
 import { launchSecrets } from "./secretsHarness";
 import { settingsSection } from "./settings";
-import { expectNoCard } from "./stack";
-import { pressKey, pressKeyTakingFrame } from "./windowKeys";
+import { expectNoCard, shownCard } from "./stack";
+import { focusOn, pressKey } from "./windowKeys";
 
 /**
  * INF-5326's approved plan, piece 2 (the captain: everything a person can do
@@ -52,8 +53,8 @@ import { pressKey, pressKeyTakingFrame } from "./windowKeys";
 
 const POINTER = "settings-pointer";
 const POINTER_FIXTURE = join(process.cwd(), "tests", "fixtures", "panel-cards", POINTER);
-/** What the pointer panel says when its call to open Secrets opened nothing. */
-const SECRETS_NOT_OPENED = "secrets not opened";
+/** A plugin's Settings section that no plugin in this launch adds, so no window here offers it. */
+const UNOFFERED = "time-tracker";
 
 /**
  * Counts the links this first mate's computer makes from here on: each one is
@@ -86,22 +87,76 @@ async function ask(page: Page, action: keyof typeof ACTIONS, value: unknown): Pr
 
 /**
  * The panel's call to point.openSettings, from the captain's keys in its frame;
- * Settings takes the window, and the frame with it, unless the call opens nothing.
+ * Settings takes the window, unless the call opens nothing, and the frame
+ * stays, folded away behind it (outside request #2080).
  */
-async function pointAt(page: Page, section: string, item: string, opens = true): Promise<Locator> {
+async function pointAt(page: Page, section: string, item: string): Promise<Locator> {
   const body = panelBody(page, POINTER);
   await body.locator("[data-pointer-item]").fill(item);
   const button = body.locator(`[data-pointer-open="${section}"]`);
-  await (opens ? pressKeyTakingFrame(button, "Enter") : pressKey(button, "Enter"));
+  await pressKey(button, "Enter");
   return body.locator("[data-pointer-said]");
+}
+
+/** The crewmate's card of outside request #385, which asked its author for the Infinitary command's switch. */
+const INBOX_ASK = {
+  title: "Turn on the Infinitary Inbox",
+  label: "Open Settings",
+  place: "Settings › Integrations › Infinitary command",
+};
+
+function seedInboxAsk(userDataDir: string): void {
+  const db = openDatabase(userDataDir);
+  seedTask(new TaskService({ db, strict: true }), {
+    id: "inbox-ask",
+    title: "Send build results to the first mate",
+    status: "running",
+  });
+  new CardStore(db).upsert({
+    id: "card-inbox-ask",
+    taskId: "inbox-ask",
+    author: "crewmate",
+    priority: 30,
+    title: INBOX_ASK.title,
+    meta: "crewmate 1",
+    body: "<p>I need the Inbox switch on so your scripts can send me notes.</p>",
+    status: "ready",
+    createdAt: Date.now(),
+    actions: [
+      {
+        id: "open",
+        label: INBOX_ASK.label,
+        default: true,
+        effect: { kind: "open", target: "settings", section: "integrations", item: "inbox" },
+      },
+      { id: "not-now", label: "Not now", declines: true },
+    ],
+  });
+  db.close();
 }
 
 test("the Inbox and Secrets cards and a panel's call open their own place in Settings, by keys", async () => {
   const userDataDir = scratchDir("handover-secrets-");
   seedPersonalWorkspace(userDataDir, POINTER_FIXTURE, POINTER);
+  seedInboxAsk(userDataDir);
   const launched = await launchSecrets({ userDataDir });
   try {
     const { page } = launched;
+    const inbox = () => settingsSection(page, "integrations").locator('[data-setting="inbox"]');
+
+    await test.step("#385: a crewmate's card names the Infinitary command's place, then lands on its switch, marked and still off", async () => {
+      const card = shownCard(page, INBOX_ASK.title);
+      const open = card.getByRole("button", { name: INBOX_ASK.label, exact: true });
+      await focusOn(open);
+      await expect(page.locator("[data-icon-label]")).toContainText(INBOX_ASK.place);
+      await expect(open).toHaveAttribute("aria-description", INBOX_ASK.place);
+      await pressKey(open, "Enter");
+      const toggle = inbox().getByRole("switch", { name: INBOX_WORDS.toggle });
+      await expect(toggle).toBeFocused();
+      await expect(inbox()).toHaveAttribute("data-setting-landed", "on");
+      await expect(toggle).not.toBeChecked();
+      await leaveSettings(page);
+    });
 
     await test.step("INF-5348: the Inbox card focuses the Infinitary command's switch, with no key form or sign-in", async () => {
       await ask(page, "integration-add", { kind: "inbox" });
@@ -117,10 +172,11 @@ test("the Inbox and Secrets cards and a panel's call open their own place in Set
         .locator("[data-inbox-section]")
         .getByRole("switch", { name: INBOX_WORDS.toggle });
       await expect(toggle).toBeFocused();
+      await expect(inbox()).toHaveAttribute("data-setting-landed", "on");
       // Turning it on stays the captain's own switch.
       await expect(toggle).not.toBeChecked();
       await expect(
-        page.locator("[data-forge-key-form], [data-forge-flow], [data-device-sign-in-provider]"),
+        page.locator("[data-forge-key-form], [data-code-step], [data-sign-in-there]"),
       ).toHaveCount(0);
       await leaveSettings(page);
     });
@@ -138,6 +194,13 @@ test("the Inbox and Secrets cards and a panel's call open their own place in Set
         ).not.toHaveAttribute("open", "");
     };
 
+    await test.step("show-settings lands on the Infinitary command's switch by its row", async () => {
+      await ask(page, "show-settings", { section: "integrations", item: "inbox" });
+      await expect(inbox().getByRole("switch", { name: INBOX_WORDS.toggle })).toBeFocused();
+      await expect(inbox()).toHaveAttribute("data-setting-landed", "on");
+      await leaveSettings(page);
+    });
+
     await test.step("a Secrets page card opens Manage on that page", async () => {
       await ask(page, "secrets-page", { page: pageName });
       const offer = offeredCard("secrets-page", { page: pageName }, null);
@@ -149,7 +212,7 @@ test("the Inbox and Secrets cards and a panel's call open their own place in Set
 
     await test.step("a panel's point.openSettings opens another Secrets page by name", async () => {
       const other = SECRETS_AREAS[0].value;
-      // Settings takes the window and the panel draws afresh after it, so the place is the signal.
+      // Settings takes the window, so the place is the signal.
       await pointAt(page, "secrets", other);
       await onlyOpen(other);
       await leaveSettings(page);
@@ -177,7 +240,8 @@ test("the phone and kept-job cards, a panel's calls and the asked lines point at
   // A job kept running past its task's close whose remove did not finish.
   const folder = join(userDataDir, "kept", "task-9-s1");
   mkdirSync(folder, { recursive: true });
-  const jobs = new KeptJobs(join(userDataDir, "kept", "jobs.json"));
+  const keptFile = join(userDataDir, "kept", "jobs.json");
+  const jobs = new KeptJobs(keptFile);
   jobs.record(
     [
       {
@@ -250,8 +314,9 @@ test("the phone and kept-job cards, a panel's calls and the asked lines point at
       // It arrives on the row's Check, the first of its own buttons, with Forget beside it.
       await expect(row.locator("[data-kept-check]")).toBeFocused();
       await expect(row.locator("[data-kept-forget]")).toBeVisible();
-      // Still kept: the card only opened the row.
-      expect(jobs.list().map((job) => job.label)).toEqual(["Weekly photo sync"]);
+      // Still kept: the card only opened the row. A reader of its own sees
+      // what the app wrote, since a `KeptJobs` answers from memory once read.
+      expect(new KeptJobs(keptFile).list().map((job) => job.label)).toEqual(["Weekly photo sync"]);
       expect(offer.arrival).toEqual({ section: "automation", item: `${KEPT_ITEM_PREFIX}${id}` });
       await leaveSettings(page);
     });
@@ -261,7 +326,7 @@ test("the phone and kept-job cards, a panel's calls and the asked lines point at
     );
 
     await test.step("a panel's point.openSettings opens a project by key, a computer by id, and a section with an unknown item as it is", async () => {
-      // Settings takes the window and the panel draws afresh after it, so the place is the signal.
+      // Settings takes the window, so the place is the signal.
       await pointAt(page, "projects", "HAR");
       await expect(projectSettings(page, repo.id)).toBeVisible();
       await leaveSettings(page);
@@ -277,12 +342,11 @@ test("the phone and kept-job cards, a panel's calls and the asked lines point at
     });
 
     await test.step("a section this window does not offer opens nothing, from a panel or the first mate", async () => {
-      // Without protected storage this launch offers no Secrets.
-      await expect(await pointAt(page, "secrets", "history", false)).toHaveText(SECRETS_NOT_OPENED);
+      await expect(await pointAt(page, UNOFFERED, "today")).toHaveText(`${UNOFFERED} not opened`);
       await expect(settings).toHaveCount(0);
-      await ask(page, "show-settings", { section: "secrets", item: "history" });
+      await ask(page, "show-settings", { section: UNOFFERED, item: "today" });
       await expect(
-        feedLine(page, ACTIONS["show-settings"].done({ section: "secrets" })),
+        feedLine(page, ACTIONS["show-settings"].done({ section: UNOFFERED })),
       ).toBeVisible();
       await expect(settings).toHaveCount(0);
     });

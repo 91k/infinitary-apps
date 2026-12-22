@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFile, realpath, rm, stat } from "node:fs/promises";
 import { isAbsolute, join, relative } from "node:path";
-import { deflateRawSync } from "node:zlib";
 import { AFTER_MERGE_TITLE_PREFIX } from "@shared/afterMerge";
 import { CARD_PICTURE_TYPES, CARD_TYPEFACE_HOST } from "@shared/cardPictures";
 import type { StagedCardSection } from "@shared/cardSections";
@@ -16,7 +15,10 @@ import {
 } from "@shared/changePresentation";
 import { APP_FRAME_SCHEME } from "@shared/csp";
 import { TASK_TITLE_MAX } from "@shared/taskTitle";
+import { parseWithZodRefusal } from "@shared/zodRefusal";
 import { presentationHtmlText } from "../forge";
+import { packStoryMap, type StoryMap } from "../forge/storyMap";
+import { git } from "../workspace/git";
 import { readCardBodyFile } from "./cardBodyFile";
 import { type CardFileRoot, keepStoryFiles } from "./cardFiles";
 import { type CardPictureRoot, containedFile, verifyCardImages } from "./cardImages";
@@ -28,9 +30,9 @@ const MAP_REFUSED = "Story map refused";
 
 /**
  * A map view's data block, read from the file the author named and packed
- * as the map part reads a packed block (`docs/forge.md`, "A map view").
+ * for the story (`docs/forge.md`, "A map view").
  */
-async function packedMap(src: string, root: CardPictureRoot): Promise<string> {
+async function packedMap(src: string, root: CardPictureRoot): Promise<Required<StoryMap>> {
   const evidence = root.evidenceDir
     ? await realpath(root.evidenceDir).catch(() => undefined)
     : undefined;
@@ -40,7 +42,7 @@ async function packedMap(src: string, root: CardPictureRoot): Promise<string> {
     MAP_REFUSED,
   );
   const info = await stat(file);
-  // Map data deflates to about a tenth of its size, so a larger file would not fit the
+  // Map data packs to about a tenth of its size, so a larger file would not fit the
   // story's 60,000-character limit; reading it whole would only spend memory.
   if (!info.isFile() || info.size > 1024 * 1024)
     throw new Error(`${MAP_REFUSED}: ${src} must be a file of at most 1 MB.`);
@@ -61,7 +63,7 @@ async function packedMap(src: string, root: CardPictureRoot): Promise<string> {
     throw new Error(
       `${MAP_REFUSED}: ${src} needs a comparison in "compare" for the change view to draw.`,
     );
-  return deflateRawSync(Buffer.from(JSON.stringify(data))).toString("base64");
+  return packStoryMap(JSON.stringify(data));
 }
 
 const PART_REFUSED = "Story part refused";
@@ -141,6 +143,33 @@ function afterMergeTitlesFit(steps: unknown): void {
   }
 }
 
+const SHORT_HEX_COMMIT = /^[0-9a-f]{4,39}$/i;
+const FULL_HEX_COMMIT = /^[0-9a-f]{40,64}$/;
+
+/**
+ * When base or head is given as a short commit id the repository holds, refuse
+ * before the schema's pattern check so the refusal prints its full commit id.
+ */
+async function fullCommitIdsFit(
+  input: { base?: unknown; head?: unknown },
+  worktree: string,
+): Promise<void> {
+  const problems: string[] = [];
+  for (const field of ["base", "head"] as const) {
+    const value = input[field];
+    if (typeof value !== "string" || FULL_HEX_COMMIT.test(value) || !SHORT_HEX_COMMIT.test(value))
+      continue;
+    const resolved = await git(worktree, ["rev-parse", "--verify", `${value}^{commit}`]).catch(
+      () => undefined,
+    );
+    if (resolved && FULL_HEX_COMMIT.test(resolved)) {
+      // i18n-exempt: served only to crewmates as a prepare_change tool refusal
+      problems.push(`${field} is short commit ${value}; give the full commit id ${resolved}.`);
+    }
+  }
+  if (problems.length) throw new Error(`Story refused: ${problems.join(" ")}`);
+}
+
 /** Validate selected bytes using the existing card reader, without displaying a card. */
 export async function stageChangePresentation(
   input: ChangePresentationDraft,
@@ -151,7 +180,12 @@ export async function stageChangePresentation(
   fileRoot?: CardFileRoot,
 ): Promise<StagedChangePresentation> {
   afterMergeTitlesFit(input.afterMerge);
-  const draft = changePresentationDraftSchema.parse(input);
+  await fullCommitIdsFit(input, root.worktree);
+  const draft = parseWithZodRefusal(changePresentationDraftSchema, input, {
+    prefix: "story",
+    // i18n-exempt: refusal served only to the crewmate
+    lead: "Story refused",
+  });
   const selected = draft.views.flatMap((view) => [...view.before, ...view.after]);
   // These figures are generated solely from typed selected paths, never arbitrary author HTML.
   const body = selected
@@ -239,7 +273,7 @@ export async function stageChangePresentation(
         caption: view.caption,
         kind: view.kind,
         ...(view.layout ? { layout: view.layout } : {}),
-        ...(view.map === undefined ? {} : { map: await packedMap(view.map, root) }),
+        ...(view.map === undefined ? {} : await packedMap(view.map, root)),
         before,
         after,
       });
@@ -300,6 +334,7 @@ export async function stageChangePresentation(
       ...(part ? { whatChangedPart: part.body } : {}),
       ...(files.length ? { files } : {}),
       ...(sections.length ? { sections } : {}),
+      squash: story.squash ?? { subject: story.title, body: story.whatChanged.join("\n\n") },
       projectText: story.projectText ?? "",
       views,
       assets,

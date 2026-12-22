@@ -1,6 +1,7 @@
 import type { Said } from "@shared/i18n/said";
 import type { SkippedRule } from "@shared/mergeReview";
 import type { SignInFact } from "./changeContext";
+import type { MergeIssuer } from "./mergeIssuerWords";
 
 /**
  * A merge or close outcome. `text` is the tool text the Firstmate reads;
@@ -22,8 +23,15 @@ export type PrOutcome = {
    * keeps or ends the captain's approval on it, never on the words.
    */
   stop?: MergeStop;
-  /** The merge GitHub confirmed, at the head it merged. */
-  receipt?: { head: string; sha?: string; already?: boolean };
+  /**
+   * The merge the host confirmed, at the head it merged. `already` when the
+   * app found it merged rather than sending it, unless it sent that version,
+   * whose answer never came or which the host's merge queue took
+   * (`sentReadBack`, `queuedVersion`); `newer` when the app sent
+   * it and the host, whose merge names no version, put in a later push
+   * instead of the version sent (`otherMergedFacts`).
+   */
+  receipt?: { head: string; sha?: string; from?: string; already?: boolean; newer?: true };
   /**
    * A merge's line in Activity: the result without its address or closing
    * period ("Merged #709 on GitHub", INF-1845).
@@ -51,6 +59,12 @@ export type PrOutcome = {
    * a later read asks the host how it ended.
    */
   mergeTask?: string;
+  /**
+   * The pull request and version the host's own merge queue took, beside
+   * `stop: "host-queue"`: what a merge with no kept approval keeps on its
+   * task (`TaskDelivery.handedToQueue`).
+   */
+  queued?: { number: number; head: string };
 };
 
 /**
@@ -111,7 +125,14 @@ export type MergeBoundary = {
 };
 
 export type MergeGuard = {
+  issuer?: MergeIssuer;
   head: string;
+  /**
+   * The captain's kept approval this merge runs under, by its id: the crew's
+   * review draft is marked ready at most once under it (docs/forge.md, "A
+   * project whose merges need a review").
+   */
+  approval?: string;
   /** Absent for a pushed branch that merges in this person's batch. */
   prNumber?: number;
   unattended: boolean;
@@ -121,11 +142,12 @@ export type MergeGuard = {
   held?: () => string | undefined;
   /**
    * This version already went to the host's own merge queue under this
-   * approval: its place there is read before anything is sent. `answered`
-   * is its crewmate's answer to the host removing it, which sends that
-   * version once more; without one only the captain's own click does.
+   * approval: its place there is read before anything is sent. `removed`
+   * says a read found the host took it out of the queue; `answered` is its
+   * crewmate's answer to that removal, which sends that version once more;
+   * without one only the captain's own click does.
    */
-  handed?: () => { answered: boolean } | undefined;
+  handed?: () => { answered: boolean; removed: boolean } | undefined;
   /**
    * A merge of this pull request sent earlier, from this task or another,
    * whose outcome was never read back: nothing is sent until it is, and the
@@ -134,5 +156,12 @@ export type MergeGuard = {
   unresolved?: () => string | undefined;
   /** Where the approved pull request lives: what a read-back reads, never the selected project. */
   place?: { host: string; owner: string; name: string };
+  /** The dispatch token outlives its approval, so identity evidence follows that token. */
+  markUnbound?: () => void;
+  /**
+   * The host took the merge and could not confirm it (`ForgeMergeUnconfirmed`): marked on the
+   * same token, so no later open read of the pull request sends it again.
+   */
+  markUnconfirmed?: () => void;
   beforeDispatch: (head: string, mark?: boolean) => string | undefined;
 };

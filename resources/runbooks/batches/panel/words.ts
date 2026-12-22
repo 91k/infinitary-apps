@@ -1,4 +1,4 @@
-import type { PanelBatchRepo, PanelTaskRow } from "@infinitary/contracts";
+import type { PanelBatchRepo, PanelBatchTask, PanelTaskRow } from "@infinitary/contracts";
 import * as m from "./messages.generated";
 
 /**
@@ -8,23 +8,29 @@ import * as m from "./messages.generated";
 
 type Open = NonNullable<PanelBatchRepo["open"]>;
 
-/** What the open batch is doing now. */
-export type BatchState = "held" | "queued" | "combining" | "opening" | "checking";
+/**
+ * What the open batch is doing now: `merging` once its checks passed at its version with
+ * nothing holding it (#1941), so a batch whose merge keeps failing never reads as checking.
+ */
+export type BatchState = "held" | "queued" | "combining" | "opening" | "merging" | "checking";
 
 export function stateOf(open: Open): BatchState {
   if (open.hold) return "held";
   if (open.queued) return "queued";
   if (open.stale) return "combining";
   if (open.number === null) return "opening";
+  if (open.merging) return "merging";
   return "checking";
 }
 
 /**
  * Who has a held batch's next step (docs/forge.md, "A held batch"): the crew
- * while its repair works or a rerun passed, the captain while that repair
- * waits on a card of theirs or a setting refuses the merge, a rule, or no
- * one. A copy of `batchHoldState` in src/shared/batches.ts, since a panel
- * imports only its own files; a test holds the two equal.
+ * while something moves it or a rerun declaration names every check the hold
+ * names now, the captain while its repair waits on a card of theirs or a
+ * setting refuses the merge, a rule, no one, or `stalled` while a repair is
+ * recorded but nothing moves it. A copy of `batchHoldState` in
+ * src/shared/batches.ts, since a panel imports only its own files; a test
+ * holds the two equal.
  */
 export type HoldState =
   | "repairing"
@@ -36,24 +42,42 @@ export type HoldState =
   | "card"
   | "setting"
   | "rule"
-  | "none";
+  | "none"
+  | "stalled";
 
 /** The facts `holdState` reads, as `BatchHoldFacts` names them. */
 export type HoldFacts = {
   reason: "checks" | "merge-way" | "rules";
+  checks: readonly string[];
   repair: { own: boolean; fixing: boolean } | null;
   awaitsFix: boolean;
-  passed: boolean;
-  task: { status: string; waitingCardId: string | null; waitingCardMerges?: boolean } | null;
+  passed: readonly string[] | null;
+  checksRun: boolean;
+  fixJoins: boolean;
+  reviewing: boolean;
+  task: {
+    status: string;
+    activity: string | null;
+    waiting: boolean;
+    waitingCardId: string | null;
+    waitingCardMerges?: boolean;
+  } | null;
 };
 
 export function holdState(facts: HoldFacts): HoldState {
   if (facts.reason === "merge-way") return "setting";
   if (facts.reason === "rules") return "rule";
-  if (facts.passed) return "passed";
+  const declared = facts.passed;
+  if (declared && facts.checks.every((check) => declared.includes(check))) return "passed";
   const { repair, task } = facts;
   if (!repair || task?.status === "done" || task?.status === "dropped") return "none";
   if (task?.waitingCardId) return task.waitingCardMerges ? "approve" : "card";
+  const works =
+    task === null ||
+    task.waiting ||
+    facts.reviewing ||
+    (task.status === "active" && (task.activity === "running" || task.activity === "starting"));
+  if (!works && !facts.checksRun && !facts.fixJoins) return "stalled";
   if (facts.awaitsFix) return "sent-back";
   if (repair.fixing) return "fixing";
   return repair.own ? "own" : "repairing";
@@ -70,34 +94,78 @@ export function crewHolds(state: HoldState): boolean {
   );
 }
 
-/** An open batch's hold state, reading its repair's row from the board; null while it is not held. */
-export function holdOf(open: Open, rows: readonly PanelTaskRow[] | null): HoldState | null {
-  if (!open.hold) return null;
+/** The standing waits on a task's board row that end by themselves, so its crewmate is waiting, not stopped. */
+export function waitsByItself(waits: readonly { kind: string }[] | undefined): boolean {
+  return (waits ?? []).some((wait) => wait.kind !== "decision" && wait.kind !== "backlog");
+}
+
+/**
+ * The facts `holdState` reads of a held open batch and the board's open rows,
+ * or null rows before the board is read: then the repair's state is unknown;
+ * once read, a repair the board does not list is closed, since it lists every
+ * open task. Checks not read yet are unknown, never none running. The
+ * repair's open review moves it only while at work, waiting on something that
+ * ends by itself, or with a card up: an idle review kept for proof moves
+ * nothing. A copy of
+ * `batchHoldFactsOf` in src/shared/batches.ts; a test holds the two equal.
+ */
+export function holdFactsOf(
+  open: Open,
+  hold: NonNullable<Open["hold"]>,
+  rows: readonly PanelTaskRow[] | null,
+): HoldFacts {
   const repair = open.repair;
   const row = repair ? rows?.find((task) => task.id === repair.taskId) : undefined;
-  return holdState({
-    reason: open.hold.reason,
-    repair,
+  const review = repair?.review;
+  const reviewRow = review ? rows?.find((task) => task.id === review.taskId) : undefined;
+  return {
+    reason: hold.reason,
+    checks: hold.checks,
+    repair: repair ? { own: repair.own, fixing: repair.fixing } : null,
     awaitsFix: open.awaitsFix,
-    passed: open.passed,
+    passed: open.passed ? (open.passedChecks ?? hold.checks) : null,
+    checksRun: open.checks === null || open.checks.running > 0,
+    fixJoins: open.fixJoins === true,
+    reviewing:
+      reviewRow !== undefined &&
+      (reviewRow.waitingCardId !== null ||
+        waitsByItself(reviewRow.waits) ||
+        (reviewRow.status === "active" &&
+          (reviewRow.activity === "running" || reviewRow.activity === "starting"))),
     task: row
       ? {
           status: row.status,
+          activity: row.activity,
+          waiting: waitsByItself(row.waits),
           waitingCardId: row.waitingCardId,
           ...(row.waitingCardMerges ? { waitingCardMerges: true } : {}),
         }
-      : null,
-  });
+      : rows && repair
+        ? { status: "done", activity: null, waiting: false, waitingCardId: null }
+        : null,
+  };
 }
 
-/** Whether the captain's next step is in Settings: a setting, a rule or no repair. */
+/** An open batch's hold state from the board's open rows; null while it is not held. */
+export function holdOf(open: Open, rows: readonly PanelTaskRow[] | null): HoldState | null {
+  return open.hold ? holdState(holdFactsOf(open, open.hold, rows)) : null;
+}
+
+/** Whether the captain's next step is in Settings: a setting, a rule, no repair or nothing moving it. */
 export function answersInSettings(state: HoldState | null): boolean {
-  return state === "setting" || state === "rule" || state === "none";
+  return state === "setting" || state === "rule" || state === "none" || state === "stalled";
+}
+
+/** Whether no one moves a held batch: no repair, or a repair with nothing moving the batch. Its failures are red. */
+export function noOneMoves(state: HoldState): boolean {
+  return state === "none" || state === "stalled";
 }
 
 /** Whether a hold's sentence names its repair by key. */
 export function namesRepair(state: HoldState): boolean {
-  return crewHolds(state) ? state !== "passed" : state === "approve" || state === "card";
+  return crewHolds(state)
+    ? state !== "passed"
+    : state === "approve" || state === "card" || state === "stalled";
 }
 
 /** The dot's tone for a state, and for a hold who has it. */
@@ -106,10 +174,49 @@ export function toneOf(open: Open, hold: HoldState | null = null): "busy" | "dan
   if (state === "held") {
     const held = hold ?? (open.hold?.reason === "checks" ? "none" : "rule");
     if (crewHolds(held)) return "busy";
-    return held === "none" ? "danger" : "warn";
+    return noOneMoves(held) ? "danger" : "warn";
   }
   if (state === "combining" || state === "opening") return "idle";
+  // A merge the host keeps failing asks for attention, though the app keeps trying.
+  if (state === "merging" && (open.merging?.tries ?? 0) > 0 && !open.waits?.length) return "warn";
   return "busy";
+}
+
+/**
+ * Where the early run with a held batch's declared fix stands: its checks
+ * running, still running after one failed, failed or passed. `running-failed`
+ * needs the batch's reading at the run's own commit, which is any reading not
+ * at the held version (`Batches.checksReading`).
+ */
+export type FixRunPhase = "running" | "running-failed" | "failed" | "passed";
+
+/**
+ * The early run with a held batch's declared fix, or null with none: its
+ * fix, when its commit was pushed and where it stands. An older home sends
+ * only `checkingFix`, which names a run that has not failed, with no time.
+ */
+export function fixRunOf(
+  open: Open,
+): { fix: PanelBatchTask; since: number | null; phase: FixRunPhase } | null {
+  const run =
+    open.fixRun ??
+    (open.checkingFix ? { ...open.checkingFix, since: null, outcome: "running" as const } : null);
+  if (!run) return null;
+  const { since, outcome, ...fix } = run;
+  const atRun = open.checks !== null && open.checks.head !== open.head;
+  const phase: FixRunPhase =
+    outcome === "failed"
+      ? atRun && (open.checks?.running ?? 0) > 0
+        ? "running-failed"
+        : "failed"
+      : outcome;
+  return { fix, since, phase };
+}
+
+/** Whether the early run with a held batch's fix still has checks running. */
+export function fixRunActive(open: Open): boolean {
+  const phase = fixRunOf(open)?.phase;
+  return phase === "running" || phase === "running-failed";
 }
 
 /** A held batch's sentence: who has the hold, with the repair's key where `{key}` stands. */
@@ -121,21 +228,75 @@ export function holdSentence(open: Open, hold: HoldState): string {
     case "own":
       return m.batchesPanelWhoOwn({ key });
     case "fixing":
-      return m.batchesPanelWhoFixing({ key });
+      switch (fixRunOf(open)?.phase) {
+        case "running":
+          return m.batchesPanelWhoFixRunning({ key });
+        case "running-failed":
+          return m.batchesPanelWhoFixRunningFailed({ key });
+        case "failed":
+          return m.batchesPanelWhoFixFailed({ key });
+        case "passed":
+          return m.batchesPanelWhoFixPassed({ key });
+        default:
+          return m.batchesPanelWhoFixing({ key });
+      }
     case "sent-back":
       return m.batchesPanelWhoSentBack({ key });
-    case "passed":
-      return m.batchesPanelWhoPassed();
+    case "passed": {
+      const running = open.checks?.running ?? 0;
+      return running > 0
+        ? m.batchesPanelWhoPassedRunning({ count: running })
+        : m.batchesPanelWhoPassed();
+    }
     case "approve":
       return m.batchesPanelWhoApprove({ key });
     case "card":
       return m.batchesPanelWhoCard({ key });
     case "setting":
+      // Before `detail`, which an unconfirmed hold carries too: the host never refused that merge.
+      if (open.hold?.unconfirmed) return m.batchesPanelWhoUnconfirmed();
       return open.hold?.detail ? m.batchesPanelWhoRefused() : m.batchesPanelWhoNoWay();
     case "rule":
       return m.batchesPanelWhoRule();
     case "none":
       return m.batchesPanelWhoNone();
+    case "stalled":
+      return m.batchesPanelWhoStalled({ key });
+  }
+}
+
+/**
+ * A checks reading's counts as the bar's caption says them, in order, each
+ * with its kind: passed, then failed only when one failed, then running.
+ */
+export function checksCounts(checks: {
+  passed: number;
+  failed: number;
+  running: number;
+}): { kind: "passed" | "failed" | "running"; text: string }[] {
+  return [
+    { kind: "passed" as const, text: m.batchesPanelCountPassed({ count: String(checks.passed) }) },
+    ...(checks.failed > 0
+      ? [{ kind: "failed" as const, text: m.batchesPanelCountFailed({ count: String(checks.failed) }) }]
+      : []),
+    { kind: "running" as const, text: m.batchesPanelCountRunning({ count: String(checks.running) }) },
+  ];
+}
+
+/** The details card's line for the early run with the fix, by where it stands. */
+export function fixRunLine(open: Open): string | null {
+  const run = fixRunOf(open);
+  if (!run) return null;
+  const key = taskName(run.fix);
+  switch (run.phase) {
+    case "running":
+      return m.batchesPanelCheckingFix({ key });
+    case "running-failed":
+      return m.batchesPanelFixRunRunningFailed({ key });
+    case "failed":
+      return m.batchesPanelFixRunFailed({ key });
+    case "passed":
+      return m.batchesPanelFixRunPassed({ key });
   }
 }
 
@@ -165,6 +326,11 @@ export function stateShort(open: Open, now: number, hold: HoldState | null = nul
     case "held": {
       const duration = took(now - (open.hold?.at ?? now));
       if (hold === "passed") return m.batchesPanelRerunPassed();
+      // While the run with the fix has checks running, the clock is that run's, from its push;
+      // an older home sends no push time, so its clock stays the hold's.
+      const since = fixRunOf(open)?.since ?? null;
+      if (hold && crewHolds(hold) && fixRunActive(open) && since !== null)
+        return m.batchesPanelCheckingFixFor({ duration: took(now - since) });
       if (hold && crewHolds(hold)) return m.batchesPanelRepairing({ duration });
       if (hold === "approve" || hold === "card" || hold === "setting")
         return m.batchesPanelNeedsYou({ duration });
@@ -176,8 +342,16 @@ export function stateShort(open: Open, now: number, hold: HoldState | null = nul
       return m.batchesPanelCombining();
     case "opening":
       return m.batchesPanelOpening();
-    case "checking":
-      return m.batchesPanelChecking({ duration: took(now - open.since) });
+    case "merging":
+    case "checking": {
+      // Ready to merge, it waits for a member's crewmate to answer the captain's newer words.
+      const wait = open.waits?.[0];
+      if (wait)
+        return m.batchesPanelWaitsForWords({ key: taskName(wait), duration: took(now - wait.since) });
+      return open.merging
+        ? m.batchesPanelMerging({ duration: took(now - open.merging.since) })
+        : m.batchesPanelChecking({ duration: took(now - open.since) });
+    }
   }
 }
 
@@ -188,9 +362,11 @@ export function stateFull(open: Open): string {
     const since = clock(hold.at);
     if (hold.reason === "rules") return m.batchesPanelHoldRules({ time: since });
     if (hold.reason === "merge-way")
-      return hold.detail
-        ? m.batchesPanelHoldRefused({ time: since, detail: hold.detail })
-        : m.batchesPanelHoldMergeWay({ time: since });
+      return hold.unconfirmed
+        ? m.batchesPanelHoldUnconfirmed({ time: since })
+        : hold.detail
+          ? m.batchesPanelHoldRefused({ time: since, detail: hold.detail })
+          : m.batchesPanelHoldMergeWay({ time: since });
     return m.batchesPanelHoldChecks({ time: since });
   }
   switch (stateOf(open)) {
@@ -200,8 +376,19 @@ export function stateFull(open: Open): string {
       return m.batchesPanelStateCombining();
     case "opening":
       return m.batchesPanelStateOpening();
-    default:
-      return m.batchesPanelStateChecking({ time: clock(open.since) });
+    default: {
+      const wait = open.waits?.[0];
+      if (wait) return m.batchesPanelStateWaitsForWords({ key: taskName(wait), time: clock(wait.since) });
+      const merging = open.merging;
+      if (!merging) return m.batchesPanelStateChecking({ time: clock(open.since) });
+      return merging.tries > 0
+        ? m.batchesPanelStateMergeFailing({
+            time: clock(merging.since),
+            count: merging.tries,
+            detail: merging.said ?? "",
+          })
+        : m.batchesPanelStateMerging({ time: clock(merging.since) });
+    }
   }
 }
 
@@ -210,6 +397,12 @@ export function batchTitle(number: number | null, count: number): string {
   return number === null
     ? m.batchesPanelNewBatchTitle({ count })
     : m.batchesPanelBatchTitle({ number: String(number), count });
+}
+
+/** A check's own job name: the part after its last " / ", or the whole name when it has none. */
+export function shortCheckName(name: string): string {
+  const at = name.lastIndexOf(" / ");
+  return at >= 0 && at + 3 < name.length ? name.slice(at + 3) : name;
 }
 
 /** A task as a chip or a list names it: its key, or its title when it has no key. */
@@ -235,14 +428,148 @@ export function waitShort(repo: PanelBatchRepo): string | undefined {
   return undefined;
 }
 
-/** Why one change in line waits, in full, for the details card. */
-export function waitFull(repo: PanelBatchRepo, change: PanelBatchRepo["line"][number]): string {
-  if (change.fix) return m.batchesPanelWaitsFix();
-  if (change.afterKey) return m.batchesPanelWaitsAfter({ key: change.afterKey });
-  if (repo.paused != null) return m.batchesPanelWaitsPaused();
-  if (repo.open?.number) return m.batchesPanelWaitsBatch({ number: String(repo.open.number) });
-  if (repo.nextBatchAt !== null) return m.batchesPanelWaitsGap({ time: clock(repo.nextBatchAt) });
-  return m.batchesPanelWaitsNow();
+/**
+ * The waiting row's counts: how many fit, are rebuilding, wait on an earlier
+ * repair, wait for another change named by its key, or are not checked yet,
+ * with a held batch's declared fix named by its key, so every change in line
+ * is counted once and the parts add up to the row's total. A declared fix
+ * joins the held batch and is never practiced, so it is not counted as
+ * unchecked. Empty when nothing waits. The details card says which snapshot
+ * practice read in a note of its own, so it asks for no `snapshot` marker.
+ */
+export function practiceSummary(repo: PanelBatchRepo, snapshot = true): string[] {
+  let fits = 0;
+  let rebuilding = 0;
+  let waitingRepair = 0;
+  let clashes = 0;
+  let waitsBatch = 0;
+  let unchecked = 0;
+  const waitsFor = new Map<string, number>();
+  const fixes: string[] = [];
+  const batch = waitedBatch(repo);
+  for (const change of repo.line) {
+    if (change.fix) fixes.push(taskName(change));
+    else if (change.practice === "fits") fits++;
+    else if (change.practice === "rebuilding") rebuilding++;
+    else if (change.practice === "waiting-repair") waitingRepair++;
+    else if (change.practiceWaitsKey)
+      waitsFor.set(change.practiceWaitsKey, (waitsFor.get(change.practiceWaitsKey) ?? 0) + 1);
+    else if (change.practiceClashes) clashes++;
+    else if (change.practiceWaitsBatch && batch) waitsBatch++;
+    else unchecked++;
+  }
+  const parts: string[] = [];
+  if (fits > 0) parts.push(m.batchesPanelPracticeFits({ count: fits }));
+  if (rebuilding > 0) parts.push(m.batchesPanelPracticeRebuilding({ count: rebuilding }));
+  if (waitingRepair > 0) parts.push(m.batchesPanelPracticeWaitingRepair({ count: waitingRepair }));
+  for (const [key, count] of waitsFor) parts.push(m.batchesPanelPracticeWaitsFor({ count, key }));
+  if (clashes > 0) parts.push(m.batchesPanelPracticeClashes({ count: clashes }));
+  if (waitsBatch > 0 && batch)
+    parts.push(
+      batch.held
+        ? m.batchesPanelPracticeWaitsBatchRepair({ count: waitsBatch, number: batch.number })
+        : m.batchesPanelPracticeWaitsBatchCombine({ count: waitsBatch, number: batch.number }),
+    );
+  if (unchecked > 0) parts.push(m.batchesPanelPracticeUnchecked({ count: unchecked }));
+  if (fixes.length > 0) parts.push(m.batchesPanelFix({ keys: fixes.join(", ") }));
+  if (!snapshot || parts.length === 0) return parts;
+  if (repo.practiceOnTrial) parts.push(m.batchesPanelPracticeOnTrial());
+  else if (repo.practiceOnHeld) parts.push(m.batchesPanelPracticeOnHeld());
+  return parts;
+}
+
+/**
+ * The stale open batch the waiting line waits on (`practiceWaitsBatch`), by its number and
+ * whether it is held; null while it has no pull request number to name.
+ */
+function waitedBatch(repo: PanelBatchRepo): { number: string; held: boolean } | null {
+  const open = repo.open;
+  return open?.number != null ? { number: String(open.number), held: Boolean(open.hold) } : null;
+}
+
+/**
+ * One change in line as the details card's columns say it: how it stands for the next batch, with
+ * its dot (`kind` names it for the row's hook), and when it joins a batch. A stacked change joins
+ * right behind the change it is built on, which is all its column says, as the open batch's
+ * number, a pause or the gap's time says it for the rest; a change practice holds back for
+ * another change or the stale batch joins once checked, and a clash on an early run once rebuilt.
+ */
+export type WaitCells = {
+  kind:
+    | "fix"
+    | "fits"
+    | "rebuilding"
+    | "waiting-repair"
+    | "waits-for"
+    | "clashes"
+    | "waits-batch"
+    | "unchecked";
+  state: string;
+  tone: "ok" | "busy" | "warn" | "idle" | "ring";
+  joins: string;
+};
+
+export function waitCells(repo: PanelBatchRepo, change: PanelBatchRepo["line"][number]): WaitCells {
+  if (change.fix)
+    return { kind: "fix", state: m.batchesPanelChangeFix(), tone: "ok", joins: m.batchesPanelJoinsHeld() };
+  if (!change.practice && change.practiceWaitsKey)
+    return {
+      kind: "waits-for",
+      state: m.batchesPanelChangeWaitsFor({ key: change.practiceWaitsKey }),
+      tone: "idle",
+      joins: m.batchesPanelJoinsChecked(),
+    };
+  const batch = waitedBatch(repo);
+  if (!change.practice && change.practiceClashes && batch)
+    return {
+      kind: "clashes",
+      state: m.batchesPanelChangeClashesTrial({ number: batch.number }),
+      tone: "warn",
+      joins: m.batchesPanelJoinsRebuilt(),
+    };
+  if (!change.practice && change.practiceWaitsBatch && batch)
+    return {
+      kind: "waits-batch",
+      state: batch.held
+        ? m.batchesPanelChangeWaitsBatchRepair({ number: batch.number })
+        : m.batchesPanelChangeWaitsBatchCombine({ number: batch.number }),
+      tone: "idle",
+      joins: m.batchesPanelJoinsChecked(),
+    };
+  const joins = change.afterKey
+    ? m.batchesPanelJoinsBehind({ key: change.afterKey })
+    : repo.paused != null
+      ? m.batchesPanelJoinsPaused()
+      : repo.open?.number
+        ? m.batchesPanelJoinsAfterBatch({ number: String(repo.open.number) })
+        : repo.nextBatchAt !== null
+          ? clock(repo.nextBatchAt)
+          : m.batchesPanelJoinsNext();
+  const ahead = change.practiceAheadKey;
+  switch (change.practice) {
+    case "fits":
+      return { kind: "fits", state: m.batchesPanelChangeFits(), tone: "ok", joins };
+    case "rebuilding":
+      return {
+        kind: "rebuilding",
+        state: ahead
+          ? m.batchesPanelChangeRebuildingAhead({ key: ahead })
+          : m.batchesPanelChangeRebuilding(),
+        tone: "busy",
+        joins,
+      };
+    case "waiting-repair":
+      return {
+        kind: "waiting-repair",
+        state: ahead
+          ? m.batchesPanelChangeWaitsRepairAhead({ key: ahead })
+          : m.batchesPanelChangeWaitsRepair(),
+        tone: "idle",
+        joins,
+      };
+    default:
+      return { kind: "unchecked", state: m.batchesPanelChangeUnchecked(), tone: "ring", joins };
+  }
 }
 
 type LeftOut = PanelBatchRepo["leftOut"][number];
@@ -386,6 +713,9 @@ export function nextSentence(entry: LeftOut, next: LeftOutNext): string {
 
 /** Why a change was left out, in a sentence; the reason's own words stay English, as the crewmate reads them. */
 export function leftOutWhy(entry: LeftOut): string {
+  // A wait loop's note is already a sentence. Wrapping it would read "because Waits on".
+  if (entry.reason.startsWith("Waits on "))
+    return entry.reason.endsWith(".") ? entry.reason : `${entry.reason}.`;
   return m.batchesPanelLeftOutBecause({
     reason: entry.aheadKey
       ? m.batchesPanelLeftOutAhead({ reason: entry.reason, key: entry.aheadKey })
@@ -399,8 +729,9 @@ export type Control = "start-now" | "pause" | "resume" | "stop" | "try-again";
 /**
  * The controls a project's batches take now, as the app would answer them: Start now while
  * no batch is open and a change waits; Pause while changes wait and none is paused; Resume
- * while paused; Stop on a batch whose checks run, never a held one or one being merged; Try
- * again on a held batch. A project from a home before batch controls takes none.
+ * while paused; Stop on a batch whose checks run or passed, never a held one or one in the
+ * host's merge queue; Try again on a held batch. A project from a home before batch controls
+ * takes none.
  */
 export function controlsOf(repo: PanelBatchRepo): Control[] {
   if (repo.paused === undefined) return [];
@@ -409,7 +740,8 @@ export function controlsOf(repo: PanelBatchRepo): Control[] {
   if (!open && repo.line.length > 0) controls.push("start-now");
   if (repo.paused === null && repo.line.length > 0) controls.push("pause");
   if (repo.paused !== null) controls.push("resume");
-  if (open?.head && stateOf(open) === "checking") controls.push("stop");
+  if (open?.head && (stateOf(open) === "checking" || stateOf(open) === "merging"))
+    controls.push("stop");
   if (open?.head && open.hold) controls.push("try-again");
   return controls;
 }
@@ -417,4 +749,21 @@ export function controlsOf(repo: PanelBatchRepo): Control[] {
 /** How long new batches have been paused: `paused 12m`. */
 export function pausedFor(repo: PanelBatchRepo, now: number): string {
   return m.batchesPanelPausedFor({ duration: took(now - (repo.paused ?? now)) });
+}
+
+/**
+ * The batch a panel row names, handed to the details card as its data so the
+ * card opens on the batch pressed (docs/forge.md, "The Batches panel"):
+ * `open` for the project's open batch, whose number may not exist yet, or a
+ * finished batch's number. The header button and Show your batches hand none.
+ */
+export type BatchFocus = { repoId: string; batch: "open" | number };
+
+/** A card's data read as a `BatchFocus`, or null for anything else. */
+export function batchFocusOf(data: unknown): BatchFocus | null {
+  if (typeof data !== "object" || data === null) return null;
+  const { repoId, batch } = data as Record<string, unknown>;
+  if (typeof repoId !== "string") return null;
+  if (batch !== "open" && typeof batch !== "number") return null;
+  return { repoId, batch };
 }

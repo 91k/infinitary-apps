@@ -1,37 +1,41 @@
 import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import { HERE } from "@shared/deviceNames";
-import { CLAUDE_PROVIDER_ID } from "@shared/providers";
+import * as m from "@shared/i18n/messages.generated";
+import { CLAUDE_PROVIDER_ID, keepsOneAccount } from "@shared/providers";
 import type { AccountLoginRequest, AccountRef } from "../accounts/accountBackend";
 
 /**
  * The providers whose sign-in runs their vendor's own program on this
  * computer, by the name their words use: Claude Code, and the installed
- * Antigravity (docs/antigravity-client.md). Each runs one sign-in at a time.
- * Antigravity's accounts stand on the one login that program keeps for the
- * whole user, so it has one account at most; each Claude account keeps its
- * login in a config folder of its own (docs/claude-client.md).
+ * Antigravity (docs/antigravity-client.md). Each keeps each account's login
+ * in a folder of its own (`docs/claude-client.md`, `docs/antigravity-client.md`)
+ * and runs one sign-in at a time.
  */
 // i18n-exempt: product names, and the start of an Error the sign-in throws, as main's Claude one
-const MACHINE_LOGINS: Readonly<
-  Record<string, { name: string; aSignIn: string; oneAccount: boolean }>
-> = {
-  [CLAUDE_PROVIDER_ID]: { name: "Claude", aSignIn: "A Claude sign-in", oneAccount: false },
-  [ANTIGRAVITY_PROVIDER_ID]: {
-    name: "Antigravity",
-    aSignIn: "An Antigravity sign-in",
-    oneAccount: true,
-  },
+const MACHINE_LOGINS: Readonly<Record<string, { aSignIn: string }>> = {
+  [CLAUDE_PROVIDER_ID]: { aSignIn: "A Claude sign-in" },
+  [ANTIGRAVITY_PROVIDER_ID]: { aSignIn: "An Antigravity sign-in" },
 };
 
 /** The one sign-in each machine-login provider may run at a time (`AccountVault`). */
 export class MachineLogins {
   private readonly running = new Set<string>();
 
-  /** Refuses connecting a second account to a provider that keeps one login. */
+  /**
+   * Refuses connecting a second account to a provider this build keeps to
+   * one account on its program's own sign-in (`keepsOneAccount`): Antigravity
+   * while its multi-account path is off (docs/antigravity-client.md).
+   */
   refuseSecond(providerId: string, connected: number): void {
-    const machine = MACHINE_LOGINS[providerId];
-    if (machine?.oneAccount && connected > 0) {
-      throw new Error(`${machine.name} uses the login already on ${HERE.this}.`);
+    if (keepsOneAccount(providerId) && connected > 0) {
+      throw new Error(m.accountsConnectAntigravityAgySignIn({ here: HERE.this }));
+    }
+  }
+
+  /** Refuses signing an account in with another of its provider's accounts where the provider keeps one. */
+  refuseAnother(providerId: string): void {
+    if (keepsOneAccount(providerId)) {
+      throw new Error(m.accountsConnectAntigravityAgySignIn({ here: HERE.this }));
     }
   }
 

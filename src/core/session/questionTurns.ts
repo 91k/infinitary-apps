@@ -121,6 +121,8 @@ export class QuestionTurns {
   async turn(input: {
     /** The task, or the caller's purpose, the burn is attributed to. */
     attribution: string;
+    /** A caller with its own longer bounded wait may spend it; other questions keep the shorter default. */
+    timeoutMs?: number;
     instruction: string;
     text: string;
     signal: AbortSignal;
@@ -128,6 +130,10 @@ export class QuestionTurns {
     json?: boolean;
     /** A question set answered one line per question, whose length is its own too. */
     set?: boolean;
+    /** A choice reasoned before its option, whose length is its own too. */
+    reasoned?: boolean;
+    /** The question's own prompt cache lifetime (`DecisionQuestion.promptCache`). */
+    promptCache?: "5m";
     /** A model the person named, tried before the walk. */
     named?: { provider: string; id: string };
   }): Promise<QuestionTurn> {
@@ -154,7 +160,7 @@ export class QuestionTurns {
       stop();
       void session?.abort().catch(() => {});
     };
-    const timer = setTimeout(() => end("timeout"), QUESTION_TIMEOUT_MS);
+    const timer = setTimeout(() => end("timeout"), input.timeoutMs ?? QUESTION_TIMEOUT_MS);
     const onAbort = () => end(stopReason(signal));
     signal.addEventListener("abort", onAbort, { once: true });
     try {
@@ -170,6 +176,8 @@ export class QuestionTurns {
           instruction: input.instruction,
           ...(input.json ? { json: true } : {}),
           ...(input.set ? { set: true } : {}),
+          ...(input.reasoned ? { reasoned: true } : {}),
+          ...(input.promptCache ? { promptCache: input.promptCache } : {}),
         }),
       );
       session = await Promise.race([creating, stopped]);

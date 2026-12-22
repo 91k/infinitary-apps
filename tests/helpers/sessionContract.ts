@@ -1,5 +1,6 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import type { GateAction } from "@shared/actionGate";
 import { isAuthFailureMessage } from "@shared/authFailure";
 import { Type } from "typebox";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -21,6 +22,8 @@ import {
 import { TICK_PERIOD_MS } from "../../src/core/orchestrator/ticker";
 import { type AppPaths, appPathsFor, crewmateSessionsDir } from "../../src/core/paths";
 import { FIRSTMATE_PERSONA } from "../../src/core/pi/piResources";
+import { actionKey } from "../../src/core/policy/actionOrder";
+import type { ActionGateAsk } from "../../src/core/policy/gateCall";
 import { requestTimeoutErrorMessage, turnTimeoutErrorMessage } from "../../src/core/session/bounds";
 import { questionSessionSpec } from "../../src/core/session/questionSession";
 import {
@@ -150,11 +153,24 @@ export type SessionContractHarness = {
   /** A fresh world per case. */
   world: () => Promise<ContractWorld>;
   /**
+   * The coding set's shell tool as this backend's model names it, for the
+   * action gate's case; a world that cannot ask its model for it leaves the
+   * case out.
+   */
+  shell?: string;
+  /**
    * The crewmate's session stops safely (`ModelSession.stopSafely`); a
    * conversation held on another computer does not yet, and its owner cuts
    * the turn instead.
    */
   stopsSafely?: boolean;
+  /**
+   * The crewmate's session puts the app's own input ahead of queued steers
+   * (`ModelSession.steerFirst`); Claude's client queues it as a steer.
+   */
+  steersFirst?: boolean;
+  /** Whether this world can advance the clock that bounds its turns. */
+  advancesSessionClock?: boolean;
   /** Called after every case. */
   cleanup?: () => Promise<void>;
 };
@@ -362,9 +378,9 @@ function crewPaths(world: ContractWorld): AppPaths {
  * its record under the crew's dir), serving the contract tool in place of
  * the callbacks a task binds.
  */
-function crewmateOn(
+export function crewmateOn(
   world: ContractWorld,
-  options: { tools?: BoundTool[]; resumeToken?: string } = {},
+  options: { tools?: BoundTool[]; resumeToken?: string; fenced?: boolean } = {},
 ): SessionSpec {
   const spec = crewmateSessionSpec(
     crewPaths(world),
@@ -374,6 +390,7 @@ function crewmateOn(
       cwd: world.homeDir,
       model: world.model,
       ...(options.resumeToken ? { resumeToken: options.resumeToken } : {}),
+      ...(options.fenced ? { fenced: true } : {}),
     },
     world.binding,
   );
@@ -926,13 +943,19 @@ export function describeSessionContract(harness: SessionContractHarness): void {
       () => {
         it("answers on the crewmate's prompt, with its tools beside the coding set, as its task", async () => {
           world.answer({ text: "left" });
-          const session = await open(crewmateOn(world));
+          const spec = crewmateOn(world);
+          const session = await open(spec);
           const events = recorder(session);
           await session.prompt(QUESTION);
           const [request, ...more] = world.served();
           expect(more).toEqual([]);
-          expect(request?.system).toContain("You are a crewmate");
-          expect(request?.coding).toBe(true);
+          // The backend's own crewmate opening (Antigravity's hands over a
+          // task instead of naming an identity) reaches the model.
+          const opening = spec.instructions.base.split("\n", 1)[0] ?? "";
+          expect(opening).toMatch(/crewmate|first mate/);
+          expect(request?.system).toContain(opening);
+          // ACP offers the program’s own built-ins, not a list on the wire.
+          if (harness.backend !== "antigravity") expect(request?.coding).toBe(true);
           expect(request?.tools).toBeGreaterThanOrEqual(1);
           expect(request?.said).toContain(QUESTION);
           expect(failures(events)).toEqual([]);
@@ -971,46 +994,134 @@ export function describeSessionContract(harness: SessionContractHarness): void {
           expect(failures(events)).toEqual([]);
         });
 
-        it("folds a steer sent while a tool runs into the running turn", async () => {
-          const gate = gated();
-          world.answer({ tool: CONTRACT_TOOL, answer: "left" });
-          const session = await open(crewmateOn(world, { tools: [gate.tool] }));
-          const events = recorder(session);
-          const prompting = session.prompt(QUESTION);
-          await gate.entered;
-          await session.steer("Mind the right side too.");
-          await world.holds(session, "Mind the right side too.");
-          gate.open();
-          await prompting;
-          const served = world.served();
-          expect(served).toHaveLength(2);
-          expect(served[1]?.said).toContain(CONTRACT_TOOL_RESULT);
-          expect(served[1]?.said).toContain("Mind the right side too.");
-          expect(session.takeUndeliveredSteers()).toEqual([]);
-          expect(closingWords(events)).toBe("left");
-          expect(failures(events)).toEqual([]);
-          expect(session.isStreaming()).toBe(false);
-        });
+        // INF-10838's brief: "One action gate that every crewmate tool call passes,
+        // on every model"; "A block returns its reason and a do-not-work-around instruction".
+        (harness.shell ? it : it.skip)(
+          "asks the action gate before a shell command outside Full access, and a stopped one never runs",
+          async () => {
+            const marker = join(world.homeDir, "gate-ran.txt");
+            const asked: GateAction[] = [];
+            const actionGate: ActionGateAsk = async (action) => {
+              asked.push(action);
+              return {
+                run: false,
+                step: "ask",
+                key: actionKey(action),
+                text: "Stopped by the contract's gate. Do not work around it.",
+              };
+            };
+            world.answer({
+              tool: harness.shell ?? "",
+              args: { command: `touch '${marker}'` },
+              answer: "left",
+            });
+            const session = await open({
+              ...crewmateOn(world),
+              approval: () => ({ mode: "ask" }),
+              actionGate,
+            });
+            const events = recorder(session);
+            await session.prompt(QUESTION);
+            expect(existsSync(marker)).toBe(false);
+            expect(asked).toEqual([
+              expect.objectContaining({ runtime: harness.backend, tool: harness.shell }),
+            ]);
+            expect(asked[0]?.input).toContain("gate-ran.txt");
+            expect(world.served()[1]?.said).toContain("Stopped by the contract's gate.");
+            expect(failures(events)).toEqual([]);
+          },
+        );
+
+        (harness.backend === "antigravity" ? it.skip : it)(
+          "folds a steer sent while a tool runs into the running turn",
+          async () => {
+            const gate = gated();
+            world.answer({ tool: CONTRACT_TOOL, answer: "left" });
+            const session = await open(crewmateOn(world, { tools: [gate.tool] }));
+            const events = recorder(session);
+            const prompting = session.prompt(QUESTION);
+            await gate.entered;
+            await session.steer("Mind the right side too.");
+            await world.holds(session, "Mind the right side too.");
+            gate.open();
+            await prompting;
+            const served = world.served();
+            expect(served).toHaveLength(2);
+            expect(served[1]?.said).toContain(CONTRACT_TOOL_RESULT);
+            expect(served[1]?.said).toContain("Mind the right side too.");
+            expect(session.takeUndeliveredSteers()).toEqual([]);
+            expect(closingWords(events)).toBe("left");
+            expect(failures(events)).toEqual([]);
+            expect(session.isStreaming()).toBe(false);
+          },
+        );
 
         // A home ties each read to the send it gave, by order, even across the link to a computer
         // that runs work, so two sends of the same words never trade pictures.
-        it("names the order and saved entry of each prompt and steer it reads", async () => {
-          const gate = gated();
-          world.answer({ tool: CONTRACT_TOOL, answer: "left" });
-          const session = await open(crewmateOn(world, { tools: [gate.tool] }));
-          const events = recorder(session);
-          const prompting = session.prompt(QUESTION, undefined, "order-prompt");
-          await gate.entered;
-          await session.steer("Mind the right side too.", undefined, "order-steer");
-          await world.holds(session, "Mind the right side too.");
-          gate.open();
-          await prompting;
-          const reads = events.flatMap((event) => (event.type === "input_read" ? [event] : []));
-          expect(reads.map((read) => read.order)).toEqual(["order-prompt", "order-steer"]);
-          const entries = reads.map((read) => read.entry);
-          expect(entries.every((entry) => typeof entry === "string")).toBe(true);
-          expect(new Set(entries).size).toBe(2);
-        });
+        (harness.backend === "antigravity" ? it.skip : it)(
+          "names the order and saved entry of each prompt and steer it reads",
+          async () => {
+            const gate = gated();
+            world.answer({ tool: CONTRACT_TOOL, answer: "left" });
+            const session = await open(crewmateOn(world, { tools: [gate.tool] }));
+            const events = recorder(session);
+            const prompting = session.prompt(QUESTION, undefined, "order-prompt");
+            await gate.entered;
+            await session.steer("Mind the right side too.", undefined, "order-steer");
+            await world.holds(session, "Mind the right side too.");
+            gate.open();
+            await prompting;
+            const reads = events.flatMap((event) => (event.type === "input_read" ? [event] : []));
+            expect(reads.map((read) => read.order)).toEqual(["order-prompt", "order-steer"]);
+            const entries = reads.map((read) => read.entry);
+            expect(entries.every((entry) => typeof entry === "string")).toBe(true);
+            expect(new Set(entries).size).toBe(2);
+          },
+        );
+
+        // INF-11366's approved plan, part 3, gap 1: the fold's recovery line
+        // goes ahead of the steers already queued, here and on a computer
+        // that runs work (`steer-first.md`).
+        (harness.steersFirst ? it : it.skip)(
+          "reads a steer sent first ahead of the steers already queued",
+          async () => {
+            const gate = gated();
+            world.answer({ tool: CONTRACT_TOOL, answer: "left" });
+            const session = await open(crewmateOn(world, { tools: [gate.tool] }));
+            const events = recorder(session);
+            const prompting = session.prompt(QUESTION);
+            await gate.entered;
+            await session.steer("Then the right.");
+            await world.holds(session, "Then the right.");
+            await session.steerFirst?.("Recover the fold.");
+            await world.holds(session, "Recover the fold.");
+            gate.open();
+            await prompting;
+            const said = world.served().find((served) => served.said.includes("Then the right."));
+            expect(said?.said).toContain("Recover the fold.");
+            expect(said?.said.indexOf("Recover the fold.")).toBeLessThan(
+              said?.said.indexOf("Then the right.") ?? -1,
+            );
+            expect(failures(events)).toEqual([]);
+          },
+        );
+
+        // INF-11366's approved plan, part 3: an unsafe data reader's fence
+        // holds wherever its conversation runs (docs/agents-reach.md).
+        (harness.backend === "antigravity" ? it.skip : it)(
+          "serves a fenced crewmate its own tools and none of the coding set",
+          async () => {
+            world.answer({ text: "left" });
+            const session = await open(crewmateOn(world, { fenced: true }));
+            const events = recorder(session);
+            await session.prompt(QUESTION);
+            const [request] = world.served();
+            expect(request?.coding).toBe(false);
+            expect(request?.tools).toBeGreaterThanOrEqual(1);
+            expect(closingWords(events)).toBe("left");
+            expect(failures(events)).toEqual([]);
+          },
+        );
 
         it("gives back a steer no turn took in, once", async () => {
           world.answer({ text: "left" });
@@ -1038,19 +1149,22 @@ export function describeSessionContract(harness: SessionContractHarness): void {
           expect(failures(events)).toEqual([]);
         });
 
-        it("holds a crewmate to no time bound: its turns are long by design", async () => {
-          world.answer("hang");
-          const session = await open(crewmateOn(world));
-          const events = recorder(session);
-          const asking = session.prompt(QUESTION);
-          await world.reached();
-          ticks(FIRSTMATE_TURN_TIMEOUT_MS / TICK_PERIOD_MS + 10);
-          expect(failures(events)).toEqual([]);
-          expect(session.isStreaming()).toBe(true);
-          await session.abort();
-          await settled(asking);
-          expect(failures(events)).toEqual([]);
-        });
+        (harness.advancesSessionClock === false ? it.skip : it)(
+          "holds a crewmate to no time bound: its turns are long by design",
+          async () => {
+            world.answer("hang");
+            const session = await open(crewmateOn(world));
+            const events = recorder(session);
+            const asking = session.prompt(QUESTION);
+            await world.reached();
+            ticks(FIRSTMATE_TURN_TIMEOUT_MS / TICK_PERIOD_MS + 10);
+            expect(failures(events)).toEqual([]);
+            expect(session.isStreaming()).toBe(true);
+            await session.abort();
+            await settled(asking);
+            expect(failures(events)).toEqual([]);
+          },
+        );
 
         it("reports an abort's failure as its task's turn failing", async () => {
           world.answer("hang");
@@ -1153,7 +1267,7 @@ export function describeSessionContract(harness: SessionContractHarness): void {
 
         it.each([
           [401, "signed_out"],
-          [403, "refused"],
+          ...(harness.backend === "antigravity" ? [] : [[403, "refused"] as const]),
         ] as const)(
           "reports a %i refusal as its task's failed turn (%s)",
           async (status, cutOff) => {
@@ -1164,7 +1278,10 @@ export function describeSessionContract(harness: SessionContractHarness): void {
             const failed = failures(events);
             expect(failed).toHaveLength(1);
             expect(failed[0]?.taskId).toBe(CREWMATE_TASK);
-            if (world.factory.controlProfile.failureSignals === "typed") {
+            if (
+              world.factory.controlProfile.failureSignals === "typed" ||
+              harness.backend === "antigravity"
+            ) {
               expect(failed[0]?.cutOff).toEqual({ class: cutOff });
             } else {
               expect(isAuthFailureMessage(failed[0]?.error ?? "")).toBe(true);

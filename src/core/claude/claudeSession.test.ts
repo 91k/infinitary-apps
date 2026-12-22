@@ -113,6 +113,10 @@ describe("the Claude crewmate's coding session", () => {
     // Unlike the seat, it keeps the client's per-turn extras.
     expect(options.env?.CLAUDE_CODE_DISABLE_ATTACHMENTS).toBeUndefined();
     expect(options.env?.MAX_MCP_OUTPUT_TOKENS).toBeUndefined();
+    // Issue #2123: only the action reviewer's question writes its cache for
+    // five minutes; a crewmate's conversation keeps the client's lifetime.
+    expect(options.env).not.toHaveProperty("CLAUDE_CODE_PROMPT_CACHE_TTL");
+    expect(options.env).not.toHaveProperty("FORCE_PROMPT_CACHING_5M");
     expect(options.extraArgs).toEqual({ "replay-user-messages": null });
     // The tier's level is set on the opening query, not a per-turn update.
     expect(options.effort).toBe("medium");
@@ -120,6 +124,42 @@ describe("the Claude crewmate's coding session", () => {
     expect(options.maxTurns).toBeUndefined();
     expect(options.env?.CLAUDE_CODE_MAX_OUTPUT_TOKENS).toBeUndefined();
     session.dispose();
+  });
+
+  // INF-14720: the first mate's seat hands its own summary instructions to each
+  // fold; a crewmate's session keeps the client's default summary.
+  it("hands a fold the session's own summary instructions, and none when it has none", async () => {
+    const instructions = "Write the summary with exactly these five headings.";
+    const optionsFor = async (summaryInstructions?: string) => {
+      const { factory, harness } = scriptedQuery({
+        onInput: answering(() => [result({ cost: 0.01, input: 10, output: 2 })]),
+      });
+      const session = await scriptedClaudeFactory({
+        configDir: baseSpec.configDir,
+        query: factory,
+      }).open({
+        ...codingSpec({
+          binding: { backend: "claude", accountId: "acct_claude" },
+          cwd: scratchDir("fm-claude-fold-"),
+        }),
+        ...(summaryInstructions ? { summaryInstructions } : {}),
+      });
+      await session.prompt("go");
+      session.dispose();
+      return harness().options;
+    };
+    expect((await optionsFor()).hooks?.PreCompact).toBeUndefined();
+    const hooks =
+      (await optionsFor(instructions)).hooks?.PreCompact?.flatMap((matcher) => matcher.hooks) ?? [];
+    expect(hooks).toHaveLength(1);
+    const [hook] = hooks;
+    if (!hook) throw new Error("the fold has no summary hook");
+    const answer = await hook(
+      { hook_event_name: "PreCompact", trigger: "auto", custom_instructions: null } as never,
+      undefined,
+      { signal: new AbortController().signal },
+    );
+    expect(answer).toEqual({ systemMessage: instructions });
   });
 
   // INF-6358's piece 4: an unsafe data reader's client keeps only its reads, and
@@ -927,6 +967,74 @@ describe("the Claude crewmate's coding session", () => {
     );
     await session.prompt("go");
     expect(readings).toEqual([{ accountId: "acct_work", windowId: "five_hour" }]);
+    session.dispose();
+  });
+
+  // The reader-claude-access part of the approved hub allowance plan: a bare
+  // 429 on a session asks its account's allowance reader at once.
+  it("tells the allowance which account a bare 429 refused", async () => {
+    const refused: string[] = [];
+    const { factory } = scriptedQuery({
+      onInput: answering(() => [
+        {
+          type: "result",
+          subtype: "success",
+          is_error: true,
+          result: "API Error: 429 Too Many Requests",
+          api_error_status: 429,
+          total_cost_usd: 0,
+          modelUsage: {},
+        },
+      ]),
+    });
+    const session = await scriptedClaudeFactory({
+      configDir: baseSpec.configDir,
+      query: factory,
+      onLimitRefused: (accountId) => refused.push(accountId),
+    }).open(
+      codingSpec({ binding: { backend: "claude", accountId: "acct_hub" }, cwd: baseSpec.cwd }),
+    );
+    await session.prompt("go");
+    expect(refused).toEqual(["acct_hub"]);
+    session.dispose();
+  });
+
+  it("asks the account's store about a login the client could not find, and records no sign-out", async () => {
+    const missing: string[] = [];
+    const words = "Not logged in · Please run /login";
+    const { factory } = scriptedQuery({
+      onInput: answering(() => [
+        {
+          type: "assistant",
+          message: { role: "assistant", content: [{ type: "text", text: words }] },
+          parent_tool_use_id: null,
+          error: "authentication_failed",
+        },
+        {
+          type: "result",
+          subtype: "success",
+          is_error: true,
+          result: words,
+          api_error_status: null,
+          total_cost_usd: 0,
+          modelUsage: {},
+        },
+      ]),
+    });
+    const session = await scriptedClaudeFactory({
+      configDir: baseSpec.configDir,
+      query: factory,
+      onLoginMissing: (accountId) => missing.push(accountId),
+    }).open(
+      codingSpec({ binding: { backend: "claude", accountId: "acct_work" }, cwd: baseSpec.cwd }),
+    );
+    const events: SessionEvent[] = [];
+    session.subscribe((event) => events.push(event));
+    await session.prompt("go");
+    expect(missing).toEqual(["acct_work"]);
+    expect(events.filter((event) => event.type === "turn_failed")).toEqual([
+      { type: "turn_failed", taskId: expect.any(String), error: words },
+    ]);
     session.dispose();
   });
 

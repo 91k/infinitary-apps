@@ -1,3 +1,4 @@
+import type { SEAT_COMMAND_TOOL_NAME } from "@core/axi/seatCommands";
 import type { ClaudeCodingBuiltinCall } from "@core/claude/claudeTaskTools";
 import type { buildFirstmateTools } from "@core/orchestrator/firstmateTools";
 import type { CREWMATE_TOOLS } from "@core/pi/crewmateTaskTools";
@@ -17,6 +18,7 @@ import type { ActionName, ActionValue } from "@shared/actions";
  */
 export type ScriptedCall =
   | FirstmateCall
+  | SeatCommandCall
   | CrewmateCall
   | PiCodingBuiltinCall
   | ClaudeCodingBuiltinCall;
@@ -35,6 +37,11 @@ type AppChangeCall = {
 export type FirstmateCall =
   | Exclude<ToolCallOf<FirstmateTool>, { name: "app_change" }>
   | AppChangeCall;
+/** A line of commands as a first mate served commands writes it (docs/axi-commands.md). */
+export type SeatCommandCall = {
+  name: typeof SEAT_COMMAND_TOOL_NAME;
+  args: { command: string };
+};
 export type CrewmateCall = ToolCallOf<CrewmateBoundTool>;
 
 export type ScriptedArgs<N extends ScriptedCall["name"]> = Extract<
@@ -42,7 +49,10 @@ export type ScriptedArgs<N extends ScriptedCall["name"]> = Extract<
   { name: N }
 >["args"];
 
-export type ScriptedCardAction = NonNullable<ScriptedArgs<"emit_card">["actions"]>[number];
+/** A crewmate's emit_card arguments: each scripted merge card is a crewmate's. */
+export type CrewmateCardArgs = Extract<CrewmateCall, { name: "emit_card" }>["args"];
+
+export type ScriptedCardAction = NonNullable<CrewmateCardArgs["actions"]>[number];
 
 /** A Firstmate call in Ollama's native wire shape, for a local-model stand-in. */
 export function nativeCall(id: string, call: FirstmateCall) {

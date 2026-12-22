@@ -26,6 +26,8 @@ export type ResetPrepareDeps = {
   integrations: () => readonly { id: string }[];
   /** Removes one, revoking its sign-in where its service offers that. */
   removeIntegration: (id: string) => Promise<unknown>;
+  /** Signs the built-in Tailscale device out before wiping its state folder, when enabled. */
+  logoutTailscale?: () => Promise<unknown>;
   /** Open and started tasks, by id. */
   openTasks: () => readonly { id: string }[];
   /** Closes one as discarded, so its registered stops and keeps run. */
@@ -42,17 +44,22 @@ export type ResetPrepareDeps = {
   projects: () => readonly string[];
   /** Undoes the settings Infinitary wrote into one (`undoProjectSettings`). */
   undoProject: (folder: string) => Promise<unknown>;
+  /** Open card links: how many, and ending each on the share service (docs/card-links.md). */
+  cardLinks?: { openCount: () => number; endAll: () => Promise<unknown> };
   /** Waits up to `ms` for `work`, then goes on; a step never holds the reset longer. */
   within?: <T>(work: Promise<T>, ms: number) => Promise<T | "timed-out">;
 };
 
 /** How long one remote step may take: a sign-out, an integration's revoke. */
 export const RESET_STEP_MS = 5_000;
+/** How long ending every open card link may take: up to the allowance's ten, one request each. */
+export const RESET_LINKS_MS = 30_000;
 /** How long a closed task's stops and keeps, and a kept job's remove, may take together. */
 export const RESET_PROGRAMS_MS = 60_000;
 
 export function resetScope(deps: ResetPrepareDeps): ResetScope {
-  return { tasks: deps.openTasks().length };
+  const links = deps.cardLinks?.openCount() ?? 0;
+  return { tasks: deps.openTasks().length, ...(links > 0 ? { links } : {}) };
 }
 
 /**
@@ -75,7 +82,11 @@ export async function prepareReset(
     }
   };
 
-  // Devices first, while the connection still runs: a phone or computer
+  // Open card links first, while their owner keys are still kept: a link the reset leaves would stay readable to
+  // whoever holds it until it expires, with nobody left who could end it.
+  if (deps.cardLinks) await attempt(() => deps.cardLinks?.endAll(), RESET_LINKS_MS);
+
+  // Devices next, while the connection still runs: a phone or computer
   // that hears it was removed stops dialing a first mate that is going. The
   // record of those out of reach is read before any is taken off the list.
   if (deps.keepOutOfReach) await attempt(() => deps.keepOutOfReach?.(options.keep), RESET_STEP_MS);
@@ -108,6 +119,7 @@ export async function prepareReset(
     await attempt(() => deps.signOut(account.id), RESET_STEP_MS);
   for (const integration of deps.integrations())
     await attempt(() => deps.removeIntegration(integration.id), RESET_STEP_MS);
+  if (deps.logoutTailscale) await attempt(() => deps.logoutTailscale?.(), RESET_STEP_MS);
 
   return { ok: true };
 }

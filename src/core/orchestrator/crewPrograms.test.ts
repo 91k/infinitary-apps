@@ -7,6 +7,8 @@
  * A program runs in a real child process.
  */
 import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inLanguage } from "@shared/i18n/current";
 import { englishOf, said, wordSaid } from "@shared/i18n/said";
@@ -43,6 +45,14 @@ vi.mock("../utilityQos", async (importOriginal) =>
 
 fakeCrewTimersEachTest();
 
+function gitIn(dir: string, ...args: string[]): string {
+  return execFileSync(
+    "git",
+    ["-C", dir, "-c", "user.name=Test", "-c", "user.email=test@localhost", ...args],
+    { encoding: "utf8" },
+  ).trim();
+}
+
 // INF-799 piece 2, the captain's Approve and build on "Plan task-graph
 // programs, typed results first": the runner files each part as a child
 // task and each part's checked result resolves the script's await; the
@@ -74,6 +84,8 @@ describe("programs (INF-799 piece 2)", () => {
       model?: { provider: string; id: string };
       /** The model the captain named for the task whose crewmate starts the program. */
       captainModel?: string;
+      /** Files the project's default branch starts with, committed before it is adopted. */
+      files?: Record<string, string>;
     } = {},
   ) {
     const crewmate = () => fakeCrewmate(options.model ? { model: options.model } : {});
@@ -94,6 +106,12 @@ describe("programs (INF-799 piece 2)", () => {
     const dir = scratchDir("infinitary-program-");
     execFileSync("git", ["-C", dir, "init", "--initial-branch=main"]);
     if (options.remote) execFileSync("git", ["-C", dir, "remote", "add", "origin", options.remote]);
+    if (options.files) {
+      for (const [file, text] of Object.entries(options.files))
+        writeFileSync(join(dir, file), text);
+      gitIn(dir, "add", ".");
+      gitIn(dir, "commit", "-m", "chore: the project as it starts");
+    }
     const { repo } = await harness.repos.setup({ kind: "adopt", path: dir, name: "meterlab" });
     const starter = options.captainModel
       ? harness.supervisor.intake.plan({
@@ -135,7 +153,7 @@ describe("programs (INF-799 piece 2)", () => {
       sessions[call]?.finishPrompt();
       return found;
     };
-    return { ...harness, open: harness.sessions.open, sessions, program, part, report };
+    return { ...harness, open: harness.sessions.open, sessions, program, part, report, dir };
   }
 
   // INF-974: the selected level survives filing and the queued dispatch's classification.
@@ -336,6 +354,90 @@ describe("programs (INF-799 piece 2)", () => {
       expect(other.tasks.graph.children(other.program.id)).toEqual([]);
     });
 
+    // Outside issue #227 review: a custom server's model whose own id is a whole key
+    // (fm-custom-.../openrouter/meter-9) is another offering than that key. The captain's
+    // pick of the key consents to that key alone, and the key keeps its own levels.
+    it("refuses a part naming another provider's premium model whose own id is the captain's key, and starts one naming the key", async () => {
+      const custom = "fm-custom-0123456789abcdef";
+      const collision = { provider: custom, id: "openrouter/meter-9" };
+      const collisionLevels = (model: { provider: string; id: string }) =>
+        model.provider === custom ? (["premium"] as const) : slotsFor(model);
+      const extras = {
+        realRouter: (db: Parameters<typeof catalogLessRouter>[0]) =>
+          catalogLessRouter(db, [usual, named, premium, collision], {
+            slotsFor: collisionLevels,
+          }),
+      };
+      const other = await programHarness(
+        `await task("Investigate the meter.", { model: "${custom}/openrouter/meter-9" }); return "checked";`,
+        1,
+        { extras, captainModel: "openrouter/meter-9" },
+      );
+      await vi.waitFor(
+        () => expect(other.tasks.get(other.program.id)?.status).toBe("dropped"),
+        PROGRAM_WAIT,
+      );
+      expect(other.tasks.graph.children(other.program.id)).toEqual([]);
+      expect(other.ops.join(" ")).toContain(
+        `names ${custom}/openrouter/meter-9, which is placed at premium`,
+      );
+      // The key meter-1 sits at low beside a premium custom model whose own id is that key.
+      const lowCollision = { provider: custom, id: "openrouter/meter-1" };
+      const keyed = await programHarness(
+        `await task("Read the meter.", { model: "openrouter/meter-1" }); return "read";`,
+        1,
+        {
+          extras: {
+            realRouter: (db: Parameters<typeof catalogLessRouter>[0]) =>
+              catalogLessRouter(db, [usual, named, lowCollision], { slotsFor: collisionLevels }),
+          },
+          model: named,
+        },
+      );
+      const part = await keyed.part(0);
+      expect(
+        new DecisionStore(keyed.db).routing({ taskIds: [part.id], chosen: true }).at(-1),
+      ).toMatchObject({ rule: "R0", provider: named.provider, model: named.id, named: true });
+      expect(keyed.sessionSpecs.find((spec) => spec.owner === part.id)?.model).toEqual(named);
+      await keyed.report(0, "Read it.");
+      await vi.waitFor(
+        () => expect(keyed.tasks.get(keyed.program.id)?.status).toBe("done"),
+        PROGRAM_WAIT,
+      );
+    });
+
+    // Outside issue #227 review: an own id two providers serve reaches both offerings, and the
+    // captain's pick of one key consents to that offering alone. The part is filed, since its
+    // name also reaches the consented offering, and the session waits when routing would open
+    // it on the other.
+    it("never opens a part on a premium offering the captain's pick does not reach, though its name reaches one that does", async () => {
+      const custom = { provider: "fm-custom-0123456789abcdef", id: premium.id };
+      const h = await programHarness(
+        `await task("Investigate the meter.", { model: "meter-9" }); return "checked";`,
+        1,
+        {
+          extras: {
+            realRouter: (db: Parameters<typeof catalogLessRouter>[0]) =>
+              catalogLessRouter(db, [usual, custom, premium], { slotsFor }),
+          },
+          captainModel: "openrouter/meter-9",
+        },
+      );
+      const filed = await vi.waitFor(() => {
+        const found = h.tasks.graph.children(h.program.id)[0];
+        if (!found) throw new Error("the part is not filed yet");
+        return found;
+      }, PROGRAM_WAIT);
+      await h.supervisor.starts.startQueuedNow(filed.key);
+      await tick();
+      const part = h.tasks.get(filed.id);
+      expect(part?.shape?.placement_wait).toMatchObject({
+        kind: "model",
+        words: englishOf(said("placePremiumModelWait", { model: "meter-9" })),
+      });
+      expect(h.sessionSpecs.filter((spec) => spec.owner === filed.id)).toEqual([]);
+    });
+
     it("never starts a waiting part whose model was moved to premium without the program's premium ask", async () => {
       // Filed while no computer serves its model, so it waits; then the
       // captain signs in to it and places it at premium.
@@ -426,6 +528,54 @@ describe("programs (INF-799 piece 2)", () => {
         const shape = opened[1]?.shape;
         expect(shape?.turns === "rolling" && shape.record.resume).toBeUndefined();
       }, PROGRAM_WAIT);
+    });
+
+    // Outside issue #227 review: a running part's fresh conversation is checked on the offering
+    // it would open, so the captain's pick of another provider's key with the same own id does not
+    // let a restart open it once the captain places it at premium.
+    it("keeps a part's context restart waiting when its own offering moves to premium and the captain's pick reaches only another", async () => {
+      // Another provider's model with the same own id; a custom connection's model cannot
+      // open a fresh conversation in this harness, which has no such connection.
+      const other = { provider: "github-copilot", id: premium.id };
+      const levels = new Map<string, readonly ("premium" | "high" | "medium" | "low")[]>([
+        [`${other.provider}/${other.id}`, ["low"]],
+      ]);
+      const h = await programHarness(
+        `await task("Investigate the meter.", { model: "meter-9" }); return "checked";`,
+        1,
+        {
+          extras: {
+            realRouter: (db: Parameters<typeof catalogLessRouter>[0]) =>
+              catalogLessRouter(db, [usual, other, premium], {
+                slotsFor: (model) => levels.get(`${model.provider}/${model.id}`) ?? slotsFor(model),
+              }),
+          },
+          model: other,
+          captainModel: "openrouter/meter-9",
+        },
+      );
+      const part = await h.part(0);
+      const opened = () => h.sessionSpecs.filter((spec) => spec.owner === part.id);
+      expect(opened().map((spec) => spec.model)).toEqual([other]);
+      levels.set(`${other.provider}/${other.id}`, ["premium"]);
+      h.sessions[0]?.emit({
+        type: "turn_failed",
+        taskId: part.id,
+        error: "This request exceeds the context window.",
+        contextOverflow: true,
+      });
+      h.sessions[0]?.emit({ type: "turn_end", taskId: part.id });
+      h.sessions[0]?.finishPrompt();
+      await tick();
+      expect(opened()).toHaveLength(1);
+      expect(h.tasks.get(part.id)?.status).toBe("active");
+      // Back below premium, the lane's next pass opens the waiting restart fresh on it.
+      levels.set(`${other.provider}/${other.id}`, ["low"]);
+      await h.supervisor.watch.sweepInbox(Date.now());
+      await vi.waitFor(
+        () => expect(opened().map((spec) => spec.model)).toEqual([other, other]),
+        PROGRAM_WAIT,
+      );
     });
 
     it("opens no new conversation for a part whose model sits at premium without the program's premium ask, by resume or a computer's reopen", async () => {
@@ -586,7 +736,7 @@ describe("programs (INF-799 piece 2)", () => {
       // language on the tile, in Activity and on the timeline.
       const fact = { m: "placePremiumModelWait", a: { model: "openrouter/meter-1" } };
       const german =
-        "Wartet: openrouter/meter-1, das für diese Aufgabe genannte Modell, liegt jetzt auf Premium, und Premium wurde nicht angefragt. Bestehende Arbeit bleibt, wo sie begonnen hat.";
+        "Wartet: openrouter/meter-1, das für diese Aufgabe genannte Modell, liegt jetzt in der Stufe „Auf Abruf“, und ein Modell auf Abruf wurde nicht angefragt. Bestehende Arbeit bleibt, wo sie begonnen hat.";
       const held = h.tasks.get(part.id) as TaskRecord;
       expect(held.shape?.placement_wait?.said).toEqual(fact);
       const tile = inLanguage("de", () => queueWaitOf(held, [], []));
@@ -968,6 +1118,179 @@ describe("programs (INF-799 piece 2)", () => {
       await restarted.disposeAll();
     }
   });
+
+  // The two combining tests each chain real git through a program: 2.3 and
+  // 2.6 s on the Linux check's fastest run, so five times that rounded up
+  // to a whole 5 s (docs/test-cohorts.md, "Budgets").
+  const COMBINE_BUDGET = 15_000;
+
+  // INF-10622 part combine-parts, the captain's Approve and build: a part
+  // from two or more labels waits for each, starts at the branch work goes
+  // into and brings each part's saved work in as one commit of its own,
+  // whichever default-branch version the part began at.
+  it(
+    "combines two parts begun at two default-branch versions into one commit each, leaving out one with nothing saved",
+    async () => {
+      const h = await programHarness(
+        `
+      await task("Cap the meter.", { label: "meter" });
+      await task("Cap the gauge.", { label: "gauge" });
+      await task("Look over the dial.", { label: "dial" });
+      return { combined: await task("Combine the caps.", { label: "both", from: ["meter", "gauge", "dial"] }), branch: "both" };
+      `,
+        4,
+        {
+          extras: { realWorkspace: true },
+          files: {
+            "meter.ts": "export const meter = 1;\n",
+            "gauge.ts": "export const gauge = 1;\n",
+          },
+        },
+      );
+      const meter = await h.part(0);
+      const v1 = gitIn(h.dir, "rev-parse", "main");
+      expect(gitIn(meter.worktreeDir, "rev-parse", "HEAD")).toBe(v1);
+      writeFileSync(join(meter.worktreeDir, "meter.ts"), "export const meter = 2;\n");
+      gitIn(meter.worktreeDir, "commit", "-am", "feat: cap the meter");
+      const meterCap = gitIn(meter.worktreeDir, "rev-parse", "HEAD");
+      // The default branch moves on before the next part begins.
+      writeFileSync(join(h.dir, "readme.md"), "Meter lab.\n");
+      gitIn(h.dir, "add", "readme.md");
+      gitIn(h.dir, "commit", "-m", "docs: name the lab");
+      const v2 = gitIn(h.dir, "rev-parse", "main");
+      await h.report(0, "Capped the meter.");
+      const gauge = await h.part(1);
+      expect(gitIn(gauge.worktreeDir, "rev-parse", "HEAD")).toBe(v2);
+      writeFileSync(join(gauge.worktreeDir, "gauge.ts"), "export const gauge = 2;\n");
+      gitIn(gauge.worktreeDir, "commit", "-am", "feat: cap the gauge");
+      const gaugeCap = gitIn(gauge.worktreeDir, "rev-parse", "HEAD");
+      await h.report(1, "Capped the gauge.");
+      // The dial's part commits nothing, so it saves nothing to bring in.
+      const dial = await h.part(2);
+      // Both caps are saved home on their kept refs before the combining part starts.
+      for (const part of [meter, gauge])
+        await vi.waitFor(
+          () => expect(h.tasks.get(part.id)?.workspaceState).toBe("removed"),
+          PROGRAM_WAIT,
+        );
+      const saved = (part: { id: string }) =>
+        h.tasks
+          .timeline(part.id)
+          .map((event) => (event.data as { saved?: { sha?: string } } | null)?.saved?.sha)
+          .find(Boolean) as string;
+      const [meterSaved, gaugeSaved] = [saved(meter), saved(gauge)];
+      // Each save holds that part's own commit.
+      expect(gitIn(h.dir, "merge-base", "--is-ancestor", meterCap, meterSaved)).toBe("");
+      expect(gitIn(h.dir, "merge-base", "--is-ancestor", gaugeCap, gaugeSaved)).toBe("");
+      await h.report(2, "The dial needs no cap.");
+
+      const both = await h.part(3);
+      expect(both.shape?.merge_from).toEqual([meter.key, gauge.key, dial.key]);
+      expect(both.shape).not.toHaveProperty("branch_from");
+      expect(
+        h.tasks.graph
+          .blockers(both.id)
+          .map((row) => row.id)
+          .sort(),
+      ).toEqual([meter.id, gauge.id, dial.id].sort());
+      // It starts at the branch work goes into as it stands, not at any part's commit.
+      expect(gitIn(both.worktreeDir, "rev-parse", "HEAD")).toBe(v2);
+      const brief = h.sessions[3]?.promptCalls[0] ?? "";
+      expect(brief).toContain(
+        `Bring in each part's work in this order, each as one commit of its own that names the part, for example git merge --squash <commit> and then git commit: 1. ${meter.key} "meter": ${meterSaved}; 2. ${gauge.key} "gauge": ${gaugeSaved}.`,
+      );
+      expect(brief).toContain(
+        `Left out, with nothing to bring in: ${dial.key} "dial" closed with no saved work.`,
+      );
+
+      // What the brief asks, as a crewmate runs it: each part one commit of its own.
+      for (const [commit, subject] of [
+        [meterSaved, "feat: bring in the meter's cap"],
+        [gaugeSaved, "feat: bring in the gauge's cap"],
+      ] as const) {
+        gitIn(both.worktreeDir, "merge", "--squash", commit);
+        gitIn(both.worktreeDir, "commit", "-m", subject);
+      }
+      const changed = (rev: string) =>
+        gitIn(both.worktreeDir, "diff-tree", "--no-commit-id", "--name-only", "-r", rev);
+      expect([changed("HEAD~1"), changed("HEAD")]).toEqual(["meter.ts", "gauge.ts"]);
+      expect(gitIn(both.worktreeDir, "rev-parse", "HEAD~2")).toBe(v2);
+      expect(readFileSync(join(both.worktreeDir, "meter.ts"), "utf8")).toBe(
+        "export const meter = 2;\n",
+      );
+      expect(readFileSync(join(both.worktreeDir, "gauge.ts"), "utf8")).toBe(
+        "export const gauge = 2;\n",
+      );
+      expect(readFileSync(join(both.worktreeDir, "readme.md"), "utf8")).toBe("Meter lab.\n");
+      await h.report(3, "Combined the caps.");
+      await vi.waitFor(() => expect(h.tasks.get(h.program.id)?.status).toBe("done"), PROGRAM_WAIT);
+    },
+    COMBINE_BUDGET,
+  );
+
+  // INF-10622 part combine-parts: every label in from is waited on as after
+  // is, a single label included, and a part already dropped when the
+  // combining part is filed holds nothing to wait for and is left out.
+  it(
+    "waits on a single from part, and combines without waiting on a part dropped before it was filed",
+    async () => {
+      const h = await programHarness(
+        `
+      const meter = task("Cap the meter.", { label: "meter" });
+      const polish = task("Polish the meter.", { label: "polish", from: "meter" });
+      await meter;
+      await polish;
+      const gauge = await task("Cap the gauge.", { label: "gauge" });
+      return { gauge, combined: await task("Combine the caps.", { label: "both", from: ["polish", "gauge"] }), branch: "both" };
+      `,
+        4,
+        { extras: { realWorkspace: true }, files: { "meter.ts": "export const meter = 1;\n" } },
+      );
+      const meter = await h.part(0);
+      const polishFiled = await vi.waitFor(() => {
+        const found = h.tasks.graph
+          .children(h.program.id)
+          .find((child) => child.shape?.program_part?.call === 1);
+        if (!found) throw new Error("polish is not filed");
+        return found;
+      }, PROGRAM_WAIT);
+      expect(polishFiled.shape?.branch_from).toBe(meter.key);
+      expect(h.tasks.graph.blockers(polishFiled.id).map((row) => row.id)).toEqual([meter.id]);
+      writeFileSync(join(meter.worktreeDir, "meter.ts"), "export const meter = 2;\n");
+      gitIn(meter.worktreeDir, "commit", "-am", "feat: cap the meter");
+      await h.report(0, "Capped the meter.");
+      const polish = await h.part(1);
+      writeFileSync(join(polish.worktreeDir, "meter.ts"), "export const meter = 3;\n");
+      gitIn(polish.worktreeDir, "commit", "-am", "feat: polish the meter");
+      await h.report(1, "Polished the meter.");
+      const gauge = await h.part(2);
+      // The first mate discards the gauge's part while it runs: the script reads null.
+      expect(
+        (await h.supervisor.settling.settle.settleTaskDetailed(gauge.id, "discard", true)).ok,
+      ).toBe(true);
+      await vi.waitFor(() => expect(h.tasks.get(gauge.id)?.status).toBe("dropped"), PROGRAM_WAIT);
+      await vi.waitFor(
+        () => expect(h.tasks.get(polish.id)?.workspaceState).toBe("removed"),
+        PROGRAM_WAIT,
+      );
+      const both = await h.part(3);
+      expect(both.shape?.merge_from).toEqual([polish.key, gauge.key]);
+      expect(h.tasks.graph.blockers(both.id).map((row) => row.id)).toEqual([polish.id]);
+      const brief = h.sessions[3]?.promptCalls[0] ?? "";
+      expect(brief).toMatch(new RegExp(`git commit: 1\\. ${polish.key} "polish": [0-9a-f]{40}\\.`));
+      expect(brief).toContain(
+        `Left out, with nothing to bring in: ${gauge.key} "gauge" was dropped.`,
+      );
+      await h.report(3, "Combined the caps.");
+      await vi.waitFor(() => expect(h.tasks.get(h.program.id)?.status).toBe("done"), PROGRAM_WAIT);
+      expect(h.tasks.latestResult(h.program.id)?.value).toEqual({
+        gauge: null,
+        combined: "Combined the caps.",
+        branch: "both",
+      });
+    },
+    COMBINE_BUDGET,
+  );
 
   // INF-8592 finding 3 part 1: the captain asked why a program needed a project; its parts
   // run in working copies of the default workspace instead.

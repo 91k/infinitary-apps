@@ -1,15 +1,20 @@
 import type { CutOffClass } from "@shared/authFailure";
 import type { InvokeRequest, InvokeResponse } from "@shared/ipc";
+import type { LeftoversReport } from "@shared/leftoverPrograms";
+import type { BrowserRuleValues } from "@shared/managedPolicy";
 import type { ComputerSignIns, signInPlace } from "@shared/signIns";
 import type { placedTaskFolders, WorkingCopyBase, WorkOrderResponse } from "@shared/work";
 import type { CheckedOut, Unpushed } from "@shared/workCopies";
 import { type ContractChangeName, contractChange } from "../connection/contractChanges";
 import type { JobExit } from "../jobs/jobManager";
-import type { ComputerPool } from "../routing/computerPool";
+import type { SaveThere } from "../orchestrator/crewUpdates";
+import type { ServedPool } from "../routing/computerPool";
 import type { PersonalVersion } from "../session/personalSet";
 import type { ModelSession, SessionFactories } from "../session/session";
+import type { LandingCheck } from "../workspace/landingRehearsal";
 import type { DependencyInstall } from "../workspace/workspaceService";
 import type { PlacedCopy } from "./placedCopies";
+import type { MoveCheckInput } from "./placedRehearsal";
 
 /**
  * What the crew and the home's other parts read of the computers that run
@@ -46,6 +51,23 @@ export class NotOpenThere extends Error {
 }
 
 /**
+ * A turn the computer there ended before its model took it, because the
+ * account its conversation holds there leaves the task's project out of its
+ * Use on (docs/subscriptions-tab.md, "Use on"), which this home has not heard
+ * yet: the home lets that conversation go, and its words wait unspent for a
+ * reopen that binds an allowed account or waits.
+ */
+export class UseOnRefusal extends Error {
+  constructor(taskId: string) {
+    // i18n-exempt: an internal signal the turn catches; no person reads it.
+    super(
+      `Task ${taskId}'s account there leaves its project out of its Use on, so its words wait.`,
+    );
+    this.name = "UseOnRefusal";
+  }
+}
+
+/**
  * A reattach-only open found no conversation to keep there: nothing opened,
  * and the home routes the new conversation and asks for it
  * (`reattach-only-open.md`).
@@ -64,9 +86,12 @@ export class NeedsNewConversation extends Error {
  * account over. Any other may have left one, and stays refused there.
  */
 export class NothingOpenedThere extends Error {
-  constructor(why: string) {
+  /** Use on left the task's project no account there (`UseOnLeftOut`). */
+  readonly leftOut: boolean;
+  constructor(why: string, leftOut?: true) {
     super(why);
     this.name = "NothingOpenedThere";
+    this.leftOut = leftOut === true;
   }
 }
 
@@ -78,8 +103,19 @@ export type PlacedHost = {
    * is open.
    */
   adopt(taskId: string): Promise<void>;
-  /** These tasks' computer is in reach and caught up: their lanes go on, and a waiting start may start. */
+  /**
+   * These tasks' computer is in reach and caught up: their lanes go on, a
+   * waiting start may start, and a move to or off it that waited goes on.
+   * The list is empty when only such a move waited.
+   */
   caughtUp(taskIds: readonly string[]): void;
+  /**
+   * The task's conversation opened here, or its reopen there at a turn's
+   * end settled: what waited on its lane for that open goes now, once its
+   * computer is caught up. It puts back no row in flight, which the sweep
+   * that asked for the open may still be delivering.
+   */
+  settled(taskId: string): void;
   /** A background job the crewmate's shell started there ended. */
   jobExit(taskId: string, exit: JobExit): void;
   /**
@@ -95,6 +131,16 @@ export type PlacedHost = {
    * a version-gated tool without this Mac restarting.
    */
   toolsNow?(taskId: string): readonly string[] | undefined;
+  /**
+   * How the task's conversation names the app's tools, which the home's
+   * answers to its tool calls there speak in (docs/axi-commands.md, "The switch").
+   */
+  appToolWordsOf?(taskId: string): import("../axi/appToolWords").AppToolWordsMode;
+  /**
+   * What a bare task command shows of its task (`task-command-facts.md`),
+   * read from the record as for a crewmate of this Mac (`CrewToolHooks.appCommandHome`).
+   */
+  taskCommandFacts?(taskId: string, command: string): Record<string, unknown>;
   /**
    * The model a conversation that opens on `machine` again - after that
    * computer restarted, or a turn ended that an open found running there -
@@ -156,11 +202,29 @@ export type PlacedHost = {
    */
   awayCopyKept?(taskId: string): void;
   /**
+   * The close of a still-open task's conversation on a computer it left
+   * did something there - ran its stops, ended programs, kept a job
+   * running (`PlacedCloses.closeThere`): its crewmate is told what, once
+   * per close order.
+   */
+  leftComputer?(taskId: string, deviceId: string, report: LeftoversReport, order: string): void;
+  /**
+   * Decides the jobs a closed task left running on computers it moved off
+   * (`LeftoverPrograms.decideKept`), once a close order there answered after
+   * the task closed recorded them.
+   */
+  decideKept?(taskId: string): unknown;
+  /**
+   * A closed task's work there is saved home and its working copy there is
+   * gone (`PlacedCopies.retire`): a task waiting to branch from it can start.
+   */
+  workHome?(taskId: string): void;
+  /**
    * That computer is back in reach: a save there for an update this Mac no
    * longer follows - it restarted, or lost that computer or its release - is
    * let go before anything waiting goes to it (`CrewUpdates.letGoReturned`).
    */
-  letGoUpdate?(machine: string): Promise<void>;
+  letGoUpdate?(machine: string): Promise<unknown>;
 };
 
 /** A read a computer that runs work answered "ask again", and how long it had waited. */
@@ -177,8 +241,15 @@ export type CrewMachines = {
    * (docs/task-browser.md, "On another computer"); false until it is read.
    */
   keepsBrowsers?(machine: string): boolean;
+  keepsTaskCommands?(machine: string): boolean;
   /** The task's computer is in reach and caught up, so its lane may go on. */
   ready(machine: string, taskId: string): boolean;
+  /**
+   * The save that computer does itself before its home updates it, while it
+   * is in reach and lists `work-update-saving` (`saveThereFor`); undefined
+   * for any other.
+   */
+  saveThere?(machine: string): SaveThere | undefined;
   /**
    * The bytes that computer's link would add now to an order on `channel` past the frame
    * `orderFrameBytes` gives it under the shortest request id in its shortest spelling (`frameRoom`),
@@ -198,12 +269,6 @@ export type CrewMachines = {
    * (`reattach-only-open.md`), so the home routes before anything new opens.
    */
   reattachOnly?(machine: string): boolean;
-  /**
-   * What that computer last said it serves, for a wait for a model to
-   * compare (`TaskMoves.waitsForModel`); a sign-in it adds or an allowance
-   * it reads again changes it.
-   */
-  servedState?(machine: string): string;
   /**
    * Since when the task's computer, in reach, has been catching up with it:
    * from the contact that brought the computer back, or from when its
@@ -319,8 +384,12 @@ export type CrewMachines = {
     headSha?: string,
     /** The approved version the task started on, read from there while its head builds on it. */
     builtOn?: string,
-    /** Recorded batch versions, for the line count only. */
+    /** Recorded batch versions, for the line count and the change reading. */
     batchBases?: readonly string[],
+    /** The reading is compared with another, so the default branch is brought up to date first. */
+    freshReading?: boolean,
+    /** The version a reviewer conversation last read: the answer names the commits and paths since. */
+    since?: string,
   ): Promise<WorkOrderResponse<"inf:working-copy:revision">>;
   /**
    * Whether the computer takes a task with no project (`speaksSeed`); absent
@@ -411,16 +480,39 @@ export type CrewMachines = {
     attempt: string,
     input: { repoId: string | null; head: string; branch: string; pack: string },
   ): Promise<PlacedCopy>;
+  /**
+   * A move's rehearsal there (`PlacedCopies.rehearseMoveIn`): what making
+   * the task's working copy there would refuse, changing nothing. Undefined
+   * for a computer on a build that cannot answer it.
+   */
+  rehearseMoveIn?(
+    machine: string,
+    taskId: string,
+    input: MoveCheckInput,
+  ): Promise<LandingCheck> | undefined;
   /** Removes the copy a move off that computer left there while it was out of reach (`PlacedCopies.removeAwayCopy`). */
   removeAwayCopy?(machine: string, taskId: string): Promise<void>;
-  /** Removes a working copy a move left there (`PlacedCopies.retireMoved`). */
-  retireMoved?(machine: string, taskId: string): Promise<void>;
+  /** Removes a working copy a move left there (`PlacedCopies.retireMoved`); `stay` names the move on each try. */
+  retireMoved?(machine: string, taskId: string, stay: number): Promise<void>;
   /**
    * A moved task's conversation starts over where it runs now: what this Mac
-   * kept of its conversation on the computer it left - the newest event, the
-   * callbacks answered - is set aside, so the new one's numbers start fresh.
+   * kept of an earlier conversation on a computer that runs work - the newest
+   * event, the callbacks answered - is set aside, so the new one's numbers
+   * start fresh. Asked at every move, one off this Mac included, just
+   * before its commit: it refuses while that conversation is still held
+   * here, and answers the step that sets the place aside, taken only once
+   * the commit is written. A move that does not commit keeps the place, so
+   * the computer it stays on is read on from its next event.
    */
-  forgetExecution?(taskId: string): void;
+  forgetExecution?(taskId: string): () => void;
+  /**
+   * A closed task's working copy there retired now, for a close that waits
+   * on it (`PlacedSessions.retireClosedCopy`); `discard` is the person's own.
+   */
+  retireClosedCopy?(
+    taskId: string,
+    options?: { discard?: boolean },
+  ): Promise<"removed" | "kept" | "none">;
   /** What the task's working copy there holds unmerged; null while nobody can tell. */
   workStatus(taskId: string): Promise<{ dirty: boolean; unlandedCommits: number } | null>;
   /**
@@ -450,6 +542,12 @@ export type CrewMachines = {
   unpushed?(taskId: string, pushed: string): Promise<Unpushed | undefined | null>;
   /** The computers that run work on the list, by device id. */
   computers(): readonly string[];
+  /**
+   * Whether the captain's Can take work is on for a listed computer
+   * (docs/devices.md, "What a computer can do"): off, no new task, Runs on
+   * or move goes there, while tasks already there finish there.
+   */
+  takesNewWork?(machine: string): boolean;
   /** The computer's name, as Devices lists it. */
   nameOf(machine: string): string;
   /** Its own name while the person chose another (`nameOf`), which selects it too. */
@@ -468,11 +566,12 @@ export type CrewMachines = {
    * for each model and each provider (docs/helper.md, "Its own sign-ins").
    * Never this Mac's sign-ins. `fresh` asks the computer again first, so an
    * open is accepted on what it serves now, not a report a change outran,
-   * and throws when it did not answer. `taskId` names a task starting
-   * there, whose project keeps to one plan side: a Claude account there on
-   * the other side is left out (`keptToSide`).
+   * and throws when it did not answer. `taskId` names the task the pool is
+   * for: an account there whose Use on leaves out its project is left out
+   * (`AccountSelector.offers`), and with no task, every account not on All
+   * projects is.
    */
-  served(machine: string, fresh?: boolean, taskId?: string): Promise<ComputerPool>;
+  served(machine: string, fresh?: boolean, taskId?: string): Promise<ServedPool>;
   /**
    * Marks, or clears, that the conversation the task's computer holds was
    * refused words here (`TaskMoves.refuseOpened`), kept across a restart of
@@ -489,15 +588,17 @@ export type CrewMachines = {
   signInsOf(machine: string): Promise<ComputerSignIns | null>;
   /**
    * The computer's own account a conversation held there is bound to, as
-   * that computer last said (`PlacedState.accountId`): the one its usage is
-   * booked on. Never one of this Mac's accounts; undefined when it named none.
+   * that computer last said (`PlacedState.accountId`). Never one of this
+   * Mac's accounts; undefined when it named none.
    */
   servingAccount(session: ModelSession): string | undefined;
   /**
    * The same account for a task, keyed as the cut-off contract names an
-   * account (`<account>@<computer>`, never one of this Mac's ids): from its
-   * open conversation, else the computer's roster. Undefined when it names
-   * none, or nothing has said yet.
+   * account (`<account>@<computer>`, never one of this Mac's ids), as that
+   * computer last said it: from its open conversation; else, while its
+   * roster is read, the one a conversation this Mac let go since that read
+   * was bound to, else that roster's row, read once at each contact's start.
+   * Undefined when it names none, or nothing has said yet.
    */
   accountOf(machine: string, taskId: string): string | undefined;
   /**
@@ -512,6 +613,15 @@ export type CrewMachines = {
    * a key of this Mac's own.
    */
   cutOffOf(account: string): { class: CutOffClass; since: number; resetsAt?: number } | undefined;
+  /**
+   * The hold that computer last said stands on one model of an account
+   * `accountOf` keyed (docs/quota.md, "A hold on one model"), until its
+   * reset; undefined for none, and for a key of this Mac's own.
+   */
+  modelHeldOf?(
+    account: string,
+    model: string,
+  ): { since: number; resetsAt: number; limit?: string } | undefined;
   /**
    * Whether that computer has said anything of its sign-ins since this Mac
    * started, so a cut-off on the account is known to stand or to be over;
@@ -533,8 +643,31 @@ export type CrewMachines = {
 
 /** What a task's browser on a computer tells this Mac, by the computer that asked. */
 export type PlacedBrowserSink = {
+  /** A managed home waits for the worker to apply its policy before opening or prompting a conversation. */
+  beforeWork?: (
+    deviceId: string,
+    taskId?: string,
+    freshWithoutBrowser?: boolean,
+    browserOpen?: boolean,
+  ) => Promise<void>;
+  openingBrowser?: (taskId: string) => void;
+  revocationToken?: (deviceId: string, taskId: string) => string | undefined;
+  /** False retries the fresh open; a token identifies the close its new shell supersedes. */
+  afterOpen?: (
+    deviceId: string,
+    taskId: string,
+    freshWithoutBrowser?: boolean,
+    beforeOpen?: string,
+  ) => Promise<false | string | undefined>;
+  disabledFor?: (task: string) => boolean;
+  legacyRefreshRequired?: (deviceId: string, taskId: string) => string | undefined;
+  legacyRefreshed?: (deviceId: string, taskId: string, token: string) => void;
   /** The captain's private sites list, lent to a task's browser there as it opens a page. */
-  privateSiteList?: () => string[];
+  privateSiteList?: (taskId: string) => string[];
+  /** Whether this Mac's own managed policy turned off the built-in engine, read as a browser there opens. */
+  installedOnly?: () => boolean;
+  /** This Mac's own managed policy's browser keys, which a browser there also follows. */
+  browserRules?: () => BrowserRuleValues;
   automaticSignIn?: (
     task: string,
     site: string,

@@ -51,8 +51,9 @@ export function taskWaitText(
     reset: "reset",
     start: "start time",
   };
-  // A wait with no next event says nothing of time: the captain found "time
-  // unknown" unnecessary on every task (INF-6805's plan, item 3).
+  // A wait with no next event says nothing of time (INF-6805's plan, item 3), and no
+  // line estimates an end. The one exception is below: background work says when it
+  // began, a fact that already happened.
   const event = wait.next
     ? `${words[wait.next.kind]}${wait.next.at <= now ? " was due" : ""} ${clock(wait.next.at)}`
     : null;
@@ -62,8 +63,13 @@ export function taskWaitText(
   // it stops in place of its label, as the tile does (INF-5578).
   if (line) return `${waitChainWords(line, now)}${recorded}`;
   if (!detail) return event ?? "";
-  // A task wait's label is the bare key it waits on.
+  // A task wait's label is the key it waits on, with its mark (`waitedTaskWords`).
   const label = wait.kind === "dependency" ? m.taskWaitOn({ on: wait.label }) : wait.label;
+  // A known start, never a future event: background work has no end to name, so a job
+  // wait without a next event says when it began. The whole line is one message so no
+  // language is left with the English label.
+  if (wait.kind === "job" && !event && wait.since !== undefined)
+    return m.taskWaitBackgroundRunningSince({ time: clock(wait.since) });
   return `${[label, event].filter(Boolean).join(" · ")}${recorded}`;
 }
 
@@ -122,13 +128,27 @@ export function waitStopsOf(task: {
   const line = task.waitChain;
   return wait?.kind === "dependency" &&
     line &&
-    wait.label === line.on &&
+    // The label may carry a mark after the key (`waitedTaskWords`); an older
+    // home sends no keys, and its label is the bare key.
+    (wait.taskKeys?.[0] ?? wait.label) === line.on &&
     (line.end !== undefined || line.until !== undefined || line.update)
     ? { wait, line }
     : undefined;
 }
 
-/** The record's existing attention box owns everything except checks and a lone job check-back. */
+/**
+ * A failed start's Could not start notice says what the task waits for, and
+ * that it may start again by itself, so its Waiting for Start wait would
+ * contradict it; the board's tile hides it the same way (`showsKanbanWait`).
+ */
+function noticeOwns(wait: TaskWait, task: { startNotice?: unknown }): boolean {
+  return wait.kind === "backlog" && Boolean(task.startNotice);
+}
+
+/**
+ * The record's existing attention box owns everything except checks, a lone
+ * job check-back and a failed start's Waiting for Start, which its notice owns.
+ */
 export function recordAttentionWaits(task: {
   waits?: readonly TaskWait[];
   blockedBy?: readonly string[];
@@ -136,12 +156,14 @@ export function recordAttentionWaits(task: {
   queueWait?: unknown;
   activity?: string | null;
   waitingCardId?: string | null;
+  startNotice?: unknown;
 }): TaskWait[] {
   const waits =
     task.waits?.filter(
       (wait) =>
         wait.kind !== "checks" &&
         wait.kind !== "run" &&
+        !noticeOwns(wait, task) &&
         (wait.kind !== "decision" || !task.waitingCardId),
     ) ?? [];
   const box = Boolean(
@@ -166,7 +188,9 @@ export function taskWaitStatus(
 ): TaskStatusReading {
   if (!task.waits?.length || reading.mark === "done" || reading.mark === "dropped") return reading;
   const owned = new Set(recordAttentionWaits(task).map((wait) => wait.id));
-  const remaining = task.waits.filter((wait) => !checksWait(wait) && !owned.has(wait.id));
+  const remaining = task.waits.filter(
+    (wait) => !checksWait(wait) && !owned.has(wait.id) && !noticeOwns(wait, task),
+  );
   const reason = remaining
     .map((wait) =>
       taskWaitText(

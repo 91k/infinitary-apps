@@ -16,7 +16,8 @@ import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileSizeWords } from "@shared/attachments";
-import { describe, expect, it } from "vitest";
+import { signInPlace } from "@shared/signIns";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   fakeCrewmate,
   fakeCrewTimersEachTest,
@@ -30,6 +31,8 @@ import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { renderDirections } from "../knowledge/directions";
 import { KnowledgeService } from "../knowledge/knowledgeService";
 import { crewmateHandoverDir } from "../paths";
+import type { CrewMachines } from "../placed/crewMachines";
+import { timeZoneFact } from "../prompts/timeZone";
 import { keepHandoverFiles } from "../tasks/handoverFiles";
 
 fakeCrewTimersEachTest();
@@ -292,6 +295,7 @@ describe("a crewmate's turn after its conversation folded into a summary", () =>
     return {
       crewmate,
       saved,
+      progress: (text: string, plan?: unknown) => h.specs[0]?.onProgress?.(text, plan),
       key: h.tasks.get(taskId)?.key ?? "",
       read: async () => {
         crewmate.emit({ type: "request_started" });
@@ -327,6 +331,20 @@ describe("a crewmate's turn after its conversation folded into a summary", () =>
     expect(await steer("Open the pull request.")).not.toContain(FOLDED);
   });
 
+  it("hands back the task's saved plan with the fold, since the summary may not hold it (INF-9143)", async () => {
+    const { crewmate, progress, read, steer } = await foldingTask();
+    await read();
+    progress("Briefed.", [
+      { label: "Fix the meter", short: "Fix", state: "current" },
+      { label: "Open the pull request", short: "PR", state: "next" },
+    ]);
+    crewmate.emit({ type: "context_compacted" });
+    const told = await steer("Report when the meter passes.");
+    expect(told).toContain(
+      ' Your saved plan, sent just now, reads 0 of 2 · Fix the meter: [{"label":"Fix the meter","short":"Fix","state":"current"},{"label":"Open the pull request","short":"PR","state":"next"}]. The summary may not hold it: if an item has moved, send the whole list with note_progress before you go on.',
+    );
+  });
+
   it("tells it again when the turn that told it never reached the model, and for each later fold", async () => {
     const { crewmate, read, steer } = await foldingTask();
     await read();
@@ -348,6 +366,169 @@ describe("a crewmate's turn after its conversation folded into a summary", () =>
     crewmate.emit({ type: "request_started" });
     await tick();
     expect(await steer("Report when the meter passes.")).toContain(FOLDED);
+  });
+});
+
+/**
+ * INF-13309's finding 6: on Dec 13 a MacBook joining and the computer list
+ * saved again changed every crew prompt, so 45 tasks started over 61 times.
+ * The list now rides a turn, held as directions are: the whole list on the
+ * first turn, again only when it changes, and the prompt never moves.
+ */
+describe("the captain's computers, as a crewmate's turns carry them", () => {
+  const MINI_LISTED =
+    "The captain's computers: the computer where your first mate lives, which keeps the task record and every project's folder; Kun's Mac mini, which runs work.";
+
+  /** A crewmate in its first turn while `listed` runs work; `list` changes which computers do. */
+  async function crewOn(listed: string[]) {
+    const crewmate = fakeCrewmate();
+    const names: Record<string, string> = {
+      mini: "Kun's Mac mini",
+      book: "Kun's MacBook Pro (2)",
+    };
+    let current = listed;
+    const machines = {
+      computers: () => current,
+      ready: () => false,
+      nameOf: (id: string) => names[id] ?? id,
+      placeOf: (id: string) => signInPlace({ name: names[id] ?? id, onThisMac: false }),
+      signInWait: () => undefined,
+    } as unknown as CrewMachines;
+    const h = setup(crewmate, { machines });
+    const { repo } = await h.repos.setup({ kind: "init", name: "meter" });
+    const { taskId } = await h.supervisor.intake.commission({
+      title: "Fix the meter",
+      intent: intentOf("Make the press meter count every press."),
+      repoId: repo.id,
+    });
+    await tick();
+    const read = async () => {
+      crewmate.emit({ type: "request_started" });
+      crewmate.finishPrompt();
+      await tick();
+    };
+    const steer = async (text: string) => {
+      await h.supervisor.steer.steerCrewmate(taskId, text);
+      await tick();
+      return crewmate.promptCalls.at(-1) ?? "";
+    };
+    const list = (ids: string[]) => {
+      current = ids;
+    };
+    return { h, crewmate, read, steer, list };
+  }
+
+  // The captain on INF-992: crewmates know "the machines the user has"; with
+  // one computer there is no other to know of.
+  it("says nothing of computers until one runs work", async () => {
+    const { crewmate, read, steer, list } = await crewOn([]);
+    expect(crewmate.promptCalls).toHaveLength(1);
+    expect(crewmate.promptCalls[0]).not.toContain("The captain's computers");
+    await read();
+    expect(await steer("Count the long presses too.")).not.toContain("The captain's computers");
+    await read();
+
+    list(["mini"]);
+    expect(await steer("Carry on with the meter.")).toContain(MINI_LISTED);
+  });
+
+  it("serves the whole list once, again when a computer joins or leaves, and keeps it out of the prompt", async () => {
+    const { h, crewmate, read, steer, list } = await crewOn(["mini"]);
+
+    expect(crewmate.promptCalls).toHaveLength(1);
+    expect(crewmate.promptCalls[0]).toContain(MINI_LISTED);
+    await read();
+    expect(await steer("Count the long presses too.")).not.toContain("The captain's computers");
+    await read();
+
+    list(["mini", "book"]);
+    const joined = await steer("Carry on with the meter.");
+    expect(joined).toContain(
+      "The captain's computers: the computer where your first mate lives, which keeps the task record and every project's folder; Kun's Mac mini, which runs work; Kun's MacBook Pro (2), which runs work.",
+    );
+    expect(joined).toContain("it supersedes earlier copies in this conversation.");
+    await read();
+    expect(await steer("Say what blocks you, or finish.")).not.toContain("The captain's computers");
+    await read();
+
+    list([]);
+    expect(await steer("Open the pull request.")).toContain(
+      "The captain's computers: only the computer where your first mate lives, which keeps the task record and every project's folder; no other computer runs work now.",
+    );
+    await read();
+    expect(await steer("Report when it passes.")).not.toContain("The captain's computers");
+
+    // One conversation throughout, under a prompt that never named a computer.
+    expect(h.sessionSpecs).toHaveLength(1);
+    expect(h.sessionSpecs[0]?.instructions.base).not.toContain("The captain's computers");
+  });
+});
+
+/**
+ * INF-14671's review: the captain's time zone sat in the stamped prompt
+ * with its offset from UTC, so a daylight saving shift would start every
+ * Claude crewmate's conversation over. It now rides a turn, held as the
+ * computers paragraph is, and crewmates still write card times in the
+ * captain's local time after the shift (FI3-1006).
+ */
+describe("the captain's time zone, as a crewmate's turns carry it", () => {
+  let zone: string | undefined;
+  beforeEach(() => {
+    zone = process.env.TZ;
+    process.env.TZ = "America/Los_Angeles";
+  });
+  afterEach(() => {
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  });
+
+  it("names the offset in force on the first turn, and the new one on the next turn after a daylight saving shift", async () => {
+    // Los Angeles left daylight saving time at 2 AM on Nov 1, 2026: 09:00 UTC.
+    // The clock moves only seconds across it, so no other wait comes due.
+    vi.setSystemTime(Date.parse("2026-11-01T08:59:50Z"));
+    const crewmate = fakeCrewmate();
+    // As the home passes it (`startHomeCrew`).
+    const h = setup(crewmate, { captainTimeZone: (at) => timeZoneFact(at) });
+    const { taskId } = await h.supervisor.intake.commission({
+      title: "Fix the meter",
+      intent: intentOf("Make the press meter count every press."),
+    });
+    await tick();
+    const read = async () => {
+      crewmate.emit({ type: "request_started" });
+      crewmate.finishPrompt();
+      await tick();
+    };
+    const steer = async (text: string) => {
+      await h.supervisor.steer.steerCrewmate(taskId, text);
+      await tick();
+      return crewmate.promptCalls.at(-1) ?? "";
+    };
+
+    expect(crewmate.promptCalls).toHaveLength(1);
+    expect(crewmate.promptCalls[0]).toContain(
+      "The captain's local time zone is America/Los_Angeles (UTC-07:00).",
+    );
+    await read();
+    expect(await steer("Count the long presses too.")).not.toContain(
+      "The captain's local time zone is",
+    );
+    await read();
+
+    vi.setSystemTime(Date.parse("2026-11-01T09:00:10Z"));
+    const shifted = await steer("Carry on with the meter.");
+    expect(shifted).toContain("The captain's local time zone is America/Los_Angeles (UTC-08:00).");
+    expect(shifted).toContain(
+      "This supersedes any earlier time zone or offset in this conversation.",
+    );
+    await read();
+    expect(await steer("Say what blocks you, or finish.")).not.toContain(
+      "The captain's local time zone is",
+    );
+
+    // One conversation throughout, under a prompt that never named a zone.
+    expect(h.sessionSpecs).toHaveLength(1);
+    expect(h.sessionSpecs[0]?.instructions.base).not.toContain("The captain's local time zone is");
   });
 });
 

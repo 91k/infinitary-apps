@@ -126,12 +126,42 @@ describe("the Claude classifier session", () => {
     // Not the person's servers, notes or ambient credentials: the machine's default login only.
     expect(options.mcpServers).toBeUndefined();
     expect(options.env?.CLAUDE_CODE_DISABLE_AUTO_MEMORY).toBe("1");
+    // INF-10096: a one-shot question makes no session-title request either.
+    expect(options.env?.CLAUDE_CODE_DISABLE_TERMINAL_TITLE).toBe("1");
     expect(options.env?.MAX_MCP_OUTPUT_TOKENS).toBeUndefined();
     expect(options.env?.ANTHROPIC_API_KEY).toBeUndefined();
     expect(options.env?.CLAUDE_CONFIG_DIR).toBeUndefined();
     expect(options.env?.CLAUDE_CODE_ENTRYPOINT).toBe("infinitary");
     expect(harness().inputs.map((input) => input.message.content)).toEqual(["Which way?"]);
     session.dispose();
+  });
+
+  // Issue #2123: the action reviewer's question writes its cache for five
+  // minutes; every other question keeps the client's own lifetime.
+  it("hands the client both five-minute cache switches for a question that asks, and neither otherwise", async () => {
+    const envOf = async (promptCache?: "5m") => {
+      const { factory, harness } = scriptedQuery({
+        onInput: (_message, emit) => emit(result("left")),
+      });
+      const session = await factoryWith(factory).open(
+        questionSessionSpec({
+          homeDir: "/tmp/fm-home",
+          binding: { backend: "claude", accountId: "acct_claude" },
+          model: { provider: CLAUDE_MODEL_PROVIDER, id: MODEL },
+          instruction: "Answer with exactly one of: left, right.",
+          ...(promptCache ? { promptCache } : {}),
+        }),
+      );
+      await session.prompt("Which way?");
+      session.dispose();
+      return harness().options.env ?? {};
+    };
+    const reviewer = await envOf("5m");
+    expect(reviewer.CLAUDE_CODE_PROMPT_CACHE_TTL).toBe("5m");
+    expect(reviewer.FORCE_PROMPT_CACHING_5M).toBe("1");
+    const other = await envOf();
+    expect(other).not.toHaveProperty("CLAUDE_CODE_PROMPT_CACHE_TTL");
+    expect(other).not.toHaveProperty("FORCE_PROMPT_CACHING_5M");
   });
 
   it("reports the one answer as closing words, with the turn's usage", async () => {
@@ -280,7 +310,8 @@ describe("the Claude classifier session", () => {
     }).open(spec);
     checkingLaunch = true;
     const asked = session.prompt("Which way?");
-    expect(launchReadStarted).toBe(true);
+    // The account's server-managed copy is read first, so the settings read starts a file read later.
+    await expect.poll(() => launchReadStarted).toBe(true);
     await session.abort();
     await asked;
     expect(hasActiveSession(CONFIG_DIR)).toBe(false);

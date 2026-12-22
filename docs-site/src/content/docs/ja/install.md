@@ -1,5 +1,19 @@
 ---
-source: e2741e4d23f81a07
+source:
+  start:
+    "c66c3127740a6480"
+  "#on-a-mac":
+    "41e34bebe6aafab9"
+  "#on-linux":
+    "a4001792478fe924"
+  "#on-windows":
+    "a0062e6fc6ecb262"
+  "#on-iphone-and-ipad":
+    "37bf114272f9b390"
+  "#what-you-need":
+    "8edaeb9a7c639d07"
+  "#your-first-launch":
+    "fb31037e15ecc404"
 title: インストール
 description: Mac、Linux、Windows 用の安定版 Infinitary をダウンロードするか、iPhone と iPad 用を App Store で入手します。
 ---
@@ -15,10 +29,15 @@ Apple シリコン搭載の Mac 用、または Intel 搭載の Mac 用の **デ
 
 ## Linux の場合 {#on-linux}
 
-Ubuntu または Debian では **.deb** パッケージを、Fedora では **.rpm** パッケージを選び、システムのソフトウェアインストーラーで開きます。
+Ubuntu または Debian では **.deb** パッケージを、Fedora または openSUSE では **.rpm** パッケージを選び、システムのソフトウェアインストーラーで開きます。
+openSUSE は署名のないパッケージをインストールする前に確認を求めるため、openSUSE ではターミナルで `sudo zypper install --allow-unsigned-rpm ./infinitary-*.rpm` を実行して .rpm をインストールします。
 Arch または Omarchy では Arch パッケージのレシピを、NixOS では Nix のレシピを使います。
-そのほかの x64 Linux システムでは、**AppImage** をダウンロードし、ファイルのプロパティでプログラムとしての実行を許可してから開きます。
-AppImage ではコンピューターがあなた本人であることを確認できないため、そこでは乗組員のシークレットの使用を、使用を承認するスマートフォンや Mac からしか許可できません。.deb、.rpm、Arch のパッケージなら、コンピューター自体であなたを確認できます。
+そのほかの x64 または ARM64 の Linux システムでは、**AppImage** をダウンロードし、ファイルのプロパティでプログラムとしての実行を許可してから開きます。
+AppImage ではコンピューターがあなた本人であることを確認できないため、そこでは乗組員のシークレットの使用を、使用を承認するスマートフォン、Mac、Windows PC からしか許可できません。.deb、.rpm、Arch のパッケージなら、コンピューター自体であなたを確認できます。
+
+systemd のある Linux では、Infinitary は乗組員のプログラムを専用のグループで動かします。デスクトップより低いプロセッサ優先度で、アプリとデスクトップの分を残すメモリ上限の下で動きます。
+プログラムがその上限に達すると、コンピュータはそれらを遅くし、それでも足りないときだけ 1 つを止めます。そのプログラムの担当の乗組員に知らせが届き、どうするかを決めます。
+コンテナの中など systemd がない環境ではこの上限はなく、メモリが尽きるとコンピュータは Infinitary より先に乗組員のプログラムを 1 つ止めます。
 
 ## Windows の場合 {#on-windows}
 
@@ -36,6 +55,9 @@ Intel または AMD の 64 ビットプロセッサーを搭載した Windows 11
 インストーラーは Infinitary をあなただけのためにインストールし、スタートメニューに追加して開きます。
 PC に Git for Windows がない場合、乗組員に必要なため、Infinitary が初回起動時にインストールを提案します。
 
+Infinitary は、乗組員のコマンドを、アプリとデスクトップの分を残すメモリ上限の下に保ちます。
+その上限を超えてコマンドがメモリを求めると、Windows はそれを拒否します。コマンドは PC のメモリを使い切る代わりにメモリ不足のエラーで失敗することがあります。そのコマンドの担当の乗組員に知らせが届き、どうするかを決めます。
+
 ## iPhone と iPad の場合 {#on-iphone-and-ipad}
 
 iPhone と iPad 版の Infinitary は [App Store](https://apps.apple.com/app/infinitary/id6838484382) で入手できます。
@@ -45,7 +67,7 @@ iPhone と iPad 版の Infinitary は [App Store](https://apps.apple.com/app/inf
 ## 必要なもの {#what-you-need}
 
 - **コンピューター。**
-  macOS 12 以降の Mac、x64 プロセッサーを搭載した Linux コンピューター、または x64 プロセッサーを搭載した Windows 11 PC（試験版）。
+  macOS 12 以降の Mac、x64 または ARM64 プロセッサーを搭載した Linux コンピューター、または x64 プロセッサーを搭載した Windows 11 PC（試験版）。
 - **AI のサブスクリプション。**
   一等航海士には、応答できるサブスクリプションが少なくとも 1 つ必要です：Codex、Grok、Claude、Kimi Code、Copilot、OpenCode Go、API キーを使う OpenRouter、または AWS へのサインインを使う Amazon Bedrock。
 - **Claude を使う場合は Claude Code。**

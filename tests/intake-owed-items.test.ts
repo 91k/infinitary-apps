@@ -1,0 +1,943 @@
+/**
+ * The list step's closed-check scripts (docs/outside-intake.md, "The list", "What a round lists"
+ * and "The rule"): owed-items.mjs, which decides from metadata alone which outside items a round
+ * owes a look and splits them into batches, and rule-text.mjs, which names the saved prompt's hash.
+ * The intent is the maintainer's ask that each round handle every owed item with no cap (INF-11447),
+ * and the listing incidents 10, 25 and 30 the reader's replay cases recorded before the list step.
+ */
+
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, describe, expect, it } from "vitest";
+import { extractRulePrompt, loadIntakePage } from "../scripts/evals/intakeFixture.ts";
+import type { Saved, SavedComment, SavedItem } from "../scripts/intake/owed-items.mjs";
+import {
+  BATCH_SIZE,
+  loginsToRead,
+  owedItems,
+  readSaved,
+  readsToSave,
+} from "../scripts/intake/owed-items.mjs";
+import { ruleText } from "../scripts/intake/rule-text.mjs";
+import { renderAppToolReply } from "../src/core/axi/appToolCommands.ts";
+
+const OWED_CLI = fileURLToPath(new URL("../scripts/intake/owed-items.mjs", import.meta.url));
+const RULE_CLI = fileURLToPath(new URL("../scripts/intake/rule-text.mjs", import.meta.url));
+const PAGE = fileURLToPath(new URL("../docs/outside-intake.md", import.meta.url));
+const REPO = "https://api.github.com/repos/example-org/infinitary";
+
+const dirs: string[] = [];
+afterEach(() => {
+  while (dirs.length) rmSync(dirs.pop()!, { recursive: true, force: true });
+});
+
+const MAINTAINER = { login: "maintainer-1", association: "OWNER" };
+const PERMISSIONS = { "maintainer-1": "admin" };
+
+function item(
+  number: number,
+  created: string,
+  extra: {
+    author?: string;
+    association?: string;
+    labels?: string[];
+    comments?: number;
+    pull?: boolean;
+    closed?: string;
+    type?: string;
+  } = {},
+): SavedItem {
+  return {
+    number,
+    created_at: created,
+    updated_at: created,
+    comments: extra.comments ?? 0,
+    user: { login: extra.author ?? `reporter-${number}`, type: extra.type ?? "User" },
+    author_association: extra.association ?? "NONE",
+    labels: (extra.labels ?? ["needs triage", "bug"]).map((name) => ({ name })),
+    ...(extra.pull ? { pull_request: { url: `${REPO}/pulls/${number}` } } : {}),
+    ...(extra.closed ? { closed_at: extra.closed } : {}),
+  };
+}
+
+function comment(
+  number: number,
+  created: string,
+  login: string,
+  association = "NONE",
+  type = "User",
+): SavedComment {
+  return {
+    issue_url: `${REPO}/issues/${number}`,
+    created_at: created,
+    user: { login, type },
+    author_association: association,
+  };
+}
+const crew = (number: number, created: string) =>
+  comment(number, created, MAINTAINER.login, MAINTAINER.association);
+
+/** What `infinitary-forge-axi read` prints for a gateway answer with this body, through the app's own renderer. */
+function printedRead(path: string, fields: string[], body: unknown, status = 200): string {
+  const text = JSON.stringify({
+    status,
+    ok: status < 300,
+    requestId: "REQ-1",
+    nextPath: null,
+    body,
+  });
+  return renderAppToolReply(
+    "infinitary-forge-axi",
+    "read",
+    { kind: "answer", answer: { text } },
+    [],
+    { toolName: "github_read", params: { path, fields } },
+  );
+}
+
+/** GitHub list reads that found nothing, each as infinitary-forge-axi read saves an empty page. */
+function saveEmpty(dir: string, files: string[]): void {
+  for (const file of files) writeFileSync(join(dir, file), printedRead(`/${file}`, ["number"], []));
+}
+
+/** A pushes read that found no run, as infinitary-forge-axi read saves it. */
+function saveNoPushes(dir: string): void {
+  writeFileSync(
+    join(dir, "pushes-1"),
+    printedRead("/runs", ["workflow_runs.head_sha"], { total_count: 0, workflow_runs: [] }),
+  );
+}
+
+/** The four task record list reads, each as the command prints a search that matched nothing. */
+function saveNoneInFlight(dir: string): void {
+  const none = "matching: 0\ntasks: 0 matching tasks\n";
+  for (const kind of ["drafts", "asks", "picks", "send"])
+    writeFileSync(join(dir, `tasks-${kind}-1`), none);
+}
+
+describe("owed-items.mjs, what a round lists", () => {
+  it("lists an item its reporter commented on after the crew's reply, and not one the crew answered last (incident 10)", () => {
+    const result = owedItems({
+      since: "2026-12-04T17:00:00Z",
+      open: [
+        item(115, "2026-12-03T12:00:00Z", { comments: 1 }),
+        item(117, "2026-12-03T14:00:00Z", { comments: 2 }),
+      ],
+      comments: [
+        crew(115, "2026-12-04T17:30:00Z"),
+        crew(117, "2026-12-04T17:10:00Z"),
+        comment(117, "2026-12-04T19:30:00Z", "reporter-117"),
+      ],
+      permissions: PERMISSIONS,
+    });
+    expect(result.batches).toEqual([[117]]);
+    expect(result.skipped.unchanged).toBe(1);
+  });
+
+  it("lists every owed item with no cap, no-reply items oldest first, in batches of at most 20 (incident 25)", () => {
+    const fresh = Array.from({ length: 30 }, (_, i) =>
+      item(298 + i, `2026-12-0${1 + Math.floor(i / 10)}T1${i % 10}:00:00Z`),
+    );
+    const follow = Array.from({ length: 4 }, (_, i) =>
+      item(210 + i, `2026-11-28T1${i}:00:00Z`, { comments: 2, labels: ["needs triage", "idea"] }),
+    );
+    const comments = follow.flatMap((f, i) => [
+      crew(f.number, `2026-11-29T1${i}:00:00Z`),
+      comment(f.number, `2026-12-04T2${3 - i}:00:00Z`, `reporter-${f.number}`),
+    ]);
+    const result = owedItems({
+      since: null,
+      open: [...follow, ...fresh],
+      comments,
+      permissions: PERMISSIONS,
+    });
+    expect(result.listed).toBe(34);
+    expect(result.noReply).toBe(30);
+    expect(result.batches.map((b) => b.length)).toEqual([20, 14]);
+    // The no-reply lane first, oldest filed first; then the item whose reporter acted longest ago.
+    expect(result.batches.flat().slice(0, 30)).toEqual(
+      Array.from({ length: 30 }, (_, i) => 298 + i),
+    );
+    expect(result.batches.flat().slice(30)).toEqual([213, 212, 211, 210]);
+  });
+
+  it("lists the oldest item with no crew reply on the day's first round, never deferring it (incident 30)", () => {
+    const result = owedItems({
+      since: null,
+      open: [item(340, "2026-12-05T08:00:00Z"), item(173, "2026-12-01T08:00:00Z", { comments: 1 })],
+      comments: [comment(173, "2026-12-01T09:00:00Z", "reporter-173")],
+      permissions: PERMISSIONS,
+    });
+    expect(result.batches).toEqual([[173, 340]]);
+  });
+
+  it("leaves an earlier item with comments but nothing new for the day's first round", () => {
+    const result = owedItems({
+      since: "2026-12-05T17:00:00Z",
+      open: [item(173, "2026-12-01T08:00:00Z", { comments: 3 })],
+      permissions: PERMISSIONS,
+    });
+    expect(result.listed).toBe(0);
+    expect(result.skipped.unchanged).toBe(1);
+  });
+
+  it("never lists what waits on its author, what a writer or an automation opened, or what is in flight", () => {
+    const result = owedItems({
+      since: null,
+      open: [
+        item(1, "2026-12-01T08:00:00Z", { labels: ["bug", "waiting on author"] }),
+        item(2, "2026-12-01T08:00:00Z", {
+          author: "maintainer-1",
+          association: "OWNER",
+          labels: ["bug"],
+        }),
+        item(3, "2026-12-01T08:00:00Z", {
+          author: "maintainer-1",
+          association: "OWNER",
+          labels: ["bug", "from-app"],
+        }),
+        item(4, "2026-12-01T08:00:00Z", { author: "dependabot[bot]", type: "Bot", pull: true }),
+        item(5, "2026-12-01T08:00:00Z"),
+        item(6, "2026-12-01T09:00:00Z"),
+      ],
+      permissions: PERMISSIONS,
+      inFlight: [5],
+    });
+    expect(result.batches).toEqual([[3, 6]]);
+    expect(result.skipped).toEqual({
+      waitingOnAuthor: 1,
+      canWrite: 1,
+      automation: 1,
+      inFlight: 1,
+      unchanged: 0,
+    });
+  });
+
+  it("counts a member without write permission as an outside account", () => {
+    const result = owedItems({
+      since: "2026-12-04T00:00:00Z",
+      open: [item(8, "2026-12-01T08:00:00Z", { comments: 2 })],
+      comments: [
+        crew(8, "2026-12-04T01:00:00Z"),
+        comment(8, "2026-12-04T02:00:00Z", "member-2", "MEMBER"),
+      ],
+      permissions: { ...PERMISSIONS, "member-2": "read" },
+    });
+    expect(result.batches).toEqual([[8]]);
+  });
+
+  it("lists a pull request its author pushed to after the crew's reply, and every open accepted one", () => {
+    const result = owedItems({
+      since: "2026-12-04T00:00:00Z",
+      open: [
+        item(20, "2026-12-01T08:00:00Z", { pull: true, comments: 1, labels: ["needs triage"] }),
+        item(21, "2026-12-01T09:00:00Z", { pull: true, comments: 1, labels: ["accepted"] }),
+        item(22, "2026-12-01T10:00:00Z", { pull: true, comments: 1, labels: ["needs triage"] }),
+      ],
+      comments: [
+        crew(20, "2026-12-04T01:00:00Z"),
+        crew(21, "2026-12-04T01:00:00Z"),
+        crew(22, "2026-12-04T03:00:00Z"),
+      ],
+      pulls: [
+        { number: 20, head: { sha: "a".repeat(40) } },
+        { number: 22, head: { sha: "b".repeat(40) } },
+      ],
+      pushes: [
+        { head_sha: "a".repeat(40), created_at: "2026-12-04T02:00:00Z" },
+        { head_sha: "b".repeat(40), created_at: "2026-12-04T02:00:00Z" },
+      ],
+      permissions: PERMISSIONS,
+    });
+    expect(result.batches).toEqual([[21, 20]]);
+  });
+
+  it("lists a closed item only when an outside account commented after it closed", () => {
+    const result = owedItems({
+      since: "2026-12-04T00:00:00Z",
+      closed: [
+        item(30, "2026-11-20T08:00:00Z", { closed: "2026-12-04T01:00:00Z", comments: 2 }),
+        item(31, "2026-11-20T08:00:00Z", { closed: "2026-12-04T05:00:00Z", comments: 2 }),
+      ],
+      comments: [
+        comment(30, "2026-12-04T03:00:00Z", "reporter-30"),
+        comment(31, "2026-12-04T03:00:00Z", "reporter-31"),
+      ],
+      permissions: PERMISSIONS,
+    });
+    expect(result.batches).toEqual([[30]]);
+  });
+
+  it("refuses until each account that may write has its permission saved, and names them", () => {
+    const saved = {
+      open: [item(9, "2026-12-01T08:00:00Z", { comments: 1 })],
+      comments: [crew(9, "2026-12-04T01:00:00Z")],
+    };
+    expect(loginsToRead(saved)).toEqual(["maintainer-1"]);
+    expect(() => owedItems({ ...saved, since: null })).toThrow(/maintainer-1/);
+  });
+
+  it("reads the answers infinitary-forge-axi read saves, and prints batches from the command line", () => {
+    const dir = mkdtempSync(join(tmpdir(), "owed-items-"));
+    dirs.push(dir);
+    // The shape infinitary-forge-axi read prints, with fields picked: status lines, the items, the next page.
+    writeFileSync(
+      join(dir, "open-1"),
+      [
+        "status: 200",
+        "ok: true",
+        "nextPath: /repositories/1/issues?state=open&page=2",
+        "count: 2",
+        "items[2]:",
+        "  - number: 97",
+        "    user:",
+        "      login: reporter-97",
+        "      type: User",
+        "    labels[2]{name}:",
+        "      bug",
+        "      needs triage",
+        "    comments: 1",
+        '    created_at: "2026-11-25T17:17:33Z"',
+        "    author_association: NONE",
+        "  - number: 99",
+        "    user:",
+        "      login: reporter-99",
+        "      type: User",
+        "    labels[1]{name}:",
+        "      bug",
+        "    comments: 0",
+        '    created_at: "2026-11-25T18:25:53Z"',
+        "    author_association: CONTRIBUTOR",
+        'help[1]: "Run `infinitary-forge-axi read` for the next page"',
+      ].join("\n"),
+    );
+    writeFileSync(
+      join(dir, "comments-1"),
+      [
+        "status: 200",
+        "ok: true",
+        "count: 1",
+        "items[1]:",
+        `  - issue_url: "${REPO}/issues/97"`,
+        "    user:",
+        "      login: maintainer-1",
+        "      type: User",
+        '    created_at: "2026-11-26T10:00:00Z"',
+        "    author_association: OWNER",
+      ].join("\n"),
+    );
+    saveNoneInFlight(dir);
+    saveEmpty(dir, ["closed-1", "pulls-1"]);
+    saveNoPushes(dir);
+    const logins = execFileSync(process.execPath, [OWED_CLI, "logins", "--dir", dir], {
+      encoding: "utf8",
+    });
+    expect(logins.trim()).toBe("maintainer-1");
+    const refused = spawnSync(
+      process.execPath,
+      [OWED_CLI, "batches", "--dir", dir, "--since", "none today"],
+      { encoding: "utf8" },
+    );
+    expect(refused.status).toBe(2);
+    expect(refused.stderr).toContain(
+      "1 GitHub read is not saved, such as permission-maintainer-1: run owed-items.mjs reads",
+    );
+    writeFileSync(
+      join(dir, "permission-maintainer-1"),
+      "status: 200\nok: true\npermission: admin\n",
+    );
+    expect(readSaved(dir).permissions).toEqual({ "maintainer-1": "admin" });
+    const out = execFileSync(
+      process.execPath,
+      [OWED_CLI, "batches", "--dir", dir, "--since", "none today"],
+      { encoding: "utf8" },
+    );
+    expect(out).toContain("Listed 1 (1 with no crew reply) in 1 batches");
+    expect(out).toContain("Batch 1: 99");
+    writeFileSync(join(dir, "pulls-1"), "status: 403\nok: false\nerror: rate limited\n");
+    const failed = spawnSync(
+      process.execPath,
+      [OWED_CLI, "batches", "--dir", dir, "--since", "none today"],
+      { encoding: "utf8" },
+    );
+    expect(failed.status).toBe(2);
+    expect(failed.stderr).toContain("pulls-1 holds a refused read");
+  });
+
+  // INF-13758: INF-13753's list read the task record by hand, found no in-flight task though 94
+  // were live, and relisted 662 items. The script now reads the saved answers itself.
+  it("refuses batches until the task record reads are saved, then leaves out the items they hold", () => {
+    const dir = mkdtempSync(join(tmpdir(), "owed-items-flight-"));
+    dirs.push(dir);
+    writeFileSync(
+      join(dir, "open-1"),
+      [
+        "status: 200",
+        "ok: true",
+        "count: 3",
+        "items[3]:",
+        ...[1539, 1540, 1542].flatMap((number, i) => [
+          `  - number: ${number}`,
+          "    user:",
+          `      login: reporter-${number}`,
+          "      type: User",
+          "    labels[2]{name}:",
+          "      bug",
+          "      needs triage",
+          "    comments: 0",
+          `    created_at: "2026-12-14T1${i}:00:00Z"`,
+          "    author_association: NONE",
+        ]),
+      ].join("\n"),
+    );
+    const refused = spawnSync(
+      process.execPath,
+      [OWED_CLI, "batches", "--dir", dir, "--since", "none today"],
+      { encoding: "utf8" },
+    );
+    expect(refused.status).toBe(2);
+    expect(refused.stderr).toContain("4 task record reads are not saved, such as tasks-drafts-1");
+    const reads = execFileSync(process.execPath, [OWED_CLI, "in-flight", "--dir", dir], {
+      encoding: "utf8",
+    });
+    expect(reads.split("\n")[1]).toBe(
+      `infinitary-task-axi tasks --status live --text "Outside intake asks" --limit 100 > ${join(dir, "tasks-asks-1")}`,
+    );
+    saveNoneInFlight(dir);
+    writeFileSync(
+      join(dir, "tasks-asks-1"),
+      [
+        "shown: 1",
+        "total: 1",
+        "tasks[1]{key,status,title,waiting}:",
+        '  INF-13649,open,Outside intake asks,"Waits for your Start · since Dec 14, 8:59 PM"',
+      ].join("\n"),
+    );
+    expect(
+      execFileSync(process.execPath, [OWED_CLI, "in-flight", "--dir", dir], { encoding: "utf8" }),
+    ).toBe(
+      `infinitary-task-axi tasks --key INF-13649 --field goal > ${join(dir, "goal-INF-13649")}\n`,
+    );
+    writeFileSync(
+      join(dir, "goal-INF-13649"),
+      'field: goal\nas: text\noffset: 1\nlength: 61\nvalue: "Items: 1540, 1553\\n\\nAsks from the outside intake round INF-13629."',
+    );
+    expect(
+      execFileSync(process.execPath, [OWED_CLI, "in-flight", "--dir", dir], { encoding: "utf8" }),
+    ).toBe("In flight: 2 items from 1 live tasks.\n");
+    saveEmpty(dir, ["closed-1", "comments-1", "pulls-1"]);
+    saveNoPushes(dir);
+    const out = execFileSync(
+      process.execPath,
+      [OWED_CLI, "batches", "--dir", dir, "--since", "none today", "--in-flight", "#1542"],
+      { encoding: "utf8" },
+    );
+    expect(out).toContain("Listed 1 (1 with no crew reply) in 1 batches;");
+    expect(out).toContain(" 2 in flight,");
+    expect(out).toContain("Batch 1: 1539\n");
+  });
+
+  // INF-15873: the list seat never prints a saved file, so it could not learn the oldest open item's
+  // filing to write the comments read; it printed a read or skipped the comments, and bounded out.
+  it("names each GitHub read still to save as a command, comments from the oldest open item, until every page is saved", () => {
+    const base = mkdtempSync(join(tmpdir(), "owed-items-reads-"));
+    dirs.push(base);
+    // The list step runs `reads` first, before its folder exists; a shell's `> FILE` makes none.
+    const dir = join(base, "list");
+    const reads = (...extra: string[]) =>
+      spawnSync(
+        process.execPath,
+        [
+          OWED_CLI,
+          "reads",
+          "--dir",
+          dir,
+          "--repo",
+          "example-org/infinitary",
+          "--since",
+          "none today",
+          ...extra,
+        ],
+        { encoding: "utf8" },
+      );
+    const files = (out: string) =>
+      out
+        .trim()
+        .split("\n")
+        .map((line) => line.replace(/^.* > /, ""));
+    const open =
+      "/repos/example-org/infinitary/issues?state=open&sort=created&direction=asc&per_page=100";
+    const itemFields = [
+      "number",
+      "created_at",
+      "updated_at",
+      "comments",
+      "user.login",
+      "user.type",
+      "author_association",
+      "labels.name",
+      "pull_request.url",
+    ];
+    const first = reads();
+    expect(first.status).toBe(0);
+    expect(existsSync(dir)).toBe(true);
+    // Comments wait for the first open page, which names the oldest open item.
+    expect(files(first.stdout)).toEqual(
+      ["open-1", "closed-1", "pulls-1", "pushes-1"].map((f) => join(dir, f)),
+    );
+    expect(first.stdout.split("\n")[0]).toBe(
+      `infinitary-forge-axi read --path '${open}&page=1' ${itemFields.map((f) => `--fields ${f}`).join(" ")} > ${join(dir, "open-1")}`,
+    );
+    expect(first.stdout).toMatch(
+      /\/runs\?created=%3E%3D\d{4}-\d\d-\d\dT\d\d:00:00Z&per_page=100&page=1' /,
+    );
+
+    // A full first page, oldest filed 2026-11-02T08:00:00Z, owes a second.
+    const full = Array.from({ length: 100 }, (_, i) =>
+      item(400 + i, new Date(Date.parse("2026-11-02T08:00:00Z") + i * 3_600_000).toISOString(), {
+        comments: i === 0 ? 1 : 0,
+      }),
+    );
+    writeFileSync(join(dir, "open-1"), printedRead(`${open}&page=1`, itemFields, full));
+    const second = reads();
+    expect(files(second.stdout)).toEqual(
+      ["open-2", "closed-1", "comments-1", "pulls-1", "pushes-1"].map((f) => join(dir, f)),
+    );
+    expect(second.stdout).toContain(
+      "/issues/comments?since=2026-11-02T08:00:00Z&sort=created&direction=asc&per_page=100&page=1' --fields issue_url",
+    );
+
+    // Empty pages print as the app prints them, `0 items` and `0 workflow_runs`.
+    writeFileSync(
+      join(dir, "open-2"),
+      printedRead(`${open}&page=2`, itemFields, [item(500, "2026-12-01T08:00:00Z")]),
+    );
+    writeFileSync(join(dir, "closed-1"), printedRead("/closed", itemFields, []));
+    writeFileSync(
+      join(dir, "comments-1"),
+      printedRead("/comments", ["issue_url"], [crew(400, "2026-11-03T08:00:00Z")]),
+    );
+    writeFileSync(join(dir, "pulls-1"), printedRead("/pulls", ["number", "head.sha"], []));
+    writeFileSync(
+      join(dir, "pushes-1"),
+      printedRead("/runs", ["workflow_runs.head_sha"], { total_count: 0, workflow_runs: [] }),
+    );
+    expect(readFileSync(join(dir, "pulls-1"), "utf8")).toContain("items: 0 items");
+    const third = reads();
+    expect(third.stdout).toBe(
+      `infinitary-forge-axi read --path /repos/example-org/infinitary/collaborators/maintainer-1/permission --fields permission > ${join(dir, "permission-maintainer-1")}\n`,
+    );
+
+    // A refused read is named and printed again, so the list step reads it once more.
+    writeFileSync(
+      join(dir, "permission-maintainer-1"),
+      printedRead("/permission", ["permission"], { message: "Not Found" }, 404),
+    );
+    const again = reads();
+    expect(again.stdout.split("\n")[0]).toBe(
+      "permission-maintainer-1 holds a refused read (status 404), so it counts as not saved.",
+    );
+    expect(files(again.stdout).slice(1)).toEqual([join(dir, "permission-maintainer-1")]);
+    writeFileSync(
+      join(dir, "permission-maintainer-1"),
+      printedRead("/permission", ["permission"], { permission: "admin" }),
+    );
+    expect(reads().stdout).toBe("All 7 GitHub reads are saved.\n");
+
+    saveNoneInFlight(dir);
+    const out = execFileSync(
+      process.execPath,
+      [OWED_CLI, "batches", "--dir", dir, "--since", "none today"],
+      {
+        encoding: "utf8",
+      },
+    );
+    expect(out).toContain("Listed 100 (100 with no crew reply) in 5 batches");
+
+    const noRepo = spawnSync(
+      process.execPath,
+      [OWED_CLI, "reads", "--dir", dir, "--since", "none today"],
+      {
+        encoding: "utf8",
+      },
+    );
+    expect(noRepo.status).toBe(2);
+    expect(noRepo.stderr).toContain("--repo takes OWNER/REPO");
+    const help = spawnSync(process.execPath, [OWED_CLI, "--help"], { encoding: "utf8" });
+    expect(help.status).toBe(0);
+    expect(help.stdout).toContain("owed-items.mjs reads --dir DIR --repo OWNER/REPO --since");
+  });
+
+  // A live list run saved the runs read with fields head_sha and created_at, which match nothing
+  // under a runs answer's workflow_runs, and the script crashed instead of naming the read.
+  it("reads a saved workflow runs answer's nested list, and refuses one whose fields matched nothing", () => {
+    const dir = mkdtempSync(join(tmpdir(), "owed-items-runs-"));
+    dirs.push(dir);
+    // As infinitary-forge-axi read printed check-file-flag.yml's runs with workflow_runs.head_sha and .created_at.
+    writeFileSync(
+      join(dir, "pushes-1"),
+      [
+        "status: 200",
+        "ok: true",
+        "nextPath: /repositories/1/actions/workflows/check-file-flag.yml/runs?per_page=2&page=2",
+        "count: 2",
+        "body:",
+        "  workflow_runs[2]{head_sha,created_at}:",
+        '    9061ba679644714d69e7089496ccbdcdf53215c8,"2026-12-10T09:56:12Z"',
+        '    222a2278a3bf7e77f5024fe64eb44a60aeb200d9,"2026-12-10T09:49:51Z"',
+      ].join("\n"),
+    );
+    expect(readSaved(dir).pushes).toEqual([
+      { head_sha: "9061ba679644714d69e7089496ccbdcdf53215c8", created_at: "2026-12-10T09:56:12Z" },
+      { head_sha: "222a2278a3bf7e77f5024fe64eb44a60aeb200d9", created_at: "2026-12-10T09:49:51Z" },
+    ]);
+    // The same read with fields head_sha and created_at, as it printed.
+    writeFileSync(
+      join(dir, "pushes-1"),
+      [
+        "status: 200",
+        "ok: true",
+        "nextPath: /repositories/1/actions/workflows/check-file-flag.yml/runs?per_page=2&page=2",
+        'note: "Nothing in the answer matched head_sha, created_at."',
+        "body:",
+      ].join("\n"),
+    );
+    expect(() => readSaved(dir)).toThrow(
+      /pushes-1 holds no list \(Nothing in the answer matched head_sha, created_at\.\)/,
+    );
+  });
+});
+
+describe("owed-items.mjs property (fixed seed): every owed item lands in exactly one batch, and nothing else", () => {
+  // Rule, from docs/outside-intake.md, "What a round lists": on the day's first round, an open item
+  // is listed exactly when it is not waiting on its author, not opened by an automation account or
+  // (outside `from-app`) by an account that can write, not in flight, and it has no crew reply, its
+  // newest outside act is newer than the crew's newest reply, or it is an accepted pull request; each
+  // listed item sits in exactly one batch of at most 20, the no-reply ones before the rest.
+  function mulberry32(seed: string) {
+    let h = 2166136261;
+    for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
+    let a = h >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const SEED = "inf-11460-owed-items-v1";
+  const ROUNDS = 400;
+
+  it(`holds over ${ROUNDS} generated rounds (seed ${SEED})`, () => {
+    const rand = mulberry32(SEED);
+    const chance = (p: number) => rand() < p;
+    const base = Date.parse("2026-11-20T00:00:00Z");
+    const iso = (hours: number) => new Date(base + hours * 3_600_000).toISOString();
+    const writers = ["maintainer-1", "maintainer-2"];
+    let listedTotal = 0;
+    for (let round = 0; round < ROUNDS; round++) {
+      const count = Math.floor(rand() * 70);
+      const open: SavedItem[] = [];
+      const comments: SavedComment[] = [];
+      const pulls: { number: number; head: { sha: string } }[] = [];
+      const pushes: { head_sha: string; created_at: string }[] = [];
+      const inFlight: number[] = [];
+      const expected = new Map<number, "fresh" | "follow">();
+      for (let n = 1; n <= count; n++) {
+        const created = Math.floor(rand() * 400);
+        const byWriter = chance(0.1);
+        const bot = !byWriter && chance(0.05);
+        const labels = [chance(0.5) ? "bug" : "idea"];
+        if (chance(0.1)) labels.push("waiting on author");
+        if (chance(0.15)) labels.push("from-app");
+        const pull = chance(0.3);
+        if (pull && chance(0.3)) labels.push("accepted");
+        const acts: { at: number; crew: boolean }[] = [];
+        for (let c = Math.floor(rand() * 5); c > 0; c--) {
+          const at = created + 1 + Math.floor(rand() * 100);
+          const isCrew = chance(0.5);
+          const who = isCrew
+            ? writers[Math.floor(rand() * 2)]!
+            : chance(0.2)
+              ? "dependabot[bot]"
+              : `reporter-${n}-${c}`;
+          const botComment = who.endsWith("[bot]");
+          comments.push(
+            comment(n, iso(at), who, isCrew ? "MEMBER" : "NONE", botComment ? "Bot" : "User"),
+          );
+          if (!botComment) acts.push({ at, crew: isCrew });
+        }
+        const author = byWriter ? "maintainer-2" : bot ? "renovate[bot]" : `reporter-${n}`;
+        open.push(
+          item(n, iso(created), {
+            author,
+            association: byWriter ? "MEMBER" : "NONE",
+            type: bot ? "Bot" : "User",
+            labels,
+            pull,
+            comments: comments.filter((c) => c.issue_url!.endsWith(`/issues/${n}`)).length,
+          }),
+        );
+        if (pull) {
+          const sha = n.toString(16).padStart(40, "0");
+          pulls.push({ number: n, head: { sha } });
+          if (chance(0.4)) {
+            const at = created + Math.floor(rand() * 100);
+            pushes.push({ head_sha: sha, created_at: iso(at) });
+            acts.push({ at, crew: false });
+          }
+        }
+        const flying = chance(0.1);
+        if (flying) inFlight.push(n);
+        // The expected answer, worked out from the rule's words over what was generated.
+        if (
+          labels.includes("waiting on author") ||
+          bot ||
+          (byWriter && !labels.includes("from-app")) ||
+          flying
+        )
+          continue;
+        const crewTimes = acts.filter((a) => a.crew).map((a) => a.at);
+        const outsideTimes = acts.filter((a) => !a.crew).map((a) => a.at);
+        const newestCrew = crewTimes.length ? Math.max(...crewTimes) : null;
+        const newestOutside = outsideTimes.length ? Math.max(...outsideTimes) : null;
+        if (newestCrew === null) expected.set(n, "fresh");
+        else if (
+          (newestOutside !== null && newestOutside > newestCrew) ||
+          (pull && labels.includes("accepted"))
+        )
+          expected.set(n, "follow");
+      }
+      const result = owedItems({
+        since: null,
+        open,
+        comments,
+        pulls,
+        pushes,
+        inFlight,
+        permissions: { "maintainer-1": "admin", "maintainer-2": "write" },
+      });
+      const flat = result.batches.flat();
+      expect(new Set(flat).size, `round ${round}: an item sits in two batches`).toBe(flat.length);
+      expect(
+        result.batches.every((b) => b.length > 0 && b.length <= BATCH_SIZE),
+        `round ${round}: batch size`,
+      ).toBe(true);
+      expect(
+        [...flat].sort((a, b) => a - b),
+        `round ${round}: listed set`,
+      ).toEqual([...expected.keys()].sort((a, b) => a - b));
+      const firstFollow = flat.findIndex((n) => expected.get(n) === "follow");
+      if (firstFollow >= 0)
+        expect(
+          flat.slice(firstFollow).every((n) => expected.get(n) === "follow"),
+          `round ${round}: lane order`,
+        ).toBe(true);
+      listedTotal += flat.length;
+    }
+    // The generator reaches the interesting cases: many rounds list several batches.
+    expect(listedTotal).toBeGreaterThan(ROUNDS * 10);
+  });
+});
+
+describe("owed-items.mjs reads, bounded: following it saves every page the round needs", () => {
+  // Rule, from docs/outside-intake.md, "The list": running each read `reads` prints, and `reads`
+  // again until it prints none, always ends with every page saved of the open items, the comments
+  // since the previous round (on the day's first round, since the oldest open item was filed), the
+  // open pull requests and the pushes since the previous round (else the hour a day before), and the
+  // permission of each login whose author association could hold write access, on a saved item or
+  // comment; `batches` refuses while `reads` still names one. Pages hold 3 items here so every
+  // count from 0 to 7 crosses one or two page ends.
+  const PAGE = 3;
+  const MAX = 7;
+  const NOW = Date.parse("2026-12-05T12:30:00Z");
+  const REPO_PATH = "/repos/example-org/infinitary";
+  const hours = (h: number) =>
+    new Date(Date.parse("2026-12-01T00:00:00Z") + h * 3_600_000)
+      .toISOString()
+      .replace(".000Z", "Z");
+
+  /** GitHub as the reads page it: each list by `per_page` and `page`, filtered by `since` and `created`. */
+  function serve(
+    github: Required<Pick<Saved, "open" | "closed" | "comments" | "pulls" | "pushes">>,
+    path: string,
+  ) {
+    const [route, query = ""] = path.slice(REPO_PATH.length).split("?");
+    const params = new URLSearchParams(query);
+    const per = Number(params.get("per_page"));
+    const page = Number(params.get("page") ?? 1);
+    const slice = <T>(list: T[]) => list.slice((page - 1) * per, page * per);
+    if (route === "/issues" && params.get("state") === "open") return slice(github.open);
+    if (route === "/issues") return slice(github.closed);
+    if (route === "/issues/comments")
+      return slice(github.comments.filter((c) => c.created_at >= (params.get("since") ?? "")));
+    if (route === "/pulls") return slice(github.pulls);
+    const from = (params.get("created") ?? "").replace(/^>=/, "");
+    return slice(github.pushes.filter((run) => run.created_at >= from));
+  }
+
+  it(`holds for every count from 0 to ${MAX} of open items, comments, pull requests and pushes, on either kind of round`, () => {
+    let cases = 0;
+    for (const since of [null, "2026-12-01T12:00:00Z"])
+      for (let openCount = 0; openCount <= MAX; openCount++)
+        for (let commentCount = 0; commentCount <= MAX; commentCount++)
+          for (let pullCount = 0; pullCount <= MAX; pullCount++)
+            for (let pushCount = 0; pushCount <= MAX; pushCount++) {
+              // Open items filed from day 1, hours apart, the second by a member who may write; one
+              // closed item filed on day 0.
+              const open = Array.from({ length: openCount }, (_, i) =>
+                item(
+                  10 + i,
+                  hours(i * 5),
+                  i === 1 ? { author: "member-2", association: "MEMBER" } : {},
+                ),
+              );
+              const closed = [item(1, hours(-24), { closed: hours(-2) })];
+              // Comments alternate crew and reporter: the first on the closed item before any open
+              // item was filed, the rest on the open items, each after its item's filing, so some
+              // fall between the oldest and the newest filing; oldest first, as GitHub lists them.
+              const comments = Array.from({ length: commentCount }, (_, i) => {
+                const on = i === 0 || openCount === 0 ? 1 : 10 + (i % openCount);
+                const time = on === 1 ? hours(i - 1) : hours(5 * (i % openCount) + 1 + i);
+                return i % 2 === 0 ? crew(on, time) : comment(on, time, `reporter-${i}`);
+              }).sort((a, b) => a.created_at.localeCompare(b.created_at));
+              const pulls = Array.from({ length: pullCount }, (_, i) => ({
+                number: 100 + i,
+                head: { sha: String(i).padStart(40, "0") },
+              }));
+              // Two pushes before either window, one after the previous round but before the hour a
+              // day before NOW (2026-12-04T12:00:00Z), and the rest inside both.
+              const pushes = [
+                ...Array.from({ length: 2 }, (_, i) => ({
+                  head_sha: "f".repeat(40),
+                  created_at: hours(-48 - i),
+                })),
+                { head_sha: "e".repeat(40), created_at: hours(60) },
+                ...Array.from({ length: pushCount }, (_, i) => ({
+                  head_sha: String(i).padStart(40, "0"),
+                  created_at: hours(108 + i),
+                })),
+              ];
+              const github = { open, closed, comments, pulls, pushes };
+
+              const saved: Required<Saved> = {
+                open: [],
+                closed: [],
+                comments: [],
+                pulls: [],
+                pushes: [],
+                permissions: {},
+                pages: {},
+              };
+              let rounds = 0;
+              for (;;) {
+                const reads = readsToSave(saved, {
+                  repo: "example-org/infinitary",
+                  since,
+                  now: NOW,
+                  pageSize: PAGE,
+                });
+                if (reads.length === 0) break;
+                rounds++;
+                expect(rounds, `case ${cases}: still reading`).toBeLessThanOrEqual(
+                  Math.ceil((MAX + 1) / PAGE) + 3,
+                );
+                for (const read of reads) {
+                  const login = read.path.match(/\/collaborators\/([^/]+)\/permission$/)?.[1];
+                  if (login) {
+                    saved.permissions[login] = "admin";
+                    saved.pages[read.file] = 1;
+                    continue;
+                  }
+                  const list = serve(github, read.path) as never[];
+                  const kind = read.file.replace(/-\d+$/, "") as
+                    | "open"
+                    | "closed"
+                    | "comments"
+                    | "pulls"
+                    | "pushes";
+                  (saved[kind] as never[]).push(...list);
+                  saved.pages[read.file] = list.length;
+                }
+              }
+
+              // What the rule's words say each list must hold, worked out from the generated data.
+              const commentsFrom = since ?? open[0]?.created_at ?? "2026-12-04T12:00:00Z";
+              const pushesFrom = since ?? "2026-12-04T12:00:00Z";
+              const label = `case ${cases}: ${JSON.stringify({ since, openCount, commentCount, pullCount, pushCount })}`;
+              expect(
+                saved.open.map((i) => i.number),
+                label,
+              ).toEqual(open.map((i) => i.number));
+              expect(
+                saved.closed.map((i) => i.number),
+                label,
+              ).toEqual([1]);
+              expect(saved.comments, label).toEqual(
+                comments.filter((c) => c.created_at >= commentsFrom),
+              );
+              expect(saved.pulls, label).toEqual(pulls);
+              expect(saved.pushes, label).toEqual(
+                pushes.filter((run) => run.created_at >= pushesFrom),
+              );
+              const writers = [
+                ...new Set(
+                  [...open, ...closed, ...comments.filter((c) => c.created_at >= commentsFrom)]
+                    .filter((t) =>
+                      ["OWNER", "MEMBER", "COLLABORATOR"].includes(String(t.author_association)),
+                    )
+                    .map((t) => String(t.user?.login)),
+                ),
+              ].sort();
+              expect(Object.keys(saved.permissions).sort(), label).toEqual(writers);
+              cases++;
+            }
+    expect(cases).toBe(2 * (MAX + 1) ** 4);
+  });
+});
+
+describe("rule-text.mjs, the saved prompt's hash", () => {
+  it("names the hash of the prompt the page quotes, which the evaluations serve as the rule", () => {
+    const page = readFileSync(PAGE, "utf8");
+    const { text, named, hash } = ruleText(page);
+    expect(named).toBe(hash);
+    expect(text).toBe(extractRulePrompt(loadIntakePage()));
+    expect(execFileSync(process.execPath, [RULE_CLI], { encoding: "utf8" }).trim()).toBe(text);
+  });
+
+  it("fails a page whose prompt changed without its hash line, and a saved prompt that is not main's", () => {
+    const dir = mkdtempSync(join(tmpdir(), "rule-text-"));
+    dirs.push(dir);
+    const page = readFileSync(PAGE, "utf8");
+    const edited = join(dir, "page.md");
+    writeFileSync(
+      edited,
+      page.replace(
+        "> Every other follow-up waits in the backlog for the captain.",
+        "> Every other follow-up waits.",
+      ),
+    );
+    const stale = spawnSync(process.execPath, [RULE_CLI, "--check", "--page", edited], {
+      encoding: "utf8",
+    });
+    expect(stale.status).toBe(1);
+    expect(stale.stdout).toContain("Page mismatch");
+    const { hash } = ruleText(page);
+    const saved = spawnSync(
+      process.execPath,
+      [RULE_CLI, "--check", "--saved", "Rule text 0123456789ab"],
+      { encoding: "utf8" },
+    );
+    expect(saved.status).toBe(1);
+    expect(saved.stdout).toContain(`main's is ${hash}`);
+    const same = spawnSync(
+      process.execPath,
+      [RULE_CLI, "--check", "--saved", `Rule text ${hash}`],
+      { encoding: "utf8" },
+    );
+    expect(same.status).toBe(0);
+  });
+});

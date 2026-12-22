@@ -82,10 +82,11 @@ With no project in focus, other projects' tasks count and list under No tag.
   Closing the search, or focusing a project that lacks the tag, lets go of it.
   The tag row is one Tab stop: ← and → move along it, and Enter or Space presses.
 - **Group tasks.**
-  Tasks' third header button, drawn while the panel is open, opens a menu of By status (the default) and By tag; the choice is kept in the panel's store across restarts.
-  By tag lists Pinned, one group per tag that has tasks, No tag, then Done · 7d (`byTagGroupsOf`, `tagGroupsOf`); it has no Waiting on you group.
-  Tag groups start folded and keep each fold; inside one, rows run waiting on you, working, queued, then backlog and read as in their own groups, and a task with two tags lists under both.
-  A folded tag group draws a bar of one segment per task, waiting on you in blue and working in ember, that rests and presses as a folded parent task's bar does (`tagGroupBarOf`), and still lists its rows waiting on you under the bar (`foldedTagRowsOf`).
+  Tasks' third header button, drawn while the panel is open, opens a menu of By status (the default), By tag and By priority; the choice is kept in the panel's store across restarts.
+  By tag lists Pinned, one group per tag that has tasks, No tag, then Done · 7d (`gatheredNavGroupsOf`, `tagGroupsOf`); it has no Waiting on you group.
+  Tag groups start folded and keep each fold; inside one, rows rank by priority first, then waiting on you, working, queued and backlog, oldest first (INF-11097), read as in their own groups, and a task with two tags lists under both.
+  A folded tag group draws a bar of one segment per task, waiting on you in blue and working in ember, that rests and presses as a folded parent task's bar does (`gatheredGroupBarOf`), and still lists its rows waiting on you under the bar (`foldedGatheredRowsOf`).
+  By priority shares that machinery (`gatheredRowsOf`, `priorityGroupsOf`): Pinned, urgent, high, normal, low, then Done · 7d, each level listing every unfinished task at it once, urgent and high open until a press, each press kept (`openPriorityGroupsOf`); it needs no tags, so it is never dim.
   While a tag is pressed only its group shows, open; where no tags apply, By tag is dim with a line saying why and the list stays by status.
 - **The task board.**
   Its own tag row and By tag view (`docs/task-board.md`).
@@ -144,7 +145,7 @@ Any window may press it, a view on another computer included, and the press coun
 The home refuses an unknown or removed project, one that already has a tag, and a start before tagging is ready, answering the reason; the window says it under the button, and nothing is sent.
 The first mate's turn carries the words and one note, `[tag suggestion request]` (`tagSuggestionNote`, `src/core/orchestrator/tagSuggestionNote.ts`), which the press adds and the words never do.
 The note names the project; how many tasks each check reach holds, read by `TagWork.tasksIn`; whether Tag tasks automatically asks now and who answers; and the steps.
-The steps: read the open tasks with the tasks tool, propose 8 to 14 tags, kind tags worded so a task fits at most one and part tags named the way the project names them, siblings together, each described with the nearest work that does not qualify and example task keys; put up one decision card with a box per tag and one question on which existing tasks to check; revise it by reply; on the click, add the ticked tags with `project-tags` and start `project-tag-check`.
+The steps: list the open tasks with the tasks tool, and the done ones when fewer than 20 are open, and, since a list row carries a title and no goal or date, read a sample by key for goals and for which done tasks closed in the last 30 days; propose 8 to 14 tags, kind tags worded so a task fits at most one and part tags named the way the project names them, siblings together, each described with the nearest work that does not qualify and example task keys; put up one decision card with a box per tag and one question on which existing tasks to check; revise it by reply; on the click, add the ticked tags with `project-tags` and start `project-tag-check`.
 The first mate never tags a task itself, because a tag it sets is fixed for good.
 The note rides only that turn and its parked copy, which a failed turn serves again, so it costs the first mate's standing context nothing; Ask again on an unanswered message sends the words alone.
 

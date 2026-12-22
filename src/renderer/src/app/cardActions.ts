@@ -1,3 +1,5 @@
+import { readerSheetAccount } from "@shared/allowanceReader";
+import type { AttachedFile } from "@shared/attachments";
 import { NOTE_DONE_ACTION_ID } from "@shared/cardLeave";
 import type { CardNote } from "@shared/cardNotes";
 import type {
@@ -19,7 +21,6 @@ import {
   cardQuestionsBytes,
   withAnythingElse,
 } from "@shared/cards";
-import { homeTakesChoiceAttachments } from "@shared/choiceCarried";
 import {
   COMPOSER_NOTICE_WORDS,
   type ComposerNotice,
@@ -30,22 +31,37 @@ import {
 import { deviceArrival } from "@shared/deviceArrival";
 import * as m from "@shared/i18n/messages.generated";
 import { integrationSignIn, openedSection } from "@shared/integrations";
-import { messagePicturesGo, picturesBytes } from "@shared/pictureSets";
+import {
+  messagePicturesGo,
+  picturesBytes,
+  takeFilesWithinBudget,
+  toTurnFile,
+} from "@shared/pictureSets";
 import type { FrameAnswers, FrameBox } from "@shared/plugins/bridge";
 import { isPreparing } from "../attachments/intake";
 import { forgetMarked, markedPictureCount, markedPictures } from "../cards/markedPictures";
 import { clearSecretValues, readSecretValues } from "../cards/SecretAskFields";
 import { readBringPicks } from "../cards/SecretBringPicks";
 import type { ImageAttachment } from "../design";
-import { changesOff, changesOffWords, doneThereWords, isView } from "../devices/viewWords";
+import {
+  changesOff,
+  changesOffWords,
+  doneThereWords,
+  fileOtherMacWords,
+  isView,
+} from "../devices/viewWords";
 import { isCardOverlayPage } from "../overlay/overlayPage";
-import { picturesRefusal, takePictures, takesPictureSets } from "./composer";
+import { openReaderSheet } from "../settings/AllowanceReaderSheet";
+import { arrivalOf } from "../settings/accountArrival";
+import { landingOf } from "../settings/settingsLanding";
+import { askWrapped } from "../settings/wrappedAsk";
+import { readCardsAgain } from "./cardsReadAgain";
+import { picturesRefusal, takePictures, takesAnyFiles, takesPictureSets } from "./composer";
 import { pressesSoFar } from "./presses";
 import { messageProjectFilter } from "./projectFocus";
 import { pickProjectFolder } from "./projectFolder";
 import { savedCardAnswers } from "./savedCardAnswers";
 import { withoutKey } from "./stack";
-import { readCardsAgain } from "./stackActions";
 import { noteCardPress } from "./stageCleared";
 import type { ShellGet, ShellSet } from "./store";
 
@@ -74,7 +90,8 @@ export type CardSlice = {
   replyDrafts: Record<string, string>;
   replyNotes: Record<string, CardNote[]>;
   pointAtCard: string | null;
-  annotationPick: { cardId: string; note: CardNote; box: FrameBox } | null;
+  /** `keys` when the words were picked in visual mode, so focus goes back to them after Queue. */
+  annotationPick: { cardId: string; note: CardNote; box: FrameBox; keys?: boolean } | null;
   /** Selected words with Point at off: the host offers Copy and Annotate under them, and opens no editor yet. */
   annotationOffer: { cardId: string; note: CardNote; box: FrameBox } | null;
   /** Replies in flight, by card: the send control's own guard. */
@@ -85,6 +102,9 @@ export type CardSlice = {
   replyPastes: Record<string, PastedText[]>;
   attachReplyPaste: (cardId: string, text: string, name?: string) => void;
   removeReplyPaste: (cardId: string, id: string) => void;
+  replyFiles: Record<string, AttachedFile[]>;
+  attachReplyFiles: (cardId: string, items: AttachedFile[]) => AttachedFile[];
+  removeReplyFile: (cardId: string, id: string) => void;
   replyImages: Record<string, ImageAttachment[]>;
   /**
    * Cards whose thread the captain collapsed into the card (FI3-1130). The
@@ -137,8 +157,17 @@ export type CardSlice = {
   showReplyNotice: (cardId: string, notice: ComposerNotice) => void;
   dismissReplyNotice: (cardId: string) => void;
   removeReplyImage: (cardId: string, id: string) => void;
-  /** Send the captain's reply under a card; the core routes it to the author. */
-  sendReply: (cardId: string, collect?: () => Promise<FrameAnswers | undefined>) => Promise<void>;
+  /**
+   * Send the captain's reply under a card; the core routes it to the author.
+   * `answersAlone` lets the body's changed answers go with no words, as the
+   * send key from a question sends them (docs/card-threads.md, "Current
+   * settings on replies").
+   */
+  sendReply: (
+    cardId: string,
+    collect?: () => Promise<FrameAnswers | undefined>,
+    answersAlone?: boolean,
+  ) => Promise<void>;
   /** Collapse the thread beside a card into its foot; the messages stay on the record. */
   closeThread: (cardId: string) => void;
   openThread: (cardId: string) => void;
@@ -188,35 +217,40 @@ export function leaveCard(
     : window.infinitary.cards.minimize(cardId, true);
 }
 
-/** What waits in a card's field besides its words: its queued notes, pasted files and pictures. */
-type FieldHeld = { notes: CardNote[]; pastes: PastedText[]; images: ImageAttachment[] };
+/** What waits in a card's field besides its words: its queued notes, pasted files, attached files and pictures. */
+type FieldHeld = {
+  notes: CardNote[];
+  pastes: PastedText[];
+  files: AttachedFile[];
+  images: ImageAttachment[];
+};
 
 export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
   /**
    * Whether this window's home takes a press that carries the field (`choice-attachments.md`):
    * an older home reads the value strictly and refuses it, so against one nothing but the
-   * words goes and the rest stays in the field, as before. Only a view asks.
+   * words goes and the rest stays in the field, as before. A view reads it from its home's
+   * welcome (docs/view.md, "What the cards there read").
    */
-  const homeCarries = async (): Promise<boolean> => {
-    if (!isView(get().thisMac)) return true;
-    try {
-      return homeTakesChoiceAttachments(true, (await window.infinitary.app.healthcheck()).changes);
-    } catch {
-      return false;
-    }
+  const homeCarries = (): boolean => {
+    const mac = get().thisMac;
+    return !isView(mac) || mac.choiceAttachments === true;
   };
   const heldIn = (cardId: string): FieldHeld | undefined => {
     const s = get();
     const held = {
       notes: s.replyNotes[cardId] ?? [],
       pastes: s.replyPastes[cardId] ?? [],
+      files: s.replyFiles[cardId] ?? [],
       images: s.replyImages[cardId] ?? [],
     };
-    return held.notes.length + held.pastes.length + held.images.length > 0 ? held : undefined;
+    return held.notes.length + held.pastes.length + held.files.length + held.images.length > 0
+      ? held
+      : undefined;
   };
   /**
    * Whether what waits can go with a press now (`choice-attachments.md`): a file still
-   * being read, or pictures past a message's, keep it and the press, and the field says why.
+   * being read, or pictures/files past a message's budget, keep it and the press, and the field says why.
    */
   const heldCanGo = (cardId: string, held: FieldHeld): boolean => {
     const sets = takesPictureSets(get());
@@ -228,7 +262,9 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
             sets,
           )
         ? picturesRefusal(sets)
-        : undefined;
+        : held.files.length > 0 && !takesAnyFiles(get())
+          ? ("file-other-mac" as const)
+          : undefined;
     if (notice) set((s) => ({ replyNotices: { ...s.replyNotices, [cardId]: notice } }));
     return notice === undefined;
   };
@@ -237,6 +273,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
     set((s) => ({
       replyNotes: withoutKey(s.replyNotes, cardId),
       replyPastes: withoutKey(s.replyPastes, cardId),
+      replyFiles: withoutKey(s.replyFiles, cardId),
       replyImages: withoutKey(s.replyImages, cardId),
       replyNotices: withoutKey(s.replyNotices, cardId),
     }));
@@ -244,6 +281,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
     set((s) => ({
       replyNotes: { ...s.replyNotes, [cardId]: held.notes },
       replyPastes: { ...s.replyPastes, [cardId]: held.pastes },
+      replyFiles: { ...s.replyFiles, [cardId]: held.files },
       replyImages: { ...s.replyImages, [cardId]: held.images },
     }));
   /**
@@ -268,10 +306,16 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
       ...drawn,
     ];
     drawnFit(images);
+    const mac = get().thisMac;
+    if (held.files.length > 0 && isView(mac) && !mac.anyFiles) {
+      throw new Error(fileOtherMacWords(mac));
+    }
     const files = held.pastes.map(({ text, name }) => ({ text, ...(name ? { name } : {}) }));
+    const attachedFiles = held.files.map(toTurnFile);
     return {
       ...(held.notes.length ? { notes: held.notes } : {}),
       ...(files.length ? { files } : {}),
+      ...(attachedFiles.length ? { attachedFiles } : {}),
       ...(images.length ? { images } : {}),
     };
   };
@@ -342,6 +386,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
     replyErrors: {},
     replyNotices: {},
     replyPastes: {},
+    replyFiles: {},
     replyImages: {},
     closedThreadIds: [],
     openedThreadIds: [],
@@ -405,8 +450,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
         pendingCardActions: { ...s.pendingCardActions, [cardId]: request },
         cardActionErrors: withoutKey(s.cardActionErrors, cardId),
       }));
-      // The guard is up before the home is asked, so a second click waits.
-      if (held && !(await homeCarries())) held = undefined;
+      if (held && !homeCarries()) held = undefined;
       const marked = held ? markedPictures(cardId, held.notes) : undefined;
       if (held) takeHeld(cardId);
       let sentHeld = false;
@@ -499,10 +543,16 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
         if (!opensBrowser && anythingElseOf(sentAnswers) !== undefined) {
           set((s) => ({ replyDrafts: withoutKey(s.replyDrafts, cardId) }));
         }
+        // Critique answers nothing either: the plan stays up for its choice
+        // while its critique runs (docs/delivery-rigor.md, "Critiquing a plan").
+        const critiques = offered.actions.some(
+          (action) => action.id === actionId && action.critique === true,
+        );
         // Acceptance closes only the chosen offer, never a newer offer the
         // core already reissued under the same card id.
         if (
           !opensBrowser &&
+          !critiques &&
           get().pendingCardActions[cardId] === request &&
           get().cards.find((card) => card.id === cardId)?.offerId === offered.offerId
         ) {
@@ -538,22 +588,25 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
                 },
               });
           }
+        } else if (effect?.kind === "open" && effect.target === "wrapped") {
+          // Open Wrapped: Usage's Wrapped view in this window (docs/usage.md, "The December door").
+          askWrapped();
+          set({ view: "settings", settingsSection: "usage" });
         } else if (effect?.kind === "open" && !folderButton) {
+          // A crewmate's reader opens its sheet filled in for review; nothing saves it but Save.
+          const readerAccount =
+            effect.target === "subscriptions" ? readerSheetAccount(effect.item) : undefined;
+          if (readerAccount) openReaderSheet(readerAccount, effect.readerCommand);
           set({
             view: "settings",
             ...(effect.target !== "settings" ? { settingsSection: openedSection(effect) } : {}),
-            ...(effect.restoreAccountId
-              ? { pendingRestoreAccountId: effect.restoreAccountId }
-              : {}),
+            ...(arrivalOf(effect) ? { accountArrival: arrivalOf(effect) } : {}),
             ...(effect.useSavedReset ? { pendingUseSavedReset: effect.useSavedReset } : {}),
             ...(effect.useSavedResets ? { pendingUseSavedResets: effect.useSavedResets } : {}),
             ...(effect.signIn ? { pendingForgeSignIn: integrationSignIn(effect.signIn) } : {}),
             ...(effect.target === "devices" ? deviceArrival(effect) : {}),
             ...(effect.target === "settings" && effect.privateSite
               ? { settingsSection: "integrations", pendingPrivateSite: effect.privateSite }
-              : {}),
-            ...(effect.target === "subscriptions" && effect.signInOn
-              ? { pendingDeviceSignIn: effect.signInOn }
               : {}),
             ...(effect.target === "projects" && effect.forgeSignInOn
               ? { pendingDeviceForgeSignIn: effect.forgeSignInOn }
@@ -569,6 +622,8 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
                   },
                 }
               : {}),
+            // A row the shared list names is landed on: in view, ringed and marked.
+            ...landingOf(effect.section ?? openedSection(effect), effect.item),
           });
         }
       } catch (caught) {
@@ -603,10 +658,11 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
       const words = withAnythingElse([], get().replyDrafts[cardId] ?? "").length > 0;
       if (card?.ended && (words || heldIn(cardId))) {
         // Only a home that takes the field's notes, files and pictures gets them as a press.
-        void (async () =>
-          words || (await homeCarries())
+        void (
+          words || homeCarries()
             ? get().pressNote(cardId, mounted)
-            : leaveCard(card, cardId, mounted))().catch(() => {});
+            : leaveCard(card, cardId, mounted)
+        ).catch(() => {});
         return;
       }
       void leaveCard(card, cardId, mounted).catch(() => {});
@@ -628,7 +684,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
         pendingCardActions: { ...s.pendingCardActions, [cardId]: request },
         cardActionErrors: withoutKey(s.cardActionErrors, cardId),
       }));
-      if (held && !(await homeCarries())) held = undefined;
+      if (held && !homeCarries()) held = undefined;
       const marked = held ? markedPictures(cardId, held.notes) : undefined;
       if (held) takeHeld(cardId);
       try {
@@ -708,6 +764,26 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
           [cardId]: (s.replyPastes[cardId] ?? []).filter((p) => p.id !== id),
         },
       })),
+    attachReplyFiles: (cardId, items) => {
+      const { taken, leftOver } = takeFilesWithinBudget(get().replyFiles[cardId] ?? [], items);
+      if (taken.length > 0) {
+        set((s) => ({
+          replyFiles: { ...s.replyFiles, [cardId]: [...(s.replyFiles[cardId] ?? []), ...taken] },
+          replyErrors: withoutKey(s.replyErrors, cardId),
+        }));
+      }
+      return leftOver;
+    },
+    removeReplyFile: (cardId, id) =>
+      set((s) => {
+        const held = (s.replyFiles[cardId] ?? []).filter((f) => f.id !== id);
+        return {
+          replyFiles:
+            held.length > 0
+              ? { ...s.replyFiles, [cardId]: held }
+              : withoutKey(s.replyFiles, cardId),
+        };
+      }),
     attachReplyImages: (cardId, items) =>
       set((s) => {
         const held = s.replyImages[cardId] ?? [];
@@ -737,21 +813,24 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
               : withoutKey(s.replyImages, cardId),
         };
       }),
-    sendReply: async (cardId, collect) => {
+    sendReply: async (cardId, collect, answersAlone = false) => {
       const notes = get().replyNotes[cardId] ?? [];
       const draft = get().replyDrafts[cardId] ?? "";
       const text = composeTurnText(draft, []);
       const images = get().replyImages[cardId] ?? [];
       const pastes = get().replyPastes[cardId] ?? [];
+      const attachedFiles = get().replyFiles[cardId] ?? [];
       const files = pastes.map(({ text, name }) => ({
         text,
         ...(name ? { name } : {}),
       }));
-      if (
-        (!text && images.length === 0 && files.length === 0 && notes.length === 0) ||
-        get().sendingReplies[cardId]
-      )
-        return;
+      const empty =
+        !text &&
+        images.length === 0 &&
+        files.length === 0 &&
+        attachedFiles.length === 0 &&
+        notes.length === 0;
+      if ((empty && !answersAlone) || get().sendingReplies[cardId]) return;
       if (isPreparing(cardId)) {
         set((s) => ({ replyNotices: { ...s.replyNotices, [cardId]: "files-preparing" as const } }));
         return;
@@ -779,6 +858,10 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
         set((s) => ({ replyNotices: { ...s.replyNotices, [cardId]: picturesRefusal(sets) } }));
         return;
       }
+      if (attachedFiles.length > 0 && !takesAnyFiles(get())) {
+        set((s) => ({ replyNotices: { ...s.replyNotices, [cardId]: "file-other-mac" as const } }));
+        return;
+      }
       // Drawn now, from each picture as it was marked, before the queue is cleared.
       const marked = markedPictures(cardId, notes);
       set((s) => ({
@@ -786,6 +869,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
         replyDrafts: withoutKey(s.replyDrafts, cardId),
         replyNotes: withoutKey(s.replyNotes, cardId),
         replyPastes: withoutKey(s.replyPastes, cardId),
+        replyFiles: withoutKey(s.replyFiles, cardId),
         replyImages: withoutKey(s.replyImages, cardId),
         replyNotices: withoutKey(s.replyNotices, cardId),
         sendingReplies: { ...s.sendingReplies, [cardId]: true },
@@ -799,6 +883,8 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
         if (answers && cardAnswersBytes(answers) > CARD_ANSWERS_MAX_BYTES) {
           throw new Error(CARD_ANSWERS_TOO_LONG);
         }
+        // Answers alone leave only once the captain picked one, a Recommended pick included.
+        if (empty && (!answers?.length || !reading?.picked)) return;
         const drawn = await marked;
         drawnFit([...images, ...drawn]);
         // The window's project filter rides a reply too: the first mate hears
@@ -808,6 +894,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
         const payload =
           images.length > 0 ||
           files.length > 0 ||
+          attachedFiles.length > 0 ||
           answers?.length ||
           notes.length > 0 ||
           filter.focusedProjectId ||
@@ -817,6 +904,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
                 ...filter,
                 ...(notes.length ? { notes } : {}),
                 ...(files.length ? { files } : {}),
+                ...(attachedFiles.length ? { attachedFiles: attachedFiles.map(toTurnFile) } : {}),
                 ...(answers?.length ? { answers } : {}),
                 images: [
                   ...images.map((image) => ({
@@ -845,6 +933,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
           replyDrafts: { ...s.replyDrafts, [cardId]: draft },
           replyNotes: { ...s.replyNotes, [cardId]: notes },
           replyPastes: { ...s.replyPastes, [cardId]: pastes },
+          replyFiles: { ...s.replyFiles, [cardId]: attachedFiles },
           replyImages: { ...s.replyImages, [cardId]: images },
           replyErrors: { ...s.replyErrors, [cardId]: message },
           sendingReplies: withoutKey(s.sendingReplies, cardId),

@@ -1,11 +1,15 @@
 import { join } from "node:path";
+import type { CutOff } from "@shared/authFailure";
 import type { Card } from "@shared/cards";
 import type { FmEvent } from "@shared/events";
+import { placementUseOnWait } from "@shared/placement";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import { devicePlace } from "@shared/signIns";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { computerSelectors, homeAttachment } from "../../../tests/helpers/accountSelectors";
 import { startStubApi } from "../../../tests/helpers/anthropicDialect";
 import { claimedPort } from "../../../tests/helpers/claimedPort";
+import { keepCrewGroupsOff } from "../../../tests/helpers/crewGroupsOff";
 import { manualClock } from "../../../tests/helpers/manualClock";
 import { piStubRuntime } from "../../../tests/helpers/piStubRuntime";
 import { homeWorkspace } from "../../../tests/helpers/placedHome";
@@ -23,10 +27,12 @@ import {
 } from "../../shared/ipc";
 import { type AccountBackend, statusFromHealth } from "../accounts/accountBackend";
 import { CredentialHealthService } from "../accounts/credentialHealthService";
+import { ownAllowance } from "../accounts/ownAccounts";
 import { CLAUDE_MODELS, claudeAvailableModels } from "../claude/claudeModels";
 import { CLAUDE_CONTROL_PROFILE } from "../claude/claudeQueryCore";
 import { resetStoreLeasesForTest } from "../claude/claudeStoreLease";
 import { createClaudeSessionFactory } from "../claude/session";
+import { ownAccountFacts } from "../computers/accountFacts";
 import { type HomeConnection, startConnection } from "../connection/connection";
 import { DeviceSignIns } from "../devices/deviceSignIns";
 import { DevicePairing } from "../devices/pairing";
@@ -40,10 +46,11 @@ import { type HelperRun, startHelper } from "../helper/run";
 import { SessionHost } from "../helper/sessionHost";
 import { startSignIns } from "../helper/signIns";
 import { WorkingCopies } from "../helper/workingCopies";
+import { absentKeychain } from "../host";
 import { jobExitWake } from "../jobs/jobManager";
 import { createAccountStore } from "../models/accountStore";
 import { CrewSupervisor } from "../orchestrator/crewSupervisor";
-import type { TypedWake } from "../orchestrator/wakes";
+import { PROVIDER_FAILED_RETRY_LINE, type TypedWake } from "../orchestrator/wakes";
 import { appPathsFor } from "../paths";
 import { AccountVault } from "../pi/accountVault";
 import { PI_CONTROL_PROFILE } from "../pi/controlProfile";
@@ -51,7 +58,6 @@ import { createPiSessionFactory } from "../pi/sessionFactory";
 import type { ModelRuntime } from "../pi/types";
 import { buildModelsCatalog } from "../quota/catalog";
 import type { QuotaService } from "../quota/quotaService";
-import { AccountSelector } from "../routing/accountRouter";
 import { ModelSlots } from "../routing/modelSlots";
 import { Router } from "../routing/router";
 import { SessionBinder } from "../session/binding";
@@ -66,6 +72,8 @@ import { RepoRegistry } from "../workspace/repoRegistry";
 import { WorkspaceService } from "../workspace/workspaceService";
 import { PlacedSessions } from "./placedSessions";
 import { WorkDevices } from "./workDevices";
+
+keepCrewGroupsOff();
 
 /**
  * A task on a computer that runs work while that computer's own sign-in is
@@ -200,7 +208,7 @@ function scriptedClaude() {
       void Promise.resolve().then(() => {
         if (playing.kind === "signed_out") {
           emit({ type: "assistant", message: { content: [] }, error: "authentication_failed" });
-          emit(result("Invalid API key - Please run /login", true));
+          emit({ ...result("Invalid API key - Please run /login", true), api_error_status: 401 });
         } else if (playing.kind === "no_headroom") {
           started(emit);
           emit({
@@ -259,12 +267,6 @@ function startHome(options: {
       providerId === CLAUDE_PROVIDER_ID ? claudeAvailableModels() : [],
   });
   const decisions = new DecisionStore(db);
-  const selector = new AccountSelector({
-    pool: vault,
-    quota: { latest: () => undefined },
-    flagshipAccountId: () => null,
-    decisions,
-  });
   const binder = new SessionBinder({
     runtimeFor: (accountId) => vault.runtimeFor(accountId),
     baseRuntime: options.piRuntime,
@@ -283,7 +285,16 @@ function startHome(options: {
     broadcastEvent: (event) => events.push(event),
     changed: () => signInsChanged(),
   });
+  // This Mac's own account facts as every computer builds them, its allowance unread.
+  const homeFacts = ownAccountFacts({ rows: () => vault.viewsNow(), vault, allowance: () => null });
+  const accountSelectors = computerSelectors((deviceId) => signIns.lastSaid(deviceId), {
+    now,
+    decisions,
+    home: () => homeFacts,
+  });
+  const selector = accountSelectors.at(null);
   const placed = new PlacedSessions({
+    selectors: () => accountSelectors,
     tasks,
     paths,
     devices,
@@ -350,7 +361,7 @@ function startHome(options: {
     cardStore: new CardStore(db),
     inbox,
     router,
-    accounts: selector,
+    accounts: homeAttachment(accountSelectors),
     noteCutOff,
     serveability: {
       cutOff: (accountId) => vault.cutOff(accountId),
@@ -376,6 +387,7 @@ function startHome(options: {
   placed.serve({
     adopt: (taskId) => supervisor.adoptPlaced(taskId),
     caughtUp: (taskIds) => supervisor.placedCaughtUp(taskIds),
+    settled: (taskId) => supervisor.placedSettled(taskId),
     jobExit: (taskId, exit) =>
       supervisor.watch.deliverJobResult(taskId, jobExitWake(exit, "crewmate")),
     reopened: (taskId) => supervisor.placedReopened(taskId),
@@ -403,6 +415,8 @@ function startHome(options: {
   return {
     settings,
     accountOf: (deviceId: string, task: string) => placed.accountOf(deviceId, task),
+    /** Waits behind the branch an idle end brings here on its own, one task at a time. */
+    branchHome: (task: string) => placed.bringBranchHome(task),
     tasks,
     inbox,
     supervisor,
@@ -484,7 +498,7 @@ async function world(options: { api?: boolean } = {}) {
   // starts, in the store `startComputerAccounts` builds: until its Claude
   // Code's list is read, the account serves Claude's shipped list.
   const credential = claudeCredential("mac-mini-login");
-  const { vault: computerVault } = createAccountStore(
+  const computerStore = createAccountStore(
     { accountsDir: join(dataDir, "accounts") },
     {
       backends: [credential.backend],
@@ -494,11 +508,23 @@ async function world(options: { api?: boolean } = {}) {
       rail: "home",
     },
   );
+  const { vault: computerVault } = computerStore;
+  // Its cut-off record, as `startComputerAccounts` builds it: never asking.
+  const computerAllowance = ownAllowance(computerStore, {
+    access: async () => undefined,
+    configDir: () => join(dataDir, "claude-config"),
+    keychain: absentKeychain,
+    mayAsk: false,
+  });
+  const noteCutOff = (accountId: string, cutOff: CutOff) =>
+    computerAllowance.noteCutOff(accountId, cutOff, null);
   const account = await computerVault.add(CLAUDE_PROVIDER_ID, "oauth", bridge);
   await computerVault.status(account.id, { refresh: true });
   // A Claude API connection there (a custom Anthropic Messages
   // connection, as Settings adds one for a computer that runs work), serving
   // Fable 5.2 through a local stand-in of the API; nothing reaches Anthropic.
+  // Settings there removed the Claude API connection.
+  let apiRemoved = false;
   const apiThere = options.api
     ? await piStubRuntime(api.url, { provider: API_PROVIDER, id: FABLE })
     : undefined;
@@ -531,17 +557,23 @@ async function world(options: { api?: boolean } = {}) {
   const signInVault = options.api
     ? (new Proxy(computerVault, {
         get(target, prop, receiver) {
-          if (prop === "views") return async () => [...(await target.views()), apiView];
-          if (prop === "customViews") return () => [...target.customViews(), apiCustom];
+          if (prop === "views")
+            return async () => [...(await target.views()), ...(apiRemoved ? [] : [apiView])];
+          if (prop === "customViews")
+            return () => [...target.customViews(), ...(apiRemoved ? [] : [apiCustom])];
           if (prop === "availableModelsByAccount")
             return () => [
               ...target.availableModelsByAccount(),
-              {
-                accountId: API_ACCOUNT,
-                accountLabel: "Claude API",
-                providerId: API_PROVIDER,
-                models: [{ provider: API_PROVIDER, id: FABLE, name: "Claude Fable 5.2" }],
-              },
+              ...(apiRemoved
+                ? []
+                : [
+                    {
+                      accountId: API_ACCOUNT,
+                      accountLabel: "Claude API",
+                      providerId: API_PROVIDER,
+                      models: [{ provider: API_PROVIDER, id: FABLE, name: "Claude Fable 5.2" }],
+                    },
+                  ]),
             ];
           const value = Reflect.get(target, prop, receiver);
           return typeof value === "function" ? value.bind(target) : value;
@@ -553,6 +585,9 @@ async function world(options: { api?: boolean } = {}) {
     providers: () => [],
     allowance: () => null,
     readAllowance: async () => null,
+    setKeepGoingOnCredits: () => {},
+    noteCutOff,
+    recordClaudeRateLimit: () => {},
     close: () => {},
   };
   // Its minute's health read, as `startComputerAccounts` composes it.
@@ -564,7 +599,7 @@ async function world(options: { api?: boolean } = {}) {
     },
     now: clock.now,
   });
-  const own = { vault: computerVault };
+  const own = { vault: computerVault, noteCutOff };
   // What it tells the home of its sign-ins unasked can come late - its
   // Claude Code's own status read is slow - so a test can hold it back.
   let late: Promise<void> | undefined;
@@ -589,8 +624,12 @@ async function world(options: { api?: boolean } = {}) {
           signInWithKey: async () => ({ ok: false, problem: "not-server", host: null }),
           signInWithCli: async (host) => ({ ok: false, problem: "missing", host }),
           cancel: () => {},
+          setCommitIdentity: () => {
+            throw new Error("No hosted connection here.");
+          },
           signOut: () => {},
           checkHealth: async () => {},
+          git: { gitSignIn: async () => undefined, rejected: () => {} },
           close: () => {},
         }),
       }),
@@ -707,6 +746,9 @@ async function world(options: { api?: boolean } = {}) {
     signInThere: async () => {
       credential.signInAgain();
       await computerHealth.tick();
+    },
+    removeApiThere: () => {
+      apiRemoved = true;
     },
   };
 }
@@ -889,7 +931,7 @@ describe("a task on another Mac while that Mac's own sign-in is cut off", () => 
     await expect.poll(() => signInCards(at)).toEqual([]);
   });
 
-  it("out of allowance there: held until its reset, and then goes on by itself with the task that waited", async () => {
+  it("out of allowance there: held until its reset, then goes on by itself, while a later start stops on the spent-allowance card", async () => {
     const at = await world();
     const { home } = at;
     const resetsAtMs = at.clock.now() + 60 * MINUTE;
@@ -907,28 +949,74 @@ describe("a task on another Mac while that Mac's own sign-in is cut off", () => 
       where: "on Mac mini",
     });
     await at.dispatch("t2", "website header", "Fix the header.");
-    expect(home.tasks.get("t2")?.status).toBe("open");
-    expect(feed(at).join("\n")).toContain("Mac mini's Claude plan's allowance");
-    expect(feed(at).join("\n")).not.toContain("own Claude sign-in");
+    // INF-11370 (INF-11366's plan, one wait-or-fail rule): a spent allowance holds no start in
+    // a sign-in wait on any computer; the start routes, finds the allowance spent there and
+    // stops on the card that lists every task it stopped, naming the spent allowance and never
+    // a missing sign-in (docs/routing.md, "A start a spent allowance stops").
     expect(await home.supervisor.starts.startQueuedNow("t2")).toContain(
       '"website header" is starting.',
     );
-    await expect.poll(() => askedStartWaits(at, "t2").at(-1)).toContain("plan's allowance");
+    await expect
+      .poll(() => home.tasks.get("t2")?.startNotice)
+      .toContain("Mac mini's Claude allowance");
+    expect(home.tasks.get("t2")?.status).toBe("open");
+    expect(home.cards().map((card) => card.id)).toContain(
+      `card-spent-start-${home.tasks.get("t2")?.deviceId}-high`,
+    );
+    expect(feed(at).join("\n")).not.toContain("own Claude sign-in");
 
-    // Nothing goes there before the reset; at it, both go on by themselves.
+    // Nothing goes there before the reset; at it, the footer goes on by itself, and the header
+    // stays stopped for the first mate to start at the reset, as that card's Wait says.
     await at.ticks(55 * MINUTE, 5 * MINUTE);
     await at.ticks(4 * MINUTE);
     expect(at.claude.turns).toHaveLength(1);
-    expect(home.tasks.get("t2")?.status).toBe("open");
     await at.ticks(2 * MINUTE);
-    await expect.poll(() => answered(at)).toEqual(["Fix the footer.", "Fix the header."]);
+    // Its conversation read the footer's brief on the refused turn, so the footer goes on with the
+    // retry line alone and the brief went there once (docs/inbox.md, "The honest retry").
+    await expect
+      .poll(() => at.claude.turns.filter((turn) => turn.kind === "ok").map((turn) => turn.text))
+      .toEqual([PROVIDER_FAILED_RETRY_LINE]);
+    expect(home.tasks.get("t2")?.status).toBe("open");
     await at.settle();
+    expect(at.claude.turns.filter((turn) => turn.text.includes("Fix the footer."))).toHaveLength(1);
     expect(postureOf(at, "t1").state).not.toBe("paused");
     expect(kinds(at).filter((kind) => kind.startsWith("provider-"))).toEqual([
       "provider-cut-off",
       "provider-back",
     ]);
     expect(home.noteCutOff).not.toHaveBeenCalled();
+  });
+});
+
+// INF-8661 part 3 (disagreement 8): the per-model hold reads the task's
+// computer, as the cut-off does, so a model that Mac holds for usage credits
+// holds the task there on it, and only until that hold's reset.
+describe("a task on another Mac while that Mac holds its model for usage credits", () => {
+  it("is held on that model there until the hold's reset, then takes its kept steer", async () => {
+    const at = await world();
+    const { home } = at;
+    at.claude.play({ kind: "ok" });
+    await at.dispatch("t1", "website footer", "Fix the footer.");
+    await expect.poll(() => home.tasks.get("t1")?.activity).toBe("idle");
+    const model = home.tasks.get("t1")?.model?.split("/").pop() ?? "";
+    expect(model).not.toBe("");
+
+    const resetsAt = at.clock.now() + 60 * MINUTE;
+    at.computerVault.modelHolds.hold(at.computerAccount, model, { resetsAt, creditsLeft: 0 });
+    await expect
+      .poll(() => home.supervisor.facts.laneHold("t1"))
+      .toEqual({ kind: "account", model });
+    expect(await home.supervisor.steer.steerCrewmate("t1", "Also the header.", "captain")).toBe(
+      "recorded-held",
+    );
+    expect(home.noteCutOff).not.toHaveBeenCalled();
+
+    await at.ticks(55 * MINUTE, 5 * MINUTE);
+    expect(at.claude.turns).toHaveLength(1);
+    await at.ticks(6 * MINUTE);
+    expect(home.supervisor.facts.laneHold("t1")).toBeUndefined();
+    await expect.poll(() => at.claude.turns.length).toBe(2);
+    expect(at.claude.turns[1]?.text).toContain("Also the header.");
   });
 });
 
@@ -998,4 +1086,79 @@ describe("moving a crewmate off a spent subscription on another computer (INF-49
       await at.settle();
     },
   );
+});
+
+// INF-11370 (INF-11366's plan, gap 4): a custom connection lives on the computer the task runs
+// on, so one removed there refuses a resume with the words a removed one here gives.
+describe("a custom connection removed on another computer", () => {
+  it("refuses the task's resume there with the disconnect words", async () => {
+    const at = await world({ api: true });
+    at.home.settings.setModelSlots({
+      version: 1,
+      assignments: { [`${API_PROVIDER}/${FABLE}`]: ["premium", "high", "medium", "low"] },
+      seen: [`${API_PROVIDER}/${FABLE}`],
+    });
+    await at.dispatch("t1", "website footer", "Fix the footer.");
+    await expect.poll(() => at.home.tasks.get("t1")?.activity).toBe("idle");
+    expect(at.home.accountOf(at.deviceId, "t1")).toBe(`${API_ACCOUNT}@${at.deviceId}`);
+
+    at.removeApiThere();
+    await at.restartHome();
+    await expect.poll(() => at.home.ready(at.deviceId)).toBe(true);
+    await at.settle();
+    // Its conversation there was let go, so the next message resumes it.
+    at.home.supervisor.placedLetGo("t1");
+    const before = at.api.requests.length;
+    await expect(at.home.supervisor.sessions.resumeTask("t1")).rejects.toThrow(
+      "This task’s custom connection was disconnected.",
+    );
+    expect(at.api.requests.length).toBe(before);
+  });
+});
+
+// The captain's account Use on ask (docs/subscriptions-tab.md, "Use on"), on a
+// computer that runs work: a limit saved there that this home has not heard
+// yet stops the next turn there before any model takes it. The home lets that
+// conversation go and sends it nothing more, and the words reach the task once
+// that account allows its project again.
+describe("a Use on limit saved on another computer before this home hears of it", () => {
+  it("takes no turn there, lets the conversation go, and delivers the words once the account allows the project again", async () => {
+    const at = await world();
+    const { home } = at;
+    at.claude.play({ kind: "ok" });
+    await at.dispatch("t1", "website footer", "Fix the footer.");
+    await expect.poll(() => home.tasks.get("t1")?.activity).toBe("idle");
+    expect(at.claude.turns).toHaveLength(1);
+    const prompts = vi.spyOn(SessionHost.prototype as never as { prompt: () => unknown }, "prompt");
+
+    // Saved on the Mac mini while what it tells this home stays held back.
+    const onTime = at.reportsLate();
+    at.computerVault.setUseOn(at.computerAccount, ["another-project"]);
+    await home.supervisor.steer.steerCrewmate("t1", "Also fix the header.", "captain");
+    await at.settle();
+    await at.ticks(5 * MINUTE);
+    // One prompt reached the Mac mini, which no model took, and none went again while excluded.
+    expect(prompts).toHaveBeenCalledTimes(1);
+    expect(at.claude.turns).toHaveLength(1);
+    expect(home.tasks.get("t1")?.activity).toBe("idle");
+    // Its reopen there, refused by the only account there for Use on, says this home's
+    // Use on wait once, naming the project.
+    const project = home.tasks.get("t1")?.projectId ?? "";
+    expect(project).not.toBe("");
+    expect(
+      feed(at).filter((line) => line === `"website footer": ${placementUseOnWait(project).words}`),
+    ).toHaveLength(1);
+
+    // Allowed there again: the words reach the task, once.
+    at.computerVault.setUseOn(at.computerAccount, null);
+    onTime();
+    await at.ticks(3 * MINUTE);
+    const header = at.claude.turns.filter((turn) => turn.text.includes("Also fix the header."));
+    expect(header).toHaveLength(1);
+    expect(header[0]?.kind).toBe("ok");
+    prompts.mockRestore();
+    await at.settle();
+    // That idle end's branch lands here before the home quits.
+    await home.branchHome("t1");
+  });
 });

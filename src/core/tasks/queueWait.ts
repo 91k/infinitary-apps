@@ -1,10 +1,15 @@
 import { regionalLocale } from "@shared/i18n/current";
 import { dateTimeFormat, formatList } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
-import { wordSaid } from "@shared/i18n/said";
+import { saidPart, wordSaid } from "@shared/i18n/said";
+import { levelModel } from "@shared/levelWords";
 import { providerLabel } from "@shared/modelSlots";
+import { assignedToFirstmate } from "@shared/routingPolicy";
 import type { TaskView } from "@shared/tasks";
 import type { TaskRecord } from "../storage/taskRecords";
+import { failedStartOf, type SavedStartNotice } from "./roomRetry";
+import type { ProjectShares } from "./tagProjects";
+import { type CrewFilingState, crewFilingWaitWords, gateLevel, waitedTaskWords } from "./taskWaits";
 
 /**
  * What an unstarted part's start waits for when it waits for an outside
@@ -17,6 +22,49 @@ export function eventStartWait(record: Pick<TaskRecord, "status" | "gate">): str
   return gate?.kind === "at-time" && gate.until === undefined && gate.reason
     ? gate.reason
     : undefined;
+}
+
+/** A step for the captain whose card still waits: shown, put off or waiting on work. */
+export function waitingStep(
+  record: Pick<TaskRecord, "status" | "kind" | "delivery"> | undefined,
+): boolean {
+  const state = record?.delivery?.captainAction?.state;
+  return (
+    record?.status === "open" &&
+    record.kind === "operation" &&
+    (state === "blocked" || state === "ready" || state === "deferred")
+  );
+}
+
+/**
+ * The gate an outside event's wait leaves behind once it lifts: a step for
+ * the captain goes back to waiting on its own card (docs/required-actions.md,
+ * "A step's waits"), and any other task to no gate.
+ */
+export function gateAfterEventWait(
+  record: Pick<TaskRecord, "kind" | "delivery"> | undefined,
+): TaskRecord["gate"] {
+  const action = record?.kind === "operation" ? record.delivery?.captainAction : undefined;
+  return action ? { kind: "captain", ref: action.cardId } : null;
+}
+
+/**
+ * A crew filing's state: open, unstarted work on request that a crewmate
+ * filed (`TaskService.crewFilingOrigin`), which the
+ * captain did not stop, the first mate was not assigned and no merge waits
+ * on as a side-effect task. Any other row has none and keeps its own wait.
+ * `stoppedByCaptain` reads the timeline, so it runs only once the record's
+ * own fields qualify.
+ */
+export function crewFilingStateOf(
+  record: Pick<TaskRecord, "status" | "kind" | "startPolicy" | "shape" | "verdict">,
+  crewFiled: boolean,
+  stoppedByCaptain: () => boolean,
+): CrewFilingState | undefined {
+  if (!crewFiled || record.status !== "open" || record.kind !== "work") return undefined;
+  if (record.startPolicy !== "on-request" || assignedToFirstmate(record)) return undefined;
+  if (record.shape?.side_effect || stoppedByCaptain()) return undefined;
+  return record.verdict?.trim() ? "yours" : "unread";
 }
 
 /** Only unstarted work reads a start wait; callers can avoid fetching its unused inputs. */
@@ -40,12 +88,31 @@ const SINCE_FORMAT = {
   minute: "2-digit",
 } as const;
 let sinceFormat: { place: string; format: Intl.DateTimeFormat } | undefined;
+let resolvedPlace: { locale: string; timeZone: string } | undefined;
 function sinceWords(since: number): string {
-  const { locale, timeZone } = Intl.DateTimeFormat().resolvedOptions();
+  if (!resolvedPlace) {
+    // Resolving the zone builds a formatter too, about 40 microseconds, and
+    // a board build reads every unstarted row in one synchronous stretch,
+    // in which the zone cannot move; so once per stretch.
+    const { locale, timeZone } = Intl.DateTimeFormat().resolvedOptions();
+    resolvedPlace = { locale, timeZone };
+    queueMicrotask(() => {
+      resolvedPlace = undefined;
+    });
+  }
+  const { locale, timeZone } = resolvedPlace;
   const place = `${regionalLocale() ?? locale} ${timeZone}`;
   if (sinceFormat?.place !== place) sinceFormat = { place, format: dateTimeFormat(SINCE_FORMAT) };
   return sinceFormat.format.format(since);
 }
+
+/**
+ * Why only the first mate begins open work though nothing it waits on is
+ * unfinished (`TaskGraph.awaitsFirstmateGo`): a side-effect task's waits closed
+ * with nothing merged, an answered plan's parts have not taken its wait, or its
+ * tag-moment waits merged in more than one project, each project's share.
+ */
+export type FirstmateGo = "nothing-merged" | "plan-parts" | { projects: ProjectShares };
 
 /** A start wait reads typed sources only. No scheduler decision or cached readiness. */
 export function queueWaitOf(
@@ -53,34 +120,71 @@ export function queueWaitOf(
   blockers: readonly TaskRecord[],
   links: readonly { fromId: string; toId: string; type: string; createdAt: number }[],
   parts: readonly TaskRecord[] = [],
-  /**
-   * The ready sweep leaves it for a start of the first mate's own
-   * (`TaskGraph.awaitsFirstmateGo`): a side-effect task whose every wait
-   * closed with nothing merged, or work waiting on an answered plan's parts.
-   */
-  awaitsGo: boolean | "nothing-merged" | "plan-parts" = false,
+  /** The ready sweep leaves it for a start of the first mate's own (`FirstmateGo`). */
+  awaitsGo: boolean | FirstmateGo = false,
   /**
    * The merged work a tag-moment side-effect task still waits on a tag to
    * hold (`TaskGraph.awaitingTag`).
    */
   untagged: readonly TaskRecord[] = [],
+  /** Its crew filing state (`crewFilingStateOf`), which words an on-request wait. */
+  filing?: CrewFilingState,
 ): TaskView["queueWait"] {
   if (!hasStartQueueWait(record)) return undefined;
-  const dated = (reason: string, since?: number): NonNullable<TaskView["queueWait"]> => ({
-    line: `${reason} · ${since === undefined ? "start of wait not recorded" : `since ${sinceWords(since)}`}`,
-    ...(since === undefined ? {} : { since }),
-  });
+  // A failed start leads whatever else the task waits on: those waits
+  // clearing starts nothing, so a line naming only them reads as work that
+  // starts by itself (INF-16076). Dated from the failure, the newer event.
+  const failed = failedStartOf(record);
+  // Saved with its fact, so the phone words it in its own language (`PhoneTask.QueueWait`).
+  const failedLine = (
+    notice: SavedStartNotice,
+    at: number | undefined,
+    wait?: string,
+  ): NonNullable<TaskView["queueWait"]> => {
+    const said =
+      wait === undefined
+        ? notice.room
+          ? saidPart("taskQueueWaitCouldNotStartRetries", { reason: notice.reason })
+          : saidPart("cardRecordCouldNotStart", { reason: notice.reason })
+        : notice.room
+          ? saidPart("taskQueueWaitCouldNotStartRetriesAlso", { reason: notice.reason, wait })
+          : saidPart("taskQueueWaitCouldNotStartAlso", { reason: notice.reason, wait });
+    const words =
+      wait === undefined
+        ? notice.room
+          ? m.taskQueueWaitCouldNotStartRetries({ reason: notice.reason })
+          : m.cardRecordCouldNotStart({ reason: notice.reason })
+        : notice.room
+          ? m.taskQueueWaitCouldNotStartRetriesAlso({ reason: notice.reason, wait })
+          : m.taskQueueWaitCouldNotStartAlso({ reason: notice.reason, wait });
+    return {
+      line:
+        at === undefined
+          ? m.taskQueueWaitSinceUnrecorded({ wait: words })
+          : m.taskQueueWaitSince({ wait: words, since: sinceWords(at) }),
+      said,
+      ...(at === undefined ? {} : { since: at }),
+    };
+  };
+  const dated = (reason: string, since?: number): NonNullable<TaskView["queueWait"]> => {
+    if (failed) return failedLine(failed, failed.at ?? since, reason);
+    return {
+      line: `${reason} · ${since === undefined ? "start of wait not recorded" : `since ${sinceWords(since)}`}`,
+      ...(since === undefined ? {} : { since }),
+    };
+  };
   const sinceByBlocker = new Map<string, number>();
   for (const link of links) {
     if (link.type === "blocks" && link.toId === record.id && !sinceByBlocker.has(link.fromId))
       sinceByBlocker.set(link.fromId, link.createdAt);
   }
-  // A dropped prerequisite still holds START; name it rather than inventing readiness.
+  // A dropped prerequisite still holds START; name it rather than inventing
+  // readiness, and mark one nobody started, which this wait alone never starts.
   const holding = blockers.filter((task) => task.status !== "done");
   if (holding.length) {
     const dates = holding.map((task) => sinceByBlocker.get(task.id));
     return dated(
-      `Waiting for ${holding.map((task) => `${task.key || task.id}${task.status === "dropped" ? " (dropped)" : ""}`).join(", ")}`,
+      `Waiting for ${holding.map(waitedTaskWords).join(", ")}`,
       dates.every((at) => at !== undefined) ? Math.min(...(dates as number[])) : undefined,
     );
   }
@@ -103,8 +207,19 @@ export function queueWaitOf(
   // merged waits or parts that no tag holds yet (docs/task-graph.md, "A side-effect task").
   if (untagged.length) {
     const merged = untagged.map((task) => task.closedAt);
+    const keys = (tasks: readonly TaskRecord[]) => formatList(tasks.map((t) => t.key || t.id));
+    const [rest, ...apart] = typeof awaitsGo === "object" ? awaitsGo.projects : [];
     return dated(
-      m.taskQueueWaitTag({ tasks: formatList(untagged.map((task) => task.key || task.id)) }),
+      rest
+        ? m.taskQueueWaitTagApart({
+            apart: formatList(
+              apart.map((share) =>
+                m.taskQueueWaitTagApartIn({ tasks: keys(share.merged), project: share.project }),
+              ),
+            ),
+            project: rest.project,
+          })
+        : m.taskQueueWaitTag({ tasks: keys(untagged) }),
       merged.every((at) => at != null) ? Math.max(...(merged as number[])) : undefined,
     );
   }
@@ -117,13 +232,14 @@ export function queueWaitOf(
   const event = eventStartWait(record);
   if (event) return dated(m.taskQueueWaitEvent({ event }), stamps?.gate);
   if (gate) {
+    const level = gateLevel(gate.ref);
     const reason =
       gate.kind === "captain"
         ? "Waiting for your decision"
         : gate.kind === "at-time"
           ? "Waiting for its start time"
-          : gate.ref?.startsWith("bucket:")
-            ? `Waiting for a ${gate.ref.slice("bucket:".length)} model${gate.cause === "pictures" ? " that reads pictures" : gate.cause === "empty" ? "" : " with allowance"}`
+          : level
+            ? `Waiting for ${levelModel(level)}${gate.cause === "pictures" ? " that reads pictures" : gate.cause === "empty" ? "" : " with allowance"}`
             : `Waiting for ${gate.ref ? providerLabel(gate.ref) : "a plan’s"} allowance`;
     return dated(reason, stamps?.gate);
   }
@@ -135,6 +251,17 @@ export function queueWaitOf(
     ...blockers.map((task) => task.closedAt ?? record.createdAt),
     ...parts.map((part) => part.closedAt ?? record.createdAt),
   );
+  // A start that failed says why, and whether it starts again by itself,
+  // in place of the go it waits for (docs/task-graph.md, "A start that found no room").
+  if (failed) return failedLine(failed, failed.at ?? since);
+  if (filing) {
+    // Saved with its fact, so the phone words it in its own language (`PhoneTask.QueueWait`).
+    return {
+      line: m.taskQueueWaitSince({ wait: crewFilingWaitWords(filing), since: sinceWords(since) }),
+      said: { m: filing === "unread" ? "taskQueueWaitFilingUnread" : "taskQueueWaitFilingYours" },
+      since,
+    };
+  }
   if (record.startPolicy === "on-request" || awaitsGo)
     return dated("Waiting for the first mate’s go", since);
   const placement = record.shape?.placement_wait;

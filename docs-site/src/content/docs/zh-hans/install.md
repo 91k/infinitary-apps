@@ -1,5 +1,19 @@
 ---
-source: e2741e4d23f81a07
+source:
+  start:
+    "c66c3127740a6480"
+  "#on-a-mac":
+    "41e34bebe6aafab9"
+  "#on-linux":
+    "a4001792478fe924"
+  "#on-windows":
+    "a0062e6fc6ecb262"
+  "#on-iphone-and-ipad":
+    "37bf114272f9b390"
+  "#what-you-need":
+    "8edaeb9a7c639d07"
+  "#your-first-launch":
+    "fb31037e15ecc404"
 title: 安装
 description: 下载适用于 Mac、Linux 或 Windows 的 Infinitary 稳定版，或在 App Store 获取 iPhone 和 iPad 版。
 ---
@@ -15,10 +29,15 @@ description: 下载适用于 Mac、Linux 或 Windows 的 Infinitary 稳定版，
 
 ## 在 Linux 上 {#on-linux}
 
-Ubuntu 或 Debian 请选择 **.deb** 安装包，Fedora 请选择 **.rpm** 安装包，然后用系统的软件安装器打开它。
+Ubuntu 或 Debian 请选择 **.deb** 安装包，Fedora 或 openSUSE 请选择 **.rpm** 安装包，然后用系统的软件安装器打开它。
+openSUSE 在安装没有签名的软件包前会先询问，所以在 openSUSE 上请在终端里运行 `sudo zypper install --allow-unsigned-rpm ./infinitary-*.rpm` 来安装 .rpm。
 Arch 或 Omarchy 请使用 Arch 软件包配方；NixOS 请使用 Nix 配方。
-在其他 x64 Linux 系统上，请下载 **AppImage**，在它的文件属性中允许它作为程序运行，然后打开它。
-AppImage 无法让你的电脑确认是你本人，所以在那里只能从批准机密使用的手机或 Mac 允许船员使用机密；.deb、.rpm 和 Arch 软件包会在电脑本身上确认你本人。
+在其他 x64 或 ARM64 Linux 系统上，请下载 **AppImage**，在它的文件属性中允许它作为程序运行，然后打开它。
+AppImage 无法让你的电脑确认是你本人，所以在那里只能从批准机密使用的手机、Mac 或 Windows PC 允许船员使用机密；.deb、.rpm 和 Arch 软件包会在电脑本身上确认你本人。
+
+在装有 systemd 的 Linux 上，Infinitary 让船员们的程序在自己的分组中运行，处理器优先级低于你的桌面，并受一个内存上限约束，为应用和桌面留出空间。
+程序达到这个上限时，电脑会让它们变慢，只有这样仍不够时才停止其中一个；该程序所属的船员会收到通知，并决定怎么做。
+没有 systemd 时（例如在容器中），没有这个上限；内存耗尽时，电脑会先于 Infinitary 停止船员的某个程序。
 
 ## 在 Windows 上 {#on-windows}
 
@@ -36,6 +55,9 @@ Windows 版 Infinitary 是实验版。
 安装程序只为你一人安装 Infinitary，把它加到开始菜单并打开它。
 如果你的电脑没有 Git for Windows，Infinitary 会在首次启动时提议安装它，因为你的船员需要它。
 
+Infinitary 让船员们的命令受一个内存上限约束，为应用和桌面留出空间。
+命令在这个上限之外再申请内存时，Windows 会拒绝，命令可能因内存不足的错误而失败，而不是占满你电脑的内存；该命令所属的船员会收到通知，并决定怎么做。
+
 ## 在 iPhone 和 iPad 上 {#on-iphone-and-ipad}
 
 在 [App Store](https://apps.apple.com/app/infinitary/id6838484382) 获取 iPhone 和 iPad 版 Infinitary。
@@ -45,7 +67,7 @@ Windows 版 Infinitary 是实验版。
 ## 你需要什么 {#what-you-need}
 
 - **一台电脑。**
-  一台运行 macOS 12 或更高版本的 Mac、一台使用 x64 处理器的 Linux 电脑，或一台使用 x64 处理器的 Windows 11 电脑（实验版）。
+  一台运行 macOS 12 或更高版本的 Mac、一台使用 x64 或 ARM64 处理器的 Linux 电脑，或一台使用 x64 处理器的 Windows 11 电脑（实验版）。
 - **一个 AI 订阅。**
   你的大副至少需要一个能够作答的订阅：Codex、Grok、Claude、Kimi Code、Copilot、OpenCode Go、使用 API 密钥的 OpenRouter，或使用你的 AWS 登录的 Amazon Bedrock。
 - **使用 Claude 需要 Claude Code。**

@@ -1,4 +1,4 @@
-import { setTimeout as delay } from "node:timers/promises";
+import { BROWSER_SCHEMES, opensAnotherApp } from "@core/browser/destinations";
 import {
   FORM_RESEND,
   type HostBrowserCookies,
@@ -14,15 +14,19 @@ import {
   layOut,
   type PageClipboard,
   type ProtocolPage,
+  pageDrawn,
   pageSend,
   pageStorage,
   prepareProtocolPage,
   protocolCommands,
   protocolMessage,
   protocolState,
+  restream,
   screencast,
+  streamCapture,
 } from "../pageProtocol";
 import type { CdpPipe } from "./cdpPipe";
+import { PageFrameIds } from "./pageFrameIds";
 
 /**
  * One task page in Google Chrome (docs/task-browser.md, "Installed browser engines"): a tab of the task's own empty Chrome context, driven over
@@ -36,6 +40,47 @@ import type { CdpPipe } from "./cdpPipe";
 const SETTLE_MS = 10_000;
 /** A screenshot must finish before the browser command's overall deadline. */
 const CAPTURE_MS = 5_000;
+/**
+ * How long after Chrome starts a move to another app the page goes to a
+ * blank page and back: Chrome asks the computer which app claims the
+ * address before it shows its question, and a page that went away before
+ * the question came would still get it (INF-10590's lab waited this long).
+ */
+const RECOVER_AFTER_MS = 800;
+/**
+ * The policy a page's documents load under from its return from the blank
+ * page until new input reaches it: their frames load only what a browser
+ * loads itself, so a frame written in them never asks for another app.
+ * Chrome 158 refused such an ask by itself until new input reached the page;
+ * Chrome 159 lets it ask and shows a new question.
+ */
+const RETURN_POLICY = `frame-src ${BROWSER_SCHEMES.map((scheme) => `${scheme}:`).join(" ")}`;
+/**
+ * Headers a page answered whole drops: Chrome hands over its body already
+ * decoded, so its encoding and length no longer hold, and the network
+ * stack stored its cookies as the answer arrived, so answering it whole
+ * would set them twice.
+ */
+const RESTATED = new Set(["content-encoding", "content-length", "transfer-encoding", "set-cookie"]);
+
+function headerOf(headers: { name: string; value: string }[], name: string): string | undefined {
+  return headers.find((header) => header.name.toLowerCase() === name)?.value;
+}
+
+/**
+ * Whether an answer is a page shown in the browser, whose markup can hold
+ * frames. Only such a page is answered whole under the return's policy:
+ * reading a download's or a picture's body whole would hold it in memory
+ * for nothing.
+ */
+function holdsFrames(headers: { name: string; value: string }[]): boolean {
+  const type = headerOf(headers, "content-type")?.split(";")[0]?.trim().toLowerCase();
+  const disposition = headerOf(headers, "content-disposition")?.trim().toLowerCase();
+  return (
+    (type === "text/html" || type === "application/xhtml+xml") &&
+    !disposition?.startsWith("attachment")
+  );
+}
 
 async function withinCapture<T>(action: (signal: AbortSignal) => Promise<T>): Promise<T> {
   const abort = new AbortController();
@@ -61,6 +106,34 @@ export function loadCode(errorText: string): string {
   return errorText.replace(/^net::/, "");
 }
 
+/** A redirect's `Location` as the address it leads to, read against the request it answers. */
+function resolved(location: string, base: string): string {
+  try {
+    return new URL(location, base).href;
+  } catch {
+    return location;
+  }
+}
+
+/**
+ * A paused request's headers as `Fetch.continueRequest` takes them, with the
+ * organization's added (`HostBrowserOpen.headers`), each replacing one of the
+ * same name in any case. Chrome attaches cookies after this stage, so they
+ * are never among the headers replaced.
+ */
+function withHeaders(
+  sent: Record<string, string>,
+  added: readonly { name: string; value: string }[],
+): { name: string; value: string }[] {
+  const names = new Set(added.map((header) => header.name.toLowerCase()));
+  return [
+    ...Object.entries(sent)
+      .filter(([name]) => !names.has(name.toLowerCase()))
+      .map(([name, value]) => ({ name, value })),
+    ...added,
+  ];
+}
+
 function outcomeOf(wait: LoadWait): HostLoadOutcome {
   const code = wait.certificate ?? wait.failed;
   return code ? { ok: false, code } : { ok: true };
@@ -78,9 +151,19 @@ export type ChromePageInput = {
   clipboard: PageClipboard;
   /** What the page's browser was let use (docs/task-browser.md, "A site's asks"). */
   grants: AskGrants;
-  /** Bring the page's own window forward, or put it back in the Dock. */
-  restoreForCapture: boolean;
+  /**
+   * Pictures come from the page's picture stream, never Chrome's screenshot,
+   * which Chrome on Linux never answers for a minimized window.
+   */
+  pictureFromStream: boolean;
+  /** Bring the page's own window forward, or put it back out of sight. */
   showWindow: (shown: boolean) => Promise<void>;
+  /**
+   * Whether Chrome asks about an address only another app could open, in a
+   * question that stops the page taking input: on macOS and Windows only when
+   * an app on the browser's computer claims it, and on Linux always.
+   */
+  claims: (url: string) => boolean;
   /** How the page goes: its whole browser for the first page, its tab for a second one. */
   close: () => void;
 };
@@ -107,9 +190,6 @@ export type ChromePage = {
   evaluate: (expression: string) => Promise<unknown>;
 };
 
-/** How long pointer input waits for a frame before it goes anyway: a page Chrome stopped drawing still takes it. */
-const FRAME_WAIT_MS = 1_000;
-
 type LoadWait = {
   resolve: (outcome: HostLoadOutcome) => void;
   failed?: string;
@@ -134,6 +214,7 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
     ): Promise<T> => pipe.send<T>(method, params ?? {}, to ?? sessionId),
     events,
     onRefused: open.onRefused,
+    allow: open.allow,
     grants: input.grants,
     alive: () => !closed,
     url: () => url,
@@ -162,9 +243,11 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
   // The last document request's method, and whether the page answers a sent form.
   let documentMethod = "GET";
   let formAnswer = false;
+  // Whether the page's documents load under the return's policy.
+  let returned = false;
   // Whether Chrome tells the page of a certificate error before it ends the request.
   let certificatesHeard = false;
-  const frames = new Set<string>([targetId]);
+  const frames = new PageFrameIds(targetId);
   const documents = new Set<string>();
   const requestUrls = new Map<string, string>();
   const loadWaits = new Set<LoadWait>();
@@ -203,18 +286,157 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
 
   /** A request of this page, a frame or a worker under it: the core's `allow`, then on or refused. */
   const paused = (params: Record<string, unknown>, from: string): void => {
-    const request = params.request as { url: string; method: string };
+    const request = params.request as {
+      url: string;
+      method: string;
+      headers?: Record<string, string>;
+    };
     const top = params.resourceType === "Document" && params.frameId === targetId;
+    const frame = params.resourceType === "Document" && !top;
     const requestId = String(params.requestId);
+    if (params.responseStatusCode !== undefined || params.responseErrorReason !== undefined) {
+      answered(params, request.url, top, requestId, from);
+      return;
+    }
     // Every frame and worker under this page shares its top-level address.
-    if (!open.allow({ url: request.url, topLevel: top, ...(url ? { page: url } : {}) })) {
+    if (!open.allow({ url: request.url, topLevel: top, frame, ...(url ? { page: url } : {}) })) {
       void pipe
         .send("Fetch.failRequest", { requestId, errorReason: "BlockedByClient" }, from)
         .catch(() => undefined);
       return;
     }
     if (top) documentMethod = request.method;
-    void pipe.send("Fetch.continueRequest", { requestId }, from).catch(() => undefined);
+    const added = open.headers?.(request.url) ?? [];
+    void pipe
+      .send(
+        "Fetch.continueRequest",
+        added.length === 0
+          ? { requestId }
+          : { requestId, headers: withHeaders(request.headers ?? {}, added) },
+        from,
+      )
+      .catch(() => undefined);
+  };
+
+  /**
+   * A document's answer, paused before Chrome follows it: a redirect to an
+   * address only another app could open ends as aborted, which leaves the
+   * page where it was, as the built-in engine's refused redirect does, and
+   * the core is asked so it hears of it. Ended as blocked instead, it would
+   * leave Chrome's own error page. From the page's return from the blank
+   * page until new input reaches it, a page's answer gets the return's
+   * policy added; every other answer goes on as it came.
+   */
+  const answered = (
+    params: Record<string, unknown>,
+    requestUrl: string,
+    top: boolean,
+    requestId: string,
+    session: string,
+  ): void => {
+    const status = Number(params.responseStatusCode ?? 0);
+    const headers = (params.responseHeaders ?? []) as { name: string; value: string }[];
+    const location =
+      status >= 300 && status < 400
+        ? headers.find((header) => header.name.toLowerCase() === "location")?.value
+        : undefined;
+    const target = location === undefined ? undefined : resolved(location, requestUrl);
+    if (target && opensAnotherApp(target)) {
+      open.allow({ url: target, topLevel: top, ...(url ? { page: url } : {}) });
+      void pipe
+        // i18n-exempt: Chrome's protocol value, never shown
+        .send("Fetch.failRequest", { requestId, errorReason: "Aborted" }, session)
+        .catch(() => undefined);
+      return;
+    }
+    if (returned && status >= 200 && location === undefined && holdsFrames(headers)) {
+      void underPolicy(params, status, headers, requestId, session).catch(() =>
+        pipe.send("Fetch.continueRequest", { requestId }, session).catch(() => undefined),
+      );
+      return;
+    }
+    void pipe.send("Fetch.continueRequest", { requestId }, session).catch(() => undefined);
+  };
+
+  /**
+   * A page's answer with the return's policy added. Chrome keeps the
+   * policies it read from an answer as it came when only its headers change
+   * (`Fetch.continueResponse`), so the answer is given whole
+   * (`Fetch.fulfillRequest`), which Chrome reads afresh.
+   */
+  const underPolicy = async (
+    params: Record<string, unknown>,
+    status: number,
+    headers: { name: string; value: string }[],
+    requestId: string,
+    session: string,
+  ): Promise<void> => {
+    const { body, base64Encoded } = await pipe.send<{ body: string; base64Encoded: boolean }>(
+      "Fetch.getResponseBody",
+      { requestId },
+      session,
+    );
+    const phrase = typeof params.responseStatusText === "string" ? params.responseStatusText : "";
+    await pipe.send(
+      "Fetch.fulfillRequest",
+      {
+        requestId,
+        responseCode: status,
+        ...(phrase ? { responsePhrase: phrase } : {}),
+        responseHeaders: [
+          ...headers.filter((header) => !RESTATED.has(header.name.toLowerCase())),
+          { name: "Content-Security-Policy", value: RETURN_POLICY },
+        ],
+        body: base64Encoded ? body : Buffer.from(body).toString("base64"),
+      },
+      session,
+    );
+  };
+
+  /**
+   * Chrome started a move to an address only another app could open, one
+   * the page's guard could not cancel, such as a frame written in the page
+   * itself. The core is asked so it hears of it. When an app on this
+   * computer claims the address, Chrome's question about it stops the page
+   * taking input until someone answers it in Chrome's own window; a reload
+   * keeps that question and a move to another document closes it, so the
+   * page goes to a blank page and back, and its documents load under the
+   * return's policy until new input reaches it. An ask the policy does not
+   * reach comes again each time the page comes back, so this too runs once
+   * until then, and never on a page that answers a sent form, which going
+   * back would send again.
+   */
+  let recovers = true;
+  const startedApp = (params: Record<string, unknown>, from: string): void => {
+    const to = String(params.url ?? "");
+    if (!opensAnotherApp(to)) return;
+    const top = from === sessionId && params.frameId === targetId;
+    open.allow({ url: to, topLevel: top, ...(url ? { page: url } : {}) });
+    if (!recovers || formAnswer || !input.claims(to)) return;
+    recovers = false;
+    const at = url;
+    setTimeout(() => {
+      void recover(at).catch(() => undefined);
+    }, RECOVER_AFTER_MS);
+  };
+  const recover = async (at: string): Promise<void> => {
+    if (closed || url !== at || formAnswer) return;
+    const blank = nextLoad(SETTLE_MS);
+    await send("Page.navigate", { url: "about:blank" });
+    await blank;
+    const { currentIndex, entries } = await send<{
+      currentIndex: number;
+      entries: { id: number }[];
+    }>("Page.getNavigationHistory");
+    const back = entries[currentIndex - 1];
+    if (!back || closed) return;
+    returned = true;
+    await send("Page.navigateToHistoryEntry", { entryId: back.id });
+  };
+  /** Input reached the page, so its next ask for another app is a new one. */
+  const inputCame = (): void => {
+    recovers = true;
+    returned = false;
   };
 
   /**
@@ -264,7 +486,14 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
   const intercept = (from: string): Promise<unknown> =>
     pipe.send(
       "Fetch.enable",
-      { handleAuthRequests: true, patterns: [{ urlPattern: "*", requestStage: "Request" }] },
+      {
+        handleAuthRequests: true,
+        // i18n-exempt: Chrome's protocol values, never shown
+        patterns: [
+          { urlPattern: "*", requestStage: "Request" },
+          { urlPattern: "*", resourceType: "Document", requestStage: "Response" },
+        ],
+      },
       from,
     );
 
@@ -277,7 +506,12 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
       authRequired(params, from);
       return;
     }
+    if (method === "Page.frameStartedNavigating") {
+      startedApp(params, from);
+      return;
+    }
     const frame = from === sessionId ? undefined : from;
+    frames.onEvent(method, params);
     if (method === "Target.attachedToTarget") {
       // A frame in another process, or a worker: its requests are asked of
       // the core too, before it runs. A frame is then prepared as the page
@@ -336,14 +570,6 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
       documents.delete(id);
       return;
     }
-    if (method === "Page.frameAttached") {
-      frames.add(String(params.frameId));
-      return;
-    }
-    if (method === "Page.frameDetached") {
-      if (params.frameId !== targetId) frames.delete(String(params.frameId));
-      return;
-    }
     if (method === "Page.frameStartedLoading") {
       if (params.frameId === targetId) loading = true;
       return;
@@ -360,7 +586,6 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
         urlFragment?: string;
         unreachableUrl?: string;
       };
-      frames.add(frame.id);
       if (frame.parentId || frame.id !== targetId) return;
       // Chrome's own page for a load that failed is no new document of the
       // site's: the built-in engine reports none either.
@@ -477,16 +702,7 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
   prepared.catch(() => undefined);
 
   const commands = protocolCommands(shared, state);
-  // Two frames: the one in flight, then one drawn with the document as it is now.
-  const drawn = (): Promise<unknown> =>
-    Promise.race([
-      send("Runtime.evaluate", {
-        expression:
-          "new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))",
-        awaitPromise: true,
-      }).catch(() => undefined),
-      new Promise((resolve) => setTimeout(resolve, FRAME_WAIT_MS)),
-    ]);
+  const drawn = (): Promise<unknown> => pageDrawn(send);
   const page: HostBrowserPage = {
     cookies: input.cookies,
     storage: pageStorage(send, true, async (origin) => {
@@ -540,44 +756,17 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
       await nextLoad(SETTLE_MS);
     },
     ...commands,
-    capture: async (options) => {
-      if (!input.restoreForCapture) return withinCapture(() => commands.capture(options));
-      // On Linux an iconified window still sends screencast frames, but may
-      // never answer a PNG capture. Restore without asking for focus, and put
-      // it back even if the capture fails. Leave an already shown window alone.
-      const { windowId, bounds } = await withinCapture(() =>
-        pipe.send<{
-          windowId: number;
-          bounds: { windowState: string };
-        }>("Browser.getWindowForTarget", { targetId }),
-      );
-      if (bounds.windowState !== "minimized") return withinCapture(() => commands.capture(options));
-      const setWindow = (windowState: string) =>
-        withinCapture(async (signal) => {
-          await pipe.send("Browser.setWindowBounds", { windowId, bounds: { windowState } });
-          // The window manager applies the change after CDP acknowledges it.
-          // Wait for the actual state, otherwise the minimize can arrive while
-          // the earlier restore is still in flight and be ignored.
-          while (!signal.aborted) {
-            const { bounds } = await pipe.send<{ bounds: { windowState: string } }>(
-              "Browser.getWindowBounds",
-              { windowId },
-            );
-            if (bounds.windowState === windowState) return;
-            await delay(25, undefined, { signal });
-          }
-        });
-      try {
-        await setWindow("normal");
-        return await withinCapture(() => commands.capture(options));
-      } finally {
-        await setWindow("minimized");
-      }
-    },
+    capture: (options) =>
+      withinCapture((signal) =>
+        input.pictureFromStream
+          ? streamCapture(send, state, commands.box, options, signal)
+          : commands.capture(options),
+      ),
     // Chrome drops a pointer event that reaches a new document before its
     // first frame, so pointer input waits for the page to draw.
     click: async (point) => {
       await drawn();
+      inputCame();
       await commands.click(point);
     },
     hover: async (point) => {
@@ -586,7 +775,20 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
     },
     drag: async (source, destination) => {
       await drawn();
+      inputCame();
       return commands.drag(source, destination);
+    },
+    insertText: async (text) => {
+      inputCame();
+      await commands.insertText(text);
+    },
+    press: async (key) => {
+      inputCame();
+      await commands.press(key);
+    },
+    input: async (each, options) => {
+      inputCame();
+      return commands.input(each, options);
     },
     watch: (onFrame) => {
       state.watcher = onFrame;
@@ -603,10 +805,8 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
       // Chrome's own bars take part of its window, so the page is sized, never the window.
       state.size = { width: next.width, height: next.height };
       await layOut(send, state);
-      watchAgain();
+      if (!closed) await restream(send, state);
     },
-    revokeAsks: () => input.grants.revoke(),
-    allowCopies: () => input.grants.holdWrites(),
     showWindow: input.showWindow,
     close: () => {
       if (closed) return;

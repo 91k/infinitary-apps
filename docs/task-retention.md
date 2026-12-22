@@ -2,7 +2,7 @@
 
 Task-system phase P5 (design record `fm-homes/mini-default/data/fm3000-task-system-design-s1/report.md`, sections 5, 9.1 and 12).
 The record is durable: a task row, its timeline and its session JSONL are never deleted by success (captain decision D2, amending D-13), and the D-13 purge in Settings is the one control that deletes the record.
-Words from outside are the one exception inside a kept session: a note takes their place after their days, or when the captain deletes them or removes Google ("Words from outside").
+Words from outside are the one exception inside a kept session: a note takes their place after their days, or when the captain deletes them or removes Google or an X row ("Words from outside").
 This document is what keeps that durable record honest at scale: what is bounded, what leaves the box on request, which of a closed task's files go on their own, and what is measured but not pruned.
 
 ## What is bounded
@@ -11,10 +11,12 @@ This document is what keeps that durable record honest at scale: what is bounded
   The pinned rows are the few the captain chose, read through a partial index (`tasks_pinned`), so they stay bounded by the captain's own pins.
   A row's `delivery` leaves out the change stories, the live validation record and the check repair record, which grow with each version of a change (`deliveryViewOf`, `src/core/tasks/deliveryView.ts`).
   No view draws them from a row: a task's record reads its validation from `liveValidation` on its own read, `inf:tasks:detail`, and a change's story rides its merge card.
-  Above the measured trigger (500 rows on the board, or a snapshot over 256 KB of JSON; `BOARD_DELTA_TRIGGER` in `src/shared/tasks.ts`) the core pushes `inf:tasks:delta` instead: the difference between the board it just brought up to date and the one it last pushed, on the same `seq`.
+  After its first push the core pushes `inf:tasks:delta` instead, at any board size: the difference between the board it just brought up to date and the one it last pushed, on the same `seq`.
+  No size keeps the board whole: a whole board of 30 rows is about 30 KiB on every write, which a view over a slow link waits behind, and the delta of one changed row is a few KiB (#356).
   The delta is a diff of two snapshots (`diffTaskBoards`), never a replay of the writer's bookkeeping, so a derived change with no write of its own (a blocker closing, a card leaving the stack) crosses like any other, and `applyTaskBoardDelta(prev, diff(prev, next))` equals `next` by construction (`src/shared/tasks.test.ts`, 200 seeded pairs; `taskProtocol.push.test.ts` over the real writer).
   A row the change did not reach is the same object on both boards (`docs/task-record.md`, the row cache), and the diff knows it by identity without serializing it, so the diff too costs the rows rebuilt and not the board.
-  A client whose board does not carry the delta's `baseSeq` has missed a push and resyncs from `inf:tasks:board`; the read executor does exactly that (`deltaFromPush` in `src/shared/reads.ts`).
+  A client whose board does not carry the delta's `baseSeq` has missed a push and resyncs from `inf:tasks:board`; the read executor does exactly that (`deltaFromPush` in `src/shared/reads.ts`), and so does the phone (`PhoneBoard.applying`).
+  The window's project list counts against the board the window already holds, folding the same pushes, and reads the board only when it holds none or missed a push (`firstmateReadApi` in `src/renderer/src/plugins/reads/appExecutor.ts`).
   The first push, and the first push after rows vanish (a purge, a failed spawn's discard), are snapshots: a delta needs a base.
 - **A view's first board read** leaves out the week's closed rows (`inf:tasks:board` with `{ closed: false }`, `boardWithoutClosed` in `src/shared/boardWithoutClosed.ts`).
   It keeps open and active work, pinned rows, the tasks of open cards, the closed parts of live parents, any closed row some group other than Done lists, and the parents of every kept row.
@@ -22,13 +24,15 @@ This document is what keeps that durable record honest at scale: what is bounded
   A view reads the whole board once a reader needs closed rows: a Done group opened, a search typed, the task board shown, a task key that names closed work, or a personal panel.
   On a record with a week of 1,500 closed tasks and 150 live ones the first read falls from about 1.74 MB to about 0.25 MB.
   A home that predates the read refuses its argument; the window then reads the whole board, and the phone sends it only to a home on major 16 or later or one that lists `board-without-closed`.
-  Dev and e2e can lower the row trigger with `INFINITARY_TASK_DELTA_ROWS`; a packaged build always measures against the design's.
 - **Ordinary timeline history** targets `TIMELINE_CAP` (500) events.
   The write that pushes a timeline past the target folds its oldest ordinary events into one `compacted` event toward `TIMELINE_KEEP` (400) rows, inside the same transaction.
   Provenance and specification-receipt events (`decided`, `steered`, `interrupted`, `report`, `card_resolved`, `briefed`) are exempt and retain their full payloads, so an evidence-heavy timeline may exceed the target (`docs/provenance-capture.md`).
+  So are the lines a once-per-stay guard reads back: a card's `card_raised` line, which keeps the next-move card to one per stay, and a line that stopped or started the task, which holds the captain's stop (`docs/report-sort.md`, "The next-move check").
+  Once exempt lines pass the target, every other line is folded in the write that adds it, so a guard line left foldable would read as never written (#1110).
+  The note that saved where the task's work came from, and every note naming the automation run it came from, are exempt too (`savedOriginOf`, `savedRunOf`): written near the start, they would fold first, and a long task of an automation's run would then serve no rule, so its report's notes would be refused and the run's history would lose it (`docs/automation.md`, "A rule's notes").
   A `briefed` receipt keeps the reports it copied as references to those `report` events, which are exempt too, so it still reads back whole (`docs/task-record.md`).
   Compaction does nothing when folding would not reduce the row count.
-  The partial `task_events_compaction` index omits provenance and replay journals, so trimming seeks ordinary candidates without re-reading retained payloads; events another task reads remain exempt through `task_event_concerns`.
+  The partial `task_events_compaction` index omits provenance, replay journals, guard lines and origin notes, so trimming seeks ordinary candidates without re-reading retained payloads; events another task reads remain exempt through `task_event_concerns`.
   The index and readers share their eligibility predicate, and reopening saved data installs the optional index without changing its format.
   Count and boundary reads reuse completed statements through the per-database `prepared` owner rather than compiling fresh row constructors on every write; each execution still reads the current rows.
   A fold that meets an earlier `compacted` row absorbs its counts, so the head of ordinary history says how much it stands for: `data` carries `folded`, `firstAt`, `lastAt` and a per-kind count.
@@ -70,11 +74,21 @@ An open task that has not started protects the entire upstream chain too, so a s
 Once no live task reaches it, the week counts from the task's own close; the hold does not restart the clock.
 Open and active tasks are never touched, and neither is anything outside the folder: the record, cards, answers, attachments, the kept ref and knowledge stay.
 
+The same pass also removes the skills the task's sessions staged inside `sessions/`: every folder under `sessions/staged/` and the shared staging folders earlier versions left at its top (`removeStaging` in `src/core/session/stagingFolders.ts`).
+They are no part of the conversation's record D2 keeps, only copies and links of skills for a session that has ended, so they go whatever the person chose to keep, and links in them are removed, never followed (#1997).
+A task on another computer loses them on both sides: the home's copy at the pass even while that computer is out of reach or its files wait for the chosen time, and that computer's own with its `inf:session:clean-files`, a `keep` or none.
+The first pass after start-up reads every close a week old, so it also clears what earlier versions left.
+A task held by live work keeps them until the pass that clears its other leftovers.
+
+The Antigravity sign-in goes sooner: at the close, once the task's programs have ended, the temporary folder's pass below removes any file at `antigravity/antigravity-cli/antigravity-oauth-token` or `antigravity-oauth-token-unified` in `sessions/` (`removeCrewSignIns` in `src/core/antigravity/antigravityHomes.ts`), and its first pass after start-up does so for every closed task, which clears what earlier versions left.
+That is a run's link to the account's token, or the token a work computer's copy brought home before that computer's copy left it out (`docs/helper.md`, "The record's copy"); nothing reads either once no program runs, a run makes its link anew when it starts, and a link goes as a link.
+A program folder that is itself a link, as earlier versions made `antigravity-cli`, leads to the account's own folder and is left alone, and an open task's sign-in stays for the run that may still use it.
+
 `ClosedTaskFiles` runs one pass at start-up, once an hour on the shared ticker, each time a task closes, and when a work computer comes back into reach.
 A close can free the tasks it held, and the hourly pass lets a continuously running app cross the week without another close.
 Each pass derives upstream holds outward from the live set in one recursive statement that returns only task ids (`TaskRecordStore.heldByLiveWork`, INF-3641): each held task's links, basis and stronger-model retry, each reference resolved by id or else by case-insensitive key, as `get` and `byKey` resolve them.
-It composes no task record, so its cost follows the number of held tasks and their links, never the size of their records.
-The first pass reads every close a week old; a later one reads only the closes that turned a week old since the last pass, the tasks that pass found held, those it could not clear, and those waiting for a computer that is in reach again, so a close never reads the whole record (INF-3032).
+It composes no task record, so its cost follows the number of held tasks and their links, never the size of their records; it seeks each held task's older `escalated` rows through their own index (`task_events_escalated`), since left to itself SQLite walks every `escalated` row in the record for each held task.
+The first pass reads every close a week old; a later one reads only the closes that turned a week old since the last pass, the tasks that pass found held and this one does not, those it could not clear, and those waiting for a computer that is in reach again, so a close never reads the whole record (INF-3032).
 A pass moves each leftover part, in one rename apiece, into one folder under `worktree-trash/`, writes one quiet timeline note saying what went and how many bytes (`removedFiles` and `bytes` in its data), and deletes that folder in the background below the UI (`WorkspaceService.deleteInBackground`).
 A delete a quit cut short finishes in the next start's trash sweep, and a part a quit left unmoved goes in the next pass.
 A link is moved or removed as a link and never followed, and a task folder that is itself a link is left alone.
@@ -99,6 +113,7 @@ The marker is not inside the folder, so emptying the folder does not drop the co
 
 The folder is for bulk working material whose destination the crewmate chooses: downloads and unpacked copies, throwaway test environments, and bulk output from test runs.
 The app does not point every process's temporary directory there, and it does not change a project's own test conventions.
+It points only a Claude crewmate's own client scratch there (`CLAUDE_CODE_TMPDIR`, `SessionSpec.scratch`), on the computer that runs the task, so the scratch the client never removes goes with the folder at the close (`docs/claude-client.md`, "A crewmate's shell").
 Selected proof still goes in evidence.
 Deliverables go in the project, the chosen output location, the report, or a verified card copy.
 
@@ -129,6 +144,12 @@ An out-of-reach computer, or one that needs an update, is not reported as cleane
 `TaskTempFiles` runs a pass at start-up, once an hour, each time a task closes, and when a work computer comes back into reach.
 Its first pass reads every closed task; a later one reads only the closes since the last pass and the tasks it could not clear.
 The Settings purge still removes the whole folder with the record.
+It lets every crewmate go first and waits up to `PURGE_SETTLE_MS` (10 seconds) for their sessions to close, since a closing session still writes its record's last lines into its task's `sessions/`; the folder of a session still closing then goes as it stands and again once the session closes, so a session that never closes leaves no more than it writes after that (`src/core/orchestrator/purgedFolders.ts`).
+The purge holds each task whose session it let go of in the settings table (`purged-task-folders`, `PurgedFolderHolds`) until a removal after that session's close.
+So what a session still closing when the app quits wrote after the removal goes at the next start: each start removes the folder of every held task that has no record, lets go of a held task that still has one, and keeps holding a folder that refuses for the start after.
+A start removes no folder the purge did not hold, whatever record it lacks.
+A folder that refuses removal leaves every other task, every row and the rest of the purge to finish, and the purge then answers that refusal.
+`src/core/orchestrator/purgedFolders.bounded.test.ts` runs every way two sessions can close against that wait, never included, and each against every moment the app can quit at before a start; `src/core/dispatcher.purge.test.ts` runs a purge past a folder that refuses removal, and `src/core/core.boot.test.ts` a start after a quit left a held folder.
 The same purge removes the first mate's own transcripts: `firstmate/sessions/`, `firstmate/claude/` (the Claude seat's copies and sidecars) and a retired `supervision/sessions/` directory if one remains.
 The Claude client's own copies under `~/.claude/projects/`, and under `projects/` in each Claude account's own folder, stay; the client sweeps those after 30 days (`docs/claude-client.md`).
 `src/core/tasks/closedTaskFiles.test.ts` holds the rule over a scratch userData.
@@ -138,7 +159,7 @@ The Claude client's own copies under `~/.claude/projects/`, and under `projects/
 Settings → General → Keep a closed task's working files chooses how long a closed task's working files stay, counted from its close: a week (the default, the rule above), 30 days, 90 days, a year, or until the person removes them (INF-8658's approved plan; `src/shared/keptFiles.ts`).
 The choice is saved in the settings table (`kept-files-length`) and read at each decision, so a change applies at the next pass.
 
-While the choice is longer than a week and its time has not ended, the two moments that delete a closed task's files on the first mate's computer move them instead, one rename per part, into `kept-files/<task key>/` inside the app's data (`KeptWorkingFiles` in `src/core/tasks/keptWorkingFiles.ts`):
+While the choice is longer than a week and its time has not ended, the two moments that delete a closed task's files on the first mate's computer move them instead, one rename per part, into `kept-files/<task key>/` inside the app's data (`KeptWorkingFiles` in `src/core/tasks/keptWorkingFiles.ts` decides when):
 - the temporary folder at the close, kept as `temp`;
 - evidence and the crewmate's other leftovers, after the week and any live hold.
   The folder and each task's folder in it are owner-only.
@@ -151,18 +172,36 @@ Three things are never kept:
 - what the app derives there: the completions journal and its SQLite sidecars, the task browser's `browser.json` and `stops.json` (`NEVER_KEPT_PARTS`), which go at that moment as today;
 - words from outside: each hand-over file the outside-data ledger names is deleted and leaves the ledger, and `temp/answers/` goes, at the moment the folder would have gone, so no pass over words from outside has to reach the kept folder ("Words from outside" below).
 
-`KeptWorkingFiles` is the folder's one writer.
-It keeps `kept-files/index.json`, each kept task's close and bytes, so the Settings row and the expiry pass read one file; each task's `.kept.json` holds the same entry, so an unreadable index is rebuilt from them.
-A pass at start-up and once an hour deletes each task's kept folder once its close plus the chosen length has passed, through `worktree-trash/` as leftovers go, and notes on its timeline what went (`keptRemoved`).
+The folder has one owner on every computer, `KeptFilesStore` (`src/core/tasks/keptFilesStore.ts`), the same code on the first mate's computer and on each computer that runs work.
+It keeps `kept-files/index.json`, each kept task's close, bytes and when the home's clock first kept them, so the Settings row and the expiry pass read one file; each task's `.kept.json` holds the same entry, so an unreadable index is rebuilt from them.
+A pass at start-up and once an hour runs on the first mate's own folder the same `inf:computer:kept-files` order it sends each computer that runs work (below): it deletes each task's kept folder once its close plus the chosen length has passed, through `worktree-trash/` as leftovers go, and notes on its timeline what went (`keptRemoved`).
+Remove is that order with the Remove's time, so it deletes each task's kept folder the same way.
 A task closed again keeps its earlier kept files under its newest close.
 
-The Settings row shows what is kept now, Open folder in the first mate's own window, and Remove, which deletes every kept file after one question.
+The Settings row shows what is kept now, by computer once another computer keeps any, Open folder in the first mate's own window, and Remove, which deletes every kept file on every computer after one question.
 Choosing a shorter time that ends some kept files says how many tasks' files go and asks once; the kept question's Keep them is focused, so Enter never deletes.
 The purge deletes the whole kept folder with the record, and Reset's question names kept files and their size.
 Kept files are not part of the record: the export leaves them out, and nothing reads them as a task's evidence.
 
-For a task on another computer, the home sends no `inf:session:clean-files` order before the task's close plus the chosen length, so its evidence and leftovers wait in place on that computer; a shorter choice frees the order at the next pass.
-Its `inf:session:clean-temp` still goes at the close, as with a week: that temporary folder may hold long tool answers and files the outside-data ledger names, which go at the close whatever the setting, and only that order reaches them there.
+### On a computer that runs work
+
+A task on another computer keeps its files apart there, at the same moments, when that computer lists `kept-files-there` (`src/shared/contract-changes/kept-files-there.md`).
+Its `inf:session:clean-temp` at the close and its `inf:session:clean-files` after the week carry a `keep`: the task's key, title and close, when the chosen time ends, the home's clock, the person's last Remove and the hand-over files the outside-data ledger names.
+That computer then moves what the order would delete into its own `kept-files/<task key>/` in its work folder, owner-only, beside the same note, through the same `KeptFilesStore` (`docs/helper.md`, "Kept working files").
+The same three things are never kept there: the task folder's own parts, what the app derives (with that computer's background job rows, `jobs.json`), and words from outside, which go first; the home's ledger forgets the files the order named once the computer answers that the temporary folder was kept.
+The timeline says what moved and until when, as for a task here, with the computer's id in the note's data.
+
+The home's clock alone ends kept files there (`KeptFilesElsewhere` in `src/core/tasks/keptFilesElsewhere.ts`).
+At start-up, once an hour, at each renewed contact, after a new choice and after Remove, it sends each computer in reach that lists the change `inf:computer:kept-files`: delete each task's kept files whose close plus the chosen length has passed, and every one kept before the last Remove.
+The home records that Remove, and a purge, in the settings table (`kept-files-removed-at`), so a computer out of reach at the time deletes them at its next contact.
+The computer answers what it keeps and what went; the home notes each removal on the task's timeline (`keptRemoved`) and keeps each computer's last answer for the Settings row, which then names each computer with its size and tasks.
+It saves those answers in the settings table (`kept-files-there`), so after a restart a computer not yet heard from still counts in the row and in what a shorter choice says goes before it asks.
+While the home's list of devices is unreadable it drops no saved answer, since that list holds no device yet loses none.
+The counts a shorter choice asks with include the files kept on other computers as their last answers said.
+
+A computer without the change gets no `keep` and keeps no files apart.
+For its tasks the home sends no `inf:session:clean-files` before the close plus the chosen length, so evidence and leftovers wait in place there, and a shorter choice frees the order at the next pass; its `inf:session:clean-temp` still goes at the close, because that folder may hold long tool answers and files the ledger names, which go at the close whatever the setting.
+Once that computer lists the change, the next pass sends the orders it held with a `keep`.
 
 ## The session footprint (measured, not pruned)
 
@@ -208,24 +247,24 @@ A scrub of closed crewmate sessions, if the captain asks for one, rewrites tool 
 What an integration hands an agent from a kind that fences its words, Google's Gmail, Calendar, Drive, Docs and Sheets today (`google-data`, [Integrations](integrations.md#data-from-outside)), stays in saved conversations only for the days that kind declares (`IntegrationBinding.kept`).
 Google keeps 30, the same as the Claude client's own sweep (`GOOGLE_DATA_KEPT`, the captain's INF-952 answer).
 Once they pass, a note, `[Google content deleted]`, takes the place of each passage (`[Gmail and Calendar content deleted]` in a passage an earlier version replaced), and the conversation stays (the captain's INF-952 answer: "Yes, replace the passage and keep the conversation").
-Delete Google content, in Settings → Integrations' Data section, does the same at once for everything read so far (`inf:retention:delete-outside`), and the captain can ask the first mate for it (`delete-outside`).
-Removing Google from Settings → Integrations starts the same delete, since Google's user data policy keeps nothing a tool read once it is disconnected (`IntegrationsServiceOptions.deleteOutside`).
+Delete Google content, in Settings → Integrations' Data section, does the same at once for Google's words read so far, and only Google's (`inf:retention:delete-outside` with the kind's label), and the captain can ask the first mate to delete one kind's, Google's or X's, or every kind's (`delete-outside` with its `kind`, or none for every kind); a home without the `x-integration` change offers one row that deletes every kind's.
+Removing Google from Settings → Integrations deletes at once Google's words read so far, and only Google's, since Google's user data policy keeps nothing a tool read once it is disconnected (`IntegrationsServiceOptions.deleteOutside`, by the kind's label).
 Its answer says how many conversations changed, how many are cleaned once their work pauses, and how many on each computer that runs work follow once it is back in reach or Infinitary there is updated (`elsewhere`).
+
+X's words (`x-data`) follow the same clock under X's own label: 30 days (`X_DATA_KEPT_DAYS`, the captain's answer on the X plan), a note naming X content in their place, the Data section's own Delete X content row, shown while an X row is there, which deletes only X's words, and, when an X row is removed, a delete of X's words read so far, and only X's, which leaves Google's to their days ([Integrations](integrations.md#x)).
 
 A file from outside saved into a task's hand-over folder, such as a Gmail attachment (`save_attachment`, [Integrations](integrations.md#google)), goes on the same clock: `OutsideReads` keeps its kept name, kind and time per task, and the pass that replaces that task's words removes each due file, or the delete removes it at once.
 On a computer that runs work the pass names the due files in `inf:session:delete-outside`'s `files`, and that computer removes them first, whatever its conversation is doing.
 The task's close removes the folder sooner.
 Words a crewmate read inside such a file are not fenced, so no pass finds them; Google's notice says so.
 
-A first mate on Antigravity reads no kind kept for a while: Antigravity keeps the first mate's conversation in its own history, which no pass or delete reaches, so a call of the first mate's to such a kind, a rule's event of one, or a read it asked for earlier is refused before anything is read (`IntegrationsService.withholdFromFirstmateWhile`, [Antigravity](antigravity-client.md); the captain's pick on the seat's review: "Block Google content on this seat until deletion works").
-Words of such a kind read before a switch to Antigravity, still waiting in the first mate's inbox or a rule's run, stop at the program's door: the seat replaces each of their spans, one quoted inside another kind's marks such as a reader's report included, with a short note in every prompt, steer and tool answer it sends the program, while the app's own copy stays whole (`withoutKeptWords`, `src/core/antigravity/seatOutsideWords.ts`).
-A crewmate still reads it, in a conversation the pass reaches.
-
 `SavedOutsideData` (`src/core/integrations/savedOutsideData.ts`) owns both.
+`IntegrationsService` reads the kinds, retention periods and names of older calls through `src/core/integrations/outsideDataInventory.ts`.
 A passage is one fenced span with the reminder lines before and after it that name its fence; a span a shell cut short goes from its opening mark to the end of that text, or from its start to its closing mark (`src/core/storage/outsideDataScrub.ts`).
 Each span is dated by the moment in its own opening mark, so an older answer goes and a newer one beside it stays.
 An answer saved before the fence existed carries no marks: a delete finds it by the call that fetched it, the first mate's `use_integration` or a crewmate's `infinitary-integrations-axi call` naming that integration, and replaces the whole answer.
 A kept conversation is rewritten line by line, keeping every other line byte for byte, through a temporary file and one rename, and keeps its file times: the live copy of a Claude conversation left in several login folders is the one written last (`docs/claude-client.md`), so a rewrite never dates a frozen copy now.
+A pass lists each Claude login folder's `projects/` once, the first time a conversation on this computer needs it, a folder at a time with the app's other work let in between reads, and asks whether a conversation is working before it lists anything (`ClaudeFiles.list`).
 A pass reads a conversation in steps of about 1 MiB, letting the app's other work run between them, and keeps what it would write; once the conversation is let go, it writes that if the file is still the size and change time it read, and otherwise reads and replaces it again in one go (`src/core/integrations/outsideDataFiles.ts`).
 A line the client is still writing is left as it is.
 
@@ -256,7 +295,7 @@ A computer no longer on the list has nothing more to copy, so this Mac's copy is
 It does not reach what an agent wrote in its own words, such as a report, a card, a note or a file it made; those stay until the task is deleted.
 Nor does it reach copies outside the saved conversations: what the AI provider received, a backup, or an export.
 
-Where the words went is a ledger, `userData/integrations/outside-reads.json` (`OutsideReads`, 0600): for each conversation, the hours in which it received fenced words, and the time of the last delete.
+Where the words went is a ledger, `userData/integrations/outside-reads.json` (`OutsideReads`, 0600): for each conversation, the hours in which it received fenced words, the time of the captain's last delete, and each kind's own last delete, made when a row of that kind was removed, which reaches that kind's words alone.
 `IntegrationsService` writes an hour there whenever it fences an answer or a rule's event summary for a reader.
 A sweep on the shared ticker, once a minute, reads only the conversations holding an hour that is now due, and only the files written since then, so it never walks every saved session.
 A conversation in a turn is never rewritten under its writer.
@@ -268,7 +307,7 @@ A computer that runs work reads every file of a conversation at each visit, sinc
 
 Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
 
-- Scale, polish and retention (task-system P5, the final phase; `docs/task-retention.md`, architecture §19): the board push switches to `inf:tasks:delta` above the measured trigger (`BOARD_DELTA_TRIGGER` in `src/shared/tasks.ts`: 500 rows or 256 KB; `INFINITARY_TASK_DELTA_ROWS` lowers it in dev/e2e only) - the delta is a DIFF of the snapshot just rebuilt against the one last pushed (`diffTaskBoards`), so `applyTaskBoardDelta(prev, delta)` equals the fresh read by construction and a derived-flag change travels like a written one; the read executor folds it (`deltaFromPush`) and re-reads on a gap; the first push, and the first after rows vanish, is a snapshot.
+- Scale, polish and retention (task-system P5, the final phase; `docs/task-retention.md`, architecture §19): the board push switches to `inf:tasks:delta` after the first push, at any board size - the delta is a DIFF of the snapshot just rebuilt against the one last pushed (`diffTaskBoards`), so `applyTaskBoardDelta(prev, delta)` equals the fresh read by construction and a derived-flag change travels like a written one; the read executor folds it (`deltaFromPush`) and re-reads on a gap; the first push, and the first after rows vanish, is a snapshot.
   `PROTOCOL_VERSION` 1.3.0; `tasks.onBoardDelta` is a sub-key, no new top-level `window.infinitary` key, no new tool.
   Ordinary timeline events fold past `TIMELINE_CAP` (500) toward `TIMELINE_KEEP` (400) into one `compacted` head that absorbs an earlier fold's counts (counts only, never content; inside the write that crossed the target); R2 provenance events are exempt, so evidence-heavy timelines may exceed the target.
   `task_changed` carries `kind`, `closedReason` and `from` (the status the emitter last saw): the character celebrates a landed/merged transition and is confused by a failed one, keyed on `from !== status` so a later write on a closed row never re-fires (`store.ts`; `task_landed` still flows for the feed and Observe).

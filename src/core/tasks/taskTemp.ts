@@ -2,7 +2,9 @@ import { randomUUID } from "node:crypto";
 import { lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileSizeWords } from "@shared/attachments";
-import type { AppPaths } from "../paths";
+import type { KeptFilesKeep } from "@shared/keptFiles";
+import { removeCrewSignIns } from "../antigravity/antigravityHomes";
+import { type AppPaths, crewmateSessionsDir } from "../paths";
 import { lstat, mkdir, readdir, readFile, rename, rm } from "../plainFs";
 import type { TaskRetentionFields } from "../storage/taskRecords";
 import { type KeptWorkingFiles, keptTempNote } from "./keptWorkingFiles";
@@ -220,8 +222,14 @@ export type TaskTempFilesOptions = {
   tasks: TasksReader;
   deleteInBackground: (dir: string) => void;
   now: () => number;
-  /** Only an acknowledged answer clears a task on another computer. */
-  removePlaced?: (record: TaskRetentionFields) => Promise<TempRemoval>;
+  /**
+   * Only an acknowledged answer clears a task on another computer. With a
+   * `keep`, a computer that lists `kept-files-there` moves the folder into
+   * its own Kept working files folder and answers `kept`.
+   */
+  removePlaced?: (record: TaskRetentionFields, keep?: KeptFilesKeep) => Promise<TempRemoval>;
+  /** The computer lists `kept-files-there`, so it keeps the folder there on a `keep`. */
+  keepsThere?: (deviceId: string) => boolean;
   /**
    * The close's sweep of what the task left running, which ends programs
    * holding the folder before it goes (docs/leftover-programs.md); resolved when none began.
@@ -229,13 +237,14 @@ export type TaskTempFilesOptions = {
   leftoversSettled?: (taskId: string) => Promise<void>;
   /**
    * The person's Keep a closed task's working files (docs/task-retention.md,
-   * "Keeping working files longer"): longer than a week, a local task's
-   * folder moves apart at the close instead of going. A task on another
-   * computer still gets its cleanup order at the close: that computer's
-   * folder may hold long tool answers and files from outside, which go at
-   * the close whatever the setting, and only clean-temp reaches them there.
+   * "Keeping working files longer"): longer than a week, a task's folder
+   * moves apart at the close instead of going, here or on the computer that
+   * runs it. A computer without `kept-files-there` still gets its plain
+   * cleanup order at the close: its folder may hold long tool answers and
+   * files from outside, which go at the close whatever the setting, and
+   * only clean-temp reaches them there.
    */
-  keep?: Pick<KeptWorkingFiles, "keptUntil" | "keepTemp">;
+  keep?: Pick<KeptWorkingFiles, "keptUntil" | "keepTemp" | "keepThere" | "keptThere">;
 };
 
 /**
@@ -243,7 +252,10 @@ export type TaskTempFilesOptions = {
  * then retries a removal that could not finish. Live work does not hold
  * the folder: a successor reads evidence, not this temporary folder.
  * Open and active tasks, including a failure that can resume, are never
- * touched, because their records are not closed.
+ * touched, because their records are not closed. The same close removes
+ * the Antigravity sign-in the task's record folder here may hold
+ * (`removeCrewSignIns`), and the first pass after a start, which reads
+ * every closed task, removes what earlier versions left.
  */
 export class TaskTempFiles {
   private readonly cleared = new Set<string>();
@@ -338,13 +350,24 @@ export class TaskTempFiles {
 
   private async remove(record: TaskRetentionFields): Promise<TempRemoval> {
     await this.options.leftoversSettled?.(record.id);
+    // Its programs have ended, so no run here still reads the sign-in its
+    // record folder may hold: the link a run here made, or the token a work
+    // computer's copy brought home before that copy left it out.
+    await removeCrewSignIns(crewmateSessionsDir(this.options.paths, record.id));
     // The files its reports handed on stay: a steer after the close still
     // hands them, and they go with its other leftover files a week on, or
     // later while live work builds on it (`closedTaskFiles.ts`).
     if (record.deviceId) {
       if (!this.options.removePlaced)
         return Promise.resolve(pending("its computer is out of reach"));
-      return this.options.removePlaced(record);
+      const keep =
+        record.closedAt !== null && this.options.keepsThere?.(record.deviceId)
+          ? (this.options.keep?.keepThere(record.id, record.closedAt) ?? undefined)
+          : undefined;
+      const result = await this.options.removePlaced(record, keep);
+      if (keep && result.status === "kept")
+        this.options.keep?.keptThere(record.id, keep, [TEMP_DIR_NAME]);
+      return result;
     }
     const keep = this.options.keep;
     const closedAt = record.closedAt;

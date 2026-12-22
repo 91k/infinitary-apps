@@ -7,7 +7,7 @@ import { CardStore } from "../../src/core/storage/cardStore";
 import { openDatabase } from "../../src/core/storage/db";
 import { seedTask } from "../../src/core/tasks/seedTask";
 import { TaskService } from "../../src/core/tasks/taskService";
-import { CARD_REPLY_MAX_CHARS, type Card } from "../../src/shared/cards";
+import { CARD_CHAT_LABEL, CARD_REPLY_MAX_CHARS, type Card } from "../../src/shared/cards";
 import {
   COMPOSER_NOTICE_WORDS,
   lineCount,
@@ -81,7 +81,6 @@ import {
   expectEndedCard,
   expectNoCard,
   pager,
-  SHOWN_ENTRY,
   showCard,
   shownCard,
   shownEntry,
@@ -217,7 +216,7 @@ test("a captain reply revises the card in place, or is answered in the thread", 
   // not replaced - the stack never grew a second card.
   await expect(shownCard(page, THREAD_CARD_REVISED_TITLE)).toBeVisible({ timeout: 30_000 });
   await expect(shownCard(page, THREAD_CARD_TITLE)).toHaveCount(0);
-  await expect(thread.getByText(`revised: ${THREAD_CARD_REVISED_TITLE}`)).toBeVisible();
+  await expect(thread.getByText("Changed the title and the text")).toBeVisible();
   await expect(thread.getByText(THREAD_REVISE_ANSWER)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("button", { name: "Next card" })).toHaveCount(0);
 
@@ -322,6 +321,22 @@ test("the thread collapses into its card and opens again, by keys, its controls 
   const field = await reply.boundingBox();
   const under = await choice.boundingBox();
   expect(under && field && under.y >= field.y + field.height).toBe(true);
+  // The captain, on a user's picture of Chat above Close: "i wonder why the chat button is
+  // not on the right side of the close button?" Chat ends the choices under the field, right
+  // of the default on the same line, and the field's own row holds no Chat.
+  const buttons = slot.locator("[data-card-actions] button");
+  const last = buttons.last();
+  await expect(last).toHaveAccessibleName(new RegExp(`^${CARD_CHAT_LABEL}`));
+  await expect(slot.locator("[data-card-reply] [data-card-chat]")).toHaveCount(0);
+  const chat = await last.boundingBox();
+  const chosen = await slot
+    .locator("[data-card-actions] button[data-card-action-default]")
+    .boundingBox();
+  if (!chat || !chosen) throw new Error("Chat or the default is not on screen");
+  expect(chat.x).toBeGreaterThanOrEqual(chosen.x + chosen.width);
+  const middle = chat.y + chat.height / 2;
+  expect(middle).toBeGreaterThan(chosen.y);
+  expect(middle).toBeLessThan(chosen.y + chosen.height);
 
   // The head's own collapse, pressed with Enter, hands focus to the latest
   // line, and Enter there opens the thread with focus back on the collapse.
@@ -349,7 +364,7 @@ test("the thread collapses into its card and opens again, by keys, its controls 
   await expect(cue).toBeFocused();
 
   mockProvider?.releaseThreadAnswer();
-  await expect(thread.getByText(`revised: ${THREAD_ACK_REVISED_TITLE}`)).toBeVisible({
+  await expect(thread.getByText("Changed the title and the text")).toBeVisible({
     timeout: 30_000,
   });
   await expect(shownCard(page, THREAD_ACK_REVISED_TITLE)).toBeVisible();
@@ -455,7 +470,7 @@ test("a captain reply on a Firstmate card revises it or lands as prose in the th
     "data-frame-drawn",
     "",
   );
-  await expect(thread.getByText(`revised: ${FM_THREAD_CARD_REVISED_TITLE}`)).toBeVisible();
+  await expect(thread.getByText("Changed the title, the text and the choices")).toBeVisible();
   await expect(thread.getByText(FM_THREAD_REVISE_ANSWER)).toBeVisible({ timeout: 30_000 });
   expect(
     (await page.evaluate((id) => window.infinitary.cards.thread(id), cardId)).messages
@@ -683,7 +698,7 @@ test("a reply keeps the card shown with its thread while another card waits; an 
   await expect(shownCard(page, THREAD_CARD_TITLE)).toHaveCount(0);
   await expect(pager(page, 2)).toBeVisible();
   await expect(thread.getByText(THREAD_ACK_TEXT)).toBeVisible();
-  await expect(thread.getByText(`revised: ${THREAD_ACK_REVISED_TITLE}`)).toBeVisible();
+  await expect(thread.getByText("Changed the title and the text")).toBeVisible();
   // INF-1623: the revision's own answer lands after its revised line; it
   // names the reply, which the acknowledgement left waiting.
   await expect(thread.getByText(THREAD_ACK_ANSWER)).toBeVisible();
@@ -771,7 +786,6 @@ test("ready waiting follows reachable choices through a reply, reload and return
     withMockProvider: true,
     scenarios: [threadSettle, firstmateThread],
     userDataDir,
-    env: { INFINITARY_TASK_DELTA_ROWS: "0" },
   });
   try {
     const { page, mockProvider } = own;

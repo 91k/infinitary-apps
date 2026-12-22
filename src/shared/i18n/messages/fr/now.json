@@ -126,6 +126,7 @@
   "nowPanelBoardTileActions": "Actions de {key}",
   "nowPanelBoardTileFoundOn": "trouvée sur {key}",
   "nowPanelBoardTilePartOf": "partie de {key}",
+  "nowPanelBoardTileVerdict": "Second : {verdict}",
   "nowPanelBoardUnpinDetail": "La range de nouveau sous son état dans Tâches · immédiatement",
   "nowPanelBoardUnqueueLabel": "Remettre en réserve",
   "nowPanelBoardViewBacklog": "Réserve",
@@ -138,6 +139,7 @@
   "nowPanelCloseSearch": "Fermer la recherche",
   "nowPanelFilterLabel": "Filtrer les tâches",
   "nowPanelFilterPlaceholder": "clé ou titre",
+  "nowPanelGroupByPriority": "Par priorité",
   "nowPanelGroupByStatus": "Par état",
   "nowPanelGroupByTag": "Par étiquette",
   "nowPanelGroupEarlier": "plus tôt",
@@ -181,6 +183,12 @@
     "one": "{count} démarrage échoué",
     "many": "{count} démarrages échoués",
     "other": "{count} démarrages échoués"
+  },
+  "nowPanelSummaryIdle": {
+    "plural": "count",
+    "one": "{count} au repos",
+    "many": "{count} au repos",
+    "other": "{count} au repos"
   },
   "nowPanelSummaryWaiting": {
     "plural": "count",

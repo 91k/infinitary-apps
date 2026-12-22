@@ -1,5 +1,33 @@
 ---
-source: 1296d75ba324bd9f
+source:
+  start:
+    "d3d868fc33767f98"
+  "#a-subscription-needs-you-to-sign-in-again":
+    "f42f9260cfecf48f"
+  "#your-plans-allowance-ran-out":
+    "80737f491e714212"
+  "#your-first-mate-is-not-answering":
+    "5387c94a2c8542df"
+  "#a-crewmate-is-waiting":
+    "cc82fce1890bbc60"
+  "#the-checks-failed-on-a-pull-request":
+    "573940ba47c96c3d"
+  "#another-computer-is-out-of-reach":
+    "d9438a4e80f53599"
+  "#a-computer-is-listed-twice":
+    "289823aac24ea8ee"
+  "#the-window-stops-answering":
+    "a961dd55a956a04f"
+  "#infinitary-could-not-start":
+    "82b30c6b83923d17"
+  "#reset-from-a-terminal":
+    "196f96bf9df428dd"
+  "#macos-asks-about-other-apps-data":
+    "200e1559573a7d1b"
+  "#claude-code-is-missing":
+    "c6c5482eb9430d5e"
+  "#still-stuck":
+    "0226f3408ff7aff0"
 title: Solução de problemas
 description: Problemas comuns no Infinitary, as palavras que o app mostra para cada um e o que fazer.
 ---
@@ -28,7 +56,7 @@ Para continuar antes:
 - Pressione **Verificar a franquia de novo** se você mudou algo do lado do seu provedor.
 - Se a verificação não encontrar mudança, o cartão também oferece tentar seu provedor de novo, como **Try Claude again**: suas palavras vão uma vez e, se a franquia ainda estiver esgotada, o imediato pausa de novo.
 - Pressione **Mudar para** outro provedor, quando o cartão oferecer um.
-- Peça ao seu imediato para passar o trabalho para outro modelo.
+- Peça ao seu imediato para passar o trabalho para outro modelo, ou [troque você mesmo o modelo da tarefa](/pt-br/tasks-and-crewmates/#switch-a-tasks-model).
 
 Ajustes → **Inteligência** mostra quanto resta da franquia de cada plano, e quando ela renova.
 Para o Claude e o Codex, **Continuar com créditos** deixa uma conta seguir usando créditos configurados com seu provedor.
@@ -61,6 +89,7 @@ Quando as verificações falham, o tripulante que fez a solicitação de pull as
 Um cartão de mesclagem então oferece **Mesclar depois de corrigir os erros**.
 Se você pressioná-lo, sua mesclagem fica guardada: “Sua mesclagem aguarda uma correção: as verificações falharam.”
 Ela acontece assim que as verificações da correção passarem, ou o tripulante pergunta de novo em um novo cartão se a correção mudou o trabalho.
+Em uma tarefa que mescla por conta própria, ou quando uma das suas diretrizes permanentes abrange a correção, uma correção que mudou o trabalho é mesclada assim que as verificações dela passarem, sem perguntar de novo.
 
 ## Outro computador está fora de alcance {#another-computer-is-out-of-reach}
 
@@ -105,7 +134,7 @@ A tela diz “Ele parou duas vezes antes de terminar de iniciar. Seu trabalho sa
 - **Tentar de novo** inicia o Infinitary mais uma vez.
 - **Redefinir o Infinitary** recomeça como se ele tivesse acabado de ser instalado.
   Ele pergunta primeiro, com **Manter tudo** para voltar, e depois seu computador confirma que é você.
-  Ele apaga tudo o que o Infinitary guarda neste computador, enquanto os projetos nas suas próprias pastas mantêm todos os arquivos e commits.
+  Ele apaga tudo o que o Infinitary guarda no computador que você está usando, enquanto os projetos nas suas próprias pastas mantêm todos os arquivos e commits.
 - **Sair** fecha a tela, que aparece de novo na próxima vez que o Infinitary iniciar.
 
 As telas que o Infinitary mostra quando não consegue abrir seu trabalho salvo também oferecem **Redefinir o Infinitary**.
@@ -121,7 +150,7 @@ infinitary reset
 
 Em um Mac, digite `/Applications/Infinitary.app/Contents/MacOS/Infinitary` no lugar de `infinitary`, e para um AppImage, digite o caminho do arquivo.
 Seu computador confirma que é você, e o comando responde “O Infinitary foi redefinido. Na próxima vez, ele abre na tela de boas-vindas.”
-Enquanto o Infinitary está aberto neste computador, ou quando você não confirma, o comando diz que nada foi redefinido.
+Enquanto o Infinitary está aberto nesse computador, ou quando você não confirma, o comando diz que nada foi redefinido.
 
 ## O macOS pergunta sobre dados de outros apps {#macos-asks-about-other-apps-data}
 

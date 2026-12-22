@@ -2,12 +2,26 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ForgeCheckState } from "../src/shared/checkSnapshot.ts";
 import type { TaskFactsInput } from "../src/shared/taskFacts.ts";
+import { taskPriorityMarkOf } from "../src/shared/taskPriority.ts";
 import type { TaskPlanItem } from "../src/shared/taskPlan.ts";
 import type { TaskDetail, TaskView } from "../src/shared/tasks.ts";
 import { BATCH_GATE } from "../src/shared/batchGate.ts";
 import { openModuleRunner, REPO_ROOT } from "./moduleRunner.ts";
 import type { PanelTaskBoard, PanelTaskRow } from "../src/shared/personal/contracts.ts";
 import { staleGeneratedFile } from "./github-errors.ts";
+import { ANDROID_APP_FIXTURES, ANDROID_ASSETS, ANDROID_KIT_FIXTURES, keepGenerated } from "./phone-android.ts";
+
+/**
+ * Where the Android app keeps each file (docs/android-build.md, "Generated files"): the scene's data the app draws
+ * from, and the same readings for the Android tests, the app's beside the app and the kit's beside the kit.
+ */
+function androidCopy(file: string): string {
+  const name = file.slice(file.lastIndexOf("/") + 1);
+  if (file.startsWith("ios/Infinitary/InfinitaryApp/")) return `${ANDROID_ASSETS}/${name}`;
+  if (file.startsWith("ios/Infinitary/InfinitaryTests/")) return `${ANDROID_APP_FIXTURES}/${name}`;
+  if (file.startsWith("ios/Infinitary/InfinitaryKit/Tests/")) return `${ANDROID_KIT_FIXTURES}/${name}`;
+  throw new Error(`No Android place for ${file}`);
+}
 
 /** The parts of the Mac's Tasks panel (src/panels/now/rows.ts) this reads; that module builds with the renderer, not here. */
 type NowBoard = PanelTaskBoard;
@@ -20,6 +34,7 @@ type NowRows = {
   earlierRowsOf(tasks: NowBoard["tasks"], groups: Map<string, NowRow[]>, filter: NowFilter): NowRow[];
   wordOf(task: PanelTaskRow): string;
   rowTrailing(task: PanelTaskRow): unknown;
+  rowWaitLine(task: PanelTaskRow, group: string, home: string | null | undefined): string | undefined;
   newFilingCount(rows: readonly NowRow[]): number;
   failedStartCount(tasks: readonly PanelTaskRow[]): number;
   tagChipsOf(board: NowBoard, filter: NowFilter): { id: string | null; name: string; count: number | null }[];
@@ -41,8 +56,9 @@ try {
   const { FM_STATES } = await runner.import<typeof import("../src/renderer/src/character/targets.ts")>(join(character, "targets.ts"));
   const { EMOTE_DURATION_MS, FIDGET_DURATION_MS } = await runner.import<typeof import("../src/renderer/src/character/machine.ts")>(join(character, "machine.ts"));
   const { CAPTAIN_LIGHT, GEM_WIRES, TIER_SOLIDS, WAIT_LIGHT } = await runner.import<typeof import("../src/renderer/src/character/crew/crewmate.ts")>(join(character, "crew/crewmate.ts"));
-  const { CROWDED_PLANES, GROWING_RING, outerPlaneRadius, planeRadius } = await runner.import<typeof import("../src/renderer/src/character/crew/orbitalPlanes.ts")>(join(character, "crew/orbitalPlanes.ts"));
-  const { CLUSTER_LAYOUT } = await runner.import<typeof import("../src/renderer/src/character/crew/computers.ts")>(join(character, "crew/computers.ts"));
+  const { CROWDED_PLANES, GALAXY_ARM, GALAXY_DUST, GROWING_RING, LARGE_FLEET, formationRadius, planeRadius } = await runner.import<typeof import("../src/renderer/src/character/crew/orbitalPlanes.ts")>(join(character, "crew/orbitalPlanes.ts"));
+  const { FleetLook } = await runner.import<typeof import("../src/renderer/src/character/crew/largeFleet.ts")>(join(character, "crew/largeFleet.ts"));
+  const { CLUSTER_LAYOUT, ComputerOrbits } = await runner.import<typeof import("../src/renderer/src/character/crew/computers.ts")>(join(character, "crew/computers.ts"));
   const { OUT_OF_FOCUS_LIGHT, lightFrame, restedLight } = await runner.import<typeof import("../src/renderer/src/character/crew/focusLight.ts")>(join(character, "crew/focusLight.ts"));
   const { groupOf, groupPlanOf } = await runner.import<typeof import("../src/renderer/src/character/crew/crewGroups.ts")>(join(character, "crew/crewGroups.ts"));
   const { ORION, BIG_DIPPER } = await runner.import<typeof import("../src/renderer/src/character/constellations.ts")>(join(character, "constellations.ts"));
@@ -56,6 +72,7 @@ try {
   const meteors = await runner.import<typeof import("../src/renderer/src/character/meteors.ts")>(join(character, "meteors.ts"));
   const { CINCH, cinchFrame, cinchMotes } = await runner.import<typeof import("../src/renderer/src/character/cinch.ts")>(join(character, "cinch.ts"));
   const { FLICKER_TUNING } = await runner.import<typeof import("../src/renderer/src/character/flicker.ts")>(join(character, "flicker.ts"));
+  const { CALM, CALM_REST } = await runner.import<typeof import("../src/renderer/src/character/calm.ts")>(join(character, "calm.ts"));
   const { REPLY_EMOTES, replyFrame } = await runner.import<typeof import("../src/renderer/src/character/replies.ts")>(join(character, "replies.ts"));
   const { CAPTAIN_BREATH_MS, CrewOrbit, DEFAULT_ORBIT, PLANES_GLYPH_PX, REMOTE_TRIP, WAIT_ARC_RATE } = await runner.import<typeof import("../src/renderer/src/character/crew/orbit.ts")>(join(character, "crew/orbit.ts"));
   const { CORNERS, FIXED_STARS, JITTER, NARROW_STEP_DEG, REACH_DEG, RHO, ROOM_PX, STEP_DEG, skyPlaces } = await runner.import<typeof import("../src/renderer/src/character/crew/fixedStars.ts")>(join(character, "crew/fixedStars.ts"));
@@ -68,7 +85,7 @@ try {
   const { reasoningWord } = await runner.import<typeof import("../src/shared/reasoning.ts")>(join(REPO_ROOT, "src/shared/reasoning.ts"));
   const { feedRelativeAge } = await runner.import<typeof import("../src/shared/relativeAge.ts")>(join(REPO_ROOT, "src/shared/relativeAge.ts"));
   const { clipPlanLine, foldPlan, planCounts } = await runner.import<typeof import("../src/shared/taskPlan.ts")>(join(REPO_ROOT, "src/shared/taskPlan.ts"));
-  const { earlierRowsOf, failedStartCount, newFilingCount, NOW_GROUPS, OPEN_BY_DEFAULT, rowsOf, rowTrailing, tagChipsOf, wordOf } = await runner.import<NowRows>(join(REPO_ROOT, "src/panels/now/rows.ts"));
+  const { earlierRowsOf, failedStartCount, newFilingCount, NOW_GROUPS, OPEN_BY_DEFAULT, rowsOf, rowTrailing, rowWaitLine, tagChipsOf, wordOf } = await runner.import<NowRows>(join(REPO_ROOT, "src/panels/now/rows.ts"));
   const { failedCountWords, newCountWords } = await runner.import<typeof import("../src/panels/now/words.ts")>(join(REPO_ROOT, "src/panels/now/words.ts"));
   const { recordBarOf } = await runner.import<typeof import("../src/shared/recordBar.ts")>(join(REPO_ROOT, "src/shared/recordBar.ts"));
   const { partsSentenceSpeaks, partsStatusOf, recordAttentionOf, recordClosedLineOf } = await runner.import<typeof import("../src/shared/recordAttention.ts")>(join(REPO_ROOT, "src/shared/recordAttention.ts"));
@@ -89,6 +106,10 @@ try {
     taskTabFactsOf: (task: TaskDetail) => unknown;
     taskTabsOf: (browser: null, facts: unknown) => Array<{ kind: string; label: string; count?: number }>;
   }>(join(REPO_ROOT, "src/renderer/src/cards/taskTabs.ts"));
+  const { taskFilesOf } = await runner.import<typeof import("../src/shared/taskFiles.ts")>(join(REPO_ROOT, "src/shared/taskFiles.ts"));
+  const { TASK_TIME_LANES, taskTimeOf } = await runner.import<typeof import("../src/shared/taskTime.ts")>(join(REPO_ROOT, "src/shared/taskTime.ts"));
+  const { laneWords, timeWords } = await runner.import<typeof import("../src/renderer/src/cards/taskTimeWords.ts")>(
+    join(REPO_ROOT, "src/renderer/src/cards/taskTimeWords.ts"));
   const { crewStateOf } = await runner.import<typeof import("../src/renderer/src/cards/crewmateState.ts")>(join(REPO_ROOT, "src/renderer/src/cards/crewmateState.ts"));
   const { recordAsksOf, recordWordsFoldName } = await runner.import<{
     recordAsksOf: (task: TaskDetail) => Array<{ id: string }>;
@@ -101,9 +122,12 @@ try {
   }>(join(REPO_ROOT, "src/renderer/src/app/stack.ts"));
   const { satellitePhase } = await runner.import<typeof import("../src/renderer/src/character/crew/satellites.ts")>(join(character, "crew/satellites.ts"));
   const { heldFocus, holdsBack, pillShown, projectPillsOf, waitingElsewhere } = await runner.import<typeof import("../src/shared/projectFocus.ts")>(join(REPO_ROOT, "src/shared/projectFocus.ts"));
+  const { workingLightOf } = await runner.import<typeof import("../src/shared/nowPanel.ts")>(join(REPO_ROOT, "src/shared/nowPanel.ts"));
   const { focusedKeyOf, linesInFocus } = await runner.import<typeof import("../src/panels/activity/feedRows.ts")>(join(REPO_ROOT, "src/panels/activity/feedRows.ts"));
   const { arrangePanels, RAIL_SLOTS } = await runner.import<typeof import("../src/shared/panelArrangement.ts")>(join(REPO_ROOT, "src/shared/panelArrangement.ts"));
-  const { splitCardBodyUrls } = await runner.import<typeof import("../src/shared/linkify.ts")>(join(REPO_ROOT, "src/shared/linkify.ts"));
+  const { offForFocus, panelShowsIn } = await runner.import<typeof import("../src/shared/panelProjects.ts")>(join(REPO_ROOT, "src/shared/panelProjects.ts"));
+  const { isPanelHidden } = await runner.import<typeof import("../src/shared/preferences.ts")>(join(REPO_ROOT, "src/shared/preferences.ts"));
+  const { OPEN_EXTERNAL_HREF_MAX, splitCardBodyUrls } = await runner.import<typeof import("../src/shared/linkify.ts")>(join(REPO_ROOT, "src/shared/linkify.ts"));
   const outputs = {
     "ios/Infinitary/InfinitaryApp/PhoneSceneData.generated.json": {
       orbit: DEFAULT_ORBIT, remoteTrip: REMOTE_TRIP, program: Object.fromEntries(Object.entries(CONSTELLATION).filter(([, value]) => typeof value === "number")),
@@ -112,12 +136,13 @@ try {
       solids: TIER_SOLIDS, gemWires: GEM_WIRES, planes: CROWDED_PLANES,
       ring: { startRadiusPx: GROWING_RING.startRadiusPx, remoteShare: CLUSTER_LAYOUT.sizeShare, glyphPx: PLANES_GLYPH_PX,
         remoteGlyphPx: CLUSTER_LAYOUT.crewGlyphPx, crowdedGlyphPx: CLUSTER_LAYOUT.crowdedGlyphPx, crowdedCrew: CLUSTER_LAYOUT.crowdedCrew }, constellations: { orion: ORION, dipper: BIG_DIPPER },
-      saturn: SATURN, galaxy: GALAXY, algol: ALGOL, flicker: FLICKER_TUNING, cinch: CINCH, warp: warpData(), supernova: supernovaData(),
+      saturn: SATURN, galaxy: GALAXY, algol: ALGOL, flicker: FLICKER_TUNING, calm: { ...CALM, restOuter: CALM_REST[0], restInner: CALM_REST[1] }, cinch: CINCH, warp: warpData(), supernova: supernovaData(),
       meteors: meteorsData(),
       captain: { ...CAPTAIN_LIGHT, breathMs: CAPTAIN_BREATH_MS },
       wait: { ...WAIT_LIGHT, arcRate: WAIT_ARC_RATE },
       batch: BATCH_GATE,
       focus: { outOfFocusLight: OUT_OF_FOCUS_LIGHT },
+      largeFleet: LARGE_FLEET,
       fixedStars: { ...FIXED_STARS, corners: CORNERS, rho: RHO, jitter: JITTER, stepDeg: STEP_DEG, narrowStepDeg: NARROW_STEP_DEG, roomPx: ROOM_PX, reachDeg: REACH_DEG },
     },
     "ios/Infinitary/InfinitaryTests/PhoneSceneTraces.generated.json": REPLY_EMOTES.flatMap((emote) =>
@@ -129,12 +154,14 @@ try {
     "ios/Infinitary/InfinitaryTests/PhoneMeteorsTraces.generated.json": meteorsTraces(),
     "ios/Infinitary/InfinitaryTests/PhoneOrbitSeats.generated.json": orbitSeats(),
     "ios/Infinitary/InfinitaryTests/PhoneFixedStars.generated.json": fixedStarReadings(),
+    "ios/Infinitary/InfinitaryTests/PhoneLargeFleet.generated.json": largeFleetReadings(),
     "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhoneTaskFacts.generated.json": taskFactReadings(),
     "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhoneTaskList.generated.json": taskListReadings(),
     "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhoneTaskRecord.generated.json": taskRecordReadings(),
     "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhoneRowMoves.generated.json": taskMoveReadings(),
     "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhoneCardDeparture.generated.json": departureReadings(),
     "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhonePanelOrder.generated.json": panelOrderReadings(),
+    "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhonePanelProjects.generated.json": panelProjectsReadings(),
     "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhoneLinkedWords.generated.json": addressReadings(),
     "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhoneProjectFocus.generated.json": projectFocusReadings(),
   };
@@ -142,6 +169,10 @@ try {
    * INF-7045's plan, part 2: thread replies as the computer splits them at the addresses the opener takes
    * (src/shared/linkify.ts), for the phone's twin of that split to replay.
    */
+  function address(total: number): string {
+    const head = "https://example.com/long?q=";
+    return head + "a".repeat(total - head.length);
+  }
   function addressReadings() {
     return [
       "Open https://openrouter.ai/settings/keys and sign in.",
@@ -155,6 +186,9 @@ try {
       "Two lines\nhttps://openrouter.ai/activity\nend",
       "HTTPS://OpenRouter.ai/Keys in capitals 🚢 then https://openrouter.ai/models?order=top&q=neon#list!",
       "Done, thanks.",
+      // Issue #699: an address the thread's opener can carry stays a link; one character past that cap stays words.
+      address(OPEN_EXTERNAL_HREF_MAX),
+      address(OPEN_EXTERNAL_HREF_MAX + 1),
     ].map((text) => ({ text, parts: splitCardBodyUrls(text) }));
   }
   /** INF-3830 piece 2: the computer's rails read as one column, left top to right bottom, for the phone's panel order to replay. */
@@ -187,6 +221,51 @@ try {
       const known = new Set(panels.map((panel) => panel.id));
       return { name, layout, panels, column: RAIL_SLOTS.flatMap((slot) => arranged[slot.x][slot.y]).filter((id) => known.has(id)) };
     });
+  }
+  /**
+   * INF-12223's phone piece: which panels the computer's rails keep under a project focus (src/shared/panelProjects.ts),
+   * for the phone's Panels column to replay. `rule` is every case of hidden, a panel's projects and the focus over three
+   * projects, `archived` among them as a project the focus no longer holds; `columns` is one layout's rails read as one
+   * column under each focus, each panel off for the focus left out as its rail leaves it out.
+   */
+  function panelProjectsReadings() {
+    const focuses = [null, "north-pier", "south-pier", "tide-tables"];
+    const lists = [undefined, ["north-pier"], ["south-pier"], ["north-pier", "south-pier"], ["archived"]];
+    const rule = [false, true].flatMap((hidden) => lists.flatMap((projects) => focuses.map((focus) =>
+      ({ hidden, projects: projects ?? null, focus, shows: panelShowsIn({ hidden, projects, focus }) }))));
+    type Slot = { x: "left" | "right"; y: "top" | "bottom" };
+    const at = (x: Slot["x"], y: Slot["y"]): Slot => ({ x, y });
+    const panels = [
+      { id: "open-prs", preferred: at("left", "top"), order: 100 },
+      { id: "quota-glance", preferred: at("right", "top"), order: 20 },
+      { id: "crew-reports", preferred: at("left", "top"), order: 100 },
+      { id: "tokyo-clock", preferred: at("left", "bottom"), order: 5 },
+      { id: "token-watch", preferred: at("right", "bottom"), order: 50 },
+      { id: "now-playing", preferred: at("left", "bottom"), order: 7 },
+    ];
+    const layout = {
+      collapsedPanels: { "open-prs": true }, hiddenPanels: { "now-playing": true }, placements: {},
+      arrangement: { left: { top: ["open-prs", "crew-reports"], bottom: ["tokyo-clock", "now-playing"] },
+        right: { top: ["quota-glance"], bottom: ["token-watch"] } },
+      panelProjects: { "open-prs": ["north-pier", "south-pier"], "crew-reports": ["south-pier"], "token-watch": ["archived"],
+        "now-playing": ["north-pier"] },
+    } as Parameters<typeof arrangePanels>[0];
+    const arranged = arrangePanels(layout, panels);
+    const known = new Set(panels.map((panel) => panel.id));
+    const columns = focuses.map((focus) => ({
+      focus,
+      column: RAIL_SLOTS.flatMap((slot) => arranged[slot.x][slot.y])
+        .filter((id) => known.has(id) && !isPanelHidden(layout, id) && !offForFocus(layout, id, focus)),
+    }));
+    return { rule, layout, panels, columns };
+  }
+  /** The Files tab's list as `taskFilesOf` reads a task's cards: each item by its identity and the card naming it. */
+  function filesReading(row: TaskDetail) {
+    const list = taskFilesOf(row.cards);
+    return { files: list.files.map(({ file, card }) => ({ id: file.id, card: card.id })),
+      pictures: list.pictures.map(({ picture, card }) => ({ src: picture.src, card: card.id })),
+      recordings: list.recordings.map(({ picture, card }) => ({ src: picture.src, card: card.id })),
+      sounds: list.sounds.map(({ sound, card }) => ({ src: sound.src, card: card.id })), count: list.count };
   }
   /** INF-3155: the card the Mac's stack brings up when the shown card leaves, for the phone's to replay. */
   function departureReadings() {
@@ -231,9 +310,10 @@ try {
     }) };
   }
   /**
-   * Grouping the crew animation by project (docs/crew-orbits.md, "Grouping by project"): the desktop's own groups for
-   * rosters across the captain's answers - one project of the person's own with crew sits with the first mate, the
-   * built-in projects always do, an away computer's crew stay in its frozen group - for the phone's port to replay.
+   * Grouping the crew animation (docs/crew-orbits.md, "Grouping the crew"): the desktop's own groups for rosters across
+   * the captain's answers - one project of the person's own with crew sits with the first mate, the built-in projects
+   * always do, no grouping seats every crewmate in reach with the first mate, an away computer's crew stay in its frozen
+   * group - for the phone's port to replay.
    */
   function crewGroupReadings() {
     const projects = [
@@ -248,7 +328,7 @@ try {
     };
     type Crew = { id: string; computer: string; away: boolean };
     const at = (id: string): Crew => ({ id, computer: id.endsWith("-home") ? "home" : id.endsWith("-studio") ? "studio" : "away-mac", away: id.endsWith("-away") });
-    const rosters: Array<{ name: string; grouping: "computer" | "project"; focus: string | null; crew: string[]; unknown?: string }> = [
+    const rosters: Array<{ name: string; grouping: "computer" | "project" | "none"; focus: string | null; crew: string[]; unknown?: string }> = [
       { name: "by computer", grouping: "computer", focus: null, crew: ["web-home", "shop-studio"] },
       { name: "one project of the person's own", grouping: "project", focus: null, crew: ["web-home", "web-studio", "scratch-studio", "workspace-home"] },
       { name: "two projects, nothing focused", grouping: "project", focus: null, crew: ["web-home", "web-studio", "shop-home", "shop-studio", "scratch-studio"] },
@@ -256,6 +336,8 @@ try {
       { name: "a built-in project focused", grouping: "project", focus: "scratch", crew: ["web-home", "shop-studio", "scratch-studio"] },
       { name: "an away computer's crew", grouping: "project", focus: null, crew: ["web-home", "shop-studio", "web-away", "shop-away"] },
       { name: "a project the board does not name yet", grouping: "project", focus: null, crew: ["web-home", "shop-home", "shop-studio"], unknown: "shop-studio" },
+      { name: "no grouping", grouping: "none", focus: "shop", crew: ["web-home", "web-studio", "shop-studio", "scratch-studio", "workspace-home"], unknown: "web-studio" },
+      { name: "no grouping with an away computer's crew", grouping: "none", focus: null, crew: ["web-home", "shop-studio", "web-away", "shop-away"] },
     ];
     return { projects, rosters: rosters.map((roster) => {
       const projectOf = (id: string) => (id === roster.unknown ? "gone" : ofTask[id]);
@@ -410,12 +492,20 @@ try {
     const cases: Array<[string, Partial<TaskView> & Partial<TaskDetail>]> = [
       ["working with its record, plan and checks", { ...read, delivery: { ...pr, ci: "pending", ciAt: now - min, ciStartedAt: now - 15 * min,
         checks: checks(["pending", "success", "pending"]) } }],
-      ["working before its record answers", { delivery: { ...pr, ci: "pending" } }],
+      // A Tasks row as a home with `board-rows-slim` sends it: a null goal, only the delivery summary.
+      ["working before its record answers", { goal: null, delivery: { ...pr, ci: "pending" } }],
       ["waiting for your merge", { ...read, waitingCardId: "card-1", waitingCardMerges: true, workPosture: { state: "idle", reason: "captain" }, activity: "idle",
         delivery: { ...pr, ci: "green", ciAt: now - 4 * min, ciStartedAt: now - 30 * min, ciFinishedAt: now - 16 * min, checks: checks(["success", "success", "skipped"]) } }],
       ["a decision card is ready", { waitingCardId: "card-2", activity: "idle", workPosture: { state: "idle", reason: "captain" } }],
       ["waiting for prerequisites", { requiredAction: { cardId: "card-3", state: "blocked", result: "Waiting for INF-1880" } }],
       ["a required action is ready", { requiredAction: { cardId: "card-3", state: "ready", result: "Ready" } }],
+      ["a step waiting for a stable tag", { requiredAction: { cardId: "card-3", state: "blocked", result: "Waiting on you",
+        wayBack: { kind: "tag", tag: "^v[0-9]+\\.[0-9]+\\.[0-9]+$" } } }],
+      ["a step waiting for any tag", { requiredAction: { cardId: "card-3", state: "blocked", result: "Waiting on you", wayBack: { kind: "tag" } } }],
+      ["a step waiting for work", { requiredAction: { cardId: "card-3", state: "blocked", result: "Waiting on you", wayBack: { kind: "work", work: ["INF-1880", "INF-1881"] } } }],
+      ["a step waiting for an event", { requiredAction: { cardId: "card-3", state: "blocked", result: "Waiting on you",
+        wayBack: { kind: "event", event: "a workflow run succeeds" } } }],
+      ["a step put off with nothing set", { requiredAction: { cardId: "card-3", state: "deferred", result: "Waiting on you", wayBack: { kind: "none" } } }],
       ["starting", { status: "open", activity: null, workPosture: undefined, startAttempt: { phase: "preparing", since: now - min } }],
       ["could not start", { status: "open", activity: null, workPosture: undefined, startPolicy: "on-request", startNotice: { reason: "No model" } }],
       ["queued behind other work", { status: "open", activity: null, workPosture: undefined, queueWait: { line: "Waiting for a crew place since 9:58 AM", since: now - 62 * min } }],
@@ -438,6 +528,7 @@ try {
       ["paused in a batch", { ...read, workPosture: { state: "active", reason: "checks", batch: "paused" } }],
       ["retrying at its provider", { ...read, workPosture: { state: "active", reason: "guidance", atProvider: "retrying" } }],
       ["stuck at its provider", { ...read, workPosture: { state: "idle", reason: "inactive", atProvider: "stuck" } }],
+      ["held after the app stopped twice", { ...read, activity: "interrupted", workPosture: { state: "idle", reason: "inactive", crashHeld: true } }],
       ["waiting for its checks", { ...read, workPosture: { state: "active", reason: "checks" }, delivery: { ...pr, ci: "red", ciStartedAt: now - 50 * min, ciFinishedAt: now - 38 * min,
         checks: checks(["failure", "success", "success"]) } }],
       ["background work", { workPosture: { state: "active", reason: "job" } }],
@@ -471,6 +562,9 @@ try {
       // INF-4557: a GitLab job that failed where its project allows it holds nothing and says so.
       ["a check allowed to fail", { delivery: { ...pr, ci: "green",
         checks: { ...checks(["success"]), items: [{ name: "check-1", state: "success" }, { name: "lint", state: "neutral", failureAllowed: true }] } } }],
+      // INF-11418 fix 2: the app's own batch check waiting in line counts apart, never as a check running.
+      ["its checks passed, waiting for its batch", { delivery: { ...pr, ci: "pending", ciStartedAt: now - 3 * 60 * min,
+        checks: { ...checks(["success", "success"]), items: [{ name: "check-1", state: "success" }, { name: "check-2", state: "success" }, { name: "infinitary/queue", state: "pending" }] } } }],
       ["no checks reported yet", { delivery: { ...pr, ci: "pending", ciStartedAt: now - 2 * min, checks: checks([]) } }],
       // INF-3915: PR #1600's first reading, one skipped check before the checks that run registered.
       ["only a skipped check", { delivery: { ...pr, ci: "pending", ciStartedAt: now - 2 * min, checks: checks(["skipped"], { complete: true }) } }],
@@ -534,7 +628,7 @@ try {
       repo: repo ? { name: repo, delivery: "direct-pr" as const, autonomy: false, ...(kind ? { kind } : {}) } : null,
       counts: { needsYou: 0, waitingOnYou: 0, open: 0, active: 0, doneRecent: 0 } });
     const row = (n: number, title: string, patch: Record<string, unknown> = {}): TaskView => ({
-      id: `t-${n}`, key: `INF-${n}`, projectId: "p-inf", parentId: null, kind: "work", title, goal: title, priority: 2,
+      id: `t-${n}`, key: `INF-${n}`, projectId: "p-inf", parentId: null, kind: "work", title, goal: null, priority: 2,
       status: "open", activity: null, closedReason: null, startPolicy: "when-ready",
       flags: { blocked: false, held: false, needsYou: false, ready: false }, blockedBy: [], blocks: [], children: { total: 0, closed: 0 },
       assignee: null, model: null, tier: null, repo: null, delivery: null, outcomeSummary: null, waitingCardId: null,
@@ -552,6 +646,7 @@ try {
    * (`heldFocus`), the tail (`waitingElsewhere`) and the Activity lines a focus keeps (`linesInFocus`). Scratch and the
    * app's own workspace get a pill only while each lists a task, an archived project none.
    * INF-2820 piece 3: which cards each focus holds off Home (`holdsBack`), the board read and before it is.
+   * INF-9261: how each task that counts as working reads, working now or idle by its row's mark (`workingLightOf`).
    */
   function projectFocusReadings() {
     const { now, min, project, row, started, idle, running, done } = boardRows();
@@ -578,6 +673,20 @@ try {
         workPosture: { state: "idle", reason: "checks", maintainers: true } }),
       keyed(12, "HAR", "p-har", "Choose the logo later", { ...started(15), activity: "idle",
         workPosture: { state: "idle", reason: "captain", putOff: "word" } }),
+      // INF-9261: a checks or batch wait, a dependency and a timed wait count as idle; a background job works now.
+      keyed(13, "INF", "p-inf", "Wait for the pier checks", { ...started(12), activity: "idle",
+        workPosture: { state: "active", reason: "checks" } }),
+      keyed(14, "WEB", "p-web", "Wait for the batch check", { ...started(11), activity: "idle",
+        workPosture: { state: "active", reason: "checks", batch: "waiting" } }),
+      keyed(15, "HAR", "p-har", "Polish the lamp lens", { ...started(9), activity: "idle",
+        workPosture: { state: "active", reason: "job" } }),
+      keyed(16, "WEB", "p-web", "Swap the hero copy", { ...started(8), activity: "idle", blockedBy: ["INF-2"],
+        workPosture: { state: "idle", reason: "dependency" } }),
+      keyed(17, "INF", "p-inf", "Retry the tide table", { ...started(7), activity: "idle",
+        workPosture: { state: "idle", reason: "timed-wait" } }),
+      keyed(18, "HAR", "p-har", "Answer the guidance", { ...started(6), activity: "idle",
+        workPosture: { state: "active", reason: "guidance" } }),
+      keyed(19, "INF", "p-inf", "Plan the next pier", { status: "open", firstmate: "handed" }),
     ];
     const board = { seq: 1, tasks, projects, closedLeftOut: { done: { "p-scr": ["t-99"] } } };
     const pills = projectPillsOf(board);
@@ -599,7 +708,8 @@ try {
     ];
     return {
       board, one, lines,
-      pills, shown: pillShown(pills), oneShown: pillShown(projectPillsOf(one)),
+      pills, shown: pillShown(pills),
+      lights: tasks.map((task) => ({ id: task.id, light: workingLightOf(task) })), oneShown: pillShown(projectPillsOf(one)),
       held: ["p-inf", "p-old", "p-gone", null].map((saved) => ({ saved, held: heldFocus(saved, pills),
         oneHeld: heldFocus(saved, projectPillsOf(one)) })),
       elsewhere: [null, "p-inf", "p-har", "p-web"].map((focus) => ({ focus, waiting: waitingElsewhere(pills, focus) })),
@@ -630,7 +740,8 @@ try {
       row(2917, "Relight the lamp", { priority: 3, projectId: "p-har", place: { where: "on Studio", name: "Studio", reach: "connecting" } }),
       row(2931, "Ring the harbour bell", { priority: 3, projectId: "p-har", place: { where: "on Studio", name: "Studio", reach: "in-reach", updating: true } }),
       row(2907, "Mend the harbour nets", { startPolicy: "on-request", foundOn: "INF-2901", filingNew: true }),
-      row(2908, "Paint the jetty", { startPolicy: "on-request", startNotice: { reason: "No crewmate could start" } }),
+      row(2908, "Paint the jetty", { startPolicy: "on-request", startNotice: { reason: "No crewmate could start" },
+        queueWait: { line: "Could not start. No crewmate could start · since Nov 6, 8:10 AM", since: now - 50 * min } }),
       row(2909, "Clear the slipway", { startPolicy: "on-request", ...flags(false, true), pinnedAt: now - 40 * min }),
       row(2910, "Dredge the channel", { startPolicy: "on-request", priority: 0, ...flags(true, false) }),
       row(2918, "Repair the crane", { ...started(60), ...idle("inactive"), backlogSince: now - 15 * min, startPolicy: "on-request" }),
@@ -646,17 +757,22 @@ try {
       row(2924, "Lay the deck", { ...started(15), ...running, parentId: "t-2923" }),
       row(2925, "Order the deck planks", { startPolicy: "on-request", parentId: "t-2922", priority: 1 }),
       row(2926, "Measure the old pier", { ...done(90), parentId: "t-2922" }),
-      row(2912, "Log the tides", done(10)),
+      row(2912, "Log the tides", { ...done(10), priority: 0 }),
       row(2919, "Check the moorings", { ...done(30), parentId: "t-2912" }),
       row(2913, "Mark the old wreck", { status: "dropped", closedReason: "dropped", closedAt: now - 5 * min }),
+      // INF-11309: a plan answered before the week, unpinned, that the board holds as the parent of an open part: it
+      // lists in no done · 7d group, and its part lists on its own.
+      row(2932, "Plan the harbour lights", { ...done(12000), closedReason: "answered" }),
+      row(2933, "Fit the harbour lights", { ...started(8), ...running, parentId: "t-2932" }),
     ];
     const earlier = [
       row(2801, "Paint the harbour wall", { ...done(8000), createdAt: now - 9000 * min }),
       row(2802, "Rope the harbour bell", { status: "dropped", closedReason: "dropped", createdAt: now - 9500 * min, closedAt: now - 7000 * min }),
       row(2911, "Survey the harbour floor", { ...done(60), pinnedAt: now - 25 * min }),
     ];
-    const several = { tasks, projects: [project("p-inf", "INF", "Infinitary", "infinitary"), project("p-har", "HAR", "Harbour", "harbour")] };
-    const single = { tasks, projects: [project("p-inf", "INF", "Infinitary", "infinitary"), project("p-har", "HAR", "Harbour", null)] };
+    // The board's read time, which the week's rule (`closedPastWeek`) reads.
+    const several = { at: now, tasks, projects: [project("p-inf", "INF", "Infinitary", "infinitary"), project("p-har", "HAR", "Harbour", "harbour")] };
+    const single = { at: now, tasks, projects: [project("p-inf", "INF", "Infinitary", "infinitary"), project("p-har", "HAR", "Harbour", null)] };
     // INF-6620 piece 5: the tag row and a pressed tag, read where Infinitary is the only project with tags, and where
     // both have tags, so no row shows and a tag asked for is let go, as the Mac's panel lets go of it.
     const tag = (id: string, name: string) => ({ id: `tag-${id}`, name, description: `Tasks about ${name}.`, revision: 1, tasks: 0 });
@@ -671,9 +787,9 @@ try {
     };
     const taggedTasks = tasks.map(tagged);
     const taggedEarlier = earlier.map(tagged);
-    const oneTagged = { tasks: taggedTasks, projects: [{ ...project("p-inf", "INF", "Infinitary", "infinitary"), tags: projectTags },
+    const oneTagged = { at: now, tasks: taggedTasks, projects: [{ ...project("p-inf", "INF", "Infinitary", "infinitary"), tags: projectTags },
       project("p-har", "HAR", "Harbour", "harbour")] };
-    const bothTagged = { tasks: taggedTasks, projects: [{ ...project("p-inf", "INF", "Infinitary", "infinitary"), tags: projectTags },
+    const bothTagged = { at: now, tasks: taggedTasks, projects: [{ ...project("p-inf", "INF", "Infinitary", "infinitary"), tags: projectTags },
       { ...project("p-har", "HAR", "Harbour", "harbour"), tags: [tag("lamp", "lamp")] }] };
     type Board = NowBoard;
     const read = (name: string, board: typeof several, query: string, found: TaskView[], asked: string | null = null,
@@ -694,9 +810,10 @@ try {
             failedWords: section === "backlog" && failed > 0 ? failedCountWords(failed) : undefined,
             rows: rows.map(({ task, depth, home, rest }) => ({ key: task.key, depth, rest, word: wordOf(task), trailing: rowTrailing(task),
               mark: taskStatusOf(task, now).mark, reason: taskStatusOf(task, now).reason,
+              priority: taskPriorityMarkOf(task) ?? undefined,
               // The group it lists under by its state, where a pinned row would list unpinned: its Start and wait line follow it.
               home: section === "pinned" ? (home ?? undefined) : section === "earlier" ? undefined : section,
-              wait: (section === "queued" || home === "queued") && task.queueWait && task.status === "open" ? task.queueWait.line : undefined })) };
+              wait: rowWaitLine(task, section, home) })) };
         });
       // The phone reads a board with its seq, which a panel reading has no use for.
       return { name, query, tag: asked, project: projectId, now, board: { seq: 1, ...board }, earlier: found, chips, sections };
@@ -704,7 +821,7 @@ try {
     // INF-7344: started work only someone outside can move, or that the captain put off, lists last in Working under
     // its own sub-line, a tree resting only when every part rests the same way; a clock wait keeps its place.
     const posture = (workPosture: Record<string, unknown>) => ({ activity: "idle", workPosture });
-    const resting = { tasks: [
+    const resting = { at: now, tasks: [
       row(2950, "Contribute the widget fix upstream", { ...started(50), ...posture({ state: "idle", reason: "checks", maintainers: true }) }),
       row(2951, "Choose the logo later", { ...started(48), ...posture({ state: "idle", reason: "captain", putOff: "word" }) }),
       row(2952, "Confirm the caterer's quote", { ...started(46), ...posture({ state: "idle", reason: "inactive", outside: "the caterer" }) }),
@@ -765,6 +882,36 @@ try {
       { id: "card-3001-a", kind: "note", title: "The chart so far", state: "closed", ending: "You pressed Got it", at: now - 3 * 60 * min },
     ];
     const log = [{ id: 1, at: now - 80 * min, kind: "dispatched", text: "The crewmate started." }];
+    // INF-9315's plan, part files-place-phone: what two cards hold for the Files tab, as the detail read sends it. The
+    // letter is on both cards, the gauge picture too, which lists once by its digest, and the valve picture, kept before
+    // pictures carried one, lists once by its copy; the form and the label picture share their bytes, which list once as a file and once as a
+    // picture; the knock is on both cards by its copy.
+    const digest = (n: number) => n.toString(16).padStart(2, "0").repeat(32);
+    const kept = (n: number, name: string, bytes: number) =>
+      ({ id: `t-3001-${digest(n).slice(0, 32)}`, name, bytes, sha256: digest(n), path: `/cards/t-3001/${name}` });
+    // Each kept copy has a served name of its own (`verifyCardImages`), so the same picture on two cards has two names.
+    const shot = (n: number, copy: number, alt: string, sha = true) => ({ src: `app-frame://images/t-3001-${digest(copy).slice(0, 32)}.png`,
+      alt, width: 1280, height: 720, ...(sha ? { sha256: digest(n) } : {}) });
+    const knock = { src: `app-frame://media/t-3001-${digest(9).slice(0, 32)}.m4a`, caption: "The knock before it stops", durationMs: 4_000 };
+    const holdingCards = [
+      { id: "card-3001-d", kind: "note", title: "The letter and the form", state: "open", at: now - 5 * min,
+        files: [kept(1, "landlord-letter.txt", 182), kept(2, "repair-form.pdf", 48_210)],
+        pictures: [shot(3, 0x31, "The gauge reading zero"), shot(2, 0x32, "The model label"),
+          { ...shot(4, 0x33, "The boiler starting"), demo: { src: `app-frame://media/t-3001-${digest(5).slice(0, 32)}.mp4`, kind: "mp4",
+            durationMs: 6_500, sha256: digest(5), caption: "The boiler lights after the reset.", sound: true } }],
+        sounds: [knock] },
+      { id: "card-3001-c", kind: "decision", title: "Which papers to send?", state: "closed", ending: "You picked Both", at: now - 60 * min,
+        files: [kept(1, "landlord-letter.txt", 182), kept(6, "gauge-note.txt", 77)],
+        pictures: [shot(3, 0x41, "The gauge again"), shot(7, 0x42, "The radiator valve", false), shot(7, 0x42, "The radiator valve", false)],
+        sounds: [knock, { ...knock, src: `app-frame://media/t-3001-${digest(8).slice(0, 32)}.m4a`, caption: "" }] },
+      { id: "card-3001-a", kind: "note", title: "The chart so far", state: "closed", ending: "You pressed Got it", at: now - 3 * 60 * min },
+    ];
+    // A newer card holding only a picture comes before an older one holding only a file.
+    const lateCards = [
+      { id: "card-3001-f", kind: "note", title: "A picture of the reef", state: "open", at: now - 2 * min, pictures: [shot(10, 0x51, "")] },
+      { id: "card-3001-e", kind: "note", title: "The survey", state: "closed", ending: "You pressed Got it", at: now - 9 * min,
+        files: [kept(11, "survey.csv", 2_048)] },
+    ];
     const effects = (parts: { key: string; title: string; started: boolean }[], waiting: string[], underway: string[]) => ({ parts,
       waiting: waiting.map((key) => ({ key, title: `Wait for ${key}` })), underway: underway.map((key) => ({ key, title: `Work on ${key}` })) });
     // A parent's parts as its record sends them (INF-6805): each as its Tasks row reads it.
@@ -774,9 +921,24 @@ try {
       part(seq, title, { status: "done", closedReason, closedAt: now - (seq - 3040) * 60 * min });
     const closedParts = [closedPart(3041, "Survey the channel", "answered"), closedPart(3042, "Buoy the shoal", "merged")];
     const openPart = (seq: number, patch: Record<string, unknown>) => part(seq, "Mark the reef", patch);
+    // The plan for outside request #457, part time-on-phones: where the task's time went, as the detail read sends it,
+    // with a lane in each kind of span: waiting to start, a turn, a plan's limit inside it, checks still running.
+    const time = taskTimeOf({ from: base.createdAt, to: now, open: true, records: [
+      { record: "waiting-to-start", from: base.createdAt, to: now - 80 * min },
+      { record: "crew-turn", from: now - 80 * min, to: now - 40 * min },
+      { record: "plan-limit", from: now - 70 * min, to: now - 60 * min },
+      { record: "change-checks", from: now - 30 * min, to: null },
+    ] });
     const cases: Array<[string, Record<string, unknown>, { since: number } | null]> = [
+      // A computer on an older app sends no time, so its record shows no Timeline beside its Activity.
       ["working with its cards and activity", { cards, activityLog: log }, null],
+      ["working, its time read", { cards, activityLog: log, time }, null],
+      ["its time read with no Activity line yet", { time }, null],
+      ["working, its cards holding files, pictures, a recording and clips", { cards: holdingCards, activityLog: log }, null],
+      ["working, a newer card holding only a picture", { cards: lateCards }, null],
       ["working between turns, its live words still coming", { activity: "idle", workPosture: { state: "idle", reason: "inactive" } }, { since: now - 2 * min }],
+      // INF-9997: a turn held after the app stopped under it twice - its attention words, and no Continue on its bar.
+      ["held after the app stopped twice", { activity: "interrupted", workPosture: { state: "idle", reason: "inactive", crashHeld: true } }, null],
       ["backlog, never started", { ...unstarted, startPolicy: "on-request", dropEffects: effects([], ["INF-3002"], ["INF-3003", "INF-3004"]) }, null],
       ["queued behind other work, held by a gate", { ...unstarted, queueWait: { line: "Waiting for a free crewmate · since 9:40 AM", since: now - 20 * min },
         hold: { title: "Held until the allowance resets", text: "It starts once your plan's allowance resets." } }, null],
@@ -803,6 +965,15 @@ try {
       ["a parent with three open parts", { ...unstarted, startPolicy: "on-request", children: { total: 4, closed: 1 },
         parts: [closedParts[0], openPart(3043, { status: "active", activity: "running", workPosture: { state: "active", reason: "turn" }, startedAt: now - 9 * min }),
           openPart(3044, {}), openPart(3045, {})] }, null],
+      // INF-13436: the open work under a finished part counts in the sentence after the open parts.
+      ["a parent with an open part and work under a finished part", { ...unstarted, startPolicy: "on-request", children: { total: 3, closed: 2 },
+        parts: [...closedParts, openPart(3043, {})],
+        partsUnderFinished: [part(3046, "Chart the reef", { parentId: "t-3041", status: "active", activity: "running",
+          workPosture: { state: "active", reason: "turn" }, startedAt: now - 9 * min }), part(3047, "Light the reef", { parentId: "t-3041" })] }, null],
+      ["a parent whose only open work is under a finished part", { ...unstarted, startPolicy: "on-request", children: { total: 2, closed: 2 },
+        parts: closedParts,
+        partsUnderFinished: [part(3046, "Chart the reef", { parentId: "t-3041", status: "active", activity: "running",
+          workPosture: { state: "active", reason: "turn" }, startedAt: now - 9 * min })] }, null],
       ["a running program with an open part", { ...unstarted, startPolicy: "on-request", program: true, children: { total: 3, closed: 2 },
         parts: [...closedParts, openPart(3043, {})] }, null],
       ["a parent that starts by itself when nothing holds it", { ...unstarted, startPolicy: "when-ready", children: { total: 3, closed: 2 },
@@ -824,6 +995,11 @@ try {
       ["a decision wait beside its card", { activity: "idle", workPosture: { state: "idle", reason: "captain" }, waitingCardId: "card-3001-b",
         waits: [wait("w-4", "decision", "Your answer")] }, null],
       ["a checks wait", { activity: "idle", workPosture: { state: "active", reason: "checks" }, waits: [wait("w-5", "checks", "Checks on #812")] }, null],
+      // A failed start that lacked room: the bar's notice alone says why and that it starts again by itself.
+      ["could not start, starts again once there is room", { ...unstarted, startPolicy: "on-request",
+        startNotice: { reason: "This Mac has no subscription that can take this task now.", retries: true },
+        queueWait: { line: "Could not start. This Mac has no subscription that can take this task now. · since 4:20 PM", since: now - 40 * min },
+        waits: [wait("w-7", "backlog", "Waiting for Start")] }, null],
       ["back in the backlog, waiting on a task", { activity: "idle", workPosture: { state: "idle", reason: "dependency" }, backlogSince: now - 15 * min,
         startPolicy: "on-request", blockedBy: ["INF-3010"] }, null],
       ["its browser in your hands", { activity: "idle", workPosture: { state: "idle", reason: "inactive" },
@@ -835,6 +1011,9 @@ try {
         delivery: { mode: "local-only", changeLabel: "fm/task-3001", ci: "no-pr" } }, null],
       ["carried on by another task", { status: "done", activity: null, workPosture: undefined, closedReason: "superseded",
         closing: { at: now - 26 * 60 * min, note: "INF-3020 carries the rest" } }, null],
+      // Outside request #1316: a discarded change whose record still offers Start again.
+      ["discarded change", { status: "dropped", activity: null, workPosture: undefined, closedReason: "discarded",
+        closedAt: now - 2 * min, closing: { at: now - 2 * min, note: null } }, null],
       ["dropped with a reason", { status: "dropped", activity: null, workPosture: undefined, closedReason: "cancelled",
         closing: { at: now - 2 * 60 * min, note: "No longer wanted" } }, null],
       ["dropped and replaced", { status: "dropped", activity: null, workPosture: undefined, closedReason: "cancelled", replacedBy: "INF-3030", closedAt: now - min }, null],
@@ -846,10 +1025,59 @@ try {
         skippedPlanBecause: "A one-line fix.", intent: null, asks: [ask("a-3", 50, "go ahead")] }, null],
       ["a first mate's own operation", { kind: "operation", intent: null }, null],
     ];
-    return { now, cases: cases.map(([name, patch, live]) => {
+    // The Files tab's bound: every way two cards can each hold at most two items of a small pool that has each way two
+    // items can be the same content or not - a file on both cards, a file and a picture of the same bytes, two copies of
+    // one picture by digest, two pictures with no digest by their copies, two copies of one recording, each with its own
+    // poster and recording copy, by the recording's digest, and two clips by their copies. A card holds its items in the
+    // pool's order.
+    const recording = (poster: number, copy: number, alt: string) => ({ ...shot(poster, copy, alt), demo: {
+      src: `app-frame://media/t-3001-${digest(copy + 0x80).slice(0, 32)}.mp4`, kind: "mp4", durationMs: 6_500, sha256: digest(5),
+      caption: "The boiler lights after the reset.", sound: true } });
+    const pool = [
+      { kind: "files", item: kept(1, "landlord-letter.txt", 182) },
+      { kind: "files", item: kept(3, "gauge.png", 9_000) },
+      { kind: "pictures", item: shot(3, 0x31, "The gauge reading zero") },
+      { kind: "pictures", item: shot(3, 0x41, "The gauge again") },
+      { kind: "pictures", item: shot(7, 0x42, "The radiator valve", false) },
+      { kind: "pictures", item: shot(12, 0x43, "The pipe under the valve", false) },
+      { kind: "pictures", item: recording(4, 0x33, "The boiler starting") },
+      { kind: "pictures", item: recording(13, 0x44, "The boiler starting again") },
+      { kind: "sounds", item: knock },
+      { kind: "sounds", item: { ...knock, src: `app-frame://media/t-3001-${digest(8).slice(0, 32)}.m4a` } },
+    ];
+    const holdings = [[] as number[]];
+    for (let a = 0; a < pool.length; a++) {
+      holdings.push([a]);
+      for (let b = a + 1; b < pool.length; b++) holdings.push([a, b]);
+    }
+    const boundCard = (id: string, at: number, held: number[]) => {
+      const card: Record<string, unknown> = { id, kind: "note", title: id, state: "open", at };
+      pool.forEach(({ kind, item }, index) => {
+        if (held.includes(index)) card[kind] = [...((card[kind] as unknown[] | undefined) ?? []), item];
+      });
+      return card;
+    };
+    // Each case and its reading on one line, which keeps the fixture small: "newer/older|files|pictures|recordings|sounds|
+    // count", a card's holding as its pool places, "0,2", and each item `taskFilesOf` lists as its pool place and its
+    // card, "2n" for the newer card's and "2o" for the older's.
+    const named = (identity: string | undefined) => pool.findIndex(({ item }) => ("id" in item ? item.id : item.src) === identity);
+    const words = (items: { id?: string; src?: string; card: string }[]) =>
+      items.map((entry) => `${named(entry.id ?? entry.src)}${entry.card === "card-n" ? "n" : "o"}`).join(" ");
+    const filesBound = { pool, cases: holdings.flatMap((newer) => holdings.map((older) => {
+      const read = filesReading({ cards: [boundCard("card-n", now - min, newer), boundCard("card-o", now - 60 * min, older)] } as unknown as TaskDetail);
+      return [`${newer.join(",")}/${older.join(",")}`, words(read.files), words(read.pictures), words(read.recordings), words(read.sounds),
+        read.count].join("|");
+    })) };
+    // The Timeline tab's words for a length and a lane (`timeWords`, `laneWords`), each length on a boundary of its form.
+    const lengths = [0, 1, 59_999, 60_000, 59 * min + 59_999, 60 * min, 3 * 60 * min + 12 * min, 24 * 60 * min - 1,
+      24 * 60 * min, 52 * 60 * min + 30 * min];
+    const timeline = { lengths: lengths.map((ms) => [ms, timeWords(ms)]),
+      lanes: TASK_TIME_LANES.map((lane) => [lane, laneWords(lane)]) };
+    return { now, filesBound, timeline, cases: cases.map(([name, patch, live]) => {
       const given = { ...base, ...patch } as unknown as TaskDetail;
-      // The host's own fact on a parent: its open parts' most pressing word (`settlePartsStatus`).
-      const partsStatus = given.parts ? partsStatusOf(given, given.parts) : undefined;
+      // The host's own fact on a parent: the most pressing word of its open parts and of the open work under its
+      // finished parts (`settlePartsStatus`).
+      const partsStatus = given.parts ? partsStatusOf(given, [...given.parts, ...(given.partsUnderFinished ?? [])]) : undefined;
       const row = partsStatus ? { ...given, partsStatus } : given;
       const read = taskWaitStatus(row, taskStatusOf(row, now), now);
       const start = recordStartOf(row, now);
@@ -863,6 +1091,7 @@ try {
       return { name, row, live: live ? { text: "", since: live.since } : null, bar, pillTone: recordPillToneOf(row),
         status: { mark: read.mark, word: read.word, reason }, notice: start.notice,
         tabs: taskTabsOf(null, taskTabFactsOf(row)).map((tab) => ({ kind: tab.kind, label: tab.label, count: tab.count })),
+        files: filesReading(row),
         crew: crewStateOf(row, live ? { taskId: row.id, text: "", since: live.since } : null),
         attention: recordAttentionOf(row, now),
         closed: closed ? `${closed.lead}${closed.at !== null ? checksFinishedAgo(closed.at, now) : ""}${closed.change ? ` as ${closed.change.noun} ${closed.change.label}` : ""}${closed.tail}` : null,
@@ -882,7 +1111,7 @@ try {
     const now = Date.UTC(2026, 10, 7, 17, 0);
     const min = 60_000;
     const row = (n: number, title: string, patch: Record<string, unknown> = {}) => {
-      const task = { id: `t-${n}`, key: `INF-${n}`, projectId: "p-har", parentId: null, kind: "work", title, goal: title, priority: 2,
+      const task = { id: `t-${n}`, key: `INF-${n}`, projectId: "p-har", parentId: null, kind: "work", title, goal: null, priority: 2,
         status: "open", activity: null, closedReason: null, startPolicy: "on-request",
         flags: { blocked: false, held: false, needsYou: false, ready: false }, blockedBy: [], blocks: [], children: { total: 0, closed: 0 },
         assignee: null, model: null, tier: null, repo: null, delivery: null, outcomeSummary: null, waitingCardId: null,
@@ -910,6 +1139,9 @@ try {
       ["handed to the first mate", row(3128, "Draft the harbour notice", { startPolicy: "on-request", assignee: "firstmate", firstmate: "handed" })],
       ["working", row(3113, "Survey the floor", { ...started(30), activity: "running", workPosture: { state: "active", reason: "turn" } })],
       ["working, interrupted", row(3114, "Haul the nets", { ...started(40), activity: "interrupted", problem: "The model stopped answering." })],
+      // INF-9997: a turn held after the app stopped under it twice offers no Continue.
+      ["working, held after the app stopped twice", row(3129, "Haul the traps", { ...started(45), activity: "interrupted",
+        workPosture: { state: "idle", reason: "inactive", crashHeld: true } })],
       ["working, a part of a working parent", row(3115, "Mend the nets", { ...started(20), activity: "running",
         workPosture: { state: "active", reason: "turn" }, parentId: "t-3114" })],
       ["waiting on its decision", row(3116, "Pick the channel", { ...started(70), activity: "idle",
@@ -989,6 +1221,46 @@ try {
     });
     return { places, stages };
   }
+  /**
+   * INF-10492's pick C, the large fleet's galaxy: the desktop's arm table, star dust, glyph sizes and switch,
+   * for the phone's twin (PhoneLargeFleet.swift) to read back.
+   */
+  function largeFleetReadings() {
+    const round = (n: number) => Math.round(n * 1e6) / 1e6;
+    const drawn = (c: { size: number; depth: number }) => round(c.size / (0.84 + 0.32 * c.depth));
+    const counts = [48, 49, 72, 96, 144];
+    const home = Object.fromEntries(counts.map((n) => {
+      const orbit = new CrewOrbit(0, undefined, () => 0.5, "adaptive");
+      for (let i = 0; i < n; i++) orbit.spawn(`crew-${i}`, "working", 0, true);
+      orbit.settleBootRoster(0);
+      const crew = orbit.update(0, true).crew;
+      return [n, CROWDED_PLANES.map((_, plane) => drawn(crew.find((c) => c.plane === plane) ?? { size: 0, depth: 0 }))];
+    }));
+    const cluster = Object.fromEntries(counts.map((n) => {
+      const model = new ComputerOrbits(0, () => 0.5);
+      model.configure([{ id: "studio", kind: "work", name: "Studio", pairedAt: 1, inReach: true }]);
+      for (let i = 0; i < n; i++) { model.setPlacement(`crew-${i}`, "studio"); model.spawn(`crew-${i}`, "working", 0, true); }
+      model.settleBootRoster(0);
+      const crew = model.update(0, true).crew.filter((c) => c.computerId === "studio");
+      return [n, CROWDED_PLANES.map((_, plane) => drawn(crew.find((c) => c.plane === plane) ?? { size: 0, depth: 0 }))];
+    }));
+    // The switch over a crossing: the glide in from the moment it may start, then back.
+    const look = new FleetLook({ px: PLANES_GLYPH_PX, share: 1 });
+    look.step(48, false, 0, true);
+    const switching: number[][] = [];
+    for (const [count, landing, at] of [[49, true, 0], [49, false, 100], [49, false, 475], [49, false, 850], [49, false, 1225], [49, false, 1600],
+      [48, false, 2000], [48, false, 2150], [48, false, 2300], [48, false, 2600], [48, false, 2700]] as const) {
+      look.step(count, landing, at, false);
+      switching.push([count, landing ? 1 : 0, at, round(look.blend), round(look.shimmer)]);
+    }
+    return {
+      arm: { length: round(GALAXY_ARM.length), turnAt: [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1].map((along) => [along, round(GALAXY_ARM.turnAt(along))]) },
+      dust: GALAXY_DUST.slice(0, 8).map((m) => [m.arm, round(m.u), round(m.turn), round(m.offsetPx), round(m.sizePx), round(m.alpha), round(m.twinkle), round(m.tint)]),
+      home,
+      cluster,
+      switching,
+    };
+  }
   /** INF-1325: the desktop's own seat choices through arrivals and departures, for the phone to replay. */
   function orbitSeats() {
     type Step = { arrive?: string[]; leave?: string[]; program?: { id: string; parts: string[] }; read?: boolean };
@@ -1026,7 +1298,9 @@ try {
         if (read === false) return change;
         const crew = Object.fromEntries(frame.crew.filter((c) => !parts.includes(c.id)).map((c) => [c.id, [c.plane, round(c.x), round(c.y)]]));
         const marks = Object.fromEntries(frame.programs.filter((p) => p.alpha > 0).map((p) => [p.id, [round(p.x), round(p.y)]]));
-        return { ...change, crew, marks, outer: round(outerPlaneRadius(present.size)) };
+        // Past 48 crew the formation's edge is the galaxy's outer rim.
+        const outer = formationRadius(present.size);
+        return { ...change, crew, marks, outer: round(outer) };
       })];
     }));
   }
@@ -1036,5 +1310,6 @@ try {
     if (process.argv.includes("--check")) {
       if (readFileSync(path, "utf8") !== text) throw staleGeneratedFile(file, "node scripts/generate-phone-scene.ts");
     } else writeFileSync(path, text);
+    keepGenerated(androidCopy(file), text, "node scripts/generate-phone-scene.ts");
   }
 } finally { await runner.close(); }

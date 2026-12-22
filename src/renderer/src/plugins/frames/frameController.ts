@@ -30,7 +30,7 @@ import {
   type FrameQuestioned,
   type FrameRequest,
   type FrameSound,
-  type FrameTaskGesture,
+  type FrameTaskPoint,
   frameMessageSchema,
   frameRequestSchema,
   type HostMessage,
@@ -40,7 +40,8 @@ import { type FrameTheme, PANEL_SERVER_ACTION } from "@shared/plugins/frameDocum
 import type { ReadGrant } from "@shared/reads";
 import type { ReadExecutor } from "../reads/executor";
 import { noteDroppedLinkMessage, noteFrameLink } from "./frameLink";
-import { type FrameReadRefusal, FrameSubscriptions } from "./frameSubscriptions";
+import { type FrameReadRefusal, FrameSubscriptions, type LiveRead } from "./frameSubscriptions";
+import { StoreSeen } from "./storeSeen";
 
 /**
  * The host side of bridge v2 (docs/ui-plugins.md, phase 1): one controller
@@ -76,8 +77,25 @@ export type FrameInset = { width: number; height: number };
 
 export type FrameMountSpec = {
   pluginId: string;
-  onAnnotation?: (target: FrameAnnotationTarget, box: FrameBox, focusComment: boolean) => void;
+  onAnnotation?: (
+    target: FrameAnnotationTarget,
+    box: FrameBox,
+    focusComment: boolean,
+    keys: boolean,
+  ) => void;
   onPointExit?: () => void;
+  /** Visual mode ended in the frame (docs/keyboard.md, "Selecting words by keys"). */
+  onVisualExit?: () => void;
+  /** Visual or cursor mode moved to this box, in the document. */
+  onVisualMoved?: (box: {
+    top: number;
+    height: number;
+    mode?: "cursor" | "visual";
+    options?: number;
+    field?: boolean;
+    focus?: "frame" | "buttons" | "card";
+    carry?: boolean;
+  }) => void;
   /** The selection a Copy and Annotate offer was shown for is gone. */
   onSelectionCleared?: () => void;
   /** The captain pressed inside the frame's annotated document. */
@@ -170,17 +188,11 @@ export type FrameMountSpec = {
    */
   litKey?: string | null;
   /**
-   * A gesture on a linked key: `rest` with the key's box in the frame's
-   * viewport, `leave`, or `open`. Only for a key this mount's document was
-   * told, so a frame can point at no task its body does not name. A mount
-   * (`FrameMount`) adds the frame the key is in.
+   * A gesture on a linked key (`FrameTaskPoint`). Only for a key this
+   * mount's document was told, so a frame can point at no task its body
+   * does not name. A mount (`FrameMount`) adds the frame the key is in.
    */
-  onTask?: (
-    gesture: FrameTaskGesture,
-    key: string,
-    box?: FrameBox,
-    frame?: HTMLIFrameElement | null,
-  ) => void;
+  onTask?: (point: FrameTaskPoint, frame?: HTMLIFrameElement | null) => void;
   /**
    * The knowledge entries a card body names that the window reads
    * (docs/knowledge.md, "References in an answer"), with the words each
@@ -216,6 +228,19 @@ export type FrameMountSpec = {
   /** Display only; undefined forgets the document's last report. */
   onTyping?: (typing: boolean | undefined) => void;
   /**
+   * The send key the document offers back, asking to send or not; the mount
+   * hands it to the main process, which alone says whether it sends.
+   */
+  onSend?: (press: import("@shared/keyboard").KeyPress, asks: boolean) => void;
+  /**
+   * A card body's send key from one of its questions that the main process
+   * said was the person's own press (docs/keyboard.md, "Moving between a
+   * card's questions"); a mount without it offers the key back asking nothing.
+   */
+  onQuestionSend?: () => void;
+  /** Display only: whether focus rests on a named question; undefined forgets it. */
+  onAsking?: (asking: boolean | undefined) => void;
+  /**
    * View state pushed down to the frame, re-pushed on every document birth
    * (`inf.state` / `inf.onState`). Host-owned and not app data: the now
    * panel's selected row is the shell's, because the shell owns the pane
@@ -228,6 +253,11 @@ export type FrameMountSpec = {
    * carries one; the bridge caps full-width drawings only in a frame told it.
    */
   width?: CardWidth;
+  /**
+   * The card is maximized, its body read as prose or as a preview: pushed
+   * with the width as the document's `data-inf-maximized`.
+   */
+  maximized?: Maximized;
   /**
    * The box the card's chrome holds over the top right of the document, in
    * CSS pixels from its top and right edges (a merge card's risk chart,
@@ -269,6 +299,12 @@ export type FrameMountSpec = {
    */
   onUnresponsive?: () => void;
   /**
+   * Called as the mount ends, with the reads its page held live and their
+   * last values: a panel's page let go out of sight is born again when one
+   * of them would deliver something new (docs/ui-plugins.md, "A panel let go").
+   */
+  onEnd?: (reads: LiveRead[]) => void;
+  /**
    * Called once per document of a watchdog-armed mount, when it has
    * answered FRAME_WATCHDOG_MISSES of the watchdog's pings in a row: as
    * long a run of answers as the run of misses that stops a page. A mount
@@ -285,14 +321,13 @@ export type FrameMountSpec = {
   form?: {
     fill: () => CardAnswer[] | undefined;
     onAnswers: (answers: FrameAnswers) => void;
+    onDocumentChange?: () => void;
     /**
      * A past card's body (FI3-579): the document fills the draft, then
      * disables every control it holds and any that arrive later, except a
      * demo's Play button, which only opens the viewer.
      */
     readOnly?: true;
-    /** A playable preview's body: its questions are settings, none tagged Default (INF-4425). */
-    preview?: true;
   };
 };
 
@@ -328,6 +363,12 @@ const browserTimers: WatchdogTimers = {
 export type FrameStoreDeps = {
   request: (request: PersonalStoreRequest) => Promise<PersonalStoreResponse>;
   onChange: (listener: (change: PersonalStoreChange) => void) => () => void;
+  /**
+   * Hears each time the view this frame is drawn in read everything again
+   * (docs/view.md, "A gap"), when the store's changes it missed meanwhile
+   * were not sent again. Absent, the view never misses one.
+   */
+  onResync?: (listener: () => void) => () => void;
 };
 
 export type FrameControllerDeps = {
@@ -346,6 +387,14 @@ export type FrameControllerDeps = {
    */
   paused?: () => boolean;
   /**
+   * Whether the window's page is hidden, as a covered or minimized window's
+   * is, and its word once the page shows again. A frame of a hidden page is
+   * hidden too, so a paused tick there stops the watchdog's clock until the
+   * page shows, and a window at rest out of sight wakes for no tick. Absent,
+   * the clock runs while the document is watched.
+   */
+  page?: { hidden: () => boolean; onShown: (listener: () => void) => () => void };
+  /**
    * Asks the main process for an answer that changes nothing. Every message
    * between the window and a frame passes through the main process, so a
    * second in which it has not answered says nothing about the frame: that
@@ -358,6 +407,13 @@ export type FrameControllerDeps = {
 };
 
 const V = FRAME_BRIDGE_VERSION;
+
+/** How a maximized card's body lays out: a centered reading column, or a preview's own measure. */
+export type Maximized = "reading" | "preview";
+
+function widthMessage(width: CardWidth, maximized: Maximized | undefined): HostMessage {
+  return { fm: V, type: "width", width, ...(maximized ? { maximized } : {}) };
+}
 
 const hostUpdates = new Set<(controller: FrameController) => void>();
 
@@ -422,6 +478,8 @@ export class FrameController {
   private inFlight = 0;
   private readonly subscriptions: FrameSubscriptions;
   private watchdog: unknown = null;
+  /** Ends the wait for the page to show while the watchdog's clock is stopped; null while it runs. */
+  private stopAwaitingShown: (() => void) | null = null;
   private pingSeq = 0;
   /**
    * The watchdog's own pings not yet judged, each with the question to the
@@ -443,6 +501,9 @@ export class FrameController {
   private mainAsked = 0;
   private mainAnswered = 0;
   private stopStoreNotices: (() => void) | null = null;
+  private readonly storeSeen = new StoreSeen();
+  /** Store resyncs asked since the listing in flight began; 0 while none lists. */
+  private storeResyncAsks = 0;
   private activated = false;
   private revealSeq = 0;
   private revealing?: {
@@ -485,6 +546,11 @@ export class FrameController {
 
   get subscriptionCount(): number {
     return this.subscriptions.size;
+  }
+
+  /** The reads the page holds live now, as it asked for them, with their last values. */
+  liveReads(): LiveRead[] {
+    return this.subscriptions.liveReads();
   }
 
   /**
@@ -538,9 +604,9 @@ export class FrameController {
   }
 
   /** Pushes a card's shown size; a document not yet born gets it on its `ready`. */
-  setWidth(width: CardWidth | undefined): void {
-    this.spec = { ...this.spec, ...(width ? { width } : {}) };
-    if (this.ready && width) this.port.post({ fm: V, type: "width", width });
+  setWidth(width: CardWidth | undefined, maximized?: Maximized): void {
+    this.spec = { ...this.spec, ...(width ? { width } : {}), maximized };
+    if (this.ready && width) this.port.post(widthMessage(width, maximized));
   }
 
   /** Pushes the chrome's box over the document; a document not yet born gets it on its `ready`. */
@@ -629,11 +695,15 @@ export class FrameController {
     switch (message.type) {
       case "ready":
         if (message.document && this.retiredDocuments.has(message.document)) return;
-        if (this.documentId !== message.document) this.retireDocument();
+        if (this.documentId !== message.document) {
+          this.retireDocument();
+          this.spec.form?.onDocumentChange?.();
+        }
         // The bridge posts this before any template code runs, so it marks
         // a document's birth: a fresh document (a card body rebuilt) starts
         // with no subscriptions, and whatever the old one held is void.
         this.dropSubscriptions();
+        this.storeSeen.forget();
         this.births += 1;
         this.ready = true;
         this.reuseReads = message.reuseReads === true;
@@ -648,10 +718,9 @@ export class FrameController {
             type: "form",
             fill: this.spec.form.fill() ?? null,
             ...(this.spec.form.readOnly ? { readOnly: true as const } : {}),
-            ...(this.spec.form.preview ? { preview: true as const } : {}),
           });
         }
-        if (this.spec.width) this.port.post({ fm: V, type: "width", width: this.spec.width });
+        if (this.spec.width) this.port.post(widthMessage(this.spec.width, this.spec.maximized));
         if (this.spec.inset) this.port.post({ fm: V, type: "inset", ...this.spec.inset });
         if (this.spec.markup !== undefined)
           this.port.post({ fm: V, type: "markup", html: this.spec.markup });
@@ -698,10 +767,24 @@ export class FrameController {
             (message.target.span.endPart >= message.target.start &&
               this.spec.revision.starts.includes(message.target.span.endPart)))
         )
-          this.spec.onAnnotation(message.target, message.box, message.focus);
+          this.spec.onAnnotation(message.target, message.box, message.focus, message.keys === true);
         return;
       case "point-exit":
         this.spec.onPointExit?.();
+        return;
+      case "visual-exit":
+        this.spec.onVisualExit?.();
+        return;
+      case "visual-moved":
+        this.spec.onVisualMoved?.({
+          top: message.top,
+          height: message.height,
+          ...(message.mode !== undefined ? { mode: message.mode } : {}),
+          ...(message.options !== undefined ? { options: message.options } : {}),
+          ...(message.field !== undefined ? { field: message.field } : {}),
+          ...(message.focus !== undefined ? { focus: message.focus } : {}),
+          ...(message.carry === true ? { carry: true } : {}),
+        });
         return;
       case "selection-cleared":
         this.spec.onSelectionCleared?.();
@@ -800,6 +883,12 @@ export class FrameController {
       case "typing":
         if (message.document === this.documentId) this.spec.onTyping?.(message.typing);
         return;
+      case "send":
+        if (message.document === this.documentId) this.spec.onSend?.(message.press, message.asks);
+        return;
+      case "asking":
+        if (message.document === this.documentId) this.spec.onAsking?.(message.asking);
+        return;
       case "expand":
         this.spec.onExpand?.(message.index, message.state);
         return;
@@ -816,7 +905,13 @@ export class FrameController {
         if (message.document !== this.documentId) return;
         if (!this.spec.taskKeys?.includes(message.key)) return;
         if (message.gesture === "rest" && !message.box) return;
-        this.spec.onTask?.(message.gesture, message.key, message.box);
+        // A frame from a build before #311 names no part: its keys were one link to the task.
+        this.spec.onTask?.({
+          gesture: message.gesture,
+          key: message.key,
+          part: message.part ?? "number",
+          ...(message.box ? { box: message.box } : {}),
+        });
         return;
       case "entry":
         if (message.document !== this.documentId) return;
@@ -852,8 +947,9 @@ export class FrameController {
       }
       case "answers": {
         if (!this.spec.form) return;
-        const { answered, of, changed, picked, defaults, answers, seq } = message;
+        const { answered, of, changed, picked, defaults, steps, answers, seq } = message;
         if (answered > of || changed > of || picked > of || answers.length !== of) return;
+        if (steps !== undefined && steps > of) return;
         if (defaults !== undefined && defaults > of) return;
         const reading = {
           answered,
@@ -861,6 +957,7 @@ export class FrameController {
           changed,
           picked,
           ...(defaults ? { defaults } : {}),
+          ...(steps !== undefined ? { steps } : {}),
           answers,
         };
         this.spec.form.onAnswers(reading);
@@ -1087,6 +1184,68 @@ export class FrameController {
     this.port.post({ fm: V, type: "focus" });
   }
 
+  /**
+   * Starts visual or cursor mode in the body, leaves visual to cursor, or
+   * ends it with its selection cleared (docs/keyboard.md, "Selecting words by keys").
+   * Only the host starts it.
+   */
+  visual(
+    start:
+      | {
+          mode?: "cursor" | "visual";
+          vim: boolean;
+          top: number;
+          page: number;
+          initialMove?: string;
+          atWordsEnd?: boolean;
+        }
+      | { leaveToCursor: true }
+      | null,
+  ): void {
+    if (this.disposed || !this.ready || !this.documentId) return;
+    if (start && "leaveToCursor" in start) {
+      this.port.post({
+        fm: V,
+        type: "visual",
+        document: this.documentId,
+        on: false,
+        leaveToCursor: true,
+      });
+      return;
+    }
+    this.port.post({
+      fm: V,
+      type: "visual",
+      document: this.documentId,
+      on: start !== null,
+      ...(start ?? {}),
+    });
+  }
+
+  /** Sends a cursor key from the window to the body's bridge while focus stays on the card. */
+  cursorKey(input: {
+    key: string;
+    shift?: boolean;
+    repeat?: boolean;
+    top: number;
+    page: number;
+  }): void {
+    if (this.disposed || !this.ready || !this.documentId) return;
+    this.port.post({ fm: V, type: "cursor-key", document: this.documentId, ...input });
+  }
+
+  /** Carries the visible cursor into view after the card body scrolled. */
+  cursorScroll(view: { top: number; page: number }): void {
+    if (this.disposed || !this.ready || !this.documentId) return;
+    this.port.post({ fm: V, type: "cursor-scroll", document: this.documentId, ...view });
+  }
+
+  /** Steps between questions in cursor mode, or returns to the last/first question from buttons. */
+  cursorQuestion(ask: { step: 1 | -1; fromButtons?: boolean; top: number; page: number }): void {
+    if (this.disposed || !this.ready || !this.documentId) return;
+    this.port.post({ fm: V, type: "cursor-question", document: this.documentId, ...ask });
+  }
+
   /** A movement command's key: the bridge presses it on the element focused inside. */
   move(key: MoveKey): void {
     if (this.disposed || !this.ready) return;
@@ -1126,7 +1285,10 @@ export class FrameController {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    if (this.documentId !== undefined) this.spec.onTyping?.(undefined);
+    if (this.documentId !== undefined) {
+      this.spec.onTyping?.(undefined);
+      this.spec.onAsking?.(undefined);
+    }
     this.revealing?.resolve(undefined);
     this.questioning?.resolve(undefined);
     for (const resolve of this.collecting.values()) resolve(undefined);
@@ -1145,12 +1307,56 @@ export class FrameController {
    */
   private listenToStore(): void {
     if (this.stopStoreNotices || !this.spec.store || !this.deps.store) return;
-    this.stopStoreNotices = this.deps.store.onChange((change) => {
+    const stopChanges = this.deps.store.onChange((change) => {
       if (this.disposed || !this.ready) return;
       if (change.extensionId !== this.spec.store?.extensionId) return;
       if ((change.draft === true) !== (this.spec.store.draft === true)) return;
+      this.storeSeen.told(change.key);
       this.port.post({ fm: V, type: "store", key: change.key });
     });
+    const stopResyncs = this.deps.store.onResync?.(() => void this.resyncStore());
+    this.stopStoreNotices = () => {
+      stopChanges();
+      stopResyncs?.();
+    };
+  }
+
+  /**
+   * The view read everything again, so the store changes it missed are
+   * gone: the frame hears each key of its slice whose value differs from
+   * what it last read, and each key it knew of that is gone, so a panel
+   * drawing old data re-reads it while one already current reads nothing.
+   * Each key is told once a resync; one asked while the slice is listed
+   * waits and lists once more after it, so a burst of resyncs costs at most
+   * two listings and tells no key twice for the same value.
+   */
+  private async resyncStore(): Promise<void> {
+    this.storeResyncAsks += 1;
+    if (this.storeResyncAsks > 1) return;
+    try {
+      let asked: number;
+      do {
+        asked = this.storeResyncAsks;
+        const slice = this.spec.store;
+        const store = this.deps.store;
+        if (this.disposed || !this.ready || !slice || !store) return;
+        const birth = this.births;
+        const answer = await store
+          .request({
+            op: "list",
+            extensionId: slice.extensionId,
+            ...(slice.draft ? { draft: true } : {}),
+          })
+          .catch(() => undefined);
+        // A new document reads its slice fresh when it is born.
+        if (!answer || this.disposed || !this.ready || birth !== this.births) return;
+        for (const key of this.storeSeen.toTell(answer.entries ?? [])) {
+          this.port.post({ fm: V, type: "store", key });
+        }
+      } while (this.storeResyncAsks !== asked);
+    } finally {
+      this.storeResyncAsks = 0;
+    }
   }
 
   /**
@@ -1163,7 +1369,9 @@ export class FrameController {
   expectDocument(): void {
     if (this.disposed) return;
     this.retireDocument();
+    this.storeSeen.forget();
     this.documentId = undefined;
+    this.spec.form?.onDocumentChange?.();
     this.births += 1;
     this.ready = false;
     this.dropSubscriptions();
@@ -1174,6 +1382,7 @@ export class FrameController {
     this.revealing?.resolve(undefined);
     if (!this.documentId) return;
     this.spec.onTyping?.(undefined);
+    this.spec.onAsking?.(undefined);
     this.retiredDocuments.add(this.documentId);
     // A bounded birth history rejects queued notices without retaining an
     // unbounded amount of agent-authored message data.
@@ -1208,6 +1417,8 @@ export class FrameController {
    * A tick while the page is hidden counts nothing and sends nothing: a
    * collapsed panel, or the window while the screen is off, may not run,
    * and that is not a wedge. The streak starts again when the page shows.
+   * While the window's own page is hidden the clock stops too, until it
+   * shows (`page`).
    */
   private armWatchdog(): void {
     this.disarmWatchdog();
@@ -1230,6 +1441,7 @@ export class FrameController {
   private tick(): void {
     if (this.deps.paused?.()) {
       this.restartStreak();
+      this.sleepWhileHidden();
       return;
     }
     if (!this.mainAnsweredLast()) {
@@ -1310,9 +1522,30 @@ export class FrameController {
   }
 
   private disarmWatchdog(): void {
+    this.stopAwaitingShown?.();
+    this.stopAwaitingShown = null;
     if (this.watchdog === null) return;
     (this.deps.timers ?? browserTimers).clearInterval(this.watchdog);
     this.watchdog = null;
+  }
+
+  /**
+   * Stops the clock while the window's page is hidden, and starts it again
+   * once the page shows, the streak counted from then. What the document has
+   * already shown of itself (`kept`, `steady`) stays, as it is the same
+   * document.
+   */
+  private sleepWhileHidden(): void {
+    const page = this.deps.page;
+    if (!page?.hidden()) return;
+    this.disarmWatchdog();
+    this.stopAwaitingShown = page.onShown(() => {
+      this.stopAwaitingShown?.();
+      this.stopAwaitingShown = null;
+      this.restartStreak();
+      const timers = this.deps.timers ?? browserTimers;
+      this.watchdog = timers.setInterval(() => this.tick(), FRAME_WATCHDOG_INTERVAL_MS);
+    });
   }
 
   private handle(asker: Asker, request: FrameRequest): void {
@@ -1385,7 +1618,9 @@ export class FrameController {
     }
     if (!this.admit(asker)) return;
     try {
-      this.respond(asker, await this.deps.store.request(parsed.data));
+      const answer = await this.deps.store.request(parsed.data);
+      if (asker.birth === this.births) this.storeSeen.answered(parsed.data, answer);
+      this.respond(asker, answer);
     } catch (caught) {
       this.refuse(asker, "store_failed", caught instanceof Error ? caught.message : String(caught));
     } finally {

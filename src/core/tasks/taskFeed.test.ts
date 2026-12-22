@@ -1,8 +1,10 @@
 import { HERE } from "@shared/deviceNames";
 import { deviceJoinedLine } from "@shared/devices";
 import { feedLineFrom } from "@shared/feed";
+import { setCurrentLanguage } from "@shared/i18n/current";
+import { wordSaid } from "@shared/i18n/said";
 import { runsOnLine } from "@shared/repos";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { ActivityStore } from "../storage/activityStore";
 import type { TaskEvent } from "../storage/taskEventStore";
@@ -36,8 +38,22 @@ describe("task feed updates", () => {
     ["dispatched", null, "Started"],
     ["report", null, "Reported: The update itself."],
     ["report", { summary: "The chosen headline." }, "Reported: The chosen headline."],
-    ["failed", null, "Failed: something went wrong - try again"],
-    ["failed", { fatal: false }, "Problem: something went wrong - try again"],
+    // INF-14703: a crewmate's task that fails closes, so nobody is told to try again.
+    ["failed", null, "Failed: something went wrong - your first mate is told"],
+    // INF-14709: a failure on a task that lives on, which the honest retry did not
+    // take, tells the first mate too, so it never asks anyone to try again.
+    ["failed", { fatal: false }, "Problem: something went wrong - your first mate is told"],
+    // INF-14931: a named line the honest retry did not take says who heard it too.
+    [
+      "failed",
+      { fatal: false, error: "Connection error." },
+      "Problem: could not reach the provider - your first mate is told",
+    ],
+    [
+      "failed",
+      { error: "429 Too Many Requests" },
+      "Failed: the provider asked to slow down - your first mate is told",
+    ],
     ["landed", null, "Merged"],
     ["merged", null, "Merged"],
     // INF-1845: the merge's own line, the change and where it went in.
@@ -53,7 +69,11 @@ describe("task feed updates", () => {
       'You chose "Approve and build"',
     ],
     ["status", { reason: "answered" }, "Answered"],
-    ["status", { reason: "discarded" }, "Discarded"],
+    [
+      "status",
+      { reason: "discarded" },
+      "Discarded. Work saved. Choose Start again on the task record to restore it.",
+    ],
     ["status", { reason: "released" }, "Released outside this task"],
     ["status", { reason: "finished" }, "Finished"],
     ["status", { reason: "cancelled" }, "Stopped"],
@@ -123,6 +143,25 @@ describe("task feed updates", () => {
     );
   });
 
+  // INF-14703: a program's task has no crewmate; its failure goes to whoever started the program.
+  it("says only that a program's task failed, never who is told or to try again", () => {
+    expect(taskFeedLine({ ...record, assignee: null }, event("failed"))?.text).toBe(
+      "Failed: something went wrong",
+    );
+    // INF-14931: a named line too, which keeps what happened and drops its ask.
+    expect(
+      taskFeedLine({ ...record, assignee: null }, event("failed", { error: "fetch failed" }))?.text,
+    ).toBe("Failed: could not reach the provider");
+  });
+
+  // INF-14709: a task that goes back to the queue loses its assignee, but the first
+  // mate still heard the failure its crewmate's turn left.
+  it("keeps naming the first mate on a Problem line once its task went back to the queue", () => {
+    expect(
+      taskFeedLine({ ...record, assignee: null }, event("failed", { fatal: false }))?.text,
+    ).toBe("Problem: something went wrong - your first mate is told");
+  });
+
   it("keeps built-in-place and unassigned close updates without a title", () => {
     expect(
       taskFeedLine(
@@ -164,6 +203,32 @@ describe("task feed updates", () => {
 // INF-3486: a computer that controls the first mate names the first mate's
 // computer where its own words say this computer, so the feed says which
 // lines are its own words - never a crewmate's report or the captain's turn.
+// Outside issue #1393: a custom connection's refused turn reads what the server objected to.
+describe("a refused turn's server reason on the feed", () => {
+  afterEach(() => setCurrentLanguage("en"));
+  const reason = "The block is bound to a different conversation.";
+  const refused = {
+    error: "The server refused the request (400).",
+    fatal: false,
+    serverReason: reason,
+  };
+
+  it("closes the failure's line with the server's reason", () => {
+    expect(taskFeedLine(record, event("failed", refused))?.text).toBe(
+      "Problem: the provider refused the crewmate's request · The server said: The block is bound to a different conversation.",
+    );
+  });
+
+  it("words the line around the reason in the reader's language", () => {
+    const fact = taskFeedLine(record, event("failed", refused))?.said;
+    if (!fact) throw new Error("the line saved no fact");
+    setCurrentLanguage("de");
+    expect(wordSaid(fact)).toBe(
+      "Problem: the provider refused the crewmate's request · Der Server meldete: The block is bound to a different conversation.",
+    );
+  });
+});
+
 describe("the first mate's own words on the feed", () => {
   it("marks every line the first mate's computer wrote, and leaves the captain's and a crewmate's words unmarked", () => {
     const db = freshDatabase();

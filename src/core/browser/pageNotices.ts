@@ -1,13 +1,13 @@
 import { HERE } from "@shared/deviceNames";
-import type { TaskBrowserBlock } from "@shared/taskBrowser";
 import { TASK_BROWSER_PAGES_MAX } from "@shared/taskBrowser";
 import { cutText } from "@shared/textCut";
+import { renderAppToolMentions } from "../axi/appToolWords";
 import type { HostBrowserRefusal } from "../host";
 import { type AddressKind, neverReachable } from "./addresses";
 import { quoted, siteOf } from "./browserRecord";
 import { browserCommand } from "./commandWords";
 import type { GuardAnswer, GuardRefusal, GuardRefusalKind } from "./connectionGuard";
-import type { BlockKind } from "./destinations";
+import type { BlockKind, PageBlockKind } from "./destinations";
 
 /** Page errors and dialogs one answer lists before it counts the rest. */
 const NOTICES_SHOWN = 8;
@@ -40,6 +40,14 @@ const PAGE_LOADED =
  * them: the words before the hosts, and the sentence after.
  */
 const BLOCKED_WORDS: readonly [Blocked["kind"], readonly [string, string]][] = [
+  // i18n-exempt: served only to the crewmate's model
+  [
+    "policy",
+    [
+      "Blocked pages and frames your organization's policy keeps this browser from: ",
+      "Its browserBlockedUrls, browserAllowedUrls or browserRequestHeaders policy refuses them; do not try to reach them another way, and if the task needs one, say so in your report.",
+    ],
+  ],
   [
     "private",
     [
@@ -99,7 +107,7 @@ const BLOCKED_WORDS: readonly [Blocked["kind"], readonly [string, string]][] = [
  */
 export function blockedPageWords(
   block: {
-    kind: TaskBrowserBlock;
+    kind: PageBlockKind;
     host: string;
     origin: string;
   },
@@ -109,6 +117,8 @@ export function blockedPageWords(
   const lead = `This page is the browser's own refusal of ${block.host}`;
   // i18n-exempt: served only to the crewmate's model
   switch (block.kind) {
+    case "policy":
+      return `${lead}, an address your organization's policy keeps this browser from, so nothing from it loaded. Do not try to reach it another way; if the task needs it, say so in your report.`;
     case "local":
       return `${lead}, another server on ${HERE.this} that this task has not opened, so nothing from it loaded; a sign-in often ends at such an address. To let it load, open that server with ${browserCommand(`open ${block.origin}`)}, then go ${browserCommand("back")} to load this page again with its whole address, which you are not shown. If it still does not finish, ask the captain on a card to sign in again.`;
     case "private":
@@ -123,6 +133,22 @@ export function blockedPageWords(
   }
 }
 
+/**
+ * What the crewmate's first look after the captain returned its browser
+ * says when a page asked for another app while the captain held it, the
+ * one fact of the captain's time it hears (docs/task-browser.md, "Taking
+ * control"): the page's site and that it asked, never the address.
+ */
+export function askedAppWords(site: string): string {
+  // i18n-exempt: served only to the crewmate's model
+  return `While the captain held this page, ${site} asked to open another app, which this browser never opens. If the sign-in did not finish, look on the page for another way, such as a code or a password, or ask the captain on a card.`;
+}
+
+/**
+ * A refusal as it is kept until the crewmate next reads the page: a tool it
+ * names stays a placeholder, which `drain` renders in the words of the call
+ * that reads it out, not of the page event that kept it.
+ */
 export function refusalWords(refusal: HostBrowserRefusal): string {
   const site = siteOf(refusal.url);
   switch (refusal.kind) {
@@ -133,8 +159,18 @@ export function refusalWords(refusal: HostBrowserRefusal): string {
     case "client-certificate":
       return `${site}: it asked for a client certificate, which this browser never offers.`;
     case "passkey":
-      return `${site}: it asked for a passkey, which this browser does not have, so it told the site at once that none is available. Look on the page for another way, such as a password or a code; a sign-in is still the captain's to make (emit_card browser_handoff).`;
+      return `${site}: it asked for a passkey, which this browser does not have, so it told the site at once that none is available. Look on the page for another way, such as a password or a code; a sign-in is still the captain's to make ({{tool:emit_card}} browser_handoff).`;
   }
+}
+
+/**
+ * A download the organization's policy refused (`disableBrowserDownloads`),
+ * kept until the crewmate next reads the page: its file name and site,
+ * never the rest of the address.
+ */
+export function downloadsOffWords(offer: { url: string; name: string }): string {
+  // i18n-exempt: served only to the crewmate's model
+  return `${siteOf(offer.url)}: it offered the file ${quoted(offer.name)}, which was not saved, since your organization turned off downloads in this browser (its disableBrowserDownloads policy). If the task needs the file, say so in your report.`;
 }
 
 /** Addresses one refusal lists before it counts the rest. */
@@ -334,14 +370,19 @@ export class PageNotices {
       const hosts = byKind.get(kind);
       if (hosts) lines.push(`${words[0]}${hosts.join(", ")}. ${words[1]}`);
     }
-    const listed = (label: string, list: string[]): void => {
+    // Only the host's own refusals hold tool placeholders; what a page said
+    // is passed on as it said it, since rendering a placeholder it made up
+    // would throw and keep it unread.
+    const listed = (label: string, list: string[], ours = false): void => {
       if (list.length === 0) return;
-      const shown = list.slice(0, NOTICES_SHOWN).map((item) => `- ${item}`);
+      const shown = list
+        .slice(0, NOTICES_SHOWN)
+        .map((item) => `- ${ours ? renderAppToolMentions(item) : item}`);
       const more = list.length > NOTICES_SHOWN ? [`- and ${list.length - NOTICES_SHOWN} more`] : [];
       lines.push(label, ...shown, ...more);
       list.length = 0;
     };
-    listed("The browser refused what a site asked of it:", this.refusals);
+    listed("The browser refused what a site asked of it:", this.refusals, true);
     listed("The page showed dialogs, each dismissed:", this.dialogs);
     listed(
       "The browser downloaded files into the task's evidence folder, where you can read them and hand them on by path in your report:",

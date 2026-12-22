@@ -12,14 +12,16 @@ import {
   unlinkSync,
 } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
-import { type BatchRecord, batchRecordSchema } from "@shared/batches";
+import { type BatchRecord, batchRecordSchema, normalizeBatchRecord } from "@shared/batches";
 import {
   type ContributionRoute,
   contributionOriginMatches,
   contributionRouteSchema,
 } from "@shared/contributions";
+import { decisionCardsOf } from "@shared/decisionCards";
 import { type ForgeKind, forgeOf, type KnownForgeHost } from "@shared/forge";
 import { changeRequestHost } from "@shared/forgeKinds";
+import * as m from "@shared/i18n/messages.generated";
 import { AUTOMATIC_COMPUTER, placementRequirementsSchema } from "@shared/placement";
 import {
   type AppliedFileSettings,
@@ -39,6 +41,7 @@ import {
   noChecksRecordSchema,
   type ProjectsFolderView,
   type RepoDelivery,
+  type RepoHost,
   type RepoKind,
   type RepoMoveTarget,
   type RepoPolicyPatch,
@@ -47,12 +50,16 @@ import {
   type RepoSetupResult,
   type RepoSetupSpec,
   type RepoView,
+  type ReviewGateRecord,
   readsPullRequestChecks,
   repoHostFrom,
+  reviewGateOn,
+  reviewGateRecordSchema,
   runsHereOnly,
 } from "@shared/repos";
 import type { Rigor } from "@shared/rigor";
-import type { NamingRule } from "@shared/runbooks";
+import { workingBranchSchema } from "@shared/workingBranch";
+import { seatTool } from "../axi/appToolWords";
 import { PERSONAL_WORKSPACE_NAME } from "../paths";
 import { folderLinkType } from "../platform";
 import { CostLimitStore } from "../storage/costLimitStore";
@@ -65,9 +72,9 @@ import {
 } from "../storage/projectStore";
 import type { SettingsStore } from "../storage/settingsStore";
 import { prepared } from "../storage/statements";
+import { branchWhereProjectLives } from "./branchWhereProjectLives";
 import { cloneProject } from "./clone";
 import { APP_GIT_IDENTITY, git, isGitRepo } from "./git";
-import { composedName } from "./naming";
 import {
   appliedFileSettingsOf,
   fileManages,
@@ -120,8 +127,6 @@ export type RepoRegistryOptions = {
    * host alias"); absent, an alias reads as the reading already installed says.
    */
   readSshHosts?: (origins: readonly (string | null | undefined)[]) => Promise<void>;
-  /** The active naming runbook's rule, which names a new project's first commit; absent or null, none is on. */
-  namingRule?: () => NamingRule | null;
   /**
    * Whether a runbook that is on offers batched pull requests
    * (`Runbooks.offers`); absent, the deliveries follow the host alone.
@@ -151,7 +156,10 @@ type Row = {
   no_checks_json?: string | null;
   batch_gap_minutes?: number | null;
   contributor_disclosure?: string | null;
+  decision_cards?: string | null;
   file_settings_json?: string | null;
+  review_gate_json?: string | null;
+  working_branch?: string | null;
 };
 
 /** Where a new repository goes: a task key of its own, or the existing project it joins by key. */
@@ -161,7 +169,18 @@ type Into = { key?: string | undefined; project?: string | undefined };
 const CLONE_TIMEOUT_MS = 60 * 60 * 1000;
 
 const ROW_COLUMNS =
-  "id, name, path, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, runs_on, placement_requirements_json, scope, contribution_json, batch_json, no_checks_json, batch_gap_minutes, contributor_disclosure, file_settings_json";
+  "id, name, path, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, runs_on, placement_requirements_json, scope, contribution_json, batch_json, no_checks_json, batch_gap_minutes, contributor_disclosure, file_settings_json, review_gate_json, decision_cards, working_branch";
+
+/** A project's id, name and folder (`RepoRegistry.nameAndPath`). */
+type RepoNaming = Pick<RepoView, "id" | "name" | "path">;
+
+function hostOf(row: Pick<Row, "origin" | "forge_kind" | "forge_host">): RepoHost {
+  // Where the project lives is stamped at insert or approved address change; a row
+  // written without it reads its origin the same way the stamp would.
+  return repoHostFrom(
+    row.forge_kind ? { kind: row.forge_kind, host: row.forge_host } : forgeOf(row.origin),
+  );
+}
 
 function fromRow(
   row: Row,
@@ -178,11 +197,7 @@ function fromRow(
     setupKind: row.setup_kind,
     kind: row.kind,
     origin: row.origin,
-    // Where the project lives is stamped at insert or approved address change; a row
-    // written without it reads its origin the same way the stamp would.
-    host: repoHostFrom(
-      row.forge_kind ? { kind: row.forge_kind, host: row.forge_host } : forgeOf(row.origin),
-    ),
+    host: hostOf(row),
     delivery: row.delivery,
     autonomy: row.autonomy === 1,
     rigor: row.rigor,
@@ -200,7 +215,20 @@ function fromRow(
     ...(row.contributor_disclosure != null
       ? { contributorDisclosure: row.contributor_disclosure }
       : {}),
+    ...(row.review_gate_json ? reviewGateOf(row.review_gate_json) : {}),
+    decisionCards: decisionCardsOf(row.decision_cards),
+    ...(row.working_branch ? { workingBranch: row.working_branch } : {}),
   };
+}
+
+/** Whether the project's merges need a review; a garbled value reads as nothing said, so pull requests open ready. */
+function reviewGateOf(json: string): { reviewGate?: ReviewGateRecord } {
+  try {
+    const parsed = reviewGateRecordSchema.safeParse(JSON.parse(json));
+    return parsed.success ? { reviewGate: parsed.data } : {};
+  } catch {
+    return {};
+  }
 }
 
 /** The record that the project runs no checks; a garbled value reads as none, so checks hold. */
@@ -217,7 +245,7 @@ function noChecksOf(json: string): { noChecks?: NoChecksRecord } {
 function batchOf(json: string): { batch?: BatchRecord } {
   try {
     const parsed = batchRecordSchema.safeParse(JSON.parse(json));
-    return parsed.success ? { batch: parsed.data } : {};
+    return parsed.success ? { batch: normalizeBatchRecord(parsed.data) } : {};
   } catch {
     return {};
   }
@@ -281,6 +309,7 @@ export function saveNewRepo(
     host: repoHostFrom(forgeOf(spec.origin, knownHosts)),
     delivery: spec.delivery,
     autonomy: spec.autonomy ?? false,
+    decisionCards: "ask",
     rigor: spec.rigor === undefined ? "standard" : spec.rigor,
     runsOn:
       spec.runsOn === undefined
@@ -371,9 +400,9 @@ export class RepoRegistry {
   >();
   /**
    * Whether a runbook offers batched pull requests, as last read. Reading it
-   * scans the runbook folders on disk, so a single project's read reuses it;
-   * the list of projects and the policy check read it afresh, and a runbook
-   * change forgets it (`runbooksChanged`).
+   * answers from the runbooks' kept scan, so a single project's read reuses
+   * it; the list of projects and the policy check read it afresh, and a
+   * runbook change forgets it (`runbooksChanged`).
    */
   private offeredRead: { offered: boolean | undefined } | undefined;
 
@@ -454,12 +483,51 @@ export class RepoRegistry {
     return prepared(this.db, any).get() !== undefined;
   }
 
+  /**
+   * A project's id, name and folder from those columns alone. Directions read
+   * a project this way several times for each saved direction, and building
+   * its whole view each time (its batch, cost limit and settings) held the
+   * window (INF-15070).
+   */
+  nameAndPath(id: string): RepoNaming | undefined {
+    // i18n-exempt: a database statement, read by no person
+    const one = "SELECT id, name, path FROM repos WHERE id = ?";
+    return prepared(this.db, one).get(id) as RepoNaming | undefined;
+  }
+
+  /** Every project's id, name and folder, in `list` order, never building a view. */
+  namesAndPaths(): RepoNaming[] {
+    // i18n-exempt: a database statement, read by no person
+    const all = "SELECT id, name, path FROM repos ORDER BY added_at";
+    return prepared(this.db, all).all() as RepoNaming[];
+  }
+
+  /**
+   * Where each project lives, in `list` order, never building a view: every
+   * git start reads the hosts its sign-in answers for (`gitSignInEnv`), and a
+   * whole view of each project per start held the window (INF-15070).
+   */
+  hosts(): { id: string; host: RepoHost }[] {
+    // i18n-exempt: a database statement, read by no person
+    const all = "SELECT id, origin, forge_kind, forge_host FROM repos ORDER BY added_at";
+    const rows = prepared(this.db, all).all() as Pick<
+      Row,
+      "id" | "origin" | "forge_kind" | "forge_host"
+    >[];
+    return rows.map((row) => ({ id: row.id, host: hostOf(row) }));
+  }
+
   list(): RepoView[] {
     const rows = this.db
       .prepare(`SELECT ${ROW_COLUMNS} FROM repos ORDER BY added_at`)
       .all() as Row[];
     const offered = this.readOffered();
-    return rows.map((row) => this.viewOf(row, offered));
+    return rows.map((row) => {
+      const view = this.viewOf(row, offered);
+      // A later `get` in this read takes the view just built, as it would build the same.
+      if (this.projection && !this.projection.has(row.id)) this.projection.set(row.id, view);
+      return view;
+    });
   }
 
   /**
@@ -897,6 +965,17 @@ export class RepoRegistry {
           this.db
             .prepare("UPDATE repos SET no_checks_json = ? WHERE id = ?")
             .run(changes.requireChecks ? null : JSON.stringify({ at: Date.now() }), id);
+        // The person's own switch, kept either way: an off is never turned on
+        // again by a reading, even one said before anything was recorded.
+        if (
+          changes.reviewGate !== undefined &&
+          (repo.reviewGate === undefined || changes.reviewGate !== reviewGateOn(repo))
+        )
+          this.writeReviewGate(id, {
+            state: changes.reviewGate ? "on" : "off",
+            at: Date.now(),
+            from: "person",
+          });
         if (changes.batchGap !== undefined)
           this.db
             .prepare("UPDATE repos SET batch_gap_minutes = ? WHERE id = ?")
@@ -906,6 +985,17 @@ export class RepoRegistry {
             // i18n-exempt: SQL, never shown
             .prepare("UPDATE repos SET contributor_disclosure = ? WHERE id = ?")
             .run(changes.contributorDisclosure, id);
+        if (changes.decisionCards !== undefined)
+          this.db
+            // i18n-exempt: SQL, never shown
+            .prepare("UPDATE repos SET decision_cards = ? WHERE id = ?")
+            .run(changes.decisionCards, id);
+        // As for scope and rigor: the app's saved branch stays beneath the file's.
+        if (changes.workingBranch !== undefined && !fileManages(repo, "workingBranch"))
+          this.db
+            // i18n-exempt: SQL, never shown
+            .prepare("UPDATE repos SET working_branch = ? WHERE id = ?")
+            .run(changes.workingBranch, id);
         this.projects.renameForRepo(id, name);
         if (origin !== repo.origin)
           for (const listener of this.addressListeners) listener(repo, origin);
@@ -945,6 +1035,8 @@ export class RepoRegistry {
           ? "The personal workspace builds in place; its details and settings cannot change."
           : "The personal workspace builds in place; its delivery, autonomy and rigor cannot change.",
       );
+    if (changes.workingBranch && !workingBranchSchema.safeParse(changes.workingBranch).success)
+      throw new Error(m.settingsProjectsWorkingBranchInvalid());
     const fromFile = fileSettingsRefusal(repo, changes);
     if (fromFile) throw new Error(fromFile);
     const name = changes.name ?? repo.name;
@@ -1000,7 +1092,7 @@ export class RepoRegistry {
     return repo;
   }
 
-  /** Also check git for a new folder or address; failure never clears a saved address. */
+  /** Also check git for a new folder, address or working branch; failure never clears a saved address. */
   async checkDetails(id: string, changes: RepoPolicyPatch): Promise<void> {
     // Before checkConfigure, which judges the deliveries against the host the
     // new address lives on, and configure, which stamps it.
@@ -1028,6 +1120,11 @@ export class RepoRegistry {
         throw new Error(
           "Where the folder points changed. Check its current address and ask again.",
         );
+    }
+    const branch = changes.workingBranch?.trim();
+    if (branch && branch !== repo.workingBranch?.trim()) {
+      const found = await branchWhereProjectLives(path, branch);
+      if (!found) throw new Error(m.projectsWorkingBranchMissing({ branch }));
     }
   }
 
@@ -1059,24 +1156,23 @@ export class RepoRegistry {
   recordBatch(id: string, record: BatchRecord): RepoView | undefined {
     const repo = this.get(id);
     if (!repo) return undefined;
+    const normalized = normalizeBatchRecord(record);
     const empty =
-      record.line.length === 0 &&
-      !record.open &&
-      record.receipts.length === 0 &&
-      record.leftOut.length === 0 &&
-      !record.sentBack?.length &&
-      !record.ways &&
-      // A declared fix and the versions it is carried from outlive every batch until it merges.
-      !record.fixes?.length &&
-      !record.held?.length &&
-      !record.fixBases &&
+      normalized.line.length === 0 &&
+      !normalized.open &&
+      normalized.receipts.length === 0 &&
+      normalized.leftOut.length === 0 &&
+      !normalized.sentBack?.length &&
+      !normalized.ways &&
+      // A repair set with an outstanding declared fix outlives every batch until it merges.
+      !normalized.repairSet &&
       // Who was told to rebuild on an open batch stays until that task closes.
-      !record.rebuilds?.length &&
+      !normalized.rebuilds?.length &&
       // The batches that ended in the last day stay for the Batches panel (docs/forge.md, "The Batches panel").
-      !record.finished?.length &&
+      !normalized.finished?.length &&
       // The captain's pause holds with nothing in line, so the next approval waits too.
-      !record.paused;
-    const json = empty ? null : JSON.stringify(batchRecordSchema.parse(record));
+      !normalized.paused;
+    const json = empty ? null : JSON.stringify(batchRecordSchema.parse(normalized));
     if (json === (repo.batch ? JSON.stringify(repo.batch) : null)) return repo;
     this.db.prepare("UPDATE repos SET batch_json = ? WHERE id = ?").run(json, id);
     this.projection?.delete(id);
@@ -1121,6 +1217,29 @@ export class RepoRegistry {
     for (const listener of [...this.noChecksListeners])
       listener(next, { kind: "recorded", record });
     return next;
+  }
+
+  /**
+   * Record that a project's merges need a person's review, from its default
+   * branch's rule sets or a pull request its host read as needing one
+   * (docs/forge.md, "A project whose merges need a review"). Anything
+   * already recorded is kept as it is, the person's own off included, so
+   * only the first finding writes.
+   */
+  recordReviewGate(id: string, record: Omit<ReviewGateRecord, "state">): RepoView | undefined {
+    const repo = this.get(id);
+    if (!repo || repo.kind === "personal") return undefined;
+    if (repo.reviewGate) return repo;
+    this.writeReviewGate(id, reviewGateRecordSchema.parse({ ...record, state: "on" }));
+    this.projection?.delete(id);
+    return this.get(id);
+  }
+
+  private writeReviewGate(id: string, record: ReviewGateRecord): void {
+    // i18n-exempt: SQL, never shown
+    this.db
+      .prepare("UPDATE repos SET review_gate_json = ? WHERE id = ?")
+      .run(JSON.stringify(record), id);
   }
 
   /**
@@ -1176,7 +1295,7 @@ export class RepoRegistry {
     const repo = this.get(id);
     if (repo?.name === PERSONAL_WORKSPACE_NAME) {
       throw new Error(
-        "The personal workspace is the app's own and stays managed; remove a panel with personalize instead.",
+        `The personal workspace is the app's own and stays managed; remove a panel with ${seatTool("personalize")} instead.`,
       );
     }
     if (repo) {
@@ -1510,7 +1629,7 @@ export class RepoRegistry {
         "--only",
         "--allow-empty",
         "-m",
-        composedName("initialize fleet project", this.options.namingRule?.() ?? null),
+        "initialize fleet project",
       ]);
       return true;
     }

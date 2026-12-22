@@ -10,15 +10,17 @@
  */
 
 import { HERE } from "@shared/deviceNames";
-import { deviceForgeGateRef, updateWaitLine } from "@shared/deviceSetup";
+import { deviceForgeGateRef, deviceForgeWaitLine, updateWaitLine } from "@shared/deviceSetup";
 import {
   noNewWorkDayLine,
   noNewWorkStartRefusal,
   noNewWorkWaitLine,
 } from "@shared/deviceUpdateNudge";
 import type { FmEvent } from "@shared/events";
+import { forgeSignInCardId } from "@shared/forges";
 import { AUTOMATIC_COMPUTER, AUTOMATIC_WORD, UNCOMPARED_WAIT } from "@shared/placement";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
+import { type ComputerSignIns, signInPlace } from "@shared/signIns";
 import { RUNS_ON_SOURCE_WORDS } from "@shared/taskPolicies";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -29,11 +31,13 @@ import {
   tick,
 } from "../../../tests/helpers/crewHarness";
 import { deferred } from "../../../tests/helpers/deferred";
+import { DeviceSetup } from "../devices/deviceSetup";
 import { crewmateComputersNote } from "../pi/piResources";
 import type { CrewMachines } from "../placed/crewMachines";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import { seedTask } from "../tasks/seedTask";
 import { UNCONFIRMED_START_RETURNED } from "../tasks/taskStarts";
+import { seedProject } from "../workspace/seedProject";
 import { QUIT_SETTLE_MS } from "./crewRuntime";
 import { PLACED_WAIT_DAY_MS } from "./taskPlacement";
 
@@ -49,7 +53,7 @@ function oneComputer(options: { takesRepoless?: boolean } = {}) {
     computers: () => [MINI],
     ready: () => reach.now,
     nameOf: () => MINI_NAME,
-    placeOf: () => ({ label: MINI_NAME, where: `on ${MINI_NAME}`, who: MINI_NAME }),
+    placeOf: () => signInPlace({ name: MINI_NAME, onThisMac: false }),
     signInWait: () => undefined,
     signInsOf: async () => undefined,
     takesRepoless: () => options.takesRepoless ?? true,
@@ -92,6 +96,7 @@ describe("where a task runs", () => {
     expect(record && supervisor.placement.taskPlace(record)).toEqual({
       name: MINI_NAME,
       where: `on ${MINI_NAME}`,
+      said: { name: MINI_NAME, where: { m: "placeOn", a: { computer: MINI_NAME } } },
       reach: "out-of-reach",
       noNewWork: true,
     });
@@ -140,6 +145,36 @@ describe("where a task runs", () => {
     expect(recallUpdateCard.mock.calls).toEqual([[MINI]]);
     const record = tasks.get("t-behind");
     expect(record && supervisor.placement.taskPlace(record)).toMatchObject({ noNewWork: true });
+  });
+
+  // Intent: INF-6917's goal - where a task runs reads in the reader's language
+  // on the Tasks row, the Now panel, the crew summary and the phone's Tasks.
+  // The core sends the place's facts beside its English, so each reader words
+  // another user of this Mac, not only a computer's own name.
+  it("sends where a task runs as facts beside its English, for another user of this Mac as for another computer", () => {
+    const machines = {
+      ...oneComputer().machines,
+      placeOf: () => signInPlace({ name: "Mac Studio", user: "builder", onThisMac: true }),
+    } as unknown as CrewMachines;
+    const { supervisor, tasks } = setup(fakeCrewmate(), { machines });
+    seedTask(tasks, {
+      id: "t-there",
+      title: "Footer",
+      status: "queued",
+      repoId: null,
+      deviceId: MINI,
+      shape: { kind: "unclear", runs_on_ask: MINI },
+    });
+
+    const record = tasks.get("t-there");
+    expect(record && supervisor.placement.taskPlace(record)).toMatchObject({
+      name: "Running as Builder",
+      where: "as Builder",
+      said: {
+        name: { m: "placeRunningAs", a: { user: "Builder" } },
+        where: { m: "placeAs", a: { user: "Builder" } },
+      },
+    });
   });
 
   // The captain's Start of a backlog task held there is a wait, never a failed start.
@@ -434,6 +469,71 @@ describe("where a task runs", () => {
     );
   });
 
+  // Intent: outside request #341 and docs/devices.md, "What a computer can
+  // do": a computer whose Can take work is off is offered no new task. The
+  // first mate's Runs on is refused with the way to turn it on, and a task
+  // whose own Runs on names it starts on this Mac instead.
+  it("places no new task on a computer whose Can take work is off", () => {
+    const machines = {
+      ...oneComputer().machines,
+      takesNewWork: (device: string) => device !== MINI,
+    } as unknown as CrewMachines;
+    const { supervisor, tasks } = setup(fakeCrewmate(), { machines });
+    seedTask(tasks, {
+      id: "t-asked",
+      title: "Asked",
+      status: "queued",
+      repoId: null,
+      shape: { kind: "unclear", runs_on_ask: MINI },
+    });
+    const refusal = `${MINI_NAME} takes no new work: its Can take work is off in Settings → Devices. Only the captain turns it on there.`;
+
+    expect(() => supervisor.placement.resolveRunsOn(MINI_NAME)).toThrow(refusal);
+    expect(supervisor.placement.runsOnRefusal("t-asked", MINI)).toBe(refusal);
+    expect(supervisor.placement.resolveRunsOn(RUNS_ON_THIS_MAC)).toBe(RUNS_ON_THIS_MAC);
+    const record = tasks.get("t-asked");
+    expect(record && supervisor.placement.placementOf(record)).toBeNull();
+    expect(record && supervisor.placement.runsOnFact(record)).toEqual({
+      label: HERE.This,
+      source: "task",
+    });
+  });
+
+  // INF-11366's approved plan, part 3: an unsafe data reader runs, with the
+  // same fence, on a computer that lists `fenced-reader`, and stays on this
+  // Mac for any other, on Automatic, or with no project, whose empty
+  // folder only this Mac gives it (docs/agents-reach.md).
+  it("places an unsafe data reader only on a computer that builds its fence, never by Automatic or without a project", () => {
+    const placeOf = (lists: boolean, runsOn: string, project = true) => {
+      const machines = {
+        ...oneComputer().machines,
+        listsChange: (device: string, change: string) =>
+          lists && device === MINI && change === "fenced-reader",
+      } as unknown as CrewMachines;
+      const { supervisor, tasks, db } = setup(fakeCrewmate(), { machines });
+      seedProject(db, {
+        id: "meter",
+        name: "meter",
+        path: "/code/meter",
+        origin: "https://github.com/acme/meter.git",
+        delivery: "queue-pr",
+      });
+      seedTask(tasks, {
+        id: "t-reader",
+        title: "Read the reported issue",
+        status: "queued",
+        repoId: project ? "meter" : null,
+        shape: { kind: "research", unsafe_data_reader: true, runs_on_ask: runsOn },
+      });
+      const record = tasks.get("t-reader");
+      return record && supervisor.placement.placementOf(record);
+    };
+    expect(placeOf(true, MINI)).toBe(MINI);
+    expect(placeOf(false, MINI)).toBeNull();
+    expect(placeOf(true, AUTOMATIC_COMPUTER)).toBeNull();
+    expect(placeOf(true, MINI, false)).toBeNull();
+  });
+
   // Intent: INF-4461, main's failing check - docs/helper.md, "A quit lifts no
   // more of these gates". A computer's new sign-in starts the tasks held for
   // it one after another; a quit during one of those starts, after which the
@@ -468,4 +568,304 @@ describe("where a task runs", () => {
     held.resolve();
     await expect(resuming).resolves.toBeUndefined();
   });
+  // INF-9012 review: an Automatic task held on the Mac mini's own GitHub
+  // sign-in is not bound to it, so once it started on this computer its
+  // wait stayed recorded and the next wait for that sign-in, after the
+  // Mac mini signed in and its sign-in lapsed, raised no card.
+  it("raises a computer's GitHub card for the next wait after a task held on it started on this computer", async () => {
+    const { machines } = oneComputer();
+    const { supervisor, tasks, cards } = setup(fakeCrewmate(), { machines });
+    for (const id of ["t-first", "t-second"])
+      seedTask(tasks, { id, title: "website", prompt: "Fix the footer.", status: "queued" });
+    const first = tasks.get("t-first");
+    if (!first) throw new Error("t-first is seeded");
+    const forge = { kind: "forge", host: "github.com" } as const;
+    const card = forgeSignInCardId("github.com", MINI);
+    supervisor.placement.sayPlacedWait(supervisor.placement.waitSubject(first), MINI, forge);
+    supervisor.placement.sayPlacedStarted("t-first");
+    await supervisor.placement.resumeDeviceForgeSignInTasks(MINI, "github.com");
+    await tick();
+    expect(cards().map((shown) => shown.id)).not.toContain(card);
+
+    // The next wait holds its task behind that sign-in, as an Automatic start does.
+    supervisor.placement.waitForSetup("t-second", MINI, forge);
+    await tick();
+    expect(cards().map((shown) => shown.id)).toContain(card);
+  });
+
+  // INF-9012 review: the computer's sign-in resumes a task held on it, and
+  // that task starting there still says the wait's last line.
+  it("says a task held on a computer's own GitHub sign-in started there after that sign-in", async () => {
+    const { machines } = oneComputer();
+    const { supervisor, tasks, events } = setup(fakeCrewmate(), { machines });
+    seedTask(tasks, {
+      id: "t-held",
+      title: "website",
+      prompt: "Fix the footer.",
+      status: "queued",
+      deviceId: MINI,
+    });
+    const held = tasks.get("t-held");
+    if (!held) throw new Error("t-held is seeded");
+    supervisor.placement.sayPlacedWait(supervisor.placement.waitSubject(held), MINI, {
+      kind: "forge",
+      host: "github.com",
+    });
+    await supervisor.placement.resumeDeviceForgeSignInTasks(MINI, "github.com");
+    supervisor.placement.sayPlacedStarted("t-held");
+    expect(feed(events)).toEqual([
+      deviceForgeWaitLine("website's next task", MINI_NAME),
+      `website's next task started on ${MINI_NAME}.`,
+    ]);
+  });
+
+  // #2089, for a computer's own sign-in: the card stays only while a task
+  // waits for it there or a project on that host runs there, and a task
+  // held again after it came down raises it again.
+  it("takes a computer's GitHub card down once no task waits for that sign-in and no project runs there", async () => {
+    const { machines } = oneComputer();
+    const { supervisor, tasks, repos, db, cards } = setup(fakeCrewmate(), { machines });
+    const forge = { kind: "forge", host: "github.com" } as const;
+    const card = forgeSignInCardId("github.com", MINI);
+    const shown = () => cards().some((one) => one.id === card);
+    for (const id of ["t-first", "t-second"])
+      seedTask(tasks, { id, title: "website", prompt: "Fix the footer.", status: "queued" });
+    supervisor.placement.waitForSetup("t-first", MINI, forge);
+    supervisor.placement.waitForSetup("t-second", MINI, forge);
+    await tick();
+    expect(shown()).toBe(true);
+    supervisor.intake.dropTask("t-first", { reason: "done elsewhere" });
+    await tick();
+    expect(shown()).toBe(true);
+
+    // The captain's Start lifts the wait first; refused again, it waits again.
+    tasks.placement.setGate("t-second", null, "started on request");
+    await tick();
+    expect(shown()).toBe(false);
+    supervisor.placement.waitForSetup("t-second", MINI, forge);
+    await tick();
+    expect(shown()).toBe(true);
+
+    const meter = seedProject(db, {
+      id: "meter",
+      name: "meter",
+      path: "/code/meter",
+      origin: "https://github.com/acme/meter.git",
+      delivery: "queue-pr",
+    });
+    repos.setRunsOn(meter.id, MINI);
+    supervisor.intake.dropTask("t-second", { reason: "done elsewhere" });
+    await tick();
+    expect(shown()).toBe(true);
+    repos.setRunsOn(meter.id, null);
+    await tick();
+    expect(shown()).toBe(false);
+  });
+
+  it.each(DEVICE_OPENINGS)(
+    "keeps a computer's GitHub card up exactly while a task waits there or a project runs there unsigned, over every order opening %s",
+    async (first) => {
+      const { machines } = oneComputer();
+      const { supervisor, tasks, repos, db, cards } = setup(fakeCrewmate(), { machines });
+      const card = forgeSignInCardId("github.com", MINI);
+      const forge = { kind: "forge", host: "github.com" } as const;
+      const meter = seedProject(db, {
+        id: "meter",
+        name: "meter",
+        path: "/code/meter",
+        origin: "https://github.com/acme/meter.git",
+        delivery: "queue-pr",
+      });
+      // What that computer last said of its sign-ins, as the home reads it.
+      let signedIn = false;
+      const said = (): ComputerSignIns => ({
+        providers: [],
+        accounts: [],
+        quota: null,
+        forges: {
+          hosts: [{ host: "github.com", name: "GitHub" }],
+          signIns: signedIn
+            ? [{ host: "github.com", name: "GitHub", login: "octo", state: "ok", since: 5 }]
+            : [],
+        },
+      });
+      // The home's own raise for a project set to run there (homeDevices).
+      const deviceSetup = new DeviceSetup({
+        devices: () => [],
+        repos,
+        signIns: {
+          lastSaid: () => said(),
+          didNotAnswer: () => false,
+          signInsOf: async () => said(),
+        },
+        cards: {
+          raise: (raised) => supervisor.cards.hostCards.raiseHostCard(raised),
+          withdraw: (id, reason) => supervisor.cards.hostCards.withdrawHostCard(id, reason),
+          has: (id) => supervisor.cards.has(id),
+          stored: (id) => supervisor.cards.stored(id),
+          chosenAction: (id) => supervisor.cards.chosenAction(id),
+        },
+        broadcastEvent: () => {},
+        forgeNeeded: (deviceId, host, repo) =>
+          supervisor.placement.projectForgeSignInNeeded(deviceId, host, repo),
+        forgeReady: (deviceId, host) =>
+          void supervisor.placement.resumeDeviceForgeSignInTasks(deviceId, host),
+      });
+      repos.onRunsOn((repo) => deviceSetup.runsOnChanged(repo));
+
+      for (const [index, events] of DEVICE_ORDERS.filter(
+        (events) => deviceOpening(events) === first,
+      ).entries()) {
+        const ids: Partial<Record<DeviceName, string>> = {};
+        let state: DeviceModel = { A: "new", B: "new", runsOn: false, signedIn: false };
+        for (const [step, event] of events.entries()) {
+          if (event === "runsOn") repos.setRunsOn(meter.id, MINI);
+          else if (event === "runsOff") repos.setRunsOn(meter.id, null);
+          else if (event === "signIn") {
+            signedIn = true;
+            deviceSetup.signInsChanged(MINI);
+          } else {
+            const name = event.slice(-1) as DeviceName;
+            const kind = event.slice(0, -1);
+            if (kind === "hold") {
+              // Held there for want of that computer's sign-in: none answers there now.
+              signedIn = false;
+              const id = `t-${first}-${index}-${step}`;
+              ids[name] = id;
+              seedTask(tasks, {
+                id,
+                title: "website",
+                prompt: "Fix the footer.",
+                status: "queued",
+              });
+              supervisor.placement.waitForSetup(id, MINI, forge);
+            } else if (kind === "drop") {
+              supervisor.intake.dropTask(ids[name] as string, { reason: "done elsewhere" });
+            } else {
+              await supervisor.starts.startQueuedNow(ids[name] as string, {
+                audience: "captain",
+                direct: true,
+              });
+            }
+          }
+          await tick();
+          state = nextDevice(state, event) as DeviceModel;
+          const waits = state.A === "held" || state.B === "held";
+          expect(
+            {
+              events: events.slice(0, step + 1),
+              up: cards().some((one) => one.id === card),
+              held: Object.values(ids).map(
+                (id) => tasks.get(id)?.gate?.ref === deviceForgeGateRef("github.com", MINI),
+              ),
+            },
+            `after ${events.slice(0, step + 1).join(", ")}`,
+          ).toEqual({
+            events: events.slice(0, step + 1),
+            up: waits || (state.runsOn && !state.signedIn),
+            held: (["A", "B"] as const)
+              .filter((name) => ids[name] !== undefined)
+              .map((name) => state[name] === "held"),
+          });
+        }
+        // The next order starts from nothing waiting, no Runs on and no card.
+        for (const id of Object.values(ids))
+          if (tasks.get(id)?.status === "open")
+            supervisor.intake.dropTask(id, { reason: "next order" });
+        repos.setRunsOn(meter.id, null);
+        supervisor.cards.hostCards.clearAuthDecisionCard(card);
+        signedIn = false;
+        await tick();
+        expect(cards().some((one) => one.id === card)).toBe(false);
+      }
+    },
+  );
+
+  it("walks every order of a computer's sign-in events up to the bound", () => {
+    expect(DEVICE_ORDERS).toHaveLength(DEVICE_ORDERS_AT_BOUND);
+  });
 });
+
+// #2089, another computer's GitHub card. The rule as one sentence: that
+// card is up exactly while an open task waits for that computer's own
+// sign-in, or a project on GitHub runs on that computer while it holds no
+// GitHub sign-in. Checked on every order of up to DEVICE_BOUND events over
+// two tasks and one project, each event one the home really sees. The walk
+// loses that computer's sign-in only through a hold: one lost while no task
+// is held there raises no card until a task is held there or Runs on is set
+// again.
+type DeviceName = "A" | "B";
+type DeviceTaskState = "new" | "held" | "started" | "dropped";
+type DeviceModel = { A: DeviceTaskState; B: DeviceTaskState; runsOn: boolean; signedIn: boolean };
+/**
+ * hold: a task is held there for want of that computer's sign-in. start: the
+ * captain's Start. drop: the first mate drops it. runsOn and runsOff: the
+ * project's Runs on names that computer, then no computer. signIn: that
+ * computer reports its GitHub sign-in.
+ */
+type DeviceEvent = `${"hold" | "start" | "drop"}${DeviceName}` | "runsOn" | "runsOff" | "signIn";
+
+const DEVICE_BOUND = 5;
+/** Every order of DEVICE_BOUND events, A's first task event before B's: counted apart from the walk. */
+const DEVICE_ORDERS_AT_BOUND = 409;
+
+function nextDevice(state: DeviceModel, event: DeviceEvent): DeviceModel | undefined {
+  if (event === "runsOn") return state.runsOn ? undefined : { ...state, runsOn: true };
+  if (event === "runsOff") return state.runsOn ? { ...state, runsOn: false } : undefined;
+  if (event === "signIn") {
+    if (state.signedIn) return undefined;
+    const started = (from: DeviceTaskState) => (from === "held" ? "started" : from);
+    return { ...state, A: started(state.A), B: started(state.B), signedIn: true };
+  }
+  const name = event.slice(-1) as DeviceName;
+  const kind = event.slice(0, -1) as "hold" | "start" | "drop";
+  const from = state[name];
+  const to =
+    kind === "hold"
+      ? from === "new"
+        ? "held"
+        : undefined
+      : from === "held"
+        ? kind === "start"
+          ? "started"
+          : "dropped"
+        : undefined;
+  if (!to) return undefined;
+  return { ...state, [name]: to, ...(kind === "hold" ? { signedIn: false } : {}) };
+}
+
+const isTaskEvent = (event: DeviceEvent, name: DeviceName) =>
+  event.endsWith(name) && !["runsOn", "signIn"].includes(event);
+
+/** Every maximal order up to the bound; B is A's mirror, so only orders where A's task moves first. */
+function deviceOrders(bound: number): DeviceEvent[][] {
+  const all: DeviceEvent[] = [
+    "holdA",
+    "holdB",
+    "startA",
+    "startB",
+    "dropA",
+    "dropB",
+    "runsOn",
+    "runsOff",
+    "signIn",
+  ];
+  const found: DeviceEvent[][] = [];
+  const walk = (state: DeviceModel, done: DeviceEvent[]) => {
+    const open = all.filter((event) => nextDevice(state, event));
+    if (done.length === bound || open.length === 0) {
+      const firstA = done.findIndex((event) => isTaskEvent(event, "A"));
+      const firstB = done.findIndex((event) => isTaskEvent(event, "B"));
+      if (firstB === -1 || (firstA !== -1 && firstA < firstB)) found.push(done);
+      return;
+    }
+    for (const event of open) walk(nextDevice(state, event) as DeviceModel, [...done, event]);
+  };
+  walk({ A: "new", B: "new", runsOn: false, signedIn: false }, []);
+  return found;
+}
+
+const DEVICE_ORDERS = deviceOrders(DEVICE_BOUND);
+const deviceOpening = (events: DeviceEvent[]) => events.slice(0, 2).join(", ");
+/** One case per opening two events, so no case nears Vitest's 5 s limit. */
+const DEVICE_OPENINGS = [...new Set(DEVICE_ORDERS.map(deviceOpening))];

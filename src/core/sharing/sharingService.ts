@@ -8,6 +8,8 @@ import {
   type PhoneDiagnosticEventName,
 } from "@shared/diagnostics";
 import type { FmEvent } from "@shared/events";
+import { PolicyLocked } from "@shared/managedPolicy";
+import type { OutputReportOutcome, OutputReportSends } from "@shared/outputReport";
 import {
   DATA_TERMS,
   type DiagnosticRecord,
@@ -52,6 +54,14 @@ import { buildDiagnosticBody, type DiagnosticsConfig, type TelemetryClient } fro
  *   enablement calls (F4c: once, at that moment). It fires only under
  *   published terms, once ever, and `answerAsk` settles it; "not now" is a
  *   full answer and the app never asks again on its own.
+ *
+ * - The administrator's policy. While `disableDiagnostics` holds
+ *   (docs/managed-policy.md), Diagnostics is off whatever the switch says:
+ *   the install IDs and everything waiting are dropped, nothing is kept or
+ *   sent, and turning the switch on is refused. Turning it off is taken and
+ *   holds after the policy lets go. The switch keeps the person's own
+ *   choice, so once the policy lets go it is followed again, under a new
+ *   install ID.
  *
  * Every write pushes the whole view as `inf:sharing`, the same way the
  * captain's preferences travel.
@@ -98,6 +108,8 @@ export type SharingServiceOptions = {
   now?: () => number;
   /** Mints an install ID; a random UUID. Injectable for tests only. */
   newInstallId?: () => string;
+  /** The administrator's policy turns Diagnostics off on this computer, read now. */
+  diagnosticsLocked?: () => boolean;
 };
 
 export type PhoneDiagnosticEvent = Extract<DiagnosticEvent, { name: PhoneDiagnosticEventName }>;
@@ -113,6 +125,7 @@ export class SharingService {
   private readonly terms: SharingTerms;
   private readonly now: () => number;
   private readonly newInstallId: () => string;
+  private readonly diagnosticsLocked: () => boolean;
   private sentDiagnostics: DiagnosticRecord[] = [];
   /** An event on the wire right now: sends go one at a time, oldest first. */
   private sending = false;
@@ -129,6 +142,7 @@ export class SharingService {
     this.terms = options.terms ?? { published: DATA_TERMS.published, version: DATA_TERMS.version };
     this.now = options.now ?? (() => Date.now());
     this.newInstallId = options.newInstallId ?? randomUUID;
+    this.diagnosticsLocked = options.diagnosticsLocked ?? (() => false);
     // An unpublished build cannot hold the switch on, whatever a row says.
     if (!this.terms.published && this.state().contribution.enabled) {
       this.write({
@@ -140,8 +154,23 @@ export class SharingService {
 
   get(): SharingView {
     const state = this.state();
+    const locked = this.diagnosticsLocked();
     return {
       ...state,
+      // Locked, the view says what is so - off, no ID, nothing waiting - and
+      // the row keeps the person's own choice for when the policy lets go.
+      ...(locked
+        ? {
+            diagnostics: {
+              ...state.diagnostics,
+              enabled: false,
+              installId: null,
+              pending: [],
+              phones: {},
+            },
+            diagnosticsLocked: true as const,
+          }
+        : {}),
       termsPublished: this.terms.published,
       termsVersion: this.terms.version,
       diagnosticsDestination: this.destination,
@@ -156,6 +185,10 @@ export class SharingService {
    * been shown what it sends (`markViewed`).
    */
   setSwitch(channel: SharingChannel, enabled: boolean): SharingView {
+    // Only turning it on is the organization's to refuse: off is the person's
+    // own choice, and it holds once the policy lets go.
+    if (channel === "diagnostics" && enabled && this.diagnosticsLocked())
+      throw new PolicyLocked("disableDiagnostics");
     if (channel === "contribution" && enabled && !this.terms.published) return this.get();
     const state = this.state();
     if (state[channel].enabled === enabled) return this.get();
@@ -237,13 +270,7 @@ export class SharingService {
    * every `intervalMs` while the app runs. Called once at boot.
    */
   start(intervalMs: number = DIAGNOSTICS_RETRY_MS): void {
-    const state = this.state();
-    if (state.diagnostics.enabled && state.diagnostics.installId === null) {
-      this.write({
-        ...state,
-        diagnostics: { ...state.diagnostics, installId: this.newInstallId() },
-      });
-    }
+    this.followPolicy();
     this.record({ name: "ftue_first_launch", data: {} });
     this.record({ name: "app_launch", data: {} });
     this.flushDiagnostics();
@@ -262,8 +289,9 @@ export class SharingService {
    * accepts it, which needs the person to have been told.
    */
   record(event: DiagnosticEvent): void {
-    // A phone's event goes only through `recordPhone`, under the phone's own ID.
-    if (isPhoneDiagnosticEvent(event.name)) return;
+    // A phone's event goes only through `recordPhone`, under the phone's own ID,
+    // and a report only through `sendReport`, under an ID of its own.
+    if (isPhoneDiagnosticEvent(event.name) || event.name === "output_reported") return;
     let state = this.state();
     if (FTUE_MILESTONES.includes(event.name)) {
       if (state.diagnostics.milestones.includes(event.name)) return;
@@ -273,6 +301,7 @@ export class SharingService {
       this.write(state);
     }
     const diagnostics = state.diagnostics;
+    if (this.diagnosticsLocked()) return;
     if (!diagnostics.enabled || !diagnostics.installId || this.destination === null) return;
     if (diagnostics.pending.length >= DIAGNOSTICS_PENDING_CAP) return;
     if (
@@ -297,6 +326,7 @@ export class SharingService {
   recordPhone(deviceId: string, event: PhoneDiagnosticEvent, version: string, atMs: number): void {
     const state = this.state();
     const diagnostics = state.diagnostics;
+    if (this.diagnosticsLocked()) return;
     if (!diagnostics.enabled || !diagnostics.installId || diagnostics.viewedAt === null) return;
     if (this.destination === null) return;
     if (diagnosticDataViolation(event.name, { ...event.data, version })) return;
@@ -326,6 +356,39 @@ export class SharingService {
   }
 
   /**
+   * Whether a report can go from here now (docs/sharing.md, "A report of a
+   * model's words"): never while the administrator's policy turns
+   * Diagnostics off, and nowhere from a build with no destination. The
+   * switch itself does not stop a report, since the person sends it.
+   */
+  reportSends(): OutputReportSends {
+    if (this.diagnosticsLocked()) return "off";
+    return this.destination === null ? "nowhere" : "yes";
+  }
+
+  /**
+   * A report the person sent from a phone's Report sheet: one body, built
+   * now under a random ID made for it alone, never an install ID, so it
+   * ties to no other event. It goes at once and is never kept to try again:
+   * the phone says it failed and the person may send it again. A sent
+   * report joins the viewer's sent list.
+   */
+  async sendReport(
+    event: Extract<DiagnosticEvent, { name: "output_reported" }>,
+  ): Promise<OutputReportOutcome> {
+    const sends = this.reportSends();
+    if (sends !== "yes") return sends;
+    const at = this.now();
+    const body = buildDiagnosticBody(this.telemetryConfig, event, this.newInstallId(), at);
+    if (!(await this.raw.send(body))) return "failed";
+    this.sentDiagnostics = [...this.sentDiagnostics, { at, name: event.name, body }].slice(
+      -DIAGNOSTICS_SENT_KEEP,
+    );
+    this.emit("inf:sharing", this.get());
+    return "sent";
+  }
+
+  /**
    * The paired devices changed: a phone no longer on the list drops its
    * install ID and whatever of it still waits, so a phone that joins again
    * is a new install.
@@ -342,6 +405,17 @@ export class SharingService {
     this.write(this.withDiagnostics(state, { phones: kept, pending: waiting }));
   }
 
+  /**
+   * The administrator's policy changed (docs/managed-policy.md): locked, the
+   * install IDs and every waiting event go; let go, a switch the person left
+   * on gets a new install ID and sends again. Either way the window hears it.
+   */
+  policyChanged(): void {
+    this.followPolicy();
+    this.emit("inf:sharing", this.get());
+    this.flushDiagnostics();
+  }
+
   /** Stop retrying and drain the wire on quit. */
   close(timeoutMs?: number): Promise<void> {
     if (this.retry) clearInterval(this.retry);
@@ -349,8 +423,25 @@ export class SharingService {
     return this.raw.close(timeoutMs);
   }
 
-  /** On, viewed once, and somewhere to go: the three facts a send needs. */
+  /** What the row holds under the policy as it reads now; writes only what moved. */
+  private followPolicy(): void {
+    const state = this.state();
+    const diagnostics = state.diagnostics;
+    if (this.diagnosticsLocked()) {
+      if (
+        diagnostics.installId !== null ||
+        diagnostics.pending.length > 0 ||
+        Object.keys(diagnostics.phones).length > 0
+      )
+        this.write(this.withDiagnostics(state, { installId: null, pending: [], phones: {} }));
+    } else if (diagnostics.enabled && diagnostics.installId === null) {
+      this.write(this.withDiagnostics(state, { installId: this.newInstallId() }));
+    }
+  }
+
+  /** On, viewed once, and somewhere to go: the facts a send needs, under the policy. */
   private open(channel: SharingChannel): boolean {
+    if (channel === "diagnostics" && this.diagnosticsLocked()) return false;
     const row = this.state()[channel];
     if (!row.enabled || row.viewedAt === null) return false;
     return channel === "diagnostics" ? this.destination !== null : this.terms.published;
@@ -427,7 +518,7 @@ export class SharingService {
   /** Every waiting event as the body it will go as: the viewer's "what would leave". */
   private pendingRecords(): DiagnosticRecord[] {
     const diagnostics = this.state().diagnostics;
-    if (!diagnostics.enabled) return [];
+    if (!diagnostics.enabled || this.diagnosticsLocked()) return [];
     return diagnostics.pending
       .map((entry) => this.recordFor(entry, diagnostics))
       .filter((record): record is DiagnosticRecord => record !== null);

@@ -46,6 +46,19 @@ function forgeAnswering(answer: (method: string, path: string, init?: RequestIni
 }
 
 describe("GitLabForge", () => {
+  it("reads requested GitLab users, not eligible approvers, after a review-only send", async () => {
+    const { forge } = forgeAnswering(() =>
+      Response.json(
+        request({
+          detailed_merge_status: "mergeable",
+          reviewers: [{ username: "alice", name: "Alice Smith" }, { name: "No login" }],
+        }),
+      ),
+    );
+    expect((await forge.pull(4, { recipients: true })).requestedReviewers).toEqual([
+      { name: "alice" },
+    ]);
+  });
   it("INF-203 F5: removes only the prerequisite draft prefix, at the reviewed version", async () => {
     let draft = true;
     const { forge, fetcher } = forgeAnswering((method) => {
@@ -104,6 +117,100 @@ describe("GitLabForge", () => {
   ])("reads %j as %s", async (fields, readiness) => {
     const { forge } = forgeAnswering(() => Response.json(request(fields)));
     expect((await forge.pull(4)).readiness).toBe(readiness);
+  });
+
+  // Intent: INF-15659, a GitLab merge request merged by fast-forward with
+  // squash off, read back through pull after a locked or lost merge answer
+  // or found merged, names the head it left the branch at and the merged
+  // diff version's start, so a read-back receipt counts every commit it
+  // landed. The head and start are !47598 of a public GitLab project that
+  // merges by fast-forward, which landed 8 commits: GitLab named neither a
+  // merge nor a squash commit, and its push event moved main from the start
+  // to the head. Bounded check: every state, every commit GitLab may name,
+  // every diff version and every squash choice GitLab may report.
+  describe("the commit a merged merge request left the target branch at, read back", () => {
+    const head = "46414519dbffc0965b143e50c6221fb4020b38a4";
+    const start = "286939ec6c4f91e58e412df21f233f079142d02e";
+    const later = "8deb2050a6269f166f66db934d8d6bb0ff1f6c37";
+    const commit = "c4d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3";
+    const STATES = ["merged", "opened", "closed", "locked"] as const;
+    const NAMED = {
+      nothing: {},
+      "a merge commit": { merge_commit_sha: commit },
+      "the head as its merge commit": { merge_commit_sha: head },
+      "a squash commit": { squash_commit_sha: commit },
+      "the head as its squash commit": { squash_commit_sha: head },
+    } as const;
+    const VERSIONS = {
+      "no version": null,
+      "the merged head's version": { base_sha: start, head_sha: head, start_sha: start },
+      "another head's version": { base_sha: start, head_sha: later, start_sha: start },
+      "a version with a short start": { head_sha: head, start_sha: start.slice(0, 12) },
+      "a version starting at its head": { head_sha: head, start_sha: head },
+      "a version with no start": { head_sha: head, start_sha: null },
+    } as const;
+    // `squash` is the merge request's own choice; `squash_on_merge`, where a
+    // newer GitLab sends it, takes the project's squash setting into account.
+    const SQUASH = {
+      "no squash fields": {},
+      "squash off": { squash: false },
+      "squash off, the project squashes": { squash: false, squash_on_merge: true },
+      "squash on": { squash: true },
+      "squash on, the project never squashes": { squash: true, squash_on_merge: false },
+    } as const;
+    const SQUASHED: Record<keyof typeof SQUASH, boolean> = {
+      "no squash fields": false,
+      "squash off": false,
+      "squash off, the project squashes": true,
+      "squash on": true,
+      "squash on, the project never squashes": false,
+    };
+
+    it("names the head only for a merge GitLab wrote no commit for and did not squash, and the start only from the merged head's version", async () => {
+      const wrong: string[] = [];
+      let cases = 0;
+      for (const state of STATES)
+        for (const [named, fields] of Object.entries(NAMED))
+          for (const [version, diff_refs] of Object.entries(VERSIONS))
+            for (const [squash, flags] of Object.entries(SQUASH)) {
+              const { forge } = forgeAnswering((_method, path) =>
+                path === `/api/v4${PROJECT}/merge_requests/4`
+                  ? Response.json(
+                      request({
+                        state,
+                        sha: head,
+                        detailed_merge_status: "mergeable",
+                        merge_commit_sha: null,
+                        squash_commit_sha: null,
+                        ...fields,
+                        ...flags,
+                        diff_refs,
+                      }),
+                    )
+                  : Response.json({ message: "404 Not Found" }, { status: 404 }),
+              );
+              const pull = await forge.pull(4);
+              const commitNamed =
+                "merge_commit_sha" in fields
+                  ? fields.merge_commit_sha
+                  : "squash_commit_sha" in fields
+                    ? fields.squash_commit_sha
+                    : undefined;
+              const left =
+                state !== "merged"
+                  ? undefined
+                  : (commitNamed ?? (SQUASHED[squash as keyof typeof SQUASH] ? undefined : head));
+              const from =
+                left === head && version === "the merged head's version" ? start : undefined;
+              const seen = JSON.stringify({ sha: pull.mergedSha, from: pull.mergedFrom });
+              const expected = JSON.stringify({ sha: left, from });
+              if (seen !== expected)
+                wrong.push(`${state}, ${named}, ${version}, ${squash}: ${seen}, not ${expected}`);
+              cases++;
+            }
+      expect(wrong).toEqual([]);
+      expect(cases).toBe(4 * 5 * 6 * 5);
+    });
   });
 
   // INF-8759: a merge request held for a review says who it waits on, from
@@ -177,6 +284,68 @@ describe("GitLabForge", () => {
       expect((await forge.pull(4)).review).toEqual(review);
     });
 
+    // INF-8759 piece 2: a draft says who marking it ready would ask, "or
+    // says no one would be asked automatically"; unknown never reads as no one.
+    describe("a draft's approval rules", () => {
+      const drafted = (rules: unknown | "fails") =>
+        forgeAnswering((_method, path) => {
+          if (path.endsWith("/merge_requests/4/approval_rules"))
+            return rules === "fails"
+              ? Response.json({ message: "500 Internal Server Error" }, { status: 500 })
+              : Response.json(rules);
+          if (path.endsWith("/merge_requests/4/approvals"))
+            return Response.json({ approved_by: [] });
+          if (path.endsWith("/merge_requests/4/reviewers")) return Response.json([]);
+          return Response.json(
+            request({
+              detailed_merge_status: "draft_status",
+              draft: true,
+              author: { username: "crew-bot" },
+            }),
+          );
+        });
+      // The shape GitLab documents for "Get merge request approval rules".
+      const rule = (fields: Record<string, unknown>) => ({
+        id: 1,
+        name: "rule",
+        rule_type: "regular",
+        eligible_approvers: [],
+        approvals_required: 1,
+        ...fields,
+      });
+
+      it("asks each eligible approver of a rule that wants an approval, code owners marked, leaving out its author", async () => {
+        const { forge } = drafted([
+          rule({
+            rule_type: "code_owner",
+            name: "src/billing/",
+            eligible_approvers: [
+              { id: 3, username: "alice" },
+              { id: 9, username: "crew-bot" },
+            ],
+          }),
+          rule({
+            eligible_approvers: [
+              { id: 4, username: "bob" },
+              { id: 3, username: "alice" },
+            ],
+          }),
+          rule({ approvals_required: 0, eligible_approvers: [{ id: 5, username: "carol" }] }),
+        ]);
+        const pull = await forge.pull(4);
+        expect(pull.readiness).toBe("draft");
+        expect(pull.review?.asks).toEqual([{ name: "alice", codeOwner: true }, { name: "bob" }]);
+        // Review finding eligibility-is-not-notification: GitLab requests none
+        // of them on ready, so they read as who may approve.
+        expect(pull.review?.asksEligible).toBe(true);
+      });
+
+      it("asks no one without a rule that wants an approval, and is unknown when the rules cannot be read", async () => {
+        expect((await drafted([]).forge.pull(4)).review?.asks).toEqual([]);
+        expect((await drafted("fails").forge.pull(4)).review).not.toHaveProperty("asks");
+      });
+    });
+
     it("reads no review of a merge request GitLab reads mergeable, and asks nothing more", async () => {
       const { forge, fetcher } = answering({ detailed_merge_status: "mergeable" });
       expect(await forge.pull(4)).not.toHaveProperty("review");
@@ -205,7 +374,11 @@ describe("GitLabForge", () => {
       title: "fix: the meter",
       body: "Why",
     };
-    expect(await forge.putIn(change, change.headSha, "squash")).toEqual({ sha: "b".repeat(40) });
+    // A confirmed merge must bind receipts to its source version, not just its merge commit.
+    expect(await forge.putIn(change, change.headSha, "squash")).toEqual({
+      sha: "b".repeat(40),
+      mergedHead: "a".repeat(40),
+    });
     after = "locked";
     // Still merging is no verdict: a transient failure the merge reads back.
     await expect(forge.putIn(change, change.headSha, "squash")).rejects.toMatchObject({
@@ -216,6 +389,102 @@ describe("GitLabForge", () => {
     await expect(forge.putIn(change, change.headSha, "squash")).rejects.toMatchObject({
       failure: "refused",
       message: `${HOST} did not confirm the merge of !4: The merge could not be finished`,
+    });
+  });
+
+  // A fast-forward merge without squash writes no commit, so GitLab names
+  // neither a merge nor a squash commit (as a public project that merges by
+  // fast-forward reads): the branch went to the head, and the merged diff
+  // version's start is where it stood before (docs/project-files.md).
+  describe("the commit a merge left the target branch at, and where it stood before", () => {
+    const head = "a".repeat(40);
+    const start = "5".repeat(40);
+    const commit = "c".repeat(40);
+    const NAMED = {
+      nothing: {},
+      "a merge commit": { merge_commit_sha: commit },
+      "the head as its merge commit": { merge_commit_sha: head },
+      "a squash commit": { squash_commit_sha: commit },
+      "the head as its squash commit": { squash_commit_sha: head },
+    } as const;
+    const VERSIONS = {
+      "no version": null,
+      "the merged head's version": { base_sha: start, head_sha: head, start_sha: start },
+      "another head's version": { base_sha: start, head_sha: "b".repeat(40), start_sha: start },
+      "a version with a short start": { head_sha: head, start_sha: start.slice(0, 12) },
+      "a version starting at its head": { head_sha: head, start_sha: head },
+      "a version with no start": { head_sha: head, start_sha: null },
+    } as const;
+
+    it("names the start only for a merge that left the branch at the head, from the version GitLab merged, over every answer", async () => {
+      const wrong: string[] = [];
+      let cases = 0;
+      for (const way of ["merge", "squash"] as const)
+        for (const [named, fields] of Object.entries(NAMED))
+          for (const [version, diff_refs] of Object.entries(VERSIONS)) {
+            const { forge } = forgeAnswering(() =>
+              Response.json(
+                request({
+                  state: "merged",
+                  merge_commit_sha: null,
+                  squash_commit_sha: null,
+                  ...fields,
+                  diff_refs,
+                }),
+              ),
+            );
+            const answer = await forge.putIn(
+              { number: 4, url: null, branch: "fm/task-1", headSha: head, title: "fix: the meter" },
+              head,
+              way,
+            );
+            // Where the branch went: the commit GitLab names, or with none, the
+            // head itself when the merge kept every commit (a fast-forward).
+            const left =
+              "merge_commit_sha" in fields
+                ? fields.merge_commit_sha
+                : "squash_commit_sha" in fields
+                  ? fields.squash_commit_sha
+                  : way === "merge"
+                    ? head
+                    : undefined;
+            const from =
+              left === head && version === "the merged head's version" ? start : undefined;
+            const expected = {
+              ...(left ? { sha: left } : {}),
+              ...(from ? { from } : {}),
+              mergedHead: head,
+            };
+            const shown = (value: object) => JSON.stringify(Object.entries(value).sort());
+            if (shown(answer ?? {}) !== shown(expected))
+              wrong.push(
+                `${way}, ${named}, ${version}: ${JSON.stringify(answer)}, not ${JSON.stringify(expected)}`,
+              );
+            cases++;
+          }
+      expect(wrong).toEqual([]);
+      expect(cases).toBe(2 * 5 * 6);
+    });
+
+    it("sends only the merge for it, with no read before", async () => {
+      const { forge, fetcher } = forgeAnswering(() =>
+        Response.json(
+          request({
+            state: "merged",
+            merge_commit_sha: null,
+            squash_commit_sha: null,
+            diff_refs: VERSIONS["the merged head's version"],
+          }),
+        ),
+      );
+      expect(
+        await forge.putIn(
+          { number: 4, url: null, branch: "fm/task-1", headSha: head, title: "fix: the meter" },
+          head,
+          "merge",
+        ),
+      ).toEqual({ sha: head, from: start, mergedHead: head });
+      expect(fetcher.mock.calls.map(([, init]) => init?.method)).toEqual(["PUT"]);
     });
   });
 
@@ -633,6 +902,45 @@ describe("GitLabForge", () => {
 
 // Intent: INF-4196's approved plan - a batched change's merge card links its compare page
 // "the same way" on GitLab: the project's own compare page from its default branch.
+// INF-8759 piece 2: a project records that its merges need a review from
+// its rules.
+describe("whether a project's approval rules ask for a review", () => {
+  const ruled = (rules: unknown) =>
+    forgeAnswering((_method, path) =>
+      path === `/api/v4${PROJECT}/approval_rules`
+        ? Response.json(rules)
+        : Response.json({}, { status: 404 }),
+    ).forge;
+  const rule = (fields: Record<string, unknown>) => ({
+    id: 1,
+    name: "rule",
+    rule_type: "regular",
+    approvals_required: 1,
+    applies_to_all_protected_branches: false,
+    protected_branches: [],
+    ...fields,
+  });
+
+  it("finds a rule for every branch, every protected branch, or this one by name", async () => {
+    expect(await ruled([rule({})]).reviewRequired("main")).toBe(true);
+    expect(
+      await ruled([rule({ applies_to_all_protected_branches: true })]).reviewRequired("main"),
+    ).toBe(true);
+    expect(
+      await ruled([rule({ protected_branches: [{ id: 2, name: "main" }] })]).reviewRequired("main"),
+    ).toBe(true);
+  });
+
+  it("finds none in a rule for another branch or one that wants no approval", async () => {
+    expect(
+      await ruled([
+        rule({ protected_branches: [{ id: 2, name: "release" }] }),
+        rule({ approvals_required: 0 }),
+      ]).reviewRequired("main"),
+    ).toBe(false);
+  });
+});
+
 describe("a pushed branch's page", () => {
   it("is GitLab's compare page from the default branch, under a nested group", async () => {
     const { forge } = forgeAnswering((_method, path) =>

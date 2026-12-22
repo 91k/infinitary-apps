@@ -32,6 +32,7 @@ import {
   fakeCrewTimersEachTest,
   handedCard,
   intentOf,
+  reportTurn,
   SETTLE_DISCARD,
   SETTLE_MERGE,
   setup,
@@ -52,7 +53,6 @@ import { queryTasks } from "../tasks/taskQuery";
 import { QUIT_SETTLE_MS } from "./crewRuntime";
 import type { CrewmateSpec } from "./crewSession";
 import { FOLLOWUP_PROVENANCE_OPENING } from "./intentBrief";
-import { FOLLOWUP_WORDS } from "./settleCardFacts";
 import { discardedText } from "./settleWords";
 
 fakeCrewTimersEachTest();
@@ -298,7 +298,7 @@ describe("the task graph (task-system P2)", () => {
     const running = await supervisor.intake.commission({ title: "Live", intent: intentOf("live") });
     await tick();
     expect(supervisor.intake.dropTask(running.taskId, { reason: "nah" })).toMatch(
-      /a crewmate holds it. Use settle_task/,
+      /a crewmate holds it\. When another task does SCR-3's work itself, close SCR-3 with settle_task done, why carried_on, carried_by that task\. Discard it with settle_task only when its work is not wanted\./,
     );
     const container = supervisor.intake.plan({ title: "Holder", intent: intentOf("hold") });
     tasks.setParent(running.taskId, container.id, "firstmate");
@@ -464,7 +464,7 @@ describe("the task graph (task-system P2)", () => {
     crewmate.finishPrompt();
     await tick();
     expect(await supervisor.settling.settle.settleTask(taskId, "land", undefined, "captain")).toBe(
-      `Cannot merge: Cannot close SCR-1 while it waits on: ${waiter.key} "Wait for the fixture". The wait ends when that task closes: merge it, close it with settle_task done, why answered, when it is a step whose report was all SCR-1 needed, or drop it if the work is not wanted; remove the wait with link_tasks remove only when it names the wrong task. ${softHoldWords("waits", "firstmate")}`,
+      `Cannot merge: Cannot close SCR-1 while it waits on: ${waiter.key} "Wait for the fixture". Leaving it waiting needs no one: the link already holds SCR-1 until that task closes. When that task does SCR-1's work itself, close SCR-1 with settle_task done, why carried_on, carried_by ${waiter.key}. The wait also ends when that task closes: merge it, close it with settle_task done, why answered, when it is a step whose report was all SCR-1 needed, or drop it if the work is not wanted; remove the wait with link_tasks remove only when it names the wrong task. ${softHoldWords("waits", "firstmate")}`,
     );
     expect(tasks.get(taskId)).toMatchObject({ status: "active" });
     expect(supervisor.intake.dropTask(waiter.key ?? waiter.id, { reason: "not needed" })).toMatch(
@@ -492,7 +492,7 @@ describe("the task graph (task-system P2)", () => {
     crewmate.finishPrompt();
     await tick();
     expect(await supervisor.settling.settle.settleTask(taskId, "land", undefined, "captain")).toBe(
-      `Cannot merge: Cannot close SCR-1 while it waits on: SCR-2 "Rotate the signing key". The wait ends when that task closes: merge it, close it with settle_task done, why answered, when it is a step whose report was all SCR-1 needed, or drop it if the work is not wanted; remove the wait with link_tasks remove only when it names the wrong task. ${softHoldWords("waits", "firstmate")}`,
+      `Cannot merge: Cannot close SCR-1 while it waits on: SCR-2 "Rotate the signing key". Leaving it waiting needs no one: the link already holds SCR-1 until that task closes. When that task does SCR-1's work itself, close SCR-1 with settle_task done, why carried_on, carried_by SCR-2. The wait also ends when that task closes: merge it, close it with settle_task done, why answered, when it is a step whose report was all SCR-1 needed, or drop it if the work is not wanted; remove the wait with link_tasks remove only when it names the wrong task. ${softHoldWords("waits", "firstmate")}`,
     );
     expect(tasks.get(taskId)?.status).toBe("active");
     // Dropping the blocker is one of the ways out the refusal names: work
@@ -528,103 +528,6 @@ describe("the task graph (task-system P2)", () => {
     await tick();
     expect(await supervisor.settling.settle.settleTask(taskId, "discard")).toBe(discardedText());
     expect(tasks.get(taskId)).toMatchObject({ status: "dropped", closedReason: "discarded" });
-  });
-
-  it("a settle card names the follow-ups filed under its task", async () => {
-    const crewmate = fakeCrewmate();
-    const { supervisor, specs, cards, tasks } = setup(crewmate);
-    const { taskId } = await supervisor.intake.commission({
-      title: "Fix the keychain prompt",
-      intent: intentOf("fix the keychain thing"),
-    });
-    await tick();
-    const spec = specs[0] as CrewmateSpec;
-    spec.onFollowup?.({ title: "Flaky meter test", goal: "g", why: "w" });
-    spec.onFollowup?.({ title: "Rotate the signing key", goal: "g", why: "w", blocksMe: true });
-    spec.onFollowup?.({ title: "Continue: show it in Settings", goal: "g", why: "w" });
-    spec.onFollowup?.({ title: "Retry the upload later", goal: "g", why: "w" });
-    const filed = (prefix: string) =>
-      tasks.graph.discoveredFrom(taskId).find((t) => t.title.startsWith(prefix))?.id ?? "";
-    tasks.graph.link(taskId, filed("Continue"), "blocks", "host");
-    // Queued by its start policy, held so nothing starts it during the test.
-    tasks.placement.setGate(filed("Retry"), { kind: "at-time", until: Date.now() + 60_000 });
-    tasks.updateFields(filed("Retry"), { startPolicy: "when-ready" }, "host");
-    crewmate.finishPrompt();
-    await tick();
-    supervisor.addFirstmateCard({
-      requiredActions: [],
-      taskId,
-      title: "Settle",
-      body: "<p>Pick the course to take.</p><p>Both keep the crew on schedule.</p>",
-      actions: [{ id: "land", label: "Land locally", default: true, effect: SETTLE_MERGE }],
-    });
-    await tick();
-    const body = cards().find((card) => card.taskId === taskId && card.actions.length > 0)?.body;
-    expect(body).toContain("Filed while working on this");
-    const rows = [...(body ?? "").matchAll(/data-followup="(\w+)"[^>]*><span[^>]*>([^<]*)</g)];
-    // Must close first leads, whatever the filing order.
-    // Then the Tasks panel's own words: queued before backlog.
-    expect(rows.map((row) => [row[1], row[2]])).toEqual([
-      ["hold", "SCR-3"],
-      ["after", "SCR-4"],
-      ["queued", "SCR-5"],
-      ["backlog", "SCR-2"],
-    ]);
-    expect(body).toContain("Flaky meter test");
-    expect(body).toContain(FOLLOWUP_WORDS.hold.word);
-    // A card with no settle action says nothing: this is a landing decision.
-    supervisor.addFirstmateCard({
-      taskId,
-      title: "Something else",
-      body: "<p>Pick the course to take.</p><p>Both keep the crew on schedule.</p>",
-      actions: [{ id: "keep-going", label: "Keep going", default: true }],
-    });
-    await tick();
-    expect(cards().find((card) => card.title === "Something else")?.body).not.toContain(
-      "Filed while working on this",
-    );
-  });
-
-  it("a settle card reads a filed wait the captain's words passed as free, as the close gate does", async () => {
-    // INF-3203: the row reads the wait the way the close gate, the board's
-    // flag and Blocked by do, so once the captain's recorded override passes
-    // it, the card stops saying the follow-up must close before this merge.
-    const crewmate = fakeCrewmate();
-    const { supervisor, specs, cards, tasks } = setup(crewmate);
-    const { taskId } = await supervisor.intake.commission({
-      title: "Fix the keychain prompt",
-      intent: intentOf("fix the keychain thing"),
-    });
-    await tick();
-    (specs[0] as CrewmateSpec).onFollowup?.({
-      title: "Rotate the signing key",
-      goal: "g",
-      why: "w",
-      blocksMe: true,
-    });
-    crewmate.finishPrompt();
-    await tick();
-    const offer = async () => {
-      supervisor.addFirstmateCard({
-        id: "settle",
-        requiredActions: [],
-        taskId,
-        title: "Settle",
-        body: "<p>Pick the course to take.</p><p>Both keep the crew on schedule.</p>",
-        actions: [{ id: "land", label: "Land locally", default: true, effect: SETTLE_MERGE }],
-      });
-      await tick();
-      const body =
-        cards().find((card) => card.taskId === taskId && card.actions.length > 0)?.body ?? "";
-      return [...body.matchAll(/data-followup="(\w+)"/g)].map((row) => row[1]);
-    };
-    expect(await offer()).toEqual(["hold"]);
-    expect(tasks.graph.blockerRefusal(taskId)).toBeDefined();
-    seedDelivery(tasks, taskId, {
-      override: { words: "merge it, the key can wait", holds: ["waits"], until: "task", at: 1 },
-    });
-    expect(tasks.graph.blockerRefusal(taskId)).toBeUndefined();
-    expect(await offer()).toEqual(["backlog"]);
   });
 
   it("appends the settle facts to any card carrying a settle effect (v2.0, ruling D4)", async () => {
@@ -1051,21 +954,25 @@ describe("the task graph (task-system P2)", () => {
 
     // A plan rides the note as declared (FI3-734); one no surface could draw is refused in words, writing nothing.
     const plan = [{ label: "Fix the meter", short: "Fix", state: "current" }];
+    // A list with a current item hears its count and the next note it owes (INF-13427).
     expect(spec.onProgress?.("briefed", plan)).toBe(
-      "Noted on your task's timeline, with your plan.",
+      "Noted on your task's timeline, with your plan: 0 of 1 · Fix the meter. When Fix the meter finishes, send the whole list again in the same message as your next call.",
     );
     expect(tasks.timeline(taskId).at(-1)).toMatchObject({ kind: "progress", data: { plan } });
     const before = tasks.timeline(taskId).length;
     expect(spec.onProgress?.("odd", [{ label: "x", short: "x", state: "soon" }])).toMatch(
-      /^plan was refused at plan\[0\]\[state\]/,
+      /^plan was refused: plan\[0\]\.state is "soon"/,
     );
     expect(tasks.timeline(taskId)).toHaveLength(before);
-    // A note that omits the list keeps the last one (INF-484 move 5).
+    // A note that omits the list keeps the last one (INF-484 move 5), and its
+    // answer hands that list back (INF-9143: a fold can drop it from the conversation).
     expect(spec.onProgress?.("tests pass; opening the PR")).toBe(
-      "Noted on your task's timeline; your last plan stands.",
+      'Noted on your task\'s timeline; your saved plan, sent just now, reads 0 of 1 · Fix the meter: [{"label":"Fix the meter","short":"Fix","state":"current"}]. If an item has moved, send the whole list with your next note.',
     );
     expect(tasks.timeline(taskId)).toHaveLength(before + 1);
-    expect(spec.onProgress?.("tests pass; opening the PR", plan)).toBe(
+    // A list with no current item keeps the plain answer: no next note is owed.
+    const finished = [{ label: "Fix the meter", short: "Fix", state: "done" }];
+    expect(spec.onProgress?.("tests pass; opening the PR", finished)).toBe(
       "Noted on your task's timeline, with your plan.",
     );
     expect(tasks.timeline(taskId).at(-1)).toMatchObject({
@@ -1784,6 +1691,58 @@ describe("parent tasks with planned children", () => {
     expect(threaded).not.toContain("its work is saved");
     expect(threaded).toContain(
       "What was said under its card, newest last:\n- captain: and the dock too?\n- crewmate: Yes,\n the dock reads the same query.",
+    );
+  });
+});
+
+// INF-15889's approved plan, part refusal-ways: "the drop refusal for
+// started work names only discard or carried_on; name linking the wait and
+// leaving the task waiting first when it declares a wait". INF-15700's
+// first mate met that refusal on a review its crewmate stopped to wait on
+// INF-15699, and the next card reached the captain.
+describe("update_task drop of work a crewmate holds names the ways that need no one first", () => {
+  it("names leaving it waiting, then the carried-on close by the task it waits on, then the discard", async () => {
+    const crewmate = fakeCrewmate();
+    const { supervisor, tasks } = setup(crewmate);
+    const sender = supervisor.intake.plan({
+      title: "Send the accepted reply",
+      intent: intentOf("send"),
+    });
+    const review = await supervisor.intake.commission({
+      title: "Review outside pull request #519",
+      intent: intentOf("review #519"),
+    });
+    await tick();
+    tasks.graph.link(sender.id, review.taskId, "blocks", "firstmate");
+    const key = tasks.get(review.taskId)?.key;
+    expect(supervisor.intake.dropTask(review.taskId, { reason: "it waits on the reply" })).toBe(
+      `Cannot drop ${key} "Review outside pull request #519" here: a crewmate holds it. It waits on ${sender.key}. Leaving it waiting needs no one: the link already holds ${key} until that task closes. When ${sender.key} does ${key}'s work itself, close ${key} with settle_task done, why carried_on, carried_by ${sender.key}. Discard it with settle_task only when its work is not wanted.`,
+    );
+    expect(tasks.get(review.taskId)?.status).toBe("active");
+  });
+
+  it("names linking a wait its crewmate declared in words before the discard", async () => {
+    const crewmate = fakeCrewmate();
+    const { supervisor, tasks, specs } = setup(crewmate);
+    const review = await supervisor.intake.commission({
+      title: "Review outside pull request #519",
+      intent: intentOf("review #519"),
+    });
+    await tick();
+    // INF-15700's stop, as its crewmate reported it.
+    await specs[0]?.onReport?.("Stopped at the first gate.", undefined, {
+      stop: {
+        why: "the pull request has no accepted label yet",
+        until:
+          "Pull request #519 carries the accepted label, posted by INF-15699 or another send task.",
+      },
+    });
+    await reportTurn(crewmate, review.taskId, "Stopped at the first gate.");
+    const record = tasks.get(review.taskId);
+    expect(record?.backlogSince).not.toBeNull();
+    const key = record?.key;
+    expect(supervisor.intake.dropTask(review.taskId, { reason: "nothing to review yet" })).toBe(
+      `Cannot drop ${key} "Review outside pull request #519" here: a crewmate holds it. Its crewmate stopped it to wait until Pull request #519 carries the accepted label, posted by INF-15699 or another send task. When another task's close ends that wait, link it with link_tasks type blocks, from that task to ${key}, and leave ${key} waiting. When another task does ${key}'s work itself, close ${key} with settle_task done, why carried_on, carried_by that task. Discard it with settle_task only when its work is not wanted.`,
     );
   });
 });

@@ -5,7 +5,7 @@ import type { IncomingMessage } from "node:http";
 import { createServer, type Server } from "node:https";
 import { join, resolve, sep } from "node:path";
 import type { Duplex } from "node:stream";
-import { PAIRING_LINK_ALSO_MAX } from "@shared/devices";
+import { isPhoneSystem, PAIRING_LINK_ALSO_MAX } from "@shared/devices";
 import {
   COPY_FILES_ORDER,
   COPY_FILES_PAGE,
@@ -211,6 +211,8 @@ export class StandbyPeers {
   private binding: Promise<void> = Promise.resolve();
   /** It keeps a copy, or the home asked for one: it listens and dials. */
   private active = false;
+  private activity = new AbortController();
+  private readonly pending = new Set<Duplex>();
   private stopped = false;
   private look: NodeJS.Timeout | null = null;
   private readonly access: CopyAccess;
@@ -317,6 +319,7 @@ export class StandbyPeers {
   private want(): void {
     if (this.stopped) return;
     this.active = true;
+    if (this.activity.signal.aborted) this.activity = new AbortController();
     this.rebind();
     this.refresh();
     this.dialAll();
@@ -325,6 +328,9 @@ export class StandbyPeers {
   /** No copy here: no listener, no link and nothing said of the others. */
   private quiet(): void {
     this.active = false;
+    this.activity.abort();
+    for (const socket of this.pending) socket.destroy();
+    for (const socket of this.phoneSockets.clients) socket.terminate();
     for (const held of this.servers.values()) held.server.close();
     this.servers.clear();
     for (const deviceId of [...this.links.keys()]) this.cut(deviceId);
@@ -399,6 +405,11 @@ export class StandbyPeers {
         response.writeHead(404, { Connection: "close" }).end();
       },
     );
+    server.on("connection", (socket) => {
+      if (!this.active) return socket.destroy();
+      this.pending.add(socket);
+      socket.once("close", () => this.pending.delete(socket));
+    });
     server.on("upgrade", (request, socket, head) => this.upgrade(request, socket, head));
     server.on("tlsClientError", () => {});
     return new Promise((resolve, reject) => {
@@ -466,6 +477,7 @@ export class StandbyPeers {
     this.phoneSockets.handleUpgrade(request, socket, head, (ws) => {
       ws.on("error", () => {});
       ws.on("message", (data, isBinary) => {
+        if (!this.active) return;
         let frame: PhoneLinkFrame;
         try {
           if (isBinary) throw new Error("binary");
@@ -496,7 +508,7 @@ export class StandbyPeers {
 
   /**
    * Whether the copy's record lists a phone with this key's pin: a device
-   * on the list whose hello said `ios` (`devices/systems.json`).
+   * on the list whose hello said `ios` or `android` (`devices/systems.json`).
    */
   private listsPhone(pin: string | null): boolean {
     if (!pin) return false;
@@ -508,7 +520,7 @@ export class StandbyPeers {
         JSON.parse(readFileSync(this.recordFile("devices/systems.json"), "utf8")),
       );
       return listed.devices.some(
-        (device) => device.keyPin === pin && systems.devices[device.id]?.system === "ios",
+        (device) => device.keyPin === pin && isPhoneSystem(systems.devices[device.id]?.system),
       );
     } catch {
       return false;
@@ -613,11 +625,13 @@ export class StandbyPeers {
     if (!this.active || !peer || peer.listens.length === 0) return;
     if (this.dialing.has(deviceId) || (this.links.get(deviceId)?.size ?? 0) > 0) return;
     this.dialing.add(deviceId);
+    const signal = this.activity.signal;
     try {
       const { at, socket } = await pinnedAny(peer.listens, peer.pin, this.options.own, {
         ...this.options.dial,
+        signal,
       });
-      if (!this.active || this.peers.get(deviceId)?.pin !== peer.pin) {
+      if (signal.aborted || !this.active || this.peers.get(deviceId)?.pin !== peer.pin) {
         socket.destroy();
         return;
       }
@@ -627,7 +641,7 @@ export class StandbyPeers {
         maxPayload: COPY_LINK_FRAME_BYTES,
       });
       await opened(ws);
-      if (!this.active || this.peers.get(deviceId)?.pin !== peer.pin) {
+      if (signal.aborted || !this.active || this.peers.get(deviceId)?.pin !== peer.pin) {
         ws.terminate();
         return;
       }

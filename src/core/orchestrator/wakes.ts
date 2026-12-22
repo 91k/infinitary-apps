@@ -28,30 +28,43 @@ import { type AttachmentRef, attachmentWords } from "@shared/attachments";
 import { ATTACHMENTS_DROPPED_NOTE, TURN_IMAGES_MAX } from "@shared/cards";
 import { isFeedbackRequest } from "@shared/feedback";
 import { ridingAndMore } from "@shared/pictureSets";
-import type { ServedOrigin } from "@shared/servedFrame";
+import { SERVED_WORDS_MARK, type ServedOrigin, typedWords } from "@shared/servedFrame";
 import type { Through } from "@shared/through";
+import { type AppToolWordsMode, appTool, seatTool } from "../axi/appToolWords";
+import type { CaptainInputPlace } from "../devices/captainPlaces";
 import { FROM_THE_COMMAND } from "../integrations/commandWords";
+import type { MessageFile } from "../overflow";
 import type { InboxRow, WAKE_ENVELOPE_VERSION } from "../storage/inboxStore";
 import {
   CAPTAIN_WORDS,
   type CaptainFacts,
   CREWMATE_TAB_STEER_LEAD,
   crewmateTabLine,
+  type ReplyFilesCrossing,
   threadReplyLead,
 } from "./captainWakes";
 import { DELIVERY_WORDS, type DeliveryFacts } from "./deliveryWakes";
 import {
+  briefedFilesLine,
   briefedPicturesLine,
+  type HandedFile,
   type HandedPicture,
+  handedFilesLines,
   handedPicturesLines,
+  type MissingFile,
   morePicturesFirstmateHint,
+  pendingFilesLine,
   pendingPicturesLine,
+  type ReferencedFile,
+  referencedFilesLines,
 } from "./handedPictures";
 import type { HoldWay } from "./holds";
 import { IDLE_WORDS, type IdleFacts } from "./idleWakes";
 import { JOB_WORDS, type JobFacts } from "./jobWakes";
+import { approvalOwner, type MergeIssuer } from "./mergeIssuerWords";
 import { NOTICE_WORDS, type NoticeFacts } from "./noticeWakes";
 import { OUTAGE_WORDS, type OutageFacts } from "./outageWakes";
+import { QUIET_LOOK_WORDS, type QuietLookFactsKind } from "./quietLook";
 import { REPORT_WORDS, type ReportFacts } from "./reportWakes";
 import { START_WORDS, type StartFacts } from "./startWakes";
 import { type TagSuggestionFacts, tagSuggestionNote } from "./tagSuggestionNote";
@@ -62,10 +75,24 @@ import { TURN_WORDS, type TurnFacts } from "./turnWakes";
  * merge approval stands (FI3-662), followed by the mark; a scripted stand-in
  * reads the mark after them.
  */
-export const GUIDANCE_MARK_WORDS = "check_change captainGuidance with mark";
+export function guidanceMarkWords(mode?: AppToolWordsMode): string {
+  return `${appTool("check_change", mode)} captainGuidance with mark`;
+}
+
+export const GUIDANCE_MARK_WORDS = guidanceMarkWords("tools");
 
 /** The line under the captain's words his own command sent (INF-3898 piece 2). */
 export const CAPTAIN_WORDS_FROM_THE_COMMAND = `Sent ${FROM_THE_COMMAND}.`;
+
+/**
+ * The line under words the captain spoke on a call (docs/live-voice.md):
+ * the call's voice speaks the reply aloud as the first mate, the first mate
+ * answers before other work and may say it mid-turn (`say_on_call`), and an
+ * action the core keeps for the captain's own typed words still needs them.
+ */
+export function spokenOnACallNote(): string {
+  return `Spoken on a call with the captain, as a transcript of their speech: your reply's words are spoken aloud to them in your voice. Act on these words as the captain's message, except an action that needs their own typed words, which you ask for on a card. Answer them before any other work in this turn: once you have the answer, say it with ${seatTool("say_on_call")}, then do the rest; without it, only your closing words are spoken, after the whole turn. Answer every spoken message since your last reply in one or two short sentences for the ear, with no list, link or markup; anything longer, or a choice, goes on a card the captain can see.`;
+}
 
 /**
  * The line under the captain's words when their first word is `/feedback`
@@ -75,8 +102,9 @@ export const CAPTAIN_WORDS_FROM_THE_COMMAND = `Sent ${FROM_THE_COMMAND}.`;
 export const FEEDBACK_REQUEST_NOTE =
   "[feedback request] The captain's message starts with /feedback: a report of a problem or an idea for Infinitary's maker, to become an issue on Infinitary's own public project after the captain reviews it. Follow the Feedback runbook now. Where they typed it is the visible card or open task in your context; with neither, it came from the message box.";
 
-function guidanceMarkNote(mark: number): string {
-  return `[kept merge] The captain's merge approval on this task stands, so these words of theirs hold its merge until you declare their impact: ${GUIDANCE_MARK_WORDS} ${mark} - none if they leave the approved work as it was, changed-work if they change it (then put up a new merge card when the work is ready).`;
+function guidanceMarkNote(mark: number, issuer: MergeIssuer | undefined): string {
+  // i18n-exempt: guidance attached to a crewmate’s wake
+  return `[kept merge] ${approvalOwner(issuer, true)} merge approval on this task stands, so ${issuer === "captain" ? "these words of theirs" : "the captain's words"} hold its merge until you declare their impact: ${guidanceMarkWords()} ${mark} - none if they leave the approved work as it was, changed-work if they change it (then put up a new merge card when the work is ready).`;
 }
 
 /** The task a hold-shaped wake is about, as its ways block names it. */
@@ -122,6 +150,10 @@ type CarrierFacts =
       through?: Through;
       /** The captain pressed Suggest tags, which sent these words (docs/task-tags.md, "Suggesting tags"). */
       tagSuggestion?: TagSuggestionFacts;
+      /** Where the captain wrote from (docs/devices.md, "Where the captain is"); absent with one computer. */
+      place?: CaptainInputPlace;
+      /** Spoken on a call with the first mate (docs/live-voice.md). */
+      spoken?: true;
     }
   | {
       /** Guidance whose pictures a legacy durable copy could not keep, and says so. */
@@ -139,6 +171,24 @@ type CarrierFacts =
       pending?: number;
       /** How many past those that ride the task's brief delivers, for a task not yet placed for its start. */
       briefed?: number;
+      /** Attached non-text or >5 MB files delivered into the task's hand-over folder. */
+      handedFiles?: HandedFile[];
+      /** Attached files whose kept copy was gone or changed. */
+      missingFiles?: MissingFile[];
+      /** Attached files still crossing to the task's hand-over folder. */
+      pendingFiles?: number;
+      /** Attached files the task's brief will deliver at start. */
+      briefedFiles?: number;
+      /**
+       * What was still to cross into the task's hand-over folder when the row was recorded, kept
+       * until its copies arrive (`withHandedNamed`), so a launch after a quit copies them again
+       * (`CrewSteer.resumeCrossing`).
+       */
+      crossing?: Crossing;
+      /** >25 MB files staying on their computer, referenced by path and sha256. */
+      referencedFiles?: ReferencedFile[];
+      /** The machine id where the steered task runs, for same-computer vs cross-computer reference wording. */
+      taskMachine?: string;
     }
   | {
       /**
@@ -147,6 +197,7 @@ type CarrierFacts =
        * declares the guidance's impact.
        */
       kind: "kept-merge-guidance";
+      issuer?: MergeIssuer;
       guidance: string | WakeFacts;
       mark: number;
       /** The approval scope the mark was numbered under (`MergeAuthorization.guidance.scope`). */
@@ -166,6 +217,9 @@ type CarrierFacts =
       refused?: GuidanceRefusal;
     };
 
+/** A steer's pictures past those that ride, and its attached files, on their way to its task's folder. */
+export type Crossing = { pictures?: AttachmentRef[]; files?: MessageFile[] };
+
 /**
  * The typed facts of one wake. `kind` names what it is; everything else is
  * a fact the host read, never a sentence. A new wake adds its kind to its
@@ -182,7 +236,8 @@ export type WakeFacts =
   | CaptainFacts
   | TurnFacts
   | StartFacts
-  | NoticeFacts;
+  | NoticeFacts
+  | QuietLookFactsKind;
 
 /**
  * A wake whose facts are typed, with the ways out when it is a hold. `once`
@@ -209,6 +264,9 @@ export type WakeEnvelope = {
   text?: string;
 };
 
+type WakeRenderOptions = { timeZone?: string };
+type RenderableWake = string | Pick<WakeEnvelope, "facts" | "ways" | "text">;
+
 /**
  * One family's words: for each kind of its facts, the function that words
  * it from those facts and the wake's ways and text. The compiler holds a
@@ -219,6 +277,7 @@ export type KindWords<F extends { kind: string }> = {
   [K in F["kind"]]: (
     facts: Extract<F, { kind: K }>,
     wake: Pick<WakeEnvelope, "ways" | "text">,
+    options?: WakeRenderOptions,
   ) => string;
 };
 
@@ -248,6 +307,8 @@ export function captainTurn(
   askId?: string,
   through?: Through,
   tagSuggestion?: TagSuggestionFacts,
+  place?: CaptainInputPlace,
+  spoken?: true,
 ): TypedWake {
   return {
     facts: {
@@ -258,6 +319,8 @@ export function captainTurn(
       ...(askId ? { askId } : {}),
       ...(through ? { through } : {}),
       ...(tagSuggestion ? { tagSuggestion } : {}),
+      ...(place ? { place } : {}),
+      ...(spoken ? { spoken } : {}),
     },
   };
 }
@@ -281,22 +344,25 @@ export function replyWordsSpan(wake: WakeBody): { from: number; to: number } | u
   const words =
     wake.facts.kind === "crewmate-tab-line" ? crewmateTabLine(wake.facts) : wake.facts.words;
   if (words === undefined) return undefined;
-  const from = lead.length + 1;
+  // The words sit between their marks (`typedWords`), after the lead's line.
+  const from = lead.length + 1 + SERVED_WORDS_MARK.length;
   const to = from + words.length;
   return renderWake(wake).slice(from, to) === words ? { from, to } : undefined;
 }
 
 /**
  * The one renderer: a wake's prose, from its facts and ways, or its text
- * when the row holds prose. Pure and deterministic, so the
- * ledger's copy and the served copy are the same bytes.
+ * when the row holds prose. Deterministic for a given time zone, so the
+ * ledger and the served copy use the same words.
  */
-export function renderWake(wake: string | Pick<WakeEnvelope, "facts" | "ways" | "text">): string {
+export function renderWake(wake: RenderableWake, options?: WakeRenderOptions): string;
+export function renderWake(wake: RenderableWake): string;
+export function renderWake(wake: RenderableWake, options: WakeRenderOptions = {}): string {
   if (typeof wake === "string") return wake;
   const facts = wake.facts;
   if (!facts) return wake.text ?? "";
   try {
-    return renderFacts(facts, wake);
+    return renderFacts(facts, wake, options);
   } catch {
     // A known kind whose facts are not the shape this build words - a row
     // an older build queued, or a malformed one - is served as data, never
@@ -306,42 +372,52 @@ export function renderWake(wake: string | Pick<WakeEnvelope, "facts" | "ways" | 
 }
 
 const CARRIER_WORDS: KindWords<CarrierFacts> = {
-  "responses-cancelled": (facts, wake) =>
-    `${typeof facts.guidance === "string" ? facts.guidance : renderWake({ facts: facts.guidance, ways: wake.ways })}\n\nThe first mate cancelled response requests ${facts.requests.join(", ")}. Their history remains; do not submit new answers for those requests.`,
-  "response-request": (facts, wake) =>
-    `${typeof facts.guidance === "string" ? facts.guidance : renderWake({ facts: facts.guidance, ways: wake.ways })}\n\nResponse requested: ${facts.requestId}. In report.responses name request_id, a stable response_id, and status answered or not-yet-answered. The report text is your exact response. Submission saves it and queues the first mate immediately, even while work continues. Ordinary reports do not answer this request. When the answer belongs in your card's thread, write it there with reply and response instead: that line is your response and the captain's answer, which the first mate does not repeat; an interim line is neither.`,
+  "responses-cancelled": (facts, wake, options) =>
+    `${typeof facts.guidance === "string" ? facts.guidance : renderWake({ facts: facts.guidance, ways: wake.ways }, options)}\n\nThe first mate cancelled response requests ${facts.requests.join(", ")}. Their history remains; do not submit new answers for those requests.`,
+  "response-request": (facts, wake, options) =>
+    `${typeof facts.guidance === "string" ? facts.guidance : renderWake({ facts: facts.guidance, ways: wake.ways }, options)}\n\nResponse requested: ${facts.requestId}. In ${appTool("report")}.responses name request_id, a stable response_id, and status answered or not-yet-answered. The report text is your exact response. Submission saves it and queues the first mate immediately, even while work continues. Ordinary reports do not answer this request. When the answer belongs in your card's thread, write it there with ${appTool("reply")} and response instead: that line is your response and the captain's answer, which the first mate does not repeat; an interim line is neither.`,
   "captain-turn": (facts) =>
-    `[user]\n${facts.words}${facts.imagesDropped ? `\n\n${ATTACHMENTS_DROPPED_NOTE}` : ""}${
+    `[user]\n${typedWords(facts.words)}${facts.imagesDropped ? `\n\n${ATTACHMENTS_DROPPED_NOTE}` : ""}${
       facts.through ? `\n\n(${CAPTAIN_WORDS_FROM_THE_COMMAND})` : ""
-    }${isFeedbackRequest(facts.words) ? `\n\n${FEEDBACK_REQUEST_NOTE}` : ""}${
+    }${facts.spoken ? `\n\n(${spokenOnACallNote()})` : ""}${isFeedbackRequest(facts.words) ? `\n\n${FEEDBACK_REQUEST_NOTE}` : ""}${
       facts.tagSuggestion ? `\n\n${tagSuggestionNote(facts.tagSuggestion)}` : ""
     }${
       (facts.attachments?.length ?? 0) > TURN_IMAGES_MAX
         ? `\n\n${morePicturesFirstmateHint((facts.attachments?.length ?? 0) - TURN_IMAGES_MAX)}`
         : ""
     }`,
-  "attachments-kept": (facts, wake) =>
+  "attachments-kept": (facts, wake, options) =>
     `${
       typeof facts.guidance === "string"
         ? facts.guidance
-        : renderWake({ facts: facts.guidance, ...(wake.ways ? { ways: wake.ways } : {}) })
+        : renderWake({ facts: facts.guidance, ...(wake.ways ? { ways: wake.ways } : {}) }, options)
     }${
       // A steer whose every picture's copy was gone keeps only the line saying so.
       facts.attachments.length ? `\n\n[attached: ${attachmentWords(facts.attachments)}]` : "\n"
     }${facts.handed?.length ? `\n${handedPicturesLines(facts.handed)}` : ""}${
       facts.pending ? `\n${pendingPicturesLine(facts.pending, Boolean(facts.handed?.length))}` : ""
-    }${facts.briefed ? `\n${briefedPicturesLine(facts.briefed)}` : ""}`,
-  "kept-merge-guidance": (facts, wake) =>
+    }${facts.briefed ? `\n${briefedPicturesLine(facts.briefed)}` : ""}${
+      facts.handedFiles?.length || facts.missingFiles?.length
+        ? `\n${handedFilesLines(facts.handedFiles ?? [], facts.missingFiles ?? [])}`
+        : ""
+    }${facts.pendingFiles ? `\n${pendingFilesLine(facts.pendingFiles)}` : ""}${
+      facts.briefedFiles ? `\n${briefedFilesLine(facts.briefedFiles)}` : ""
+    }${
+      facts.referencedFiles?.length
+        ? `\n${referencedFilesLines(facts.referencedFiles, facts.taskMachine)}`
+        : ""
+    }`,
+  "kept-merge-guidance": (facts, wake, options) =>
     `${
       typeof facts.guidance === "string"
         ? facts.guidance
-        : renderWake({ facts: facts.guidance, ...(wake.ways ? { ways: wake.ways } : {}) })
-    }\n\n${guidanceMarkNote(facts.mark)}`,
-  "attachments-dropped": (facts, wake) =>
+        : renderWake({ facts: facts.guidance, ...(wake.ways ? { ways: wake.ways } : {}) }, options)
+    }\n\n${guidanceMarkNote(facts.mark, facts.issuer)}`,
+  "attachments-dropped": (facts, wake, options) =>
     `${ATTACHMENTS_DROPPED_NOTE}\n\n${
       typeof facts.guidance === "string"
         ? facts.guidance
-        : renderWake({ facts: facts.guidance, ...(wake.ways ? { ways: wake.ways } : {}) })
+        : renderWake({ facts: facts.guidance, ...(wake.ways ? { ways: wake.ways } : {}) }, options)
     }`,
 };
 
@@ -357,17 +433,26 @@ const WAKE_WORDS: KindWords<WakeFacts> = {
   ...TURN_WORDS,
   ...START_WORDS,
   ...NOTICE_WORDS,
+  ...QUIET_LOOK_WORDS,
 };
 
-function renderFacts(facts: WakeFacts, wake: Pick<WakeEnvelope, "ways" | "text">): string {
+/** Every wake kind, read off the map the compiler holds complete (`WAKE_WORDS`). */
+export const WAKE_KINDS = Object.keys(WAKE_WORDS) as WakeFacts["kind"][];
+
+function renderFacts(
+  facts: WakeFacts,
+  wake: Pick<WakeEnvelope, "ways" | "text">,
+  options: WakeRenderOptions,
+): string {
   // A kind this build does not know - a row a newer build queued - is
   // still served: its text if it carries one, else its facts as data.
   if (!Object.hasOwn(WAKE_WORDS, facts.kind)) return wake.text ?? unknownWake(facts, wake.ways);
   const words = WAKE_WORDS[facts.kind] as (
     facts: WakeFacts,
     wake: Pick<WakeEnvelope, "ways" | "text">,
+    options: WakeRenderOptions,
   ) => string;
-  return words(facts, wake);
+  return words(facts, wake, options);
 }
 
 export type DrainedWake = {
@@ -401,6 +486,16 @@ export const RESTART_REPLAY_NOTE =
   "Delivered again after a restart: the app closed - a quit or a crash - while your turn on the message below was running, so that turn may already have done part of it. Before you repeat a step, check what already took effect - your working copy and branch, a push, a pull request, a job or workflow you started, a card you showed - and carry on from there rather than doing it twice.";
 
 /**
+ * What a crewmate's retry says in place of the words its conversation
+ * already holds from the turn its provider failed (docs/inbox.md, "The
+ * honest retry", `HeldWords`): sending them again would only add a second
+ * copy to the conversation on every retry.
+ */
+// i18n-exempt: served to the crewmate's model
+export const PROVIDER_FAILED_RETRY_LINE =
+  "Your provider failed an earlier turn before it finished, so the app is sending its message again. That message is already above in this conversation and is not repeated here: carry on from it. Before you repeat a step, check what already took effect.";
+
+/**
  * How a crewmate's turn opens when its last turn called report and then
  * stopped before it ended clean - the provider failed it, or a quit or a
  * crash cut it (docs/inbox.md, "A report a failed turn kept"): the report
@@ -423,7 +518,11 @@ export function laneText(rows: readonly InboxRow[]): string {
 }
 
 /** The rows a lane's turn opens with: why its conversation is new, then why its last turn stopped. */
-const LEADING_KINDS: readonly string[] = ["conversation-restart", "turn-resumed"];
+const LEADING_KINDS: readonly string[] = [
+  "conversation-restart",
+  "turn-resumed",
+  "repair-returned",
+];
 
 /** A lane's rows in the order its turn reads them: the `LEADING_KINDS` first, the rest as they came. */
 export function leadingFirst<Row extends Pick<InboxRow, "facts">>(rows: readonly Row[]): Row[] {
@@ -457,8 +556,27 @@ export function withAttachmentsKept(
   attachments: readonly AttachmentRef[],
   pending = 0,
   briefed = 0,
+  fileCounts?: {
+    pendingFiles?: number;
+    briefedFiles?: number;
+    referencedFiles?: readonly ReferencedFile[];
+    taskMachine?: string;
+    crossing?: Crossing;
+  },
 ): TypedWake {
-  const more = { ...(pending ? { pending } : {}), ...(briefed ? { briefed } : {}) };
+  const more = {
+    ...(pending ? { pending } : {}),
+    ...(briefed ? { briefed } : {}),
+    ...(fileCounts?.crossing ? { crossing: fileCounts.crossing } : {}),
+    ...(fileCounts?.pendingFiles ? { pendingFiles: fileCounts.pendingFiles } : {}),
+    ...(fileCounts?.briefedFiles ? { briefedFiles: fileCounts.briefedFiles } : {}),
+    ...(fileCounts?.referencedFiles?.length
+      ? {
+          referencedFiles: [...fileCounts.referencedFiles],
+          ...(fileCounts.taskMachine ? { taskMachine: fileCounts.taskMachine } : {}),
+        }
+      : {}),
+  };
   if (typeof body === "string") {
     return {
       facts: { kind: "attachments-kept", guidance: body, attachments: [...attachments], ...more },
@@ -476,23 +594,34 @@ export function withAttachmentsKept(
 }
 
 /**
- * A recorded steer's body once its pictures past those that ride crossed to the task's folder:
- * its `attachments-kept` wrapper names those that arrived and counts those that did not, under
- * any response wrapper around it.
+ * A recorded steer's body once its pictures past those that ride and any attached files crossed
+ * to the task's folder: its `attachments-kept` wrapper names those that arrived and counts or
+ * names those that did not, under any response wrapper around it.
  */
 export function withHandedNamed(
   body: WakeBody,
   handed: readonly HandedPicture[],
   missing = 0,
+  files?: { handedFiles?: readonly HandedFile[]; missingFiles?: readonly MissingFile[] },
 ): WakeBody {
   if (typeof body === "string") return body;
   const named = (facts: WakeFacts): WakeFacts => {
     if (facts.kind === "attachments-kept") {
-      const { pending: _crossing, handed: _none, ...kept } = facts;
+      const {
+        pending: _crossing,
+        handed: _none,
+        pendingFiles: _crossingFiles,
+        handedFiles: _noneFiles,
+        missingFiles: _noneMissing,
+        crossing: _crossed,
+        ...kept
+      } = facts;
       return {
         ...kept,
         ...(handed.length ? { handed: [...handed] } : {}),
         ...(missing ? { pending: missing } : {}),
+        ...(files?.handedFiles?.length ? { handedFiles: [...files.handedFiles] } : {}),
+        ...(files?.missingFiles?.length ? { missingFiles: [...files.missingFiles] } : {}),
       };
     }
     if (
@@ -510,8 +639,13 @@ export function withHandedNamed(
  * the mark rides the message itself, so its crewmate can declare only
  * guidance it read. Pictures wrap outside it (`withAttachmentsKept`).
  */
-export function withGuidanceMark(body: WakeBody, mark: number, scope?: string): TypedWake {
-  const scoped = scope !== undefined ? { scope } : {};
+export function withGuidanceMark(
+  body: WakeBody,
+  mark: number,
+  scope?: string,
+  issuer?: MergeIssuer,
+): TypedWake {
+  const scoped = { ...(scope !== undefined ? { scope } : {}), ...(issuer ? { issuer } : {}) };
   if (typeof body === "string") {
     return { facts: { kind: "kept-merge-guidance", guidance: body, mark, ...scoped } };
   }
@@ -541,14 +675,37 @@ export function guidanceOf(
       ...(facts.leads !== undefined ? { leads: facts.leads } : {}),
       ...(facts.refused !== undefined ? { refused: facts.refused } : {}),
     };
+  const inner = wrappedOf(facts);
+  return inner ? guidanceOf(inner) : undefined;
+}
+
+/** A lane row's own kind beneath the wrappers a send puts on it. */
+export function innerKindOf(facts: WakeFacts | undefined): WakeFacts["kind"] | undefined {
+  const inner = wrappedOf(facts);
+  return inner ? innerKindOf(inner) : facts?.kind;
+}
+
+/** The message a row carries under every wrapper a send put on it. */
+export function innerFactsOf(facts: WakeFacts | undefined): WakeFacts | undefined {
+  const inner = wrappedOf(facts);
+  return inner ? innerFactsOf(inner) : facts;
+}
+
+/**
+ * The message one wrapper a send puts on a lane row carries - its guidance mark, its pictures, a
+ * tracked answer's request or cancellation - if it carries one; `guidanceOf` and `innerKindOf`
+ * both unwrap through it, so a crew stop's hold (#357) and the mark order read the same rows.
+ */
+function wrappedOf(facts: WakeFacts | undefined): WakeFacts | undefined {
   if (
-    (facts?.kind === "attachments-kept" ||
+    (facts?.kind === "kept-merge-guidance" ||
+      facts?.kind === "attachments-kept" ||
       facts?.kind === "attachments-dropped" ||
       facts?.kind === "response-request" ||
       facts?.kind === "responses-cancelled") &&
     typeof facts.guidance !== "string"
   )
-    return guidanceOf(facts.guidance);
+    return facts.guidance;
   return undefined;
 }
 
@@ -674,6 +831,52 @@ export function withoutFiles(row: InboxRow): InboxRow {
       return inner;
     }),
   };
+}
+
+/**
+ * What a steer's row still has crossing to its task's folder beneath a tracked answer's wrapper,
+ * with how many of its pictures past those that ride were gone before it was recorded: those
+ * its row counts as not arrived (`pending`) beyond the ones crossing.
+ */
+export function crossingOf(
+  facts: WakeFacts | undefined,
+): { pictures: AttachmentRef[]; files: MessageFile[]; gone: number } | undefined {
+  if (
+    (facts?.kind === "response-request" || facts?.kind === "responses-cancelled") &&
+    typeof facts.guidance !== "string"
+  )
+    return crossingOf(facts.guidance);
+  if (facts?.kind !== "attachments-kept" || !facts.crossing) return undefined;
+  const pictures = facts.crossing.pictures ?? [];
+  return {
+    pictures,
+    files: facts.crossing.files ?? [],
+    gone: Math.max(0, (facts.pending ?? 0) - pictures.length),
+  };
+}
+
+/** A captain's reply that keeps the files still crossing to its task's folder (`replyCrossingOf`). */
+export function withFilesCrossing(body: WakeBody, crossing: ReplyFilesCrossing): WakeBody {
+  if (typeof body === "string") return body;
+  return {
+    ...body,
+    facts: mapGuidance(body.facts, (facts) =>
+      facts.kind === "thread-reply" ? { ...facts, filesCrossing: crossing } : facts,
+    ),
+  };
+}
+
+/**
+ * The files a captain's reply on a lane row still has crossing to its task's folder, beneath every
+ * wrapper a send put on it, with the title of the card it answers.
+ */
+export function replyCrossingOf(
+  facts: WakeFacts | undefined,
+): { crossing: ReplyFilesCrossing; title: string } | undefined {
+  const inner = innerFactsOf(facts);
+  return inner?.kind === "thread-reply" && inner.filesCrossing
+    ? { crossing: inner.filesCrossing, title: inner.card.title }
+    : undefined;
 }
 
 /** The pictures a lane row's message keeps copies of, in order: a choice's included. */

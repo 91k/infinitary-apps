@@ -20,3 +20,5 @@ export declare function waitOutGitHub(
     log?: (line: string) => void;
   },
 ): void;
+/** Main's sort's patience: 30 seconds between tries, for up to 10 minutes a read. */
+export declare const SORT_PATIENCE: { pauseMs: number; patienceMs: number };

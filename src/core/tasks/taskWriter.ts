@@ -1,12 +1,14 @@
 import { isForkReview } from "@shared/mergeReview";
 import { deliveryForRecord } from "@shared/repos";
 import type { WorkShape } from "@shared/routingPolicy";
-import { askedFromTheCommand, THROUGH_THE_COMMAND } from "../askedFromTheCommand";
+import type { TaskTime } from "@shared/taskTime";
+import { throughNow } from "../askedFromTheCommand";
 import { AskStore } from "../storage/askStore";
 import { currentChange, placeStories, storyLedgers } from "../storage/changeProjection";
 import type { AppDatabase } from "../storage/db";
 import { ProjectStore } from "../storage/projectStore";
 import {
+  type AskAttribution,
   type InsertTaskEvent,
   type TaskConcern,
   type TaskConcernRelation,
@@ -18,9 +20,26 @@ import { type TaskLink, TaskLinkStore, type TaskLinkType } from "../storage/task
 import { type TaskDelivery, type TaskRecord, TaskStore } from "../storage/taskRecords";
 import type { TaskReferenceStore } from "../storage/taskReferenceStore";
 import { TaskSessionStore } from "../storage/taskSessionStore";
+import { closedIn } from "./taskCloses";
 import type { BlockingEdge } from "./taskGraph";
 import type { TaskServiceOptions } from "./taskService";
 import { compactTimeline } from "./timelineCompaction";
+
+/**
+ * The ref every go carries, so one indexed read finds it: the captain's
+ * queue's line, a requested start's line when it ended short of its claim,
+ * the start as is, and a claim's starting line, since a claim follows only
+ * a go (`TaskStarts.recordGo`).
+ */
+export const START_GO_REF = "start-go";
+
+/**
+ * Who invalidated the presentation (`TaskService.invalidatePresentation`):
+ * a computer's declared runs as the home reads them, this computer's own
+ * heavy-run line, the card stack, or the projects the board names. The
+ * freeze recorder's pass record names the board push it sets off by it.
+ */
+export type PresentationSource = "computer-loads" | "load-line" | "cards" | "projects";
 
 /**
  * One committed mutation, as the protocol sees it: the board sequence it
@@ -46,12 +65,15 @@ export type TaskChange = {
    * reads every row's live facts again.
    */
   presentation?: true;
+  /** Who invalidated it, when they named themselves. */
+  presentationBy?: PresentationSource[];
 };
 
 export type TaskChangeListener = (change: TaskChange) => void;
 
 type PendingChange = {
   presentation: boolean;
+  presentationBy: Set<PresentationSource>;
   republish: boolean;
   taskIds: Set<string>;
   events: TaskEvent[];
@@ -62,6 +84,7 @@ type PendingChange = {
 function freshPending(): PendingChange {
   return {
     presentation: false,
+    presentationBy: new Set(),
     republish: false,
     taskIds: new Set(),
     events: [],
@@ -156,6 +179,23 @@ export class TaskWriter {
         blocksIn: Map<string, BlockingEdge[]>;
         activeWaiters: Map<string, TaskRecord[]>;
         facts: Map<object, Map<symbol, unknown>>;
+        /** Each message's attached tasks, read ahead for the thread walk (`AskThreads.readAhead`). */
+        attributions: Map<string, AskAttribution[]>;
+        /** Each task's origin events, read ahead for the thread walk. */
+        originEvents: Map<string, TaskEvent[]>;
+        /** Each task's latest stop line, or none (`latestStopLine`). */
+        stopLines: Map<string, TaskEvent | undefined>;
+        /** When each task's first start go was written, or none (`startGoAt`). */
+        startGoes: Map<string, number | undefined>;
+        /** The task each card was raised on (`cardRaisedOn`). */
+        raisedOn: Map<string, string | undefined>;
+        /** Each task's last report time (`lastReportAt`), undefined for none. */
+        lastReports: Map<string, number | undefined>;
+        /** Each task's latest restart note (`restartObservation`), undefined for none. */
+        restarts: Map<string, Pick<TaskEvent, "at" | "text"> | undefined>;
+        /** Each side's escalation refs by task (`escalationRefs`). */
+        escalatedTo: Map<string, string[]>;
+        escalatedFrom: Map<string, string[]>;
       }
     | undefined;
   readonly events: TaskEventStore;
@@ -166,6 +206,12 @@ export class TaskWriter {
   readonly projects: ProjectStore;
   readonly now: () => number;
   readonly listeners = new Set<TaskChangeListener>();
+  /**
+   * A closed task's time as its record's Timeline tab reads it, from owners
+   * the writer does not hold (the crewmate's sessions, its cards); set once
+   * they exist. While unset a close keeps no totals.
+   */
+  timeAtClose: ((record: TaskRecord) => TaskTime) | undefined;
   /** Nesting depth of `write()`; only the outermost commit notifies. */
   depth = 0;
   pending: PendingChange = freshPending();
@@ -174,12 +220,82 @@ export class TaskWriter {
     this.db = options.db;
     this.store = new TaskStore(options.db, { keep: true, freeze: options.strict ?? false });
     this.events = new TaskEventStore(options.db);
-    this.links = new TaskLinkStore(options.db);
+    this.links = new TaskLinkStore(options.db, () => this.projection);
     this.references = this.store.references;
     this.asks = new AskStore(options.db);
     this.conversations = new TaskSessionStore(options.db);
     this.projects = new ProjectStore(options.db);
     this.now = options.now ?? (() => Date.now());
+  }
+
+  /** A task's latest stop line (`TaskEventStore.latestStopLine`), read once a projection. */
+  latestStopLine(id: string): TaskEvent | undefined {
+    const lines = this.projection?.stopLines;
+    if (lines?.has(id)) return lines.get(id);
+    const line = this.events.latestStopLine(id);
+    lines?.set(id, line);
+    return line;
+  }
+
+  /**
+   * When the task's first start go was written (`TaskStarts.recordGo`), if
+   * one was, read once a projection.
+   */
+  startGoAt(id: string): number | undefined {
+    const goes = this.projection?.startGoes;
+    if (goes?.has(id)) return goes.get(id);
+    const at = this.events.latestAtForRefEach([id], START_GO_REF).get(id);
+    goes?.set(id, at);
+    return at;
+  }
+
+  /** The task a card was raised on, if any, read once per synchronous projection. */
+  cardRaisedOn(cardId: string): string | undefined {
+    const known = this.projection?.raisedOn;
+    if (known?.has(cardId)) return known.get(cardId);
+    const taskId = this.events.latestTaskForRef("card_raised", cardId);
+    known?.set(cardId, taskId);
+    return taskId;
+  }
+
+  /** `TaskEventStore.escalationRefs`, read once per synchronous projection. */
+  escalationRefs(taskId: string, side: "escalated_to" | "escalated_from"): string[] {
+    const known =
+      side === "escalated_to" ? this.projection?.escalatedTo : this.projection?.escalatedFrom;
+    const held = known?.get(taskId);
+    if (held) return [...held];
+    const refs = this.events.escalationRefs(taskId, side);
+    known?.set(taskId, refs);
+    return [...refs];
+  }
+
+  /**
+   * Reads ahead into the current projection the per-task facts the crew
+   * roster reads of each of these tasks - its last report, its latest
+   * restart note, its stronger-model moves both ways, its references, its
+   * links and its live parts - one statement per kind for the lot, where
+   * each reader would read one task at a time. Each reader takes what it
+   * finds here and reads the rest itself, so its answer is the same.
+   */
+  readAheadTaskFacts(taskIds: readonly string[]): void {
+    const projection = this.projection;
+    if (!projection || taskIds.length === 0) return;
+    const unreported = taskIds.filter((id) => !projection.lastReports.has(id));
+    const reported = this.events.latestAtEach(unreported, "report");
+    for (const id of unreported) projection.lastReports.set(id, reported.get(id));
+    const unrestarted = taskIds.filter((id) => !projection.restarts.has(id));
+    const restarts = this.events.latestRestartObservations(unrestarted);
+    for (const id of unrestarted) projection.restarts.set(id, restarts.get(id));
+    for (const [side, held] of [
+      ["escalated_to", projection.escalatedTo],
+      ["escalated_from", projection.escalatedFrom],
+    ] as const) {
+      const unread = taskIds.filter((id) => !held.has(id));
+      for (const [id, refs] of this.events.escalationRefsOf(unread, side)) held.set(id, refs);
+    }
+    this.references.prime(taskIds);
+    this.links.prime(taskIds);
+    this.store.primeLiveChildren(taskIds);
   }
 
   /** A task by id or by key (`FM3K-12`, any case); tools accept either. */
@@ -252,6 +368,7 @@ export class TaskWriter {
       try {
         result = this.db.transaction(() => {
           const value = inner();
+          this.keepClosedTimes();
           if (this.hasPendingChange()) seq = this.store.bumpBoardSeq();
           return value;
         })();
@@ -277,6 +394,7 @@ export class TaskWriter {
           reset: pending.reset,
           ...(pending.republish ? { republish: true as const } : {}),
           ...(pending.presentation ? { presentation: true as const } : {}),
+          ...(pending.presentationBy.size ? { presentationBy: [...pending.presentationBy] } : {}),
         };
         for (const listener of this.listeners) {
           try {
@@ -288,6 +406,29 @@ export class TaskWriter {
       }
       return result;
     };
+  }
+
+  /**
+   * Each task this write closed keeps its time totals in the same commit
+   * (docs/task-record.md, "A finished task's time, kept"), after every other
+   * write of it, so the read sees the close as listeners will. A read that
+   * fails keeps nothing for that task and never stops the close.
+   */
+  private keepClosedTimes(): void {
+    const read = this.timeAtClose;
+    if (!read) return;
+    for (const id of new Set(closedIn(this.pending))) {
+      const record = this.store.get(id);
+      if (!record || record.closedAt === null) continue;
+      try {
+        this.write(() => {
+          this.store.times.keep(id, read(record));
+          this.touch(id);
+        })();
+      } catch (caught) {
+        console.warn("[tasks] keeping a closed task's time failed:", caught);
+      }
+    }
   }
 
   private hasPendingChange(): boolean {
@@ -357,10 +498,11 @@ export class TaskWriter {
    * transaction; those tasks are touched so their readers read it.
    */
   addEvent(written: InsertTaskEvent, about: readonly string[] = []): number {
-    // The captain's own command acts as the captain; what it causes says so (INF-1895).
+    // The captain's own command and a call's voice act as the captain; what they cause says so (INF-1895).
+    const through = throughNow();
     const event: InsertTaskEvent =
-      written.actor === "captain" && askedFromTheCommand()
-        ? { ...written, data: { ...written.data, through: THROUGH_THE_COMMAND } }
+      written.actor === "captain" && through
+        ? { ...written, data: { ...written.data, through } }
         : written;
     const id = this.events.insert(event);
     this.touch(event.taskId);
@@ -467,22 +609,26 @@ export class TaskWriter {
       deliveryForRecord(
         record,
         record.repoId ? this.options.repos?.get(record.repoId)?.delivery : undefined,
+        record.repoId ? this.options.repos?.get(record.repoId) : undefined,
       );
     const delivery = { ...(record.delivery ?? {}), ...patch, mode };
     // The current change's story ledger is the one in `presentation`, so a
     // write that selects another change moves its ledger there (INF-2490).
-    if (delivery.presentation || delivery.presentations)
+    if (delivery.presentation || delivery.presentations) {
+      const current = currentChange(delivery, record.branch);
       Object.assign(
         delivery,
         placeStories(
           storyLedgers(delivery),
           record.branch,
-          currentChange(delivery, record.branch).branch,
+          current.branch,
           delivery.checkTarget && isForkReview(delivery.checkTarget)
             ? delivery.checkTarget.number
             : undefined,
+          current.number,
         ),
       );
+    }
     // Kept files own the bytes. CI polls and event rows never copy transcripts.
     if (delivery.liveValidation)
       delivery.liveValidation = {

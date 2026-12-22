@@ -1,10 +1,12 @@
 import { AUTOMATIC_COMPUTER } from "@shared/placement";
-import type { QuotaProviderView, QuotaSnapshotView } from "@shared/quota";
+import type { QuotaProviderView } from "@shared/quota";
 import type { RepoView } from "@shared/repos";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { computerSelectors } from "../../../tests/helpers/accountSelectors";
 import { fakeCrewmate, setup } from "../../../tests/helpers/crewHarness";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { AT, CODEX, FINISHED, GROK, row, snapshot } from "../../../tests/helpers/placedWorkRecord";
+import { AccountSelectors, SelectionMarks } from "../computers/accountChoice";
 import { AutomaticPlacement } from "../placed/automaticPlacement";
 import { ComputerResourceFeed } from "../placed/computerResourceFeed";
 import { ComputerResources } from "../placed/computerResources";
@@ -367,6 +369,7 @@ describe("INF-443 learned placed-work ranking", () => {
       placementRequirements: { systems: ["macos"], chips: ["arm64"] },
     } as RepoView;
     const placement = new AutomaticPlacement({
+      selectors: () => computerSelectors(() => null),
       tasks: w.tasks,
       resources: feed,
       work,
@@ -426,6 +429,118 @@ describe("INF-443 learned placed-work ranking", () => {
       w.db.close();
     },
   );
+
+  // INF-11370 (INF-11366's plan, part 1, gap 7): the home's one record gives
+  // every computer's selector the work running on each of its accounts.
+  it("charges a computer's own reading with the work running there, never with another computer's", () => {
+    const w = world();
+    w.learn();
+    w.scores.observe("studio", snapshot(AT, [row("grok", "studio-grok")]));
+    const charged = (source: string, accountId: string) =>
+      w.scores.score(row("grok", accountId), AT, undefined, w.scores.data(AT), source).charge
+        ?.windows[0]?.points;
+    expect(charged("mini", "mini-grok")).toBe(0);
+    expect(charged("studio", "studio-grok")).toBe(0);
+
+    // A task on the Mac mini, bound to its account there by id with the computer beside it.
+    w.seed("there", "mini");
+    w.route("there");
+    w.tasks.starts.dispatch("there", {
+      workspace: { repoDir: "", worktreeDir: "", branch: "" },
+      accountId: "mini-grok",
+      assignee: "crewmate",
+    });
+    const mini = charged("mini", "mini-grok");
+    expect(mini).toBeGreaterThan(0);
+    expect(charged("studio", "studio-grok")).toBe(0);
+
+    // The same work on the studio's account charges the studio's reading alike.
+    w.seed("elsewhere", "studio");
+    w.route("elsewhere");
+    w.tasks.starts.dispatch("elsewhere", {
+      workspace: { repoDir: "", worktreeDir: "", branch: "" },
+      accountId: "studio-grok",
+      assignee: "crewmate",
+    });
+    expect(charged("studio", "studio-grok")).toBeCloseTo(mini ?? 0);
+    expect(charged("mini", "mini-grok")).toBeCloseTo(mini ?? 0);
+    w.db.close();
+  });
+
+  // INF-11370 (INF-11366's plan, part 1, gap 7): a computer that runs work
+  // counts the work already running on each of its accounts when it picks
+  // one, as this Mac does for its own.
+  it("starts a task on the account with no work running, on a computer that runs work as on this Mac", async () => {
+    // Two Claude logins: each is its own allowance (Grok and Codex name no login).
+    const fable = { provider: "anthropic-claude", id: "claude-fable-5-1", name: "Fable" };
+    const reading = (id: string, remaining: number) => ({
+      ...row("claude", id, remaining),
+      account: `${id}@example.com`,
+    });
+    const pickWithOneBusy = async (where: "mini" | null, busy: string) => {
+      const w = world(FINISHED, fable);
+      const source = where ?? "home";
+      const ids = [`${source}-a`, `${source}-b`];
+      w.scores.observe(
+        source,
+        snapshot(
+          AT - 3600000,
+          ids.map((id) => reading(id, 38)),
+        ),
+      );
+      for (const id of ids)
+        w.usage.record({
+          taskId: "firstmate",
+          accountId: id,
+          model: fable,
+          usage: { cost: 289.61, costSource: "listed-prices" },
+          at: AT - 1000,
+        });
+      const readings = ids.map((id) => reading(id, 19));
+      w.scores.observe(source, snapshot(AT, readings));
+      w.seed("running", where ?? undefined);
+      w.route("running", fable);
+      w.tasks.starts.dispatch("running", {
+        workspace: { repoDir: "", worktreeDir: "", branch: "" },
+        accountId: `${source}-${busy}`,
+        assignee: "crewmate",
+      });
+      const facts = {
+        accounts: ids.map((id) => ({
+          id,
+          providerId: "anthropic-claude",
+          kind: "subscription_oauth" as const,
+          label: `${id}@example.com`,
+          enabled: true,
+          connected: true,
+          pinned: false,
+          createdAt: 1,
+          claudeLogin: "own-folder" as const,
+        })),
+        quota: snapshot(AT, readings),
+        served: ids.map((accountId) => ({ accountId, models: [fable] })),
+      };
+      const selectors = new AccountSelectors({
+        home: () => (where === null ? facts : null),
+        said: () => (where === null ? null : { providers: [], ...facts }),
+        projectOf: () => null,
+        decisions: w.decisions,
+        marks: new SelectionMarks(() => AT),
+        placedWork: w.scores,
+        now: () => AT,
+      });
+      w.seed("next", where ?? undefined);
+      const picked = await selectors.at(where).pickForSpawn("next", "anthropic-claude", {
+        model: fable.id,
+      });
+      w.db.close();
+      return picked.accountId;
+    };
+    expect(await pickWithOneBusy("mini", "a")).toBe("mini-b");
+    expect(await pickWithOneBusy("mini", "b")).toBe("mini-a");
+    expect(await pickWithOneBusy(null, "a")).toBe("home-b");
+    expect(await pickWithOneBusy(null, "b")).toBe("home-a");
+  });
 
   it("keeps Claude logins separate and learns each window independently", () => {
     const w = world(FINISHED, { ...GROK, provider: "anthropic-claude", id: "claude-fable-5-1" });
@@ -714,18 +829,17 @@ describe("INF-443 learned placed-work ranking", () => {
   });
 });
 
-// The captain's keep-apart answer ("work moves by itself only between plans of
-// one kind, and a card offers the switch across") and review finding F4: a
-// task whose project's plan side is spent waits on that side, never taking
-// the other side's room.
-describe("a task whose project's plan side has no room", () => {
-  function sidedRouter(onSpentAt: (providers: string[], deviceId?: string) => void) {
+// The captain's ask (docs/subscriptions-tab.md, "Use on"): a task whose
+// project's only allowed account is spent waits as spent allowance does,
+// and never binds an account whose Use on leaves its project out.
+describe("a task whose project's allowed account has no room", () => {
+  function limitedRouter(onSpentAt: (providers: string[], deviceId?: string) => void) {
     const w = world();
     const rows = [row("grok", "home-grok", 84), row("grok", "mini-grok", 0)];
     const catalog = buildModelsCatalog([GROK], rows, new Date(AT).toISOString(), AT);
-    const sides: Record<string, "work" | "personal"> = {
-      "home-grok": "work",
-      "mini-grok": "personal",
+    const useOn: Record<string, readonly string[] | undefined> = {
+      "home-grok": ["project-other"],
+      "mini-grok": undefined,
     };
     const accounts = new AccountSelector({
       decisions: w.decisions,
@@ -744,11 +858,9 @@ describe("a task whose project's plan side has no room", () => {
         withheldReason: () => undefined,
         pinnedAccount: () => undefined,
         markSelected: () => {},
-        planSideSync: (id) => sides[id],
+        limitedToSync: (id) => useOn[id],
       },
-      // The project last ran on the personal plan, now spent.
-      projectSide: () => "personal",
-      projectAccount: () => "mini-grok",
+      projectOf: () => "project-site",
     });
     const router = new Router({
       settings: w.settings,
@@ -760,12 +872,12 @@ describe("a task whose project's plan side has no room", () => {
         accounts.crewAccount(provider, model, placed, taskId),
       onSpentAt,
     });
-    return { w, accounts, router };
+    return { w, accounts, router, useOn };
   }
 
-  it("waits on its own side's spent allowance and binds no account on the other side", async () => {
+  it("waits on its allowed account's spent allowance and binds no left-out account", async () => {
     const onSpentAt = vi.fn();
-    const { w, accounts, router } = sidedRouter(onSpentAt);
+    const { w, accounts, router } = limitedRouter(onSpentAt);
     w.seed("waiting");
     const routed = router.decide(
       "waiting",
@@ -773,20 +885,18 @@ describe("a task whose project's plan side has no room", () => {
       { kind: "implement", basis: "plan", basis_verified: true },
       { placed: w.scores.data(AT) },
     );
-    // The model reads its side's spent allowance: nothing is chosen, and the
-    // run-out path hears which provider's allowance holds the work.
+    // The model reads the allowed account's spent allowance: nothing is
+    // chosen, and the run-out path hears which provider's allowance holds it.
     expect(routed.choice).toBeUndefined();
     expect(onSpentAt).toHaveBeenCalledWith(["xai"], undefined);
     expect(await accounts.selectForSpawn("waiting", "xai", { model: GROK.id })).toBeUndefined();
-    expect(accounts.waitsApartOn("waiting", "mini-grok")).toBe(true);
     w.db.close();
   });
 
-  it("starts on the other side's account once the captain's switch card moves it", async () => {
-    const { w, accounts, router } = sidedRouter(() => {});
+  it("starts on the other account once its Use on lists the project", async () => {
+    const { w, accounts, router, useOn } = limitedRouter(() => {});
     w.seed("waiting");
-    accounts.cross("waiting", "home-grok");
-    expect(accounts.waitsApartOn("waiting", "mini-grok")).toBe(false);
+    useOn["home-grok"] = ["project-other", "project-site"];
     const routed = router.decide(
       "waiting",
       "Build",

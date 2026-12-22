@@ -7,7 +7,13 @@ import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { integrationNameSchema } from "../../shared/integrations";
-import { githubIntegration, IntegrationSettingsStore, IntegrationsService, PanelAsks } from ".";
+import {
+  GMAIL_ACTIONS,
+  githubIntegration,
+  IntegrationSettingsStore,
+  IntegrationsService,
+  PanelAsks,
+} from ".";
 import { APP_EVENTS, TASK_CLOSED_EVENT, TASK_EVENTS_ID, TASK_TAGGED_EVENT } from "./appEvents";
 import type { IntegrationActionSpec, IntegrationBinding } from "./binding";
 import { IntegrationOutcomeUnknown } from "./binding";
@@ -44,8 +50,15 @@ function github(signIns: Map<string, { state: ForgeSignInState; login: string | 
 function mcpNames(names: { id: string; name: string }[]): IntegrationBinding {
   return {
     kind: "mcp",
-    many: true,
-    connections: () => names.map((row) => ({ ...row, account: null, health: "ok", actions: [] })),
+    // Each row is a server of its own, as the MCP binding names one by what it runs.
+    connections: () =>
+      names.map((row) => ({
+        ...row,
+        account: null,
+        health: "ok",
+        actions: [],
+        service: { key: row.id },
+      })),
     add: vi.fn(async () => {
       throw new Error("a reserved name must never reach the server");
     }),
@@ -225,6 +238,7 @@ describe("IntegrationsService", () => {
           account: "octo",
           health: "ok",
           paused: false,
+          groupRules: [],
           actions: [
             {
               name: "read",
@@ -348,7 +362,6 @@ describe("One owner for integration names (INF-946)", () => {
     const waiting: (() => void)[] = [];
     const binding: IntegrationBinding = {
       kind: "mcp",
-      many: true,
       connections: () => rows.map((row) => ({ ...row, account: null, health: "ok", actions: [] })),
       add: async (input, claim) => {
         const { name } = input as { name: string };
@@ -430,6 +443,82 @@ describe("One owner for integration names (INF-946)", () => {
     expect(() =>
       integrations.configure("mcp-studio-notes", { name: "MCP-studio-notes-2" }),
     ).toThrow("An integration is already named Studio-notes. Choose another name.");
+  });
+
+  // INF-8837 problem 2: a page that shows an error and never comes back held
+  // the wait, and the MCP form's Connect, until the person pressed Cancel.
+  it("ends a sign-in whose page never comes back, and says it timed out", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const { service } = open([browserKind().binding]);
+      const integrations = service();
+      const refusal = integrations.signIn("stand-in").then(
+        () => "signed in",
+        (error: Error) => error.message,
+      );
+      let settled = false;
+      void refusal.then(() => (settled = true));
+      // The 15 minutes `integrationsSignInTimedOut` promises in every language.
+      await vi.advanceTimersByTimeAsync(15 * 60_000 - 1_000);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(settled).toBe(true);
+      expect(await refusal).toBe(
+        "The sign-in to Stand-in timed out: nothing came back from its page in 15 minutes. Try again.",
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  /** MCP servers whose additions open a sign-in page and wait until it ends. */
+  function signInServers() {
+    const reopened: string[] = [];
+    const binding: IntegrationBinding = {
+      kind: "mcp",
+      connections: () => [],
+      add: (input, _claim, handle) =>
+        new Promise<string>((_resolve, reject) => {
+          const { name } = input as { name: string };
+          handle?.signal.addEventListener("abort", () => reject(new Error("ended")));
+          const page = `https://sign-in.example/${encodeURIComponent(name)}`;
+          handle?.opened({ page, again: async () => void reopened.push(page) });
+        }),
+      check: async () => {},
+      remove: () => {},
+      call: async () => ({ text: "answered" }),
+    };
+    return { binding, reopened };
+  }
+
+  // INF-8837 problem 1's review: a refilled MCP form ends its own server's
+  // sign-in, never one another window or a retry started since, even under
+  // the same name once the first let it go.
+  it("ends and reopens a sign-in only by the attempt it was for", async () => {
+    const mcp = signInServers();
+    const { service } = open([mcp.binding]);
+    const integrations = service();
+    const first = integrations.add("mcp", { name: "Notes" }, true, "first-form");
+    expect(integrations.view().signingIn).toMatchObject({ name: "Notes", attempt: "first-form" });
+    integrations.cancelSignIn("first-form");
+    await expect(first).rejects.toThrow("The sign-in was cancelled.");
+
+    const second = integrations.add("mcp", { name: "Notes" }, true, "second-form");
+    let settled = false;
+    void second.catch(() => {}).finally(() => (settled = true));
+    await expect(integrations.openSignInPage("first-form")).rejects.toThrow(
+      "No sign-in is waiting.",
+    );
+    integrations.cancelSignIn("first-form");
+    // A cancelled sign-in has settled by the next turn of the event loop.
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(settled).toBe(false);
+    expect(mcp.reopened).toEqual([]);
+
+    await integrations.openSignInPage("second-form");
+    expect(mcp.reopened).toEqual(["https://sign-in.example/Notes"]);
+    integrations.cancelSignIn("second-form");
+    await expect(second).rejects.toThrow("The sign-in was cancelled.");
   });
 
   it("holds the name a sign-in will take until it comes back or is cancelled", async () => {
@@ -671,6 +760,67 @@ describe("per-action approval (INF-950)", () => {
       ],
     });
     expect((await crew.call("Notes", "add_note", { text: "Not allowed" })).refused).toBe("refused");
+  });
+
+  // INF-9048: a place's question up on a card is drawn again when the
+  // action's rule changes, so its default follows the setting; the redraw
+  // reads the rule, so it must find the change already saved.
+  it("tells a rule change only once the new rule and switch are saved", () => {
+    const f = fixture();
+    const seen: (string | undefined)[] = [];
+    const service: IntegrationsService = new IntegrationsService({
+      ...f.options,
+      ruleChanged: () => {
+        const ref = f.store.connections()["mcp-notes"]?.ref;
+        seen.push(service.actionRule("mcp-notes", ref, "add_note"));
+      },
+    });
+    service.view();
+    service.setRule("mcp-notes", "add_note", true);
+    service.configure("mcp-notes", { actions: { add_note: false } });
+    service.configure("mcp-notes", { actions: { add_note: true } });
+    service.configure("mcp-notes", { name: "Home notes" });
+    expect(seen).toEqual(["allow", "never", "ask"]);
+  });
+
+  // The captain's answer on INF-9048's review: "Keep Allow once when Infinitary did not ask
+  // about that send". The place's question says whether the app's own card came before it.
+  it("marks a place's question about a call that ran with no card of the app's own, and no other", async () => {
+    const f = fixture();
+    const service = f.open();
+    const confirm = {
+      message: "Add a note to the list?",
+      options: [
+        { value: "ALLOW_ONCE", label: "Allow once" },
+        { value: "ALLOW_TOOL_ALWAYS", label: "Always allow this tool" },
+      ],
+      state: "approval-add_note-1",
+      tool: "add_note",
+    };
+    vi.mocked(f.binding.call).mockResolvedValue({ text: "", confirm });
+    const tasks = service.forTask("task-1");
+
+    await tasks.call(
+      "Notes",
+      "add_note",
+      { text: "Water the ferns" },
+      undefined,
+      "The captain asked",
+    );
+    await service.sendAsk("task-1", f.latest().id, "once");
+    expect(f.latest().confirm).toEqual(confirm);
+
+    service.setRule("mcp-notes", "add_note", true);
+    await tasks.call(
+      "Notes",
+      "add_note",
+      { text: "Water the ferns" },
+      undefined,
+      "The captain asked",
+    );
+    expect(f.latest().confirm).toEqual({ ...confirm, unasked: true });
+    await service.sendAsk("task-1", f.latest().id, "once", "ALLOW_ONCE");
+    expect(f.latest().confirm).toEqual({ ...confirm, unasked: true });
   });
 
   it("reports an unknown outward outcome honestly even when Always allow skips the card", async () => {
@@ -1089,7 +1239,6 @@ describe("off actions past an older build's count (INF-1407)", () => {
     }));
     const binding: IntegrationBinding = {
       kind: "mcp",
-      many: true,
       connections: () => [
         { id: "mcp-github", name: "GitHub MCP server", account: "octo", health: "ok", actions },
         { id: "mcp-notes", name: "Notes", account: null, health: "ok", actions: [] },
@@ -1355,5 +1504,75 @@ describe("a panel is one more caller (INF-2334 piece 1)", () => {
       [read, null],
     ]);
     expect(failed.text).toContain("429 Too Many Requests");
+  });
+});
+
+// Source: INF-10198, finding 5, the captain's pick to build it.
+describe("the integrations list names each action's required inputs", () => {
+  it("reads them from the input schema each action declares, Gmail's and an MCP server's own", async () => {
+    const getIssue: IntegrationActionSpec = {
+      name: "get_issue",
+      label: "get issue",
+      effect: "reads",
+      description: "The GitHub MCP server's get_issue tool.",
+      input: z.unknown(),
+      schema: {
+        type: "object",
+        properties: {
+          owner: { type: "string" },
+          repo: { type: "string" },
+          issue_number: { type: "number" },
+        },
+        required: ["owner", "repo", "issue_number"],
+      },
+    };
+    const binding: IntegrationBinding = {
+      kind: "mcp",
+      connections: () => [
+        { id: "mcp-mail", name: "Mail", account: null, health: "ok", actions: GMAIL_ACTIONS },
+        {
+          id: "mcp-github",
+          name: "GitHub MCP server",
+          account: null,
+          health: "ok",
+          actions: [getIssue],
+        },
+      ],
+      check: async () => {},
+      remove: () => {},
+      call: async () => {
+        throw new Error("listing calls no tool");
+      },
+    };
+    const service = new IntegrationsService({
+      bindings: [binding],
+      store: new IntegrationSettingsStore(
+        join(scratchDir("fm-integration-required-"), "integrations"),
+      ),
+    });
+    const actionsOf = (list: Record<string, unknown>[], id: string) =>
+      list.find((entry) => entry.id === id)?.actions as Record<string, unknown>[];
+    for (const list of [
+      service.roster(),
+      await service.forTask("task-1").list(),
+      await service.forReader("reader").list(),
+    ]) {
+      const mail = actionsOf(list, "mcp-mail");
+      expect(mail.find((action) => action.name === "search_mail")).toMatchObject({
+        required: ["max"],
+      });
+      expect(mail.find((action) => action.name === "send_message")).toMatchObject({
+        required: ["to", "body"],
+      });
+      // read_message takes an id or a thread, neither one required alone.
+      expect(mail.find((action) => action.name === "read_message")).not.toHaveProperty("required");
+      expect(actionsOf(list, "mcp-github")).toEqual([
+        {
+          name: "get_issue",
+          rule: expect.any(String),
+          required: ["owner", "repo", "issue_number"],
+        },
+      ]);
+    }
   });
 });

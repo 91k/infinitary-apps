@@ -1,5 +1,33 @@
 ---
-source: 1296d75ba324bd9f
+source:
+  start:
+    "d3d868fc33767f98"
+  "#a-subscription-needs-you-to-sign-in-again":
+    "f42f9260cfecf48f"
+  "#your-plans-allowance-ran-out":
+    "80737f491e714212"
+  "#your-first-mate-is-not-answering":
+    "5387c94a2c8542df"
+  "#a-crewmate-is-waiting":
+    "cc82fce1890bbc60"
+  "#the-checks-failed-on-a-pull-request":
+    "573940ba47c96c3d"
+  "#another-computer-is-out-of-reach":
+    "d9438a4e80f53599"
+  "#a-computer-is-listed-twice":
+    "289823aac24ea8ee"
+  "#the-window-stops-answering":
+    "a961dd55a956a04f"
+  "#infinitary-could-not-start":
+    "82b30c6b83923d17"
+  "#reset-from-a-terminal":
+    "196f96bf9df428dd"
+  "#macos-asks-about-other-apps-data":
+    "200e1559573a7d1b"
+  "#claude-code-is-missing":
+    "c6c5482eb9430d5e"
+  "#still-stuck":
+    "0226f3408ff7aff0"
 title: トラブルシューティング
 description: Infinitary でよくある問題と、それぞれでアプリに表示される言葉、そしてその対処法です。
 ---
@@ -28,7 +56,7 @@ description: Infinitary でよくある問題と、それぞれでアプリに�
 - プロバイダー側で何かを変更した場合は、**利用枠を再確認** を押します。
 - 再確認で何も変わっていなければ、カードはプロバイダーをもう一度試す選択肢（**Try Claude again** など）も表示します。言葉は一度だけ送られ、利用枠がまだ使い切られていれば、一等航海士は再び一時停止します。
 - カードに別のプロバイダーが提示されている場合は、**移動先** を押してそのプロバイダーを選びます。
-- 一等航海士に、作業を別のモデルへ移すよう頼みます。
+- 一等航海士に、作業を別のモデルへ移すよう頼むか、自分で[タスクのモデルを切り替え](/ja/tasks-and-crewmates/#switch-a-tasks-model)ます。
 
 設定 → **インテリジェンス** には、各プランの利用枠の残りと、リセットされる時刻が表示されます。
 Claude と Codex では、**クレジットで続ける** を使うと、プロバイダーで用意したクレジットでアカウントの作業を続けられます。
@@ -61,6 +89,7 @@ Claude と Codex では、**クレジットで続ける** を使うと、プロ�
 するとマージカードに **エラーを修正してからマージ** が表示されます。
 これを押すと、マージの承認はそのまま残ります：「マージは修正待ちです：チェックに失敗しました。」
 修正のチェックに合格するとマージが実行されます。修正で作業が変わった場合は、乗組員が新しいカードで改めて確認します。
+自動でマージするタスクや、常設の指示のいずれかが修正に該当する場合は、作業を変えた修正も、チェックに合格すれば改めて確認せずにマージされます。
 
 ## 別のコンピューターと連絡がつかない {#another-computer-is-out-of-reach}
 
@@ -105,7 +134,7 @@ Infinitary が起動を終える前に 2 回続けて止まると、「Infinitar
 - **もう一度試す** は、Infinitary をもう一度起動します。
 - **Infinitary をリセット** は、インストール直後の状態からやり直します。
   先に確認があり、**すべて残す** で元の画面に戻れます。そのあとコンピューターが本人であることを確認します。
-  Infinitary がこのコンピューターに保存しているものはすべて削除されますが、自分のフォルダーにあるプロジェクトは、すべてのファイルとコミットがそのまま残ります。
+  Infinitary が使っているコンピューターに保存しているものはすべて削除されますが、自分のフォルダーにあるプロジェクトは、すべてのファイルとコミットがそのまま残ります。
 - **終了** は画面を閉じます。次に Infinitary を起動すると、この画面がもう一度表示されます。
 
 保存した作業を開けないときに Infinitary が表示する画面にも、**Infinitary をリセット** があります。
@@ -121,7 +150,7 @@ infinitary reset
 
 Mac では `/Applications/Infinitary.app/Contents/MacOS/Infinitary` を `infinitary` の代わりに入力し、AppImage の場合はファイルのパスを入力します。
 コンピューターが本人であることを確認すると、コマンドは「Infinitary をリセットしました。次に開くとようこそ画面が表示されます。」と答えます。
-このコンピューターで Infinitary が開いている間や、確認しなかったときは、コマンドは何もリセットしなかったと答えます。
+そのコンピューターで Infinitary が開いている間や、確認しなかったときは、コマンドは何もリセットしなかったと答えます。
 
 ## macOS がほかのアプリのデータについて尋ねてくる {#macos-asks-about-other-apps-data}
 

@@ -37,6 +37,13 @@ export type CrewRosterOptions = {
   /** Task ids are `<idPrefix>-<index>`. */
   idPrefix?: string;
   title?: (index: number) => string;
+  /** Each crewmate's short title, as its title's author wrote it; none when absent. */
+  shortTitle?: (index: number) => string | undefined;
+  /**
+   * The index of the earlier crewmate this one reviews, as the host commissions
+   * a review: a child of its builder with the review shape.
+   */
+  reviewOf?: (index: number) => number | undefined;
   /** A crewmate's own progress note, the newest row of that record's Activity. */
   note?: (index: number) => string | undefined;
   /**
@@ -169,14 +176,22 @@ export async function crewRoster(count: number, options: CrewRosterOptions = {})
       ? opening.get(openingKey(model, routing.served, routing.shape.rigor === "quick"))
       : undefined;
     if (reasoning) openings[`${idPrefix}-${i}`] = reasoning;
+    const builder = options.reviewOf?.(i);
     seedTask(tasks, {
       id: `${idPrefix}-${i}`,
       title: title(i),
+      ...(options.shortTitle?.(i) ? { shortTitle: options.shortTitle(i) } : {}),
       status: "idle",
       worktreeDir,
       model,
       ...(reasoning ? { reasoning } : {}),
       ...(routing ? { shape: routing.shape } : {}),
+      ...(builder !== undefined
+        ? {
+            parentId: `${idPrefix}-${builder}`,
+            shape: { kind: "review" as const, kind_source: "host:review" },
+          }
+        : {}),
       outcome: "Preview crew waiting for the captain.",
       // In roster order, and before each row's own dispatch and report.
       createdAt: Date.now() - (count - i),

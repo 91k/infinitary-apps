@@ -1,3 +1,4 @@
+import { LEFT_OUT_WORDS } from "../../../src/core/batches/combine";
 import { DELIVERY_WORDS } from "../../../src/core/orchestrator/deliveryWakes";
 import { GUIDANCE_MARK_WORDS } from "../../../src/core/orchestrator/wakes";
 import type { ScriptedCall } from "../../helpers/scriptedCalls";
@@ -28,6 +29,12 @@ import { mergeShellCall, mergeShellTurn } from "./mergeShell";
  *   it declares that repair onto the newer version; without one (the third
  *   part) it first offers its merge card at the old version, which the host
  *   refuses, then shows a new story and merge card at the replayed version.
+ * - A part whose kept merge stopped because the batch left it out for not
+ *   building on that newer version (`LEFT_OUT_WORDS.behindBase`) makes no
+ *   move on those words and waits for the `base-moved` steer, which names
+ *   both versions its replay needs. The idle ladder sends that steer only
+ *   once the batch has checked whether it carries the part itself, so the
+ *   left-out words can come first and open the part's repair conversation.
  * - A part told that the part under it closed without merging (the
  *   `base-closed-unmerged` steer) reports to the first mate and builds
  *   nothing more.
@@ -58,6 +65,8 @@ export const CLOSED_REPORT = (part: ChainPart) =>
   `the ${part} part builds on work that closed without merging; the first mate decides.`;
 
 export const BRING_FIRST_UP_TO_DATE = `${FOLLOW_BASE_MARKER}: the default branch moved, bring the first part up to date`;
+
+export const CHANGE_FIRST_WORK = "including a manual edit to the first part";
 
 export const movedSteer = (
   base: { key: string; title: string; branch: string },
@@ -93,6 +102,14 @@ export const CLOSED_UNDER = CLOSED_SAMPLE.slice(
   CLOSED_SAMPLE.indexOf(HEAD),
 );
 
+const BEHIND_SAMPLE = LEFT_OUT_WORDS.behindBase(HEAD);
+
+/** The batch's left-out words between the two mentions of the version the branch does not build on. */
+const BEHIND_BASE = BEHIND_SAMPLE.slice(
+  BEHIND_SAMPLE.indexOf(HEAD) + HEAD.length,
+  BEHIND_SAMPLE.lastIndexOf(HEAD),
+);
+
 export const followBase: Scenario =
   () =>
   ({ body, isFirstmate, wantsStream }) =>
@@ -124,7 +141,9 @@ function chainMove(body: string, firstmate: boolean): ScenarioAnswer | undefined
       ? followSteps(body, part, results, moved.to, moved.from)
       : user.includes(BRING_FIRST_UP_TO_DATE)
         ? upToDateSteps(body, user, results)
-        : buildSteps(body, part, results);
+        : user.includes(BEHIND_BASE)
+          ? []
+          : buildSteps(body, part, results);
   const next = steps[results.length];
   return next ? { calls: [next] } : { text: "Ready." };
 }
@@ -165,11 +184,15 @@ function report(text: string): ScriptedCall {
   return { name: "report", args: { text: `${FOLLOW_BASE_MARKER}: ${text}` } };
 }
 
+/** Sends the part's branch up; a replayed one replaces the version it left there. */
+const PUSH = "git push --quiet --force-with-lease origin HEAD";
+
 function buildSteps(body: string, part: ChainPart, results: string[]): ScriptedCall[] {
   const earlier = CHAIN.slice(0, CHAIN.indexOf(part));
   const command = [
     ...earlier.map((name) => `test -f ${name}.txt`),
     `printf '${part}\\n' > ${part}.txt && git add ${part}.txt && git commit -m "${chainTitle(part)}"`,
+    PUSH,
     part === "first" ? "git rev-parse main HEAD" : "git rev-parse HEAD~1 HEAD",
   ].join(" && ");
   return [
@@ -188,7 +211,18 @@ function upToDateSteps(body: string, user: string, results: string[]): ScriptedC
       ?.match(/^ (\d+)/)?.[1] ?? 0,
   );
   return [
-    mergeShellCall(body, "git rebase main && git rev-parse ORIG_HEAD HEAD main"),
+    mergeShellCall(
+      body,
+      [
+        "old=$(git rev-parse HEAD)",
+        "git rebase main",
+        ...(user.includes(CHANGE_FIRST_WORK)
+          ? ["printf 'first, updated\\n' > first.txt", "git commit -a --amend --no-edit"]
+          : []),
+        PUSH,
+        "git rev-parse $old HEAD main",
+      ].join(" && "),
+    ),
     {
       name: "check_change",
       args: {
@@ -198,7 +232,9 @@ function upToDateSteps(body: string, user: string, results: string[]): ScriptedC
           newBase: base ?? "",
           impact: "none",
           changedPaths: [],
-          evidence: "Brought the first part up to date with the default branch; no conflicts.",
+          evidence: user.includes(CHANGE_FIRST_WORK)
+            ? "Rebased and adjusted the wording in first.txt."
+            : "Brought the first part up to date with the default branch; no conflicts.",
           validation: "Read the first file at the new version.",
         },
       },
@@ -224,7 +260,7 @@ function followSteps(
   to: string,
   from: string,
 ): ScriptedCall[] {
-  const replay = `old=$(git rev-parse HEAD) && git reset -q --hard ${to} && git cherry-pick ${from}..$old`;
+  const replay = `old=$(git rev-parse HEAD) && git reset -q --hard ${to} && git cherry-pick ${from}..$old && ${PUSH}`;
   if (part === "second") {
     // Under the captain's kept approval: declare the replay as a repair onto that version.
     const [old, replayed] = versions(results[0]);

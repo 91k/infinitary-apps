@@ -1,6 +1,6 @@
-import { createHash, randomBytes } from "node:crypto";
-import { open, readFile, realpath, rm } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { randomBytes } from "node:crypto";
+import { open, rm } from "node:fs/promises";
+import { join } from "node:path";
 import { cardSizeRefusal } from "@shared/cardSize";
 import {
   type ChangePresentation,
@@ -9,24 +9,19 @@ import {
   type PresentationAsset,
   type PresentationFile,
   type PresentationPublication,
-  type PresentationReceipt,
   type PresentationRecovery,
   presentationCardFiles,
   readyPresentation,
   type StoryAround,
 } from "@shared/changePresentation";
-import {
-  CHANGE_REQUEST_HOSTS,
-  type ChangeRequestKind,
-  changeRequestHost,
-  changeRequestKind,
-} from "@shared/forgeKinds";
-import { overridePasses } from "@shared/holds";
+import { changeRequestHost } from "@shared/forgeKinds";
 import { servedNumber } from "@shared/i18n/format";
 import {
   assertBranchStoryAddress,
+  type HostedPresentationDestination,
   hostedPresentation,
   type LocalPresentationDestination,
+  localPresentation,
   nativePresentationMedia,
   type PresentationDestination,
   presentationFormat,
@@ -35,9 +30,9 @@ import {
   storyAtOrigin,
   widenedAudience,
 } from "@shared/presentationDestination";
-import type { NamingRule } from "../../shared/runbooks";
+import { parseWithZodRefusal } from "@shared/zodRefusal";
+import { appTool } from "../axi/appToolWords";
 import {
-  AttachmentUploadError,
   changeTitle,
   type Forge,
   type ForgeChange,
@@ -48,7 +43,6 @@ import {
   presentationAround,
   presentationBodyLimit,
   presentationCardBody,
-  presentationCommitMessage,
   presentationContentHash,
   presentationLines,
   presentationMarkdown,
@@ -59,81 +53,39 @@ import {
   replaceAroundPresentation,
   replacePresentationRegion,
   sameAroundPresentation,
-  sameAttachmentDestination,
   storyAlone,
+  type WhichChange,
 } from "../forge";
 import { type RecordSectionLookup, recordFallbackWords } from "../forge/recordSections";
-import { restoreKeptCopy } from "../pi/cardImages";
 import type { StagedChangePresentation } from "../pi/changePresentation";
-import { noteStep } from "../session/requestLimit";
-import { storyLedgers } from "../storage/changeProjection";
+import { type StoryRequest, storyLedgers, storyNumberOf } from "../storage/changeProjection";
+import { clickedShownRevision } from "../tasks/taskDeliveries";
 import type { TaskService } from "../tasks/taskService";
-import { requireNamed } from "../workspace/naming";
-import { acceptedValidationOf, storyValidationOf, validationSummaryOf } from "./reviewCarry";
-import { atVersion, sameStoryWords, shownRevision } from "./storyRevisions";
+import { releaseClosedStoryPull } from "./closedStoryPull";
+import type { PublicationOpening } from "./publicationOpening";
+import { nativeAssets, receiptMatches, StoryAttachments } from "./storyAttachments";
+import { hostWords } from "./storyHostWords";
+import { offerStory, type StoryOffer } from "./storyOffer";
+import { checkRetained, hash, readAsset } from "./storyRetainedMedia";
+import { keptRevisions, sameStoryWords, shownRevision } from "./storyRevisions";
 import { filledSections, type RankedCardSection, unansweredAsk } from "./storySections";
+import { batchSquash, observedSquashSource, publishedSquash, squashReading } from "./storySquash";
+import { StoryValidation, withKeptEvidence } from "./storyValidation";
 
 export type PresentationLedger = Pick<TaskService, "get"> & {
   delivery: Pick<
     TaskService["delivery"],
-    "changePresentation" | "updateChangePresentation" | "afterMergeRefusal" | "afterMergeShown"
+    | "changePresentation"
+    | "presentationFor"
+    | "presentationsOn"
+    | "offerPresentation"
+    | "updateChangePresentation"
+    | "afterMergeRefusal"
+    | "afterMergeShown"
   >;
 };
-const hash = (text: string | Uint8Array) => createHash("sha256").update(text).digest("hex");
-
-/**
- * What to do when the app's stored copy of a story picture is gone and no
- * identical copy is left to keep again: the view and side it showed, and
- * preparing again from the picture's original file, whose bytes still pass
- * the kept Before comparison (INF-3672).
- */
-function missingMediaWords(story: ChangePresentation, asset: PresentationAsset): string {
-  for (const view of story.views)
-    for (const side of ["before", "after"] as const)
-      if (view[side].some((media) => media.asset === asset.id || media.poster === asset.id))
-        return `The app's stored copy of the ${side === "before" ? "Before" : "After"} picture for ${view.caption} is gone, and no identical copy is left. Prepare the story again naming that picture's original file.`;
-  return "The app's stored copy of a story picture is gone, and no identical copy is left. Prepare the story again naming each picture's original file.";
-}
 /** GitHub's body limit covers the rendered region and all surrounding project/human text. */
 export const GITHUB_STORY_BODY_LIMIT = presentationBodyLimit("github.com");
-
-/** What each kind calls the two branches a change joins, in its one-open-change rule. */
-// i18n-exempt: a tool answer served to the crewmate, not shown to a person
-const BRANCH_PAIR_WORDS: Record<ChangeRequestKind, string> = {
-  github: "head and base",
-  gitlab: "source and target branch",
-  bitbucket: "source and destination branch",
-};
-
-/** The host's own words in a crewmate's tool text: GitHub's pull request, GitLab's merge request. */
-function hostWords(forge: Forge): { place: string; change: string; oneOpen: string } {
-  const place = forge.place ?? "the project's host";
-  const kind = changeRequestKind(forge.kind) ?? "github";
-  const change = CHANGE_REQUEST_HOSTS[kind].changeWord;
-  return {
-    place,
-    change,
-    oneOpen: `${place} permits only one open ${change} for this ${BRANCH_PAIR_WORDS[kind]}`,
-  };
-}
-
-type PublicationOpening = {
-  draft?: boolean;
-  /** A merge-card walk for a selected request may update it, never open a replacement. */
-  selectedRequest?: number;
-  /** The branch the change targets when it opens (INF-1873); an open change keeps its own. */
-  base?: string;
-  /** Recheck and consume the caller's publication authority after preflight, before uploads. */
-  beforePublish?: (head: string) => void;
-  /** Re-read the approved address at the plain branch publication boundaries. */
-  branchOrigin?: () => string | null;
-  /** Whether Careful's records complete no-mistakes' review, test and document at this version. */
-  attests?: (head: string) => boolean;
-  /** A crewmate asked for the review record where a check outside the project's files reads it. */
-  record?: boolean;
-  /** The ref this Mac holds the branch at when not under its own name (INF-2490). */
-  source?: string;
-};
 
 type PresentationTarget = Forge | LocalPresentationDestination;
 
@@ -144,44 +96,34 @@ async function storyDestination(target: PresentationTarget): Promise<Presentatio
   throw new Error("The story's destination cannot be read.");
 }
 
-/**
- * The story as its merge card shows it: each validation row names the kept
- * proof the record holds for it. Each log is named on the card, never read
- * into it: the log reader opens its kept file (the section's evidence partial).
- */
-function withKeptEvidence(
-  story: ChangePresentation,
-  current: ReturnType<typeof validationSummaryOf>,
-): ChangePresentation {
-  if (!story.liveValidation) return story;
-  return {
-    ...story,
-    liveValidation: {
-      ...story.liveValidation,
-      rows: story.liveValidation.rows.map((row) => ({
-        ...row,
-        evidence: current?.rows.find((item) => item.id === row.id)?.evidence ?? [],
-      })),
-    },
-  };
-}
-
 /** How a crewmate makes a story's merge card small enough to open (`cardSizeRefusal`). */
 const STORY_SHRINK =
   "Make the story's largest parts smaller - its words, its own What changed part or its map views - then prepare the story again and show the merge card from the new revision.";
+
+/**
+ * The way past a story kept for a local merge, named where the project lives:
+ * the task's delivery moved there after the story was prepared.
+ */
+// i18n-exempt: a tool refusal served to the crewmate
+const localStoryWords = (revision: number) =>
+  `Story revision ${revision} was prepared for a local merge, so it has no remote publication. Prepare the story again with ${appTool("prepare_change")}: its next revision is prepared where the project lives now. Then pass that revision.`;
 
 /** What the project says of a story's Before base, read beside its version. */
 export type StartingCommit = "descends" | "missing" | "unrelated" | "unread";
 type ReadStartingCommit = (taskId: string, base: string, head: string) => Promise<StartingCommit>;
 
 /** Serialization, retained receipts and the all-files-first barrier; never merge authority. */
+// i18n-exempt: refusal served only to the crewmate
+export const parseStory = (input: unknown): ChangePresentation =>
+  parseWithZodRefusal(changePresentationSchema, input, { prefix: "story", lead: "Story refused" });
+
 export class ChangePresentations {
+  private readonly proof: StoryValidation;
+  private readonly attachments: StoryAttachments;
   private readonly active = new Map<string, ReadonlySet<string>>();
 
   constructor(
     private readonly options: {
-      /** The active naming runbook's rule, read at each use; absent or null, no naming runbook is on. */
-      namingRule?: () => NamingRule | null;
       tasks: PresentationLedger;
       mediaDir: (taskId: string) => string;
       /** Read actual committed code, including after asynchronous uploads. */
@@ -215,7 +157,15 @@ export class ChangePresentations {
         branch: string,
       ) => Promise<PresentationFile[]>;
     },
-  ) {}
+  ) {
+    this.proof = new StoryValidation((id) => options.tasks.get(id), options.mediaDir);
+    this.attachments = new StoryAttachments({
+      tasks: options.tasks,
+      mediaDir: options.mediaDir,
+      ledger: (taskId, branch, number) => this.ledger(taskId, branch, number),
+      required: (record) => this.required(record),
+    });
+  }
 
   /**
    * Whether a story's Before base is a commit in the project that its
@@ -251,6 +201,7 @@ export class ChangePresentations {
           const branch = await this.options.branch?.(taskId);
           const destination = await storyDestination(target);
           const kept = this.options.tasks.delivery.changePresentation(taskId, branch);
+          const at = kept && { number: storyNumberOf(kept) };
           const address = how.approvedAddress;
           if (address) assertBranchStoryAddress(destination, address.origin);
           const former = kept?.revisions.at(-1)?.destination;
@@ -276,10 +227,19 @@ export class ChangePresentations {
           )
             throw new Error("Reconcile the uncertain story write before preparing a replacement.");
           const prior = current?.revisions.at(-1);
+          const task = this.options.tasks.get(taskId);
+          // A story kept for the task's own local merge never left this computer,
+          // so once the task's delivery reaches where that project lives, the next
+          // revision is prepared there; from then on that host's project holds.
+          const leavesLocal =
+            prior !== undefined &&
+            localPresentation(prior.destination) &&
+            !localPresentation(destination) &&
+            prior.destination.project === (task?.repoId ?? task?.repoDir);
           // The same project at a new visibility starts the next revision at the
           // audience read now; its identity and Before base still hold, and every
           // publication check compares the audience again.
-          if (prior && !sameProjectAnyAudience(prior.destination, destination))
+          if (prior && !leavesLocal && !sameProjectAnyAudience(prior.destination, destination))
             throw new Error(
               "Keep the story's original project; reconcile a changed project identity before publishing.",
             );
@@ -299,12 +259,11 @@ export class ChangePresentations {
               );
             if (found === "unrelated")
               throw new Error(
-                `The committed version ${staged.head} does not descend from the Before base ${staged.base}. Give the full id of the commit the change started from, such as git merge-base prints against the default branch, then prepare the story again.`,
+                `The committed version ${staged.head} does not descend from the Before base ${staged.base}. Give the full id of the commit the change started from, such as git merge-base prints against the branch work goes into, then prepare the story again.`,
               );
           }
-          const revision = (prior?.revision ?? 0) + 1;
-          if (staged.version === 2)
-            requireNamed(staged.title, "story title", this.options.namingRule?.() ?? null);
+          const revision = retired ? 1 : this.nextRevision(taskId, branch);
+
           // The home names the computer holding each kept file: the one this
           // task runs on, never what the staged story claimed.
           const deviceId = this.options.tasks.get(taskId)?.deviceId;
@@ -313,7 +272,7 @@ export class ChangePresentations {
             staged.version === 2 && given
               ? filledSections(given, (id) => this.options.cardSection?.(taskId, id))
               : undefined;
-          const story = changePresentationSchema.parse({
+          const story = parseStory({
             ...rest,
             ...(cardSections ? { cardSections } : {}),
             ...(staged.files
@@ -328,8 +287,8 @@ export class ChangePresentations {
             revision,
             ...(staged.version === 2
               ? {
-                  liveValidation: storyValidationOf(
-                    this.options.tasks.get(taskId)?.delivery,
+                  liveValidation: this.proof.storyValidation(
+                    taskId,
                     staged.head,
                     staged.validationRows,
                   ),
@@ -355,10 +314,7 @@ export class ChangePresentations {
           // so a story too large to open is refused before it is saved.
           const tooLarge = cardSizeRefusal(
             presentationCardBody(
-              withKeptEvidence(
-                story,
-                validationSummaryOf(this.options.tasks.get(taskId)?.delivery, story.head),
-              ),
+              withKeptEvidence(story, this.proof.validationAt(taskId, story.head)),
               story.views.some((view) => view.map !== undefined)
                 ? await this.options.mapPart?.()
                 : undefined,
@@ -381,37 +337,45 @@ export class ChangePresentations {
             )
               throw new Error(`Keep the original Before evidence for ${view.id}.`);
           }
-          await this.save(taskId, branch, (saved) => {
-            if (address && !address.current())
-              throw new Error("The approved project address changed. Prepare the story again.");
-            const record = retired ? undefined : saved;
-            const receipts = [...(record?.receipts ?? [])];
-            for (const asset of this.nativeAssets(story)) {
-              if (!hostedPresentation(story.destination))
-                throw new Error("An upload needs a host.");
-              if (receipts.some((receipt) => receiptMatches(story, asset, receipt))) continue;
-              receipts.push({
-                destination: story.destination,
-                digest: asset.uploadSha256,
-                mediaType: asset.mediaType,
-                state: "prepared",
-              });
-            }
-            return {
-              ...record,
-              revisions: [...(record?.revisions ?? []), story],
-              receipts,
-              ...(!hostedPresentation(destination) && destination.kind === "local"
-                ? {
-                    completion: {
-                      revision,
-                      head: story.head,
-                      contentHash: presentationContentHash(story),
-                    },
-                  }
-                : {}),
-            };
-          });
+          await this.save(
+            taskId,
+            branch,
+            (saved) => {
+              if (address && !address.current())
+                throw new Error("The approved project address changed. Prepare the story again.");
+              const record = retired ? undefined : saved;
+              const receipts = [...(record?.receipts ?? [])];
+              for (const asset of nativeAssets(story)) {
+                if (!hostedPresentation(story.destination))
+                  throw new Error("An upload needs a host.");
+                if (receipts.some((receipt) => receiptMatches(story, asset, receipt))) continue;
+                receipts.push({
+                  destination: story.destination,
+                  digest: asset.uploadSha256,
+                  mediaType: asset.mediaType,
+                  state: "prepared",
+                });
+              }
+              return {
+                ...record,
+                revisions: [...(record?.revisions ?? []), story],
+                receipts,
+                ...(localPresentation(destination)
+                  ? {
+                      completion: {
+                        revision,
+                        head: story.head,
+                        contentHash: presentationContentHash(story),
+                      },
+                    }
+                  : // The local merge's binding ends with the local story it named.
+                    leavesLocal
+                    ? { completion: undefined }
+                    : {}),
+              };
+            },
+            at,
+          );
           return revision;
         },
         staged.assets,
@@ -438,13 +402,10 @@ export class ChangePresentations {
     around?: StoryAround,
     opening?: PublicationOpening,
   ): Promise<ForgeChange> {
-    // INF-2509: the revision the author named stands for the host's republication of it.
-    const record = this.options.tasks.delivery.changePresentation(taskId, branch);
-    const named = (record && shownRevision(record, revision)) ?? revision;
-    return this.serial(taskId, () =>
+    return this.serial(taskId, async () =>
       this.publishLocked(
         taskId,
-        named,
+        await offerStory(this.options.tasks, taskId, revision, forge, branch, opening),
         forge,
         branch,
         title,
@@ -460,7 +421,7 @@ export class ChangePresentations {
 
   private async publishLocked(
     taskId: string,
-    revision: number,
+    { revision, at: offered, which }: StoryOffer,
     forge: Forge,
     branch: string,
     title: string,
@@ -471,18 +432,20 @@ export class ChangePresentations {
     around?: StoryAround,
     opening?: PublicationOpening,
   ): Promise<ForgeChange> {
-    const story = this.current(taskId, branch, revision);
+    // Named by its number once the request has one, so a reading that selects another of the
+    // branch's changes meanwhile moves no write.
+    let at = offered;
+    const story = this.current(taskId, branch, revision, at);
     if (story.version === 2 && title !== story.title)
       throw new Error("Use the saved title for the pull request and merge card.");
     if (!hostedPresentation(story.destination)) {
-      if (story.destination.kind !== "branch")
-        throw new Error("A local story has no remote publication.");
+      if (story.destination.kind !== "branch") throw new Error(localStoryWords(revision));
       if (around || recovery)
         throw new Error("A pushed branch has no description to replace or reconcile.");
       await this.validatePrepared(story, forge, remoteOnly);
       if (opening?.branchOrigin)
         assertBranchStoryAddress(story.destination, opening.branchOrigin());
-      const existing = await forge.changeFor(branch);
+      const existing = await forge.changeFor(branch, which);
       if (existing && existing.headSha !== story.head)
         throw new Error("The pushed branch does not match this story.");
       if (opening?.branchOrigin)
@@ -496,19 +459,26 @@ export class ChangePresentations {
           branch,
           title,
           body: "",
+          ...(opening?.base ? { base: opening.base } : {}),
           ...(opening?.source ? { source: opening.source } : {}),
         }));
       await this.validateCurrent(story, forge, branch, remoteOnly);
+      if (this.proof.repairGate(taskId, story.head)) this.proof.currentValidation(taskId, story);
       if (change.headSha !== story.head)
         throw new Error("The pushed branch does not match this story.");
-      await this.save(taskId, branch, (record) => {
-        if (opening?.branchOrigin)
-          assertBranchStoryAddress(story.destination, opening.branchOrigin());
-        return {
-          ...this.required(record),
-          completion: { revision, head: story.head, contentHash: presentationContentHash(story) },
-        };
-      });
+      await this.save(
+        taskId,
+        branch,
+        (record) => {
+          if (opening?.branchOrigin)
+            assertBranchStoryAddress(story.destination, opening.branchOrigin());
+          return {
+            ...this.required(record),
+            completion: { revision, head: story.head, contentHash: presentationContentHash(story) },
+          };
+        },
+        at,
+      );
       return change;
     }
     const destination = story.destination;
@@ -522,30 +492,68 @@ export class ChangePresentations {
           `The selected ${words.change} is not open for this branch. No replacement will be opened.`,
         );
     };
-    let ledger = this.ledger(taskId, branch);
+    let ledger = this.ledgerAt(taskId, branch, at);
     if (ledger.publication && ledger.publication.state !== "confirmed") {
+      if (recovery?.squash)
+        throw new Error("Resolve the uncertain publication before reconciling its squash message.");
       // Recover a prior write by reading, even if a later push moved the code.
       // Its original head stays on the receipt; completion still needs a current story.
       if (!samePresentationDestination(destination, await storyDestination(forge)))
         throw new Error("The publication destination or audience changed.");
-      const reconciled = await this.reconcile(story, ledger.publication, forge, branch, recovery);
+      const reconciled = await this.reconcile(
+        story,
+        ledger.publication,
+        forge,
+        branch,
+        at,
+        which,
+        recovery,
+      );
       // A reconciled write is this revision's; words around it still need their own change.
       if (reconciled && ledger.publication.revision === revision && !around) return reconciled;
-      ledger = this.ledger(taskId, branch);
+      ledger = this.ledgerAt(taskId, branch, at);
     }
-    const existing = await forge.changeFor(branch);
+    const existing = await forge.changeFor(branch, which);
     requireSelected(existing);
+    if (recovery?.squash) {
+      if (
+        !existing ||
+        Object.keys(recovery).length !== 1 ||
+        around ||
+        opening?.record ||
+        ledger.publication?.state !== "confirmed" ||
+        ledger.published?.revision !== revision ||
+        ledger.published?.number !== existing.number ||
+        story.head !== existing.headSha ||
+        !samePresentationDestination(destination, await storyDestination(forge)) ||
+        recovery.squash.reading !== squashReading(existing, changeTitle(forge.kind, existing))
+      )
+        throw new Error(
+          "The request or story changed. Read its current description and reconcile the squash again, without a publication or recovery write.",
+        );
+      const reconciledSquash = { revision, ...recovery.squash };
+      await this.save(
+        taskId,
+        branch,
+        (record) => ({ ...this.required(record), reconciledSquash }),
+        at,
+      );
+      return existing;
+    }
+
     if (existing && !ledger.published && ledger.publication?.retryOpening) {
       const reconciled = await this.reconcile(
         story,
         ledger.publication,
         forge,
         branch,
+        at,
+        which,
         recovery,
         existing,
       );
       if (reconciled && ledger.publication.revision === revision && !around) return reconciled;
-      ledger = this.ledger(taskId, branch);
+      ledger = this.ledgerAt(taskId, branch, at);
     }
     // A pull request already open when a story is prepared is refused there as legacy, so one
     // found here with no publication record opened after the story was saved, from outside the
@@ -571,7 +579,8 @@ export class ChangePresentations {
     // INF-497: changing only the words around the published story keeps its region byte for byte.
     const kept = around && ledger.published?.revision === revision ? ledger.published : undefined;
     await this.validateCurrent(story, forge, branch, remoteOnly);
-    if (story.liveValidation?.verdict) this.currentValidation(taskId, story);
+    if (story.liveValidation?.verdict || this.proof.repairGate(taskId, story.head))
+      this.proof.currentValidation(taskId, story);
     // A person's rename stops the story before any file is sent, not only before the write.
     this.renameFor(story, ledger, existing, forge, title);
     const previousRegion =
@@ -581,27 +590,29 @@ export class ChangePresentations {
         taskId,
         (kept) => ({ ...this.required(kept), pipelineRecord: true }),
         branch,
+        at,
       );
-      ledger = this.ledger(taskId, branch);
+      ledger = this.ledgerAt(taskId, branch, at);
     }
     // The app's own texts that may stand in the description now.
     const written = [ledger.publication?.region, ledger.published?.region];
     // INF-1793, INF-7476: on github.com a Careful version's record ends the app's own region,
     // only where the project's checks read it or a crewmate asked for it.
+    const attests = opening?.attests?.(story.head) ?? false;
+    if (this.proof.repairAttestationRequired(taskId, story.head) && !attests)
+      throw new Error(
+        "The project requires a current-version Careful attestation. Only independent review and accepted proof of this version can supply it.",
+      );
     const recorded =
       destination.host === "github.com" &&
-      (opening?.attests?.(story.head) ?? false) &&
+      attests &&
       (ledger.pipelineRecord === true || ((await forge.checksReadRecord?.()) ?? false));
     const attested = (rendered: string): string => {
       const region = recorded
         ? `${rendered}\n\n${pipelineAttestationSection(story.head, story.liveValidation)}`
         : rendered;
       if (!forge.storyInComment) return region;
-      // A request's native title belongs to its contributor. Keep the crew's
-      // conventional squash title in its own story comment instead. The
-      // disclosure sits inside the region so the squash summary, built from
-      // the words around it, never carries it. The comment's first hidden
-      // line is how the app finds its own comment among the others.
+      // The native title belongs to the contributor. Only the hidden markers identify the review comment as ours.
       const { start, end } = presentationRegionMarkers(taskId);
       const title = `# ${presentationMarkdownText(story.title)}`;
       return [start, forge.storyDisclosure, title, region, end].filter(Boolean).join("\n\n");
@@ -651,7 +662,7 @@ export class ChangePresentations {
             story,
             // Never saved as a receipt or sent: a real receipt's length, for sizing alone.
             new Map(
-              this.nativeAssets(story).map((asset) => [
+              nativeAssets(story).map((asset) => [
                 asset.id,
                 presentationSizingUrl(destination.host, asset.mediaType),
               ]),
@@ -663,7 +674,7 @@ export class ChangePresentations {
       existing,
     );
     opening?.beforePublish?.(story.head);
-    const urls = await this.uploadAssets(story, branch, forge, destination, recovery);
+    const urls = await this.attachments.upload(story, branch, forge, destination, recovery, at);
     // Uploading may have taken time. No write until code, destination and all retained files still match.
     await this.validateCurrent(story, forge, branch, remoteOnly);
     const region =
@@ -671,7 +682,7 @@ export class ChangePresentations {
       attested(
         presentationMarkdown(story, urls, existing ? checks : "pending", this.records(taskId)),
       );
-    const fresh = await forge.changeFor(branch);
+    const fresh = await forge.changeFor(branch, which);
     if (existing?.number !== fresh?.number)
       throw new Error(`The ${words.change} changed during publication. Read it again.`);
     if (fresh && fresh.headSha !== story.head)
@@ -686,6 +697,8 @@ export class ChangePresentations {
       ledger.published?.revision === revision
     )
       return fresh;
+    const observed =
+      inherited || ledger.published?.revision === revision ? ledger.published : undefined;
     const publication: PresentationPublication = {
       revision,
       head: story.head,
@@ -699,7 +712,9 @@ export class ChangePresentations {
           ? { refreshOf: kept.refreshOf }
           : {}),
       ...(story.version === 2 || !fresh ? { title } : {}),
+      ...observedSquashSource(forge, story, fresh, observed),
       ...(fresh?.number ? { number: fresh.number } : {}),
+      ...((fresh ? fresh.base : opening?.base) ? { base: fresh ? fresh.base : opening?.base } : {}),
     };
     this.options.tasks.delivery.updateChangePresentation(
       taskId,
@@ -708,7 +723,9 @@ export class ChangePresentations {
         publication,
       }),
       branch,
+      at,
     );
+    at = { number: publication.number ?? at.number, base: publication.base };
     let read: ForgeChange | null;
     try {
       if (fresh) {
@@ -723,11 +740,16 @@ export class ChangePresentations {
           ...(opening?.base ? { base: opening.base } : {}),
         });
         if (opened.number) publication.number = opened.number;
+        if (opened.base) publication.base = opened.base;
+        opening?.opened?.(opened);
       }
       // Neither GitHub nor GitLab offers an atomic conditional body update. Reread both sides and disclose the race.
       // Only the generated region is the app's: GitLab runs and strips a project
       // template's own quick actions around it, and a person may add words (INF-290 F3).
-      read = await forge.changeFor(branch);
+      read = await forge.changeFor(
+        branch,
+        publication.number !== undefined ? { number: publication.number } : which,
+      );
       if (
         !read ||
         (publication.number !== undefined && read.number !== publication.number) ||
@@ -740,7 +762,7 @@ export class ChangePresentations {
         throw new Error(
           "The story write did not read back exactly; a simultaneous edit or an uncertain write needs reconciliation.",
         );
-      await this.confirm(taskId, branch, { ...publication, number: read.number });
+      await this.confirm(taskId, branch, { ...publication, number: read.number }, at);
     } catch (error) {
       this.options.tasks.delivery.updateChangePresentation(
         taskId,
@@ -752,13 +774,14 @@ export class ChangePresentations {
               : { ...publication, state: "uncertain" },
         }),
         branch,
+        at,
       );
       throw error;
     }
     // The story is the app's and is confirmed; the words around it are a person's too.
     if (around && !sameAroundPresentation(read.body ?? "", body, taskId, [region]))
       throw new PresentationAroundError(
-        `The story is published, but ${words.place} shows different words around it than you sent; someone may have edited them at the same time. Read the description with github_read before changing them again.`,
+        `The story is published, but ${words.place} shows different words around it than you sent; someone may have edited them at the same time. Read the description with ${appTool("github_read")} before changing them again.`,
       );
     // INF-717: the title went in the same write; a person may have renamed the change meanwhile.
     const shown = changeTitle(forge.kind, read);
@@ -770,7 +793,7 @@ export class ChangePresentations {
       shown !== title
     )
       throw new PresentationAroundError(
-        `The story is published, but ${words.place} shows the title "${shown}" rather than "${title}"; someone may have renamed the ${words.change} at the same time. Read it with github_read before calling open_change again.`,
+        `The story is published, but ${words.place} shows the title "${shown}" rather than "${title}"; someone may have renamed the ${words.change} at the same time. Read it with ${appTool("github_read")} before calling ${appTool("open_change")} again.`,
       );
     return read;
   }
@@ -805,7 +828,7 @@ export class ChangePresentations {
       return title;
     const words = hostWords(forge);
     throw new PresentationAroundError(
-      `Nothing was sent: the ${words.change}'s title on ${words.place} reads "${hosted}", not the story's "${title}". ${left === undefined ? "The app has no record of setting that title." : `The app last left "${left}" there, so someone renamed it.`} To keep that title, prepare the story with it and call open_change again. To use the story's title instead, ask the captain on a card first, then set the title alone with github_write and call open_change again.`,
+      `Nothing was sent: the ${words.change}'s title on ${words.place} reads "${hosted}", not the story's "${title}". ${left === undefined ? "The app has no record of setting that title." : `The app last left "${left}" there, so someone renamed it.`} To keep that title, prepare the story with it and call ${appTool("open_change")} again. To use the story's title instead, ask the captain on a card first, then set the title alone with ${appTool("github_write")} and call ${appTool("open_change")} again.`,
     );
   }
 
@@ -831,16 +854,17 @@ export class ChangePresentations {
           ahead?.(committed) ??
             `${pushFirst(committed, head)} Then show the merge card again with presentation ${revision}.`,
         );
-      const currentValidation = story.liveValidation
-        ? this.currentValidation(taskId, story)
-        : undefined;
+      const currentValidation =
+        story.liveValidation || this.proof.repairGate(taskId, story.head)
+          ? this.proof.currentValidation(taskId, story)
+          : undefined;
       await this.checkRetained(story);
       // A displayed card owns independent copies. Story pruning never sees
       // these minted names, even after the card closes or the app restarts.
       const copies: PresentationAsset[] = [];
       try {
         for (const asset of story.assets) {
-          const bytes = await this.readAsset(story, asset);
+          const bytes = await readAsset(this.options.mediaDir, story, asset);
           const id = `${taskId}-${randomBytes(16).toString("hex")}`;
           const copy = { ...asset, id, file: asset.file.replace(asset.id, id) };
           const file = await open(join(this.options.mediaDir(taskId), copy.file), "wx");
@@ -930,94 +954,30 @@ export class ChangePresentations {
       if (!record || !newest?.liveValidation || newest.version !== 2) return undefined;
       if (record.publication && record.publication.state !== "confirmed") return undefined;
       if ((await this.options.head(taskId)) !== newest.head) return undefined;
-      const delivery = this.options.tasks.get(taskId)?.delivery;
-      const current = validationSummaryOf(delivery, newest.head);
+      const current = this.proof.validationAt(taskId, newest.head);
       if (
-        !current?.verdict ||
+        !current ||
+        (!current.verdict && !this.proof.repairValidationRequired(taskId, newest.head)) ||
         (current.revision === newest.liveValidation.revision &&
           current.label === newest.liveValidation.label)
       )
         return undefined;
-      const story = changePresentationSchema.parse({
+      const story = parseStory({
         ...newest,
-        revision: newest.revision + 1,
-        liveValidation: storyValidationOf(delivery, newest.head, newest.validationRows),
+        revision: this.nextRevision(taskId, branch),
+        liveValidation: this.proof.storyValidation(taskId, newest.head, newest.validationRows),
       });
-      await this.save(taskId, branch, (old) => ({
-        ...this.required(old),
-        revisions: [...this.required(old).revisions, story],
-      }));
+      await this.save(
+        taskId,
+        branch,
+        (old) => ({
+          ...this.required(old),
+          revisions: [...this.required(old).revisions, story],
+        }),
+        { number: storyNumberOf(record) },
+      );
       return story.revision;
     });
-  }
-
-  /** Send each selected file once, by its receipt; a failed or uncertain upload stops before any write. */
-  private async uploadAssets(
-    story: ChangePresentation,
-    branch: string,
-    forge: Forge,
-    destination: PresentationReceipt["destination"],
-    recovery?: PresentationRecovery,
-  ): Promise<Map<string, string>> {
-    const urls = new Map<string, string>();
-    const [words, assets] = [hostWords(forge), this.nativeAssets(story)];
-    for (const [index, asset] of assets.entries()) {
-      if (!forge.attachments)
-        throw new Error("Native evidence publication is not available on this host.");
-      let receipt = this.receipt(story, branch, asset);
-      if (receipt?.state === "sending" || receipt?.state === "uncertain") {
-        this.keepReceipt(story, branch, { ...receipt, state: "uncertain" });
-        if (!recovery?.retryUploads?.includes(asset.uploadSha256))
-          throw new Error(
-            `An attachment may already exist on ${words.place}. Disclose this possible orphan on a card before asking for a deliberate new attempt; then pass recovery.retryUploads with digest ${asset.uploadSha256}. No upload was resent.`,
-          );
-        receipt = { ...receipt, possibleOrphan: true };
-      }
-      if (receipt?.state === "confirmed" && receipt.url) {
-        urls.set(asset.id, receipt.url);
-        continue;
-      }
-      const bytes = await this.readAsset(story, asset).catch((error: unknown) => {
-        this.keepReceipt(story, branch, {
-          destination: destination,
-          digest: asset.uploadSha256,
-          mediaType: asset.mediaType,
-          state: "unavailable",
-          problem: "The retained evidence is unavailable or changed.",
-        });
-        throw error;
-      });
-      receipt = {
-        ...(receipt?.possibleOrphan ? { possibleOrphan: true } : {}),
-        destination: destination,
-        digest: asset.uploadSha256,
-        mediaType: asset.mediaType,
-        state: "sending",
-      };
-      this.keepReceipt(story, branch, receipt);
-      noteStep(`uploading media ${index + 1} of ${assets.length} to ${words.place}`); // i18n-exempt: a step served to the crew
-      try {
-        const uploaded = await forge.attachments.upload(destination, {
-          bytes,
-          sha256: asset.uploadSha256,
-          mediaType: asset.mediaType,
-        });
-        receipt = { ...receipt, state: "confirmed", url: uploaded.url };
-        this.keepReceipt(story, branch, receipt);
-        urls.set(asset.id, uploaded.url);
-      } catch (error) {
-        this.keepReceipt(story, branch, {
-          ...receipt,
-          state: error instanceof AttachmentUploadError ? error.outcome : "uncertain",
-          problem:
-            error instanceof AttachmentUploadError
-              ? error.message
-              : "The upload outcome was not confirmed. Do not resend automatically; disclose the possible orphan before asking for another attempt.",
-        });
-        throw error;
-      }
-    }
-    return urls;
   }
 
   /**
@@ -1040,15 +1000,18 @@ export class ChangePresentations {
       const story = this.current(taskId, branch, named);
       if (story.version === 2 && title !== story.title)
         throw new Error("Use the saved title for the pull request and merge card.");
+      if (localPresentation(story.destination)) throw new Error(localStoryWords(named));
       if (!hostedPresentation(story.destination))
         throw new Error("A batch needs a host that keeps a description.");
-      if (this.ledger(taskId, branch).published)
-        throw new Error("This story is already published on its own pull request.");
+      this.assertBatchable(taskId, story, story.destination, forge);
+      const released = await releaseClosedStoryPull(this.ledger(taskId, branch), forge);
       await this.validateCurrent(story, forge, branch);
-      if (story.liveValidation?.verdict) this.currentValidation(taskId, story);
+      if (story.liveValidation?.verdict || this.proof.repairGate(taskId, story.head))
+        this.proof.currentValidation(taskId, story);
       opening?.beforePublish?.(story.head);
       await this.save(taskId, branch, (kept) => ({
         ...this.required(kept),
+        ...released,
         completion: {
           revision: named,
           head: story.head,
@@ -1060,16 +1023,41 @@ export class ChangePresentations {
   }
 
   /**
-   * What a change's one commit in a batch says: its story's title as the
-   * subject, and under it the words a squash of its own pull request
-   * would carry. Refused in words when this version has no ready story.
+   * A batch of one carries its change's story whole as its description, the
+   * words around it included, so a story the host's description limit cannot
+   * hold is refused at confirmation, as a pull request of the change's own is
+   * refused before publishing (docs/forge.md, "Batches of your own").
    */
-  batchCommit(taskId: string, branch: string, head: string): { title: string; body: string } {
-    const story = this.publishedStory(taskId, branch, head);
-    return {
-      title: story.title,
-      body: presentationCommitMessage(story, this.options.namingRule?.() ?? null),
-    };
+  private assertBatchable(
+    taskId: string,
+    story: ChangePresentation,
+    destination: HostedPresentationDestination,
+    forge: Forge,
+  ): void {
+    const limit = presentationBodyLimit(presentationFormat(destination));
+    const region = presentationMarkdown(
+      story,
+      // Never saved as a receipt or sent: a real receipt's length, for sizing alone.
+      new Map(
+        nativeAssets(story).map((asset) => [
+          asset.id,
+          presentationSizingUrl(destination.host, asset.mediaType),
+        ]),
+      ),
+      "pending",
+      this.records(taskId),
+    );
+    const size = Array.from([story.projectText, region].filter(Boolean).join("\n\n")).length;
+    if (size <= limit) return;
+    const words = hostWords(forge);
+    // i18n-exempt: a tool refusal served to the crewmate
+    throw new Error(
+      `The story is ${servedNumber(size)} characters as its batch's ${words.change} would carry it, over ${words.place}'s ${servedNumber(limit)}-character limit on a description, so no batch could carry it. Shorten the story, prepare it again with ${appTool("prepare_change")} and confirm the new revision.`,
+    );
+  }
+
+  batchCommit(taskId: string, branch: string, head: string) {
+    return batchSquash(this.publishedStory(taskId, branch, head));
   }
 
   /**
@@ -1092,7 +1080,7 @@ export class ChangePresentations {
       if (!hostedPresentation(story.destination))
         throw new Error("A batch needs a host that keeps a description.");
       await this.validatePrepared(story, forge, true);
-      const urls = await this.uploadAssets(story, branch, forge, story.destination);
+      const urls = await this.attachments.upload(story, branch, forge, story.destination);
       return { story, region: presentationMarkdown(story, urls, "pending", this.records(taskId)) };
     });
   }
@@ -1110,37 +1098,23 @@ export class ChangePresentations {
     return (id) => this.options.cardSection?.(taskId, id);
   }
 
-  private currentValidation(taskId: string, story: ChangePresentation) {
-    const delivery = this.options.tasks.get(taskId)?.delivery;
-    const current = validationSummaryOf(delivery, story.head);
-    if (!current?.verdict) {
-      // INF-3883: the captain's recorded override passes the proof hold at
-      // this version, so the card shows the story's table as it reads now.
-      if (overridePasses(this.options.tasks.get(taskId)?.delivery, "proof", story.head))
-        return current;
-      // INF-3717 piece 1: the refusal names which part of acceptance is
-      // missing and who supplies it; a new story changes none of them.
-      const acceptance = acceptedValidationOf(delivery, story.head);
-      throw new Error(
-        `Live validation is not accepted for this version, so preparing the story again changes nothing yet. Missing: ${acceptance.missing ?? acceptance.reason}`,
-      );
-    }
-    if (
-      current.revision !== story.liveValidation?.revision ||
-      current.label !== story.liveValidation.label
-    )
-      throw new Error(
-        `Live validation was accepted (run ${current.revision}, ${current.label}) after this story was prepared${story.liveValidation ? ` from run ${story.liveValidation.revision}, ${story.liveValidation.label}` : ""}. Prepare the story again at this version with prepare_change, publish it where the branch is pushed, then show its revision.`,
-      );
-    return current;
-  }
-
   /** Local completion validates the committed code and retained files without reaching a forge. */
   async assertLocal(taskId: string, destination: LocalPresentationDestination): Promise<string> {
     const head = await this.options.head(taskId);
+    if (!this.options.tasks.delivery.changePresentation(taskId)) {
+      const own = this.options.tasks.get(taskId)?.branch;
+      // i18n-exempt: served to the crewmate in show_merge_card's and emit_card's answers, never shown to a person
+      throw new Error(
+        `${own ? `This task's branch ${own}` : "This task's change"} has no prepared story. Prepare it with ${appTool("prepare_change")} before showing its merge card or merging.`,
+      );
+    }
     const story = this.publishedStory(taskId, undefined, head);
     if (!samePresentationDestination(story.destination, destination))
       throw new Error("The story's local project changed.");
+    if (!story.squash)
+      throw new Error(
+        "Prepare this older local story again with its intended commit subject and body before delivery.",
+      );
     await this.checkRetained(story);
     return head;
   }
@@ -1162,44 +1136,33 @@ export class ChangePresentations {
     const story = this.publishedStory(taskId, branch, change.headSha, revision, change.number);
     if (!samePresentationDestination(story.destination, await storyDestination(forge)))
       throw new Error("The story's destination or audience changed.");
+    if (this.proof.repairGate(taskId, story.head)) this.proof.currentValidation(taskId, story);
     if (!hostedPresentation(story.destination)) return change;
     // A story awaiting its batch carries no description of its own to read back.
-    if (!record.published && !record.publication)
+    if (!record.published && !record.publication) {
+      const commit = this.batchCommit(taskId, branch, change.headSha);
       return {
         ...change,
-        squashMessage: presentationCommitMessage(story, this.options.namingRule?.() ?? null),
+        ...(commit.squashSubject ? { squashSubject: commit.squashSubject } : {}),
+        squashMessage: commit.body,
       };
+    }
     if (!record.published) throw new Error("The current story has not been published.");
-    for (const asset of this.nativeAssets(story)) {
-      const receipt = this.receipt(story, branch, asset, change.number);
+    for (const asset of nativeAssets(story)) {
+      const receipt = this.attachments.receipt(story, branch, asset, change.number);
       if (receipt?.state !== "confirmed" || !receipt.url)
         throw new Error("The current story is missing a confirmed attachment.");
     }
     if (record.published.regionHash !== hash(record.published.region))
       throw new Error("The saved publication record changed.");
-    // A person's edit inside the story no longer holds the merge (INF-3623):
-    // their words stay on the host, and the squash carries the saved story
-    // with the words around it.
-    const written = [record.published.region];
-    const around = presentationAround(change.body ?? "", taskId, written);
-    // Where no story is found, the squash carries the words it was first sent with.
-    const projectText =
-      readPresentationRegion(change.body ?? "", taskId, written) ===
-      presentationLines(record.published.region)
-        ? replacePresentationRegion(change.body ?? "", record.published.region, "", taskId, written)
-        : around
-          ? around.above + around.below
-          : (story.projectText ?? "");
-    return {
-      ...change,
-      ...(forge.storyInComment
-        ? { title: requireNamed(story.title, "story title", this.options.namingRule?.() ?? null) }
-        : {}),
-      squashMessage: presentationCommitMessage(
-        { ...story, projectText },
-        this.options.namingRule?.() ?? null,
-      ),
-    };
+    return publishedSquash(
+      story,
+      record,
+      record.published.region,
+      change,
+      forge.storyInComment === true,
+      changeTitle(forge.kind, change),
+    );
   }
 
   private async reconcile(
@@ -1207,17 +1170,19 @@ export class ChangePresentations {
     publication: PresentationPublication,
     forge: Forge,
     branch: string,
+    at: StoryRequest,
+    which: WhichChange | undefined,
     recovery?: PresentationRecovery,
     observed?: ForgeChange,
   ): Promise<ForgeChange | undefined> {
-    const found = observed ?? (await forge.changeFor(branch));
-    const ledger = this.ledger(story.taskId, branch);
+    const found = observed ?? (await forge.changeFor(branch, which));
+    const ledger = this.ledgerAt(story.taskId, branch, at);
     const words = hostWords(forge);
     const written = [publication.region, ledger.published?.region];
     if (found && (publication.number === undefined || publication.number === found.number)) {
       const region = readPresentationRegion(found.body ?? "", story.taskId, written);
       if (region === presentationLines(publication.region)) {
-        await this.confirm(story.taskId, branch, { ...publication, number: found.number });
+        await this.confirm(story.taskId, branch, { ...publication, number: found.number }, at);
         return found;
       }
       if (
@@ -1231,13 +1196,14 @@ export class ChangePresentations {
             publication: ledger.published,
           }),
           branch,
+          at,
         );
         const restored =
           ledger.published && region === presentationLines(ledger.published.region)
             ? "The last confirmed story"
             : "The reviewed edit";
         throw new Error(
-          `${restored} is still on ${words.place}. Its state is restored; call open_change deliberately to retry the replacement.`,
+          `${restored} is still on ${words.place}. Its state is restored; call ${appTool("open_change")} deliberately to retry the replacement.`,
         );
       }
       // A deliberate replacement is bound to the exact edit shown on the crewmate’s card.
@@ -1258,6 +1224,7 @@ export class ChangePresentations {
             },
           }),
           branch,
+          at,
         );
         return undefined;
       }
@@ -1283,11 +1250,12 @@ export class ChangePresentations {
           publication: { ...publication, retryOpening: true },
         }),
         branch,
+        at,
       );
       return undefined;
     }
     throw new Error(
-      `The earlier ${words.change} write remains uncertain; absence is not proof that it failed. No request was resent. A deliberate open_change with recovery.retryOpening may try opening again; ${words.oneOpen}.`,
+      `The earlier ${words.change} write remains uncertain; absence is not proof that it failed. No request was resent. A deliberate ${appTool("open_change")} with recovery.retryOpening may try opening again; ${words.oneOpen}.`,
     );
   }
 
@@ -1305,7 +1273,7 @@ export class ChangePresentations {
       const ready = readyPresentation(record);
       if (!ready || ready.head !== head || (revision !== undefined && ready.revision !== revision))
         throw new Error(
-          "The current committed version needs its newest story. Prepare it with prepare_change, and on a pushed branch confirm it with open_change, before showing its merge card or merging.",
+          `The current committed version needs its newest story. Prepare it with ${appTool("prepare_change")}, and on a pushed branch confirm it with ${appTool("open_change")}, before showing its merge card or merging.`,
         );
       return story;
     }
@@ -1335,41 +1303,39 @@ export class ChangePresentations {
     taskId: string,
     branch: string | undefined,
     publication: PresentationPublication,
+    at: StoryRequest,
   ): Promise<void> {
     const confirmed = { ...publication, state: "confirmed" as const };
-    await this.save(taskId, branch, (record) => ({
-      ...this.required(record),
-      publication: confirmed,
-      published: confirmed,
-      reconciled: undefined,
-    }));
+    await this.save(
+      taskId,
+      branch,
+      (record) => ({
+        ...this.required(record),
+        publication: confirmed,
+        published: confirmed,
+        reconciled: undefined,
+      }),
+      at,
+    );
   }
 
-  /** Keep the latest draft and the last complete publication, never an unbounded revision history. */
   private async save(
     taskId: string,
     branch: string | undefined,
     update: (record: ChangePresentationRecord | undefined) => ChangePresentationRecord,
+    at?: StoryRequest,
   ): Promise<void> {
-    const previous = this.options.tasks.delivery.changePresentation(taskId, branch);
+    const previous = this.options.tasks.delivery.presentationFor(taskId, branch, at);
+    const record = this.options.tasks.get(taskId);
+    const clicked = record && clickedShownRevision(record, branch ?? previous?.branch);
     this.options.tasks.delivery.updateChangePresentation(
       taskId,
       (record) => {
         const next = update(record);
-        const newest = next.revisions.at(-1)?.revision;
-        return {
-          ...next,
-          revisions: next.revisions.filter(
-            (story) =>
-              story.revision === newest ||
-              story.revision ===
-                (next.completion?.revision ??
-                  next.published?.revision ??
-                  next.publication?.revision),
-          ),
-        };
+        return { ...next, revisions: keptRevisions(next, clicked) };
       },
       branch,
+      at,
     );
     await this.cleanupMedia(taskId, previous?.revisions.flatMap((story) => story.assets) ?? []);
   }
@@ -1405,9 +1371,10 @@ export class ChangePresentations {
     branch: string,
     title: string,
     attests?: (head: string) => boolean,
+    number?: number,
   ): Promise<void> {
     await this.serial(taskId, () =>
-      this.republishLocked(taskId, toHead, forge, branch, title, {
+      this.republishLocked(taskId, toHead, forge, branch, number, title, {
         fromHead,
         remoteOnly: true,
         checks: "passed",
@@ -1440,18 +1407,23 @@ export class ChangePresentations {
       const story = record.revisions.at(-1);
       if (!ready || !story || ready.head === toHead || !repairedFrom(ready.head)) return;
       if (!hostedPresentation(story.destination)) return;
-      const refreshed = await this.atWidenedAudience(
-        await this.withFilesAt(
-          atVersion(
-            story,
-            toHead,
-            `The accepted repair from ${ready.head} to ${toHead} leaves this view unchanged.`,
+      const refreshed = {
+        ...(await this.atWidenedAudience(
+          await this.withFilesAt(
+            this.proof.atRepairVersion(
+              story,
+              toHead,
+              `The accepted repair from ${ready.head} to ${toHead} leaves every view unchanged.`,
+            ),
+            branch,
           ),
-          branch,
-        ),
-        forge,
-      );
+          forge,
+        )),
+        revision: this.nextRevision(taskId, branch),
+      };
       await this.validateCurrent(refreshed, forge, branch, true);
+      if (this.proof.repairGate(taskId, refreshed.head))
+        this.proof.currentValidation(taskId, refreshed);
       await this.save(taskId, branch, (kept) => ({
         ...this.required(kept),
         revisions: [...this.required(kept).revisions, refreshed],
@@ -1478,11 +1450,15 @@ export class ChangePresentations {
     attests?: (head: string) => boolean,
   ): Promise<void> {
     await this.serial(taskId, () =>
-      this.republishLocked(taskId, change.headSha, forge, change.branch, change.title ?? "", {
-        remoteOnly: true,
-        checks: "passed",
-        ...(attests ? { attests } : {}),
-      }),
+      this.republishLocked(
+        taskId,
+        change.headSha,
+        forge,
+        change.branch,
+        change.number,
+        change.title ?? "",
+        { remoteOnly: true, checks: "passed", ...(attests ? { attests } : {}) },
+      ),
     );
   }
 
@@ -1524,6 +1500,7 @@ export class ChangePresentations {
           change.headSha,
           forge,
           change.branch,
+          change.number,
           change.title ?? "",
           { remoteOnly: false, checks: "pending", ...(attests ? { attests } : {}) },
         )) ?? revision
@@ -1545,6 +1522,7 @@ export class ChangePresentations {
     toHead: string,
     forge: Forge,
     branch: string,
+    number: number | undefined,
     title: string,
     how: {
       fromHead?: string;
@@ -1554,7 +1532,8 @@ export class ChangePresentations {
       attests?: (head: string) => boolean;
     },
   ): Promise<number | undefined> {
-    const record = this.ledger(taskId, branch);
+    const at = { number };
+    const record = this.ledgerAt(taskId, branch, at);
     const published = record.revisions.find(
       (story) => story.revision === record.published?.revision,
     );
@@ -1565,22 +1544,41 @@ export class ChangePresentations {
     const latest = record.revisions.at(-1) as ChangePresentation;
     const applicability =
       how.fromHead !== undefined
-        ? `The accepted repair from ${how.fromHead} to ${toHead} leaves this view unchanged.`
+        ? `The accepted repair from ${how.fromHead} to ${toHead} leaves every view unchanged.`
         : "Captured on an earlier version of this pull request; the story's words did not change.";
-    const refreshed = await this.withFilesAt(atVersion(published, toHead, applicability), branch);
+    const refreshed = {
+      ...(await this.withFilesAt(
+        this.proof.atRepairVersion(published, toHead, applicability),
+        branch,
+      )),
+      // A republication that stopped partway left its revision saved: the same one goes on.
+      revision:
+        latest.revision === published.revision
+          ? this.nextRevision(taskId, branch)
+          : latest.revision,
+    };
     if (
       latest.revision !== published.revision &&
       JSON.stringify(latest) !== JSON.stringify(refreshed)
     )
       return undefined;
     if (latest.revision === published.revision)
-      await this.save(taskId, branch, (old) => ({
-        ...this.required(old),
-        revisions: [...this.required(old).revisions, refreshed],
-      }));
+      await this.save(
+        taskId,
+        branch,
+        (old) => ({
+          ...this.required(old),
+          revisions: [...this.required(old).revisions, refreshed],
+        }),
+        at,
+      );
     await this.publishLocked(
       taskId,
-      refreshed.revision,
+      {
+        revision: refreshed.revision,
+        at,
+        which: number !== undefined ? { number } : undefined,
+      },
       forge,
       branch,
       published.version === 2 ? published.title : title,
@@ -1605,18 +1603,23 @@ export class ChangePresentations {
     if (!story.files?.length || !this.options.retakeFiles) return story;
     const files = await this.options.retakeFiles(story.taskId, story.files, story.head, branch);
     const { files: _files, ...rest } = story;
-    return changePresentationSchema.parse({ ...rest, ...(files.length ? { files } : {}) });
+    return parseStory({ ...rest, ...(files.length ? { files } : {}) });
   }
 
-  private current(taskId: string, branch: string, revision: number): ChangePresentation {
-    const story = this.ledger(taskId, branch).revisions.at(-1);
+  private current(
+    taskId: string,
+    branch: string,
+    revision: number,
+    at?: StoryRequest,
+  ): ChangePresentation {
+    const story = this.ledgerAt(taskId, branch, at).revisions.at(-1);
     // INF-3717 piece 1: the refusal names the branch it read and that
     // branch's newest revision, so a crewmate sees which change it met.
     if (!story || story.revision !== revision)
       throw new Error(
         `Use the newest prepared story revision: ${story ? `the newest for ${branch} is revision ${story.revision}, not ${revision}` : `${branch} has no prepared story`}.`,
       );
-    return changePresentationSchema.parse(story);
+    return parseStory(story);
   }
   /** The story ledger of the change on `branch`; undefined names the task's current change. */
   private ledger(
@@ -1626,46 +1629,27 @@ export class ChangePresentations {
   ): ChangePresentationRecord {
     return this.required(this.options.tasks.delivery.changePresentation(taskId, branch, number));
   }
+  /** The story ledger one request of `branch` writes to (`TaskDeliveries.presentationFor`). */
+  private ledgerAt(
+    taskId: string,
+    branch: string,
+    at: StoryRequest | undefined,
+  ): ChangePresentationRecord {
+    return this.required(this.options.tasks.delivery.presentationFor(taskId, branch, at));
+  }
+  /**
+   * The next story revision of a branch, counted across all its requests (#354), so a revision a
+   * crewmate names is one story whichever request carries it.
+   */
+  private nextRevision(taskId: string, branch: string | undefined): number {
+    const kept = this.options.tasks.delivery.presentationsOn(taskId, branch);
+    return (
+      Math.max(0, ...kept.flatMap((ledger) => ledger.revisions.map((story) => story.revision))) + 1
+    );
+  }
   private required(record: ChangePresentationRecord | undefined): ChangePresentationRecord {
     if (!record) throw new Error("Prepare the change story before opening its pull request.");
     return record;
-  }
-  private nativeAssets(story: ChangePresentation): PresentationAsset[] {
-    if (!nativePresentationMedia(story.destination)) return [];
-    const ids = new Set(
-      story.views.flatMap((view) => [...view.before, ...view.after].map((entry) => entry.asset)),
-    );
-    return story.assets.filter((asset) => ids.has(asset.id));
-  }
-  private receipt(
-    story: ChangePresentation,
-    branch: string,
-    asset: PresentationAsset,
-    number?: number,
-  ): PresentationReceipt | undefined {
-    return this.ledger(story.taskId, branch, number).receipts.find((receipt) =>
-      receiptMatches(story, asset, receipt),
-    );
-  }
-  private keepReceipt(story: ChangePresentation, branch: string, next: PresentationReceipt): void {
-    this.options.tasks.delivery.updateChangePresentation(
-      story.taskId,
-      (record) => ({
-        ...this.required(record),
-        receipts: [
-          ...this.required(record).receipts.filter(
-            (receipt) =>
-              !(
-                receipt.digest === next.digest &&
-                receipt.mediaType === next.mediaType &&
-                sameAttachmentDestination(receipt.destination, next.destination)
-              ),
-          ),
-          next,
-        ],
-      }),
-      branch,
-    );
   }
   /**
    * An approved story whose project only became readable by more people
@@ -1680,7 +1664,7 @@ export class ChangePresentations {
   ): Promise<ChangePresentation> {
     const current = await storyDestination(forge);
     return widenedAudience(story.destination, current)
-      ? changePresentationSchema.parse({ ...story, destination: current })
+      ? parseStory({ ...story, destination: current })
       : story;
   }
   private async validateCurrent(
@@ -1707,40 +1691,7 @@ export class ChangePresentations {
     await this.checkRetained(story);
   }
   private async checkRetained(story: ChangePresentation): Promise<void> {
-    for (const asset of story.assets) await this.readAsset(story, asset);
-    const ids = new Set(story.assets.map((asset) => asset.id));
-    if (ids.size !== story.assets.length)
-      throw new Error("Duplicate retained attachment identities.");
-    for (const view of story.views)
-      for (const media of [...view.before, ...view.after]) {
-        if (!ids.has(media.asset) || (media.poster && !ids.has(media.poster)))
-          throw new Error("Missing retained attachment identity.");
-      }
-  }
-  private async readAsset(
-    story: ChangePresentation,
-    asset: PresentationAsset,
-  ): Promise<Uint8Array> {
-    const dir = this.options.mediaDir(story.taskId);
-    if (!asset.id.startsWith(`${story.taskId}-`))
-      throw new Error("The retained media belongs to another task.");
-    // A lost copy comes back from an identical one, or the refusal says what to do (INF-3672).
-    if (
-      !restoreKeptCopy(dir, asset.file, {
-        taskId: story.taskId,
-        sha256: asset.uploadSha256,
-        bytes: asset.bytes,
-      })
-    )
-      throw new Error(missingMediaWords(story, asset));
-    const root = await realpath(dir);
-    const file = await realpath(join(root, asset.file));
-    if (relative(root, file) !== asset.file)
-      throw new Error("The retained media escaped its task folder.");
-    const bytes = await readFile(file);
-    if (bytes.length !== asset.bytes || hash(bytes) !== asset.uploadSha256)
-      throw new Error("The retained media changed after inspection.");
-    return bytes;
+    await checkRetained(this.options.mediaDir, story);
   }
   private async serial<T>(
     taskId: string,
@@ -1774,26 +1725,13 @@ function completionWayOut(
   if (published && record.published?.head !== head)
     return `Story revision ${newest.revision} was published at ${record.published?.head}, and the pushed branch is now at ${head}: show the merge card with presentation ${newest.revision}, and the app republishes it at the pushed version.`;
   if (newest.head !== head)
-    return `Story revision ${newest.revision} was prepared at ${newest.head} and never published, and the pushed branch is now at ${head}. Prepare a new story revision at the pushed version with prepare_change, keeping its base and title, publish it with open_change, then show the merge card with the revision prepare_change returns as presentation.`;
+    return `Story revision ${newest.revision} was prepared at ${newest.head} and never published, and the pushed branch is now at ${head}. Prepare a new story revision at the pushed version with ${appTool("prepare_change")}, keeping its base and title, publish it with ${appTool("open_change")}, then show the merge card with the revision ${appTool("prepare_change")} returns as presentation.`;
   if (!published || record.publication?.state !== "confirmed")
-    return `Story revision ${newest.revision} is prepared at the pushed version but not yet published and read back: publish it with open_change, then show the merge card with presentation ${newest.revision}.`;
+    return `Story revision ${newest.revision} is prepared at the pushed version but not yet published and read back: publish it with ${appTool("open_change")}, then show the merge card with presentation ${newest.revision}.`;
   return `The newest story is revision ${newest.revision}: show the merge card with presentation ${newest.revision}.`;
 }
 
 /** The refusal when the committed code is ahead of the pushed branch. */
 function pushFirst(committed: string, pushed: string): string {
   return `The current code changed before the merge card: the branch is at ${committed}, and the pushed branch at ${pushed}. Push it; the app republishes the published story at the pushed version.`;
-}
-
-function receiptMatches(
-  story: ChangePresentation,
-  asset: PresentationAsset,
-  receipt: PresentationReceipt,
-): boolean {
-  return (
-    hostedPresentation(story.destination) &&
-    receipt.digest === asset.uploadSha256 &&
-    receipt.mediaType === asset.mediaType &&
-    sameAttachmentDestination(receipt.destination, story.destination)
-  );
 }

@@ -1,15 +1,21 @@
 import { ANYTHING_ELSE_ANSWER } from "@shared/cards";
-import type { PlanChange, PlanEvent, PlanPart } from "@shared/planParts";
+import { isAnswerPart, type PlanChange, type PlanEvent, type PlanPart } from "@shared/planParts";
 import type { RequiredAction } from "@shared/requiredActions";
+import { appTool, seatTool } from "../axi/appToolWords";
 import { CardRefusedError } from "../session/tools";
 import type { TaskRecord } from "../storage/taskRecords";
 import {
+  answerPartRefusal,
+  eventWaitRefusal,
   mergedNeedRefusal,
+  missingKindRefusal,
   planChainRefusal,
   type StartedPlan,
   splitPlanDeclaration,
   startPlan,
+  tagWaitRefusal,
 } from "../tasks/planChain";
+import { isWorkWait, momentMissingRefusal, STEP_MOMENT_FIELDS } from "../tasks/sideEffectMoment";
 import { TaskGraphRefusal } from "../tasks/taskGraph";
 import { TaskService } from "../tasks/taskService";
 import type { CardService } from "./cardService";
@@ -17,6 +23,7 @@ import type { CrewSupervisorOptions, FirstmateHooks } from "./crewSupervisorOpti
 import type { TaskIntake } from "./intake";
 import { carefulAskRefusal } from "./planPartsStrip";
 import { planUnfiledWake } from "./startWakes";
+import { choiceOrigin } from "./turnOrigins";
 
 export { keepPlanSteps } from "../tasks/planSteps";
 
@@ -46,9 +53,68 @@ export type PlanStartHost = {
 export type PlanEventCheck = { eventRefusal?(event: PlanEvent): string | undefined };
 
 /**
+ * Refuses a step's `when` on a card whose steps start_plan never reads: a
+ * card on a task that is no answer, or any card of the first mate's, so no
+ * step is filed whatever the captain answered. Its other waits - a tag, the
+ * merge, an outside event - every filed step takes (`TaskDeliveries.fileStepWait`).
+ */
+export function refuseStepWhen(actions: readonly RequiredAction[] | undefined): void {
+  const conditional = actions?.find((step) => step.when);
+  if (conditional)
+    throw new CardRefusedError(
+      `Card refused: step ${conditional.id} carries when, which only a plan card's step takes, since only start_plan reads the captain's answers. Leave when out of a merge card's required actions.`,
+      "shape",
+      "a step's when on a task that is not an answer",
+    );
+}
+
+/**
+ * Refuses a step that waits on work and names no moment (`momentMissingRefusal`,
+ * the one check every door that declares an outside action calls), and one
+ * that names both a tag and the merge. `waitsOnWork` says whether a step
+ * waits on work a merge or a tag could hold; a merge card's every step waits
+ * on its merge. With `tell`, a step with no moment is not refused: its id is
+ * answered, for a computer that cannot send one.
+ */
+export function refuseStepsWithoutMoment(
+  steps: readonly RequiredAction[] | undefined,
+  waitsOnWork: (step: RequiredAction) => boolean,
+  tell = false,
+): string[] {
+  const unsaid: string[] = [];
+  for (const step of steps ?? []) {
+    if (step.at_merge && step.moment === "tag")
+      throw new CardRefusedError(
+        // i18n-exempt: served only to the card's author
+        `Card refused: step ${step.id} names both at_merge and moment tag; name the one moment its card waits for.`,
+        "shape",
+        "a step with two moments",
+      );
+    const refusal = momentMissingRefusal(
+      // i18n-exempt: served only to the card's author
+      `step ${step.id}`,
+      {
+        moment: step.moment === "tag" ? "tag" : step.at_merge ? "merge" : undefined,
+        event: step.waits_for !== undefined,
+      },
+      waitsOnWork(step),
+      STEP_MOMENT_FIELDS,
+    );
+    if (!refusal) continue;
+    if (!tell)
+      throw new CardRefusedError(`Card refused: ${refusal}`, "shape", "a step with no moment");
+    unsaid.push(step.id);
+  }
+  return unsaid;
+}
+
+/**
  * Refuses a plan card whose declaration start_plan could not file, before the
  * card goes up: parts on a task that is no answer, a chain with a cycle or
- * an unresolved reference, a merged need that does not say why
+ * an unresolved reference, a step's `when` on a card that is no plan's, a
+ * part that names no kind
+ * (`missingKindRefusal`), a review or a merged need on an answer part
+ * (`answerPartRefusal`), a merged need that does not say why
  * (`mergedNeedRefusal`), a part waiting for an outside event Automation
  * cannot watch, or careful review asked in the card's own words where the
  * app asks it on each part's row (`carefulAskRefusal`). A step's part
@@ -60,23 +126,75 @@ export function checkPlanDeclaration(
   { tasks, repos }: PlanStartHost["options"],
   taskId: string,
   isAnswer: boolean,
-  input: { body?: string; planParts?: PlanPart[]; requiredActions?: RequiredAction[] },
+  input: {
+    body?: string;
+    planParts?: PlanPart[];
+    requiredActions?: RequiredAction[];
+    stepsNow?: readonly string[];
+  },
   events?: PlanEventCheck,
-): void {
+  /** The card merges its task's change, so each step waits on that merge. */
+  merges = false,
+  /**
+   * The computer the card came from cannot send a moment (`step-moment.md`):
+   * a step with none is taken, and its id answered for the first mate to hear.
+   */
+  olderComputer = false,
+): string[] {
+  if (!isAnswer) refuseStepWhen(input.requiredActions);
+  const parts = input.planParts ?? [];
+  // Only a step something files is asked: a merge card's, a plan's, or one filed now.
+  const filed = (step: RequiredAction) =>
+    merges || isAnswer || (input.stepsNow ?? []).includes(step.id);
+  const unsaidSteps = refuseStepsWithoutMoment(
+    input.requiredActions?.filter(filed),
+    (step) =>
+      merges ||
+      step.prerequisites.some((on) => {
+        const part = parts.find((one) => one.id === on);
+        if (part) return !isAnswerPart(part);
+        if (input.requiredActions?.some((one) => one.id === on)) return false;
+        return isWorkWait(tasks.resolve(on));
+      }),
+    olderComputer,
+  );
+  for (const step of input.requiredActions ?? []) {
+    const unwatched = eventWaitRefusal(
+      events?.eventRefusal ? { events: (event) => events.eventRefusal?.(event) } : {},
+      // i18n-exempt: served only to the model that declared the plan card
+      `step ${step.id}`,
+      step.waits_for,
+    );
+    if (unwatched) throw new CardRefusedError(`Card refused: ${unwatched}`, "shape", unwatched);
+    const untagged = tagWaitRefusal(
+      // i18n-exempt: served only to the model that declared the plan card
+      `step ${step.id}`,
+      step,
+      // A merge card's step waits on that merge, which a tag can hold.
+      merges ? [...step.prerequisites, taskId] : step.prerequisites,
+      input.planParts ?? [],
+      (input.requiredActions ?? []).map((one) => one.id),
+      (on) => on === taskId || isWorkWait(tasks.resolve(on)),
+    );
+    if (untagged) throw new CardRefusedError(`Card refused: ${untagged}`, "shape", untagged);
+  }
   if (input.planParts === undefined) {
     if (input.requiredActions !== undefined)
       tasks.delivery.validateRequiredActions(taskId, input.requiredActions);
-    return;
+    return unsaidSteps;
   }
   if (!isAnswer)
     throw new CardRefusedError(
-      "Card refused: parts are for an answer task's plan card, whose approval files them. File work you found with file_followup instead.",
+      `Card refused: parts are for an answer task's plan card, whose approval files them. File work you found with ${appTool("file_followup")} instead.`,
       "shape",
       "parts on a task that is not an answer",
     );
-  const careful = carefulAskRefusal(input.planParts, input.body ?? "");
+  const careful = carefulAskRefusal(input.planParts, input.body ?? "", input.requiredActions);
   if (careful) throw new CardRefusedError(`Card refused: ${careful}`, "shape", careful);
-  const unsaid = mergedNeedRefusal(input.planParts);
+  const unsaid =
+    missingKindRefusal(input.planParts) ??
+    answerPartRefusal(input.planParts, input.planParts) ??
+    mergedNeedRefusal(input.planParts);
   if (unsaid) throw new CardRefusedError(`Card refused: ${unsaid}`, "shape", unsaid);
   const steps = input.requiredActions ?? [];
   const split = splitPlanDeclaration(input.planParts, steps);
@@ -93,6 +211,7 @@ export function checkPlanDeclaration(
   );
   if (refusal) throw new CardRefusedError(`Card refused: ${refusal}`, "shape", refusal);
   tasks.delivery.validateRequiredActions(taskId, split.actions);
+  return unsaidSteps;
 }
 
 /**
@@ -114,19 +233,30 @@ export function startApprovedPlan(
   | (StartedPlan & {
       replaced: TaskRecord[];
       standing: TaskRecord[];
-      /** Each part's event watch as made: ok, or why it waits only on its needs. */
+      /** Each part's or step's event watch as made: ok, or why it waits only on its other waits. */
       watched: { id: string; ok: boolean; text: string }[];
     })
   | { refused: string } {
   const offer = host.options.tasks.get(planId)?.delivery?.requiredActionOffer;
-  const answers = offer
-    ? (host.cards.newestResolutionForTask(planId, offer.cardId)?.answers ?? [])
-    : [];
+  const resolution = offer
+    ? host.cards.newestResolutionForTask(planId, offer.cardId, true)
+    : undefined;
+  const answers = resolution?.answers ?? [];
+  // The captain's click that approved the plan is each part's own origin
+  // (docs/card-authoring.md, "The You asked line"); one that is no approval
+  // of theirs leaves the parts the origin their walk reaches through the plan.
+  const origin = choiceOrigin(resolution);
   const started = startPlan(
     {
       tasks: host.options.tasks,
       repos: host.options.repos,
-      file: (filing) => host.intake.plan(filing, undefined, true),
+      // Saved in the filing's write, before the sweep below can start a part
+      // and mint its brief, which reads the origin.
+      file: (filing) => {
+        const part = host.intake.plan(filing, undefined, true);
+        if (origin) host.options.tasks.capture.saveOrigin(part.id, origin);
+        return part;
+      },
       ...(host.events ? { events: host.events.refusal } : {}),
     },
     planId,
@@ -142,9 +272,11 @@ export function startApprovedPlan(
   host.cards.holdStepsForTurn(
     started.filed.flatMap((entry) => (entry.kind === "step" ? [entry.task.id] : [])),
   );
-  // Each part's event rule follows the write, which a rule could not join; its gate held it meanwhile.
+  // Each part's or step's event rule follows the write, which a rule could not join. A part's
+  // gate held it meanwhile; a step's card waits for this turn's end (`holdStepsForTurn`) and
+  // its watch sets its event gate here (`HoldRules.watchPlanned`).
   const watched = started.filed.flatMap((entry) =>
-    entry.kind === "part" && entry.event
+    entry.event
       ? [
           {
             id: entry.id,
@@ -238,7 +370,7 @@ export function remindUnfiledPlans(host: PlanStartHost): void {
     const offer = plan.delivery?.requiredActionOffer;
     const chain = offer?.chain;
     if (!offer || !chain || host.intake.closeUnhandled(plan.id)) continue;
-    const resolution = host.cards.newestResolutionForTask(plan.id, offer.cardId);
+    const resolution = host.cards.newestResolutionForTask(plan.id, offer.cardId, true);
     const actions = resolution?.offer?.actions ?? resolution?.card.actions ?? [];
     const approved =
       resolution !== undefined &&

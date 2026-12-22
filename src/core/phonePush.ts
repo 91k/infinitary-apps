@@ -1,5 +1,6 @@
 import { createCipheriv, randomBytes } from "node:crypto";
 import { type Card, onStage } from "@shared/cards";
+import { hereAs } from "@shared/deviceNames";
 import {
   type PhonePushCard,
   type PhonePushGlance,
@@ -36,6 +37,7 @@ import type { SomeoneHere } from "./someoneHere";
  */
 
 export type PhonePushesOptions = {
+  remoteAccessSignal?: () => AbortSignal;
   /** Each paired phone that asked for pushes, with where (`DevicePairing.pushTargets`). */
   targets: () => PhonePushTarget[];
   /**
@@ -51,8 +53,6 @@ export type PhonePushesOptions = {
   refused?: (deviceId: string) => Promise<boolean>;
   /** Where to post: Infinitary's relay, or a development run's stand-in. */
   relay: string;
-  /** The Notifications switch (Settings -> General); no withdrawal goes while it is off. */
-  switchedOn?: () => boolean;
   /**
    * What the phone's Home Screen widget shows of this computer now, read as
    * each card push and withdrawal goes and fitted into it (`fittedGlance`).
@@ -95,9 +95,18 @@ const RELAY_WAIT_MS = 60_000;
 export const WITHDRAW_SPACING_MS = 20 * 60_000;
 
 /**
+ * How long after one withdrawal to an Android phone the next may go. FCM sets
+ * no hourly cap on data messages, so a withdrawal goes within a minute; the
+ * cards seen within this spacing of the last withdrawal go together in the
+ * next, so a phone hears one at most every 10 seconds, well inside the
+ * relay's 30 requests a minute for one push address.
+ */
+export const FCM_WITHDRAW_SPACING_MS = 10_000;
+
+/**
  * The most bytes Apple takes in one push's payload, which the relay also
- * refuses past (its `APPLE_PAYLOAD_LIMIT`): a withdrawal names as many
- * cards as fit.
+ * refuses past (its `APPLE_PAYLOAD_LIMIT`), and FCM in one message's data:
+ * a withdrawal names as many cards as fit.
  */
 export const APPLE_PAYLOAD_LIMIT = 4096;
 
@@ -118,16 +127,27 @@ const CARD_PAYLOAD_BYTES = Buffer.byteLength(
   }),
 );
 
+/**
+ * What the relay puts around the sealed text in an FCM message's data, card
+ * push or withdrawal alike, less the text itself: the sealed text and a
+ * format number. FCM's 4,096-byte data limit counts its keys and values,
+ * which the JSON counted here exceeds, so a push that fits here fits FCM.
+ */
+const FCM_DATA_BYTES = Buffer.byteLength(JSON.stringify({ sealed: "", v: "1" }));
+
 /** The 16-byte tag AES-GCM adds. */
 const TAG_BYTES = 16;
 
 /**
  * The most plain bytes a push can seal and still fit `APPLE_PAYLOAD_LIMIT`
- * once the relay wraps its base64url in `wrap` bytes: base64url writes 4
- * characters for each 3 bytes of the nonce, the plain text and the tag.
+ * once the relay wraps its base64url in `wrap` bytes for Apple, or in FCM's
+ * data for an Android phone, whichever is larger: one fitted notice goes to
+ * every phone, each sealed under its own key. base64url writes 4 characters
+ * for each 3 bytes of the nonce, the plain text and the tag.
  */
 function plainRoom(wrap: number): number {
-  return Math.floor(((APPLE_PAYLOAD_LIMIT - wrap) * 3) / 4) - NONCE_BYTES - TAG_BYTES;
+  const largest = Math.max(wrap, FCM_DATA_BYTES);
+  return Math.floor(((APPLE_PAYLOAD_LIMIT - largest) * 3) / 4) - NONCE_BYTES - TAG_BYTES;
 }
 
 /** A withdrawn card and the pushes of it withdrawn (`PhonePushCard.push`). */
@@ -267,7 +287,8 @@ export class PhonePushes {
    * takes them is withdrawn once its newest version was seen, or once it
    * left the stage (gone, ended, or waiting on its author's answer). The
    * first withdrawal to a phone goes at once, a later one
-   * `WITHDRAW_SPACING_MS` after the one before.
+   * `WITHDRAW_SPACING_MS` after the one before, or `FCM_WITHDRAW_SPACING_MS`
+   * to an Android phone.
    */
   observe(cards: Card[]): void {
     const byId = new Map(cards.map((card) => [card.id, card]));
@@ -283,14 +304,6 @@ export class PhonePushes {
       this.renewList(phone, targets.get(deviceId));
       this.withdrawDue(deviceId, phone, byId);
     }
-  }
-
-  /**
-   * The Notifications switch turned on: a withdrawal held while it was off
-   * goes now, or once its spacing is over.
-   */
-  switched(): void {
-    for (const deviceId of this.withdrawals.keys()) this.sendWithdrawal(deviceId);
   }
 
   /** Waits for every post in flight; tests and shutdown read what was sent. */
@@ -384,17 +397,20 @@ export class PhonePushes {
 
   /**
    * Posts a phone's withdrawal now, or once its spacing and any wait the
-   * relay asked for are over. It goes only while the switch is on, to a
-   * phone that still takes withdrawals, and only when a card was withdrawn
-   * since the last one went.
+   * relay asked for are over. It goes only to a phone that still takes
+   * withdrawals, and only when a card was withdrawn since the last one went.
    */
   private sendWithdrawal(deviceId: string): void {
     const phone = this.withdrawals.get(deviceId);
     if (!phone?.fresh.size || phone.waitingToSend) return;
-    if (!(this.options.switchedOn?.() ?? true)) return;
     const now = this.now();
+    const spacing =
+      this.options.targets().find((entry) => entry.deviceId === deviceId)?.registration.service ===
+      "fcm"
+        ? FCM_WITHDRAW_SPACING_MS
+        : WITHDRAW_SPACING_MS;
     const at = Math.max(
-      phone.lastAt === undefined ? now : phone.lastAt + WITHDRAW_SPACING_MS,
+      phone.lastAt === undefined ? now : phone.lastAt + spacing,
       this.waiting.get(deviceId) ?? 0,
       this.relayWaitsUntil,
     );
@@ -467,15 +483,22 @@ export class PhonePushes {
       environment: registration.environment,
       grant: registration.grant,
       sealed,
+      service: registration.service ?? "apns",
     };
     try {
+      const policySignal = this.options.remoteAccessSignal?.();
+      if (policySignal?.aborted) return false;
       const response = await this.fetchImpl(url, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(request),
         redirect: "error",
-        signal: AbortSignal.timeout(POST_TIMEOUT_MS),
+        signal: AbortSignal.any([
+          AbortSignal.timeout(POST_TIMEOUT_MS),
+          ...(policySignal ? [policySignal] : []),
+        ]),
       });
+      if (policySignal?.aborted) return false;
       if (response.ok) return true;
       // 410: Apple no longer takes this address. 403: the grant expired or
       // does not name it. Either way the phone registers again and hands a
@@ -507,16 +530,19 @@ export class PhonePushes {
  * The home's notifiers on the cards broadcast seam: the Mac's own
  * Notification Center, which needs a host that can show them and stays
  * quiet while a window of this computer is in front, and beside it the
- * phone sender, which needs only the switch and a phone that asked, so a
- * computer with no window still sends (docs/phone-push.md). The phone
+ * phone sender, which needs only a phone that asked, so a computer with no
+ * window still sends (docs/phone-push.md). The Notifications switch covers
+ * only the computer's own: a phone follows its own notification setting,
+ * which hands no registration while it is off. The phone
  * sender holds each moment while someone is at a computer that shows this
  * first mate and sends it once nobody is (`PhoneHold`).
  */
 export function cardNotifiers(options: {
+  remoteAccessSignal?: () => AbortSignal;
   notifications: HostNotifications;
   /** Whether someone is at a computer that shows this first mate, and when the last word of it ends. */
   someoneHere: Pick<SomeoneHere, "any" | "readsOwn" | "onLeft">;
-  /** The Notifications switch (Settings -> General). */
+  /** The Notifications switch (Settings -> General), which only the computer's own notifications follow. */
   switchedOn: () => boolean;
   phones: Pick<
     DevicePairing,
@@ -532,9 +558,14 @@ export function cardNotifiers(options: {
   board?: () => TaskBoard;
   /** Runs `run` every `ms` until the answer is called: the pass that reads boxes due. */
   every?: (run: () => void, ms: number) => () => void;
+  /**
+   * This computer's name as its devices show it, which a push names it by
+   * where a card it wrote itself says this computer: a phone is never this
+   * computer (`namedCard`). Without it a push carries the words as written.
+   */
+  homeName?: () => string;
 }): {
   observe: (cards: Card[]) => void;
-  switched: () => void;
   /** Starts reading each phone's box: once now, then from the hourly pass. */
   start: () => void;
   stop: () => void;
@@ -549,7 +580,9 @@ export function cardNotifiers(options: {
   const onProblem = (line: string) => console.warn(`[phone-push] ${line}`);
   // Each phone's box of letters is read once a day, checked each hour so a
   // computer that restarts often still reads it, and right after a refusal.
-  const letters = new PhoneLetters({ phones, relay: options.relay, onProblem });
+  const { remoteAccessSignal } = options;
+  const relayAccess = remoteAccessSignal ? { remoteAccessSignal } : {};
+  const letters = new PhoneLetters({ phones, relay: options.relay, onProblem, ...relayAccess });
   const every =
     options.every ??
     ((run, ms) => {
@@ -575,25 +608,32 @@ export function cardNotifiers(options: {
       }
     : undefined;
   const pushes = new PhonePushes({
+    ...relayAccess,
     targets: () => phones.pushTargets(),
     forget: (deviceId, grant) => phones.forgetPush(deviceId, grant),
     refused: (deviceId) => letters.readNow(deviceId),
     relay: options.relay,
-    switchedOn,
     ...(glance ? { glance } : {}),
     onProblem,
   });
   const { someoneHere } = options;
+  const { homeName } = options;
+  // The words of a card this computer wrote itself, as a phone shows them: named, as a window on another computer names them.
+  const named = (notice: CardNotice): CardNotice => {
+    const card = homeName && latest.find((one) => one.id === notice.cardId);
+    if (!homeName || !card || card.author !== "host") return notice;
+    const name = homeName();
+    return { ...notice, title: hereAs(notice.title, name), body: hereAs(notice.body, name) };
+  };
   const hold = new PhoneHold({
     someoneHere: () => someoneHere.any(),
-    send: (notice) => pushes.send(notice),
-    switchedOn,
+    send: (notice) => pushes.send(named(notice)),
     words: (card, kind) => noticeFor(card, kind, facts),
     done: withdrawable,
   });
   someoneHere.onLeft(() => hold.left());
   const phone = new CardNotifier({
-    enabled: () => switchedOn() && pushes.any(),
+    enabled: () => pushes.any(),
     // A program with no window of its own and none in another program to
     // read it, as a core run alone, keeps the rule before presence: quiet
     // while a window of this computer has the focus.
@@ -610,10 +650,6 @@ export function cardNotifiers(options: {
       // Withdrawals go whether or not someone is at a computer: that is
       // where the captain sees the cards whose notifications the phone removes.
       pushes.observe(cards);
-    },
-    switched: () => {
-      hold.switched();
-      if (switchedOn()) pushes.switched();
     },
     // A home paused mid-move starts no pass, so nothing writes the record it hands on.
     start: () => {

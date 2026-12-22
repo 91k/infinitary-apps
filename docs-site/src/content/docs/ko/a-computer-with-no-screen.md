@@ -1,5 +1,29 @@
 ---
-source: 6298f79a1d1c8bf2
+source:
+  start:
+    "989446edf4bba757"
+  "#what-you-need":
+    "d78ccea7d31cbdb1"
+  "#1-install-infinitary":
+    "a8986359157edc55"
+  "#2-start-it":
+    "06c78753821318b5"
+  "#3-let-your-other-computer-in":
+    "c72bf6daf023e320"
+  "#4-make-a-link":
+    "fc29f647be5f206e"
+  "#5-join-from-your-other-computer":
+    "f6f020334a5a6d56"
+  "#6-connect-a-subscription":
+    "303332e2e33e7a8c"
+  "#if-your-other-computer-already-has-a-first-mate":
+    "41015fc5fef7876c"
+  "#update-it":
+    "be02f4a860e023fb"
+  "#stop-it":
+    "410b23e22dddaa67"
+  "#when-something-goes-wrong":
+    "c13851b777e93360"
 title: 화면이 없는 컴퓨터
 description: Linux 서버나 아무도 앞에 앉지 않는 다른 컴퓨터에서 명령으로 Infinitary를 시작해 일등항해사가 그곳에 있게 하고, Mac, Linux 컴퓨터, Windows PC에서 제어하세요.
 ---
@@ -19,7 +43,7 @@ description: Linux 서버나 아무도 앞에 앉지 않는 다른 컴퓨터에�
 
 ## 필요한 것 {#what-you-need}
 
-- **x64 프로세서와 systemd가 있는 Linux 컴퓨터**, 예를 들어 Ubuntu나 Fedora.
+- **x64 또는 ARM64 프로세서와 systemd가 있는 Linux 컴퓨터**, 예를 들어 Ubuntu나 Fedora.
   Ubuntu 24.04나 26.04, 그리고 Fedora에서는 패키지가 Infinitary가 그곳에서 필요한 나머지를 모두 가져와요.
 - **그곳의 root가 아닌 일반 계정.**
   아래의 각 단계마다 SSH로 그 계정에 로그인하세요.
@@ -46,7 +70,7 @@ sudo apt install ./infinitary-*.deb
 Fedora에서는 같은 방법으로 `sudo dnf install ./infinitary-*.rpm`으로 .rpm을 설치하세요.
 패키지는 Infinitary가 그곳에서 실행하는 데 필요한 git과 Xvfb도 설치해요.
 
-다른 x64 Linux 시스템에서는 AppImage를 받고 `chmod +x`로 실행할 수 있게 하세요.
+다른 x64 또는 ARM64 Linux 시스템에서는 AppImage를 받고 `chmod +x`로 실행할 수 있게 하세요.
 AppImage에는 git, Xvfb, FUSE 2가 설치되어 있어야 하고, GTK 3처럼 데스크톱에는 있지만 서버에는 흔히 없는 라이브러리도 필요해요.
 이 페이지에서 `infinitary`라고 하는 곳에는 대신 AppImage 파일의 경로를 입력하세요.
 
@@ -126,7 +150,7 @@ Windows PC는 암호를 묻지 않으므로, Windows PC에서 참여하려면 �
 대신 그 일등항해사를 그대로 두고 화면이 없는 컴퓨터로 옮기세요:
 
 1. [컴퓨터 추가하기](/ko/your-other-computers/#add-a-computer)처럼 화면이 없는 컴퓨터를 일등항해사에 추가하세요.
-2. 그 컴퓨터의 메뉴(그 줄의 점 세 개)에서 [일등항해사를 여기로 옮기기](/ko/your-other-computers/#move-your-first-mate)를 고르세요.
+2. 그 컴퓨터의 줄에서 [일등항해사를 실행 중](/ko/your-other-computers/#move-your-first-mate)을 켜세요.
 
 작업, 카드, 대화가 함께 옮겨 가요.
 그곳에서 구독에 다시 로그인하고, [비밀 정보](/ko/secrets/)는 떠나는 컴퓨터에 남아요.
@@ -135,6 +159,15 @@ Windows PC는 암호를 묻지 않으므로, Windows PC에서 참여하려면 �
 
 1단계와 같은 방법으로 새 패키지를 설치하세요.
 그곳의 Infinitary가 새 버전을 알아차리고, 멈춘 다음 새 버전으로 알아서 다시 시작해요.
+
+다른 컴퓨터에서 Ubuntu나 Fedora 패키지를 암호 없이 업데이트하려면, 그 컴퓨터에서 이것을 한 번 실행하세요:
+
+```sh
+sudo /opt/infinitary/resources/updater/infinitary-allow-updates on
+```
+
+`infinitary help run`도 같은 줄을 보여줘요.
+그러면 그 컴퓨터의 **업데이트**가 그곳에서 아무것도 묻지 않고 새 버전을 설치하고, 추가한 컴퓨터는 알아서 업데이트돼요.
 
 ## 중지하기 {#stop-it}
 

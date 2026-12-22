@@ -1,5 +1,6 @@
 import { findOwnStyle, noOwnStyle } from "@shared/ambientOwn";
 import { automationSpecSchema } from "@shared/automation";
+import { deviceNamed } from "@shared/devices";
 import type { CoreInvokeChannel, InvokeRequest } from "@shared/ipc";
 import {
   type AnyCommandId,
@@ -7,6 +8,7 @@ import {
   bindingLabel,
   COMMAND_IDS,
   KEYBOARD_COMMANDS,
+  type KeyboardCommand,
   keysOf,
 } from "@shared/keyboard";
 import {
@@ -16,13 +18,17 @@ import {
   type SavedKeymap,
   type SavedKeymapRead,
 } from "@shared/keymap";
+import { offModelsOf } from "@shared/modelSlots";
 import { findOwnTheme, noOwnTheme } from "@shared/ownColorThemes";
 import type { KeySystem } from "@shared/platform";
 import { type ReadName, readCatalog } from "@shared/reads";
 import { DEFAULT_USAGE_QUERY, USAGE_TASK_PAGE } from "@shared/usage";
+import { DEFAULT_USAGE_WRAPPED_QUERY } from "@shared/usageWrapped";
 import { z } from "zod";
+import { seatWords } from "../axi/appToolWords";
 import type { CoreDispatch } from "../dispatcher";
 import { AUTOMATION_RULE_READ } from "../orchestrator/rulePointer";
+import { FIRSTMATE_GUIDES, type FirstmateGuideName, GUIDE_READ } from "../prompts/firstmateGuides";
 import type { Runbooks } from "../runbooks/runbooks";
 
 /**
@@ -50,9 +56,33 @@ export type ReadHost = {
   platform?: string;
   /** The window's installed keys (`HostCapabilities.installedKeys`); null or absent with no window open. */
   installedKeys?: () => KeymapSnapshot | null;
-  /** The runbooks, which `runbooks.crew` reads; absent with none connected. */
-  runbooks?: Pick<Runbooks, "crewPart">;
+  /** The runbooks, which `runbooks.crew` and a runbook's `firstmate.guide` read; absent with none connected. */
+  runbooks?: Pick<Runbooks, "crewPart" | "firstmateGuide">;
 };
+
+/**
+ * Resolves a computer name or id to the controlling computer whose window
+ * the first mate asks (docs/view.md, "What the first mate asks of a window").
+ */
+export async function windowComputer(
+  dispatch: CoreDispatch,
+  computer: string,
+): Promise<{ deviceId: string; name: string }> {
+  const macs = (await dispatch("inf:devices:list", [])).filter(
+    (device) => device.kind === "mac" || device.kind === "view",
+  );
+  const wanted = computer.trim().toLowerCase();
+  const byId = macs.find((device) => device.id === computer);
+  const byName = macs.filter((device) => deviceNamed(device, wanted));
+  if (!byId && byName.length > 1)
+    throw new Error(`More than one computer is named ${computer}; name it by its id.`);
+  const found = byId ?? byName[0];
+  if (!found)
+    throw new Error(
+      `No computer that controls this one is named ${computer}. Leave computer out for this computer${macs.length ? `, or name one of ${macs.map((device) => device.name).join(", ")}` : ""}.`,
+    );
+  return { deviceId: found.id, name: found.name };
+}
 
 function fromCatalog(name: ReadName, defaults?: Record<string, unknown>): AppRead {
   const entry = readCatalog[name];
@@ -83,8 +113,40 @@ function overChannel<C extends CoreInvokeChannel>(
 
 const deviceArgs = z.strictObject({ id: z.string().min(1).max(64) });
 const ownStyleArgs = z.strictObject({ name: z.string().min(1).max(40) });
-const runbookArgs = z.strictObject({ runbook: z.string().min(1).max(80) });
+// A project's runbook id adds its repository's id to its folder's name (`projectRunbookId`).
+const runbookArgs = z.strictObject({ runbook: z.string().min(1).max(160) });
+const guideArgs = z.strictObject({ name: z.string().min(1).max(160) });
 const ruleArgs = z.strictObject({ id: z.string().min(1).max(200) });
+const offeredArgs = z.strictObject({ text: z.string().min(1).max(80).optional() });
+/** A provider can offer hundreds of models by name; past this the answer asks for words. */
+const OFFERED_ROWS = 100;
+
+/**
+ * The offered models in no level, listed and by-name alike, as Settings'
+ * slot board reads them. The text narrows to rows holding every one of its
+ * words; which row a person meant stays the first mate's judgment.
+ */
+async function offeredModels(dispatch: CoreDispatch, args: unknown): Promise<unknown> {
+  const { text } = offeredArgs.parse(args);
+  const words = (text ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+  const rows = offModelsOf(await dispatch("inf:models:slots", [])).filter((row) => {
+    const haystack = `${row.provider}/${row.id} ${row.label} ${row.providerLabel}`.toLowerCase();
+    return words.every((word) => haystack.includes(word));
+  });
+  return {
+    total: rows.length,
+    models: rows.slice(0, OFFERED_ROWS).map((row) => ({
+      key: `${row.provider}/${row.id}`,
+      name: row.label,
+      provider: row.providerLabel,
+      ...(row.place ? { computer: row.place } : {}),
+    })),
+    ...(rows.length > OFFERED_ROWS
+      ? // i18n-exempt: served to the first mate, a model, never shown
+        { more: `${rows.length - OFFERED_ROWS} more; narrow them with text` }
+      : {}),
+  };
+}
 
 /**
  * The keys each command has now, as Keyboard settings lists them. With a
@@ -105,6 +167,10 @@ async function keyboardKeys(dispatch: CoreDispatch, host: ReadHost): Promise<unk
     ({ saved, unreadable } = read);
     bindings = resolveBindings(saved, [], system);
   }
+  const { shown: callsShown } = await dispatch("inf:call:shown", []);
+  const offered = COMMAND_IDS.filter(
+    (id) => callsShown || (KEYBOARD_COMMANDS[id] as KeyboardCommand).section !== "calls",
+  );
   const command = (id: AnyCommandId, label: string, panel?: string) => ({
     id,
     label,
@@ -117,7 +183,7 @@ async function keyboardKeys(dispatch: CoreDispatch, host: ReadHost): Promise<unk
     preset: saved.preset,
     unreadable,
     commands: [
-      ...COMMAND_IDS.map((id) => command(id, KEYBOARD_COMMANDS[id].label)),
+      ...offered.map((id) => command(id, KEYBOARD_COMMANDS[id].label)),
       ...(installed?.panels ?? []).map((entry) => command(entry.id, entry.label, entry.panel)),
     ],
   };
@@ -127,6 +193,7 @@ export const APP_READS = {
   "usage.summary": fromCatalog("usage.summary", DEFAULT_USAGE_QUERY),
   "usage.tasks": fromCatalog("usage.tasks", { ...DEFAULT_USAGE_QUERY, limit: USAGE_TASK_PAGE }),
   "usage.taskCosts": fromCatalog("usage.taskCosts", { period: DEFAULT_USAGE_QUERY.period }),
+  "usage.wrapped": fromCatalog("usage.wrapped", DEFAULT_USAGE_WRAPPED_QUERY),
   "automation.history": fromCatalog("automation.history"),
   "automation.kept": fromCatalog("automation.kept"),
   [AUTOMATION_RULE_READ]: {
@@ -145,6 +212,13 @@ export const APP_READS = {
       throw new Error(`No automation rule has the id "${id}": it may have been deleted.`);
     },
   },
+  "models.offered": {
+    // i18n-exempt: served to the first mate, a model, never shown
+    about:
+      "Every offered model in no level, which still runs when a task names it: key, name, provider, and computer when not this one. text keeps rows holding each of its words.",
+    args: offeredArgs,
+    run: (dispatch, args) => offeredModels(dispatch, args),
+  },
   "update.status": fromCatalog("update.status"),
   "computers.resources": fromCatalog("computers.resources"),
   "automation.preview": overChannel(
@@ -160,7 +234,7 @@ export const APP_READS = {
     args: ownStyleArgs,
     run: async (dispatch, args) => {
       const { name } = ownStyleArgs.parse(args);
-      const saved = (await dispatch("inf:settings:appearance:get", [])).ambientOwnStyles ?? [];
+      const saved = (await dispatch("inf:settings:own-list:get", [])).styles;
       const style = findOwnStyle(saved, name);
       if (!style) throw new Error(noOwnStyle(name, saved));
       return style;
@@ -173,7 +247,7 @@ export const APP_READS = {
     args: ownStyleArgs,
     run: async (dispatch, args) => {
       const { name } = ownStyleArgs.parse(args);
-      const saved = (await dispatch("inf:settings:appearance:get", [])).ownColorThemes ?? [];
+      const saved = (await dispatch("inf:settings:own-list:get", [])).themes;
       const theme = findOwnTheme(saved, name);
       if (!theme) throw new Error(noOwnTheme(name, saved));
       return theme;
@@ -188,6 +262,30 @@ export const APP_READS = {
       const { runbook } = runbookArgs.parse(args);
       if (!host.runbooks) throw new Error("Runbooks are not connected.");
       return host.runbooks.crewPart(runbook);
+    },
+  },
+  [GUIDE_READ]: {
+    // i18n-exempt: served to the first mate, a model, never shown
+    about:
+      "A guide your instructions name, whole, by its name: one of your own or an on runbook's first-mate guide by its runbook id. Read it when the moment its line names comes.",
+    args: guideArgs,
+    run: async (_dispatch, args, host) => {
+      const { name } = guideArgs.parse(args);
+      const own = name.trim().toLowerCase();
+      if (Object.hasOwn(FIRSTMATE_GUIDES, own))
+        return { guide: own, text: seatWords(FIRSTMATE_GUIDES[own as FirstmateGuideName]) };
+      if (!host.runbooks)
+        throw new Error(
+          `No guide "${name}". Guides: ${Object.keys(FIRSTMATE_GUIDES).join(", ")}; runbooks are not connected.`,
+        );
+      try {
+        const guide = host.runbooks.firstmateGuide(name);
+        return { guide: guide.runbook, runbook: guide.name, text: seatWords(guide.text) };
+      } catch (error) {
+        throw new Error(
+          `${error instanceof Error ? error.message : String(error)} Your own guides: ${Object.keys(FIRSTMATE_GUIDES).join(", ")}.`,
+        );
+      }
     },
   },
   "keyboard.keys": {

@@ -1,26 +1,33 @@
 import { type AccountView, standingCutOff } from "@shared/accounts";
+import { OPENROUTER_PROVIDER_ID } from "@shared/budgetProviders";
+import { type CrewSpeed, SPEED_FRESH_MS } from "@shared/crewSpeed";
 import { isCustomApiProvider } from "@shared/customApi";
 import type { ReasoningCapabilities } from "@shared/modelSlots";
-import { servedModelKey } from "@shared/quota";
-import { allowanceSpent, compareBandRank, compareRunOutRoom } from "@shared/quotaSignals";
+import { type QuotaProviderView, type QuotaWindowView, servedModelKey } from "@shared/quota";
 import { type ComputerSignIns, type DeviceSignIns, signInPlace } from "@shared/signIns";
-import { type QuotaCatalogModel, quotaEntryForPiProvider } from "../quota/auth";
-import { buildModelsCatalog, effectiveFromProvider } from "../quota/catalog";
-import type { PlanSide } from "./accountPolicy";
+import { withheldModelsOf } from "../computers/accountChoice";
+import { readingNow } from "../computers/accountFacts";
+import type { QuotaCatalogModel } from "../quota/auth";
+import { allowanceRowProviderOf, buildModelsCatalog } from "../quota/catalog";
 import type { RoutingPool } from "./router";
 
 /**
  * What a computer that runs work can serve a task, from what it last said
  * of its own sign-ins (docs/helper.md, "Its own sign-ins"): the routing pool
  * a task that runs there is routed among, and the account there that serves
- * each provider. Nothing of this Mac's sign-ins enters it.
+ * each provider and each model. Nothing of this Mac's sign-ins enters it.
+ * This file only shapes the pool; which account serves is the one rule
+ * every computer's accounts are chosen by (`PoolChoice`, docs/quota.md
+ * "Which account serves").
  */
 export type ComputerPool = RoutingPool & {
-  /** The account there that serves each provider, by provider id: its pin, else the first. */
+  /** The account there a pick takes for each provider, by provider id. */
   accounts: ReadonlyMap<string, string>;
   /**
-   * The account there that serves each model, by provider/id: its pin, else
-   * the first that lists it. Absent for a computer too old to list what it serves.
+   * The account there a pick takes for each model it lists, by
+   * provider/id. A model no account there serves now has none, so its
+   * provider's account ranks it. Absent for a computer too old to list
+   * what it serves.
    */
   modelAccounts?: ReadonlyMap<string, string>;
   /**
@@ -28,272 +35,54 @@ export type ComputerPool = RoutingPool & {
    * that lists it. Absent for a computer too old to list what it serves.
    */
   servedBy?: ReadonlyMap<string, ReadonlySet<string>>;
+  /**
+   * The same pool with each model's account chosen again, passing over the
+   * accounts `passing` names for a model (one that already failed to open
+   * it), so a preview and its binding name the same account.
+   */
+  passingOver?: (passing: (key: string, account: string) => boolean) => ComputerPool;
+  /** Whether an account there serves the model now, as a pick reads it (`AccountSelector.servesNow`). */
+  servesNow?: (account: string | undefined, model: { provider: string; id: string }) => boolean;
 };
 
 /**
- * Whether an account a computer bound serves the model there now: one that
- * lists it, or, from a computer too old to list what it serves, the
- * account there that serves its provider, and whose own allowance there,
- * as that computer measured it, is not spent. No account serves nothing.
+ * A computer's pool as the crew reads it (`CrewMachines.served`): it can
+ * always choose again past a failed open and say whether an account serves
+ * now, so a reroute there is never judged against a pool that cannot.
  */
-export function servesOnComputer(
-  pool: ComputerPool,
-  account: string | undefined,
-  model: { provider: string; id: string },
-  nowMs: number,
-): boolean {
-  if (account === undefined) return false;
-  const listed = pool.servedBy
-    ? pool.servedBy.get(`${model.provider}/${model.id}`)?.has(account) === true
-    : pool.accounts.get(model.provider) === account;
-  if (!listed) return false;
-  const quotaId = quotaEntryForPiProvider(model.provider)?.quotaId;
-  const reading = pool.readings?.find(
-    (row) => row.accountId === account && row.provider === quotaId,
-  );
-  return !allowanceSpent(effectiveFromProvider(reading, nowMs, model.id));
-}
+export type ServedPool = ComputerPool & Required<Pick<ComputerPool, "passingOver" | "servesNow">>;
 
 /**
- * The pool with each model it lists ranked on the account there that would
- * serve it now: its pin, else the first that lists it, passing over one
- * whose own allowance there is spent (`servesOnComputer`) or that `passing`
- * names for that model. A model no account there serves now keeps no
- * account of its own, so its provider's account ranks it. A computer too
- * old to list what it serves is read as it is.
+ * How a computer's pool binds its accounts, from the one account rule
+ * (`choiceThere`): whether an account serves at all, so its provider's
+ * models are offered, and the account a pick takes for a provider or for
+ * one model there.
  */
-export function servingNow(
-  pool: ComputerPool,
-  nowMs: number,
-  passing: (key: string, account: string) => boolean,
-): ComputerPool {
-  const { servedBy, modelAccounts } = pool;
-  if (!servedBy || !modelAccounts) return pool;
-  const ranked = new Map<string, string>();
-  for (const [key, accounts] of servedBy) {
-    const slash = key.indexOf("/");
-    const model = { provider: key.slice(0, slash), id: key.slice(slash + 1) };
-    const pinned = modelAccounts.get(key);
-    const account = [...(pinned !== undefined ? [pinned] : []), ...accounts].find(
-      (each) => !passing(key, each) && servesOnComputer(pool, each, model, nowMs),
-    );
-    if (account !== undefined) ranked.set(key, account);
-  }
-  return { ...pool, modelAccounts: ranked };
-}
+export type PoolChoice = {
+  serves: (account: AccountView) => boolean;
+  /**
+   * Whether a standing spent allowance alone keeps the account from serving
+   * (`AccountSelector.heldOnlySpent`). Its provider's models stay in the
+   * pool with its reading laid at no room until the hold's reset
+   * (`heldReadings`), as this Mac lays a refusal over its own meter, so
+   * routing reads the spent allowance and a start it stops says so.
+   */
+  heldSpent?: (account: AccountView) => boolean;
+  account: (provider: string, model?: string) => string | undefined;
+};
 
-/**
- * The accounts a computer listed, in the order a task there takes them, as
- * this Mac ranks its own (docs/quota.md; docs/claude-client.md, "Moving work
- * between Claude accounts"): the pin first, then the allowance band and the
- * spend priority of that computer's own reading. The first mate never runs
- * there, so no account is kept for it, and a computer says nothing of when
- * it last picked each account, so equal ranks keep the order it listed.
- */
-function rankedThere(
-  accounts: readonly AccountView[],
-  readings: ComputerSignIns["quota"] | undefined,
-  nowMs: number,
-): AccountView[] {
-  const facts = new Map(
-    accounts.map((account) => {
-      const quotaId = quotaEntryForPiProvider(account.providerId)?.quotaId;
-      const reading = readings?.providers.find(
-        (row) => row.accountId === account.id && row.provider === quotaId,
-      );
-      return [account.id, effectiveFromProvider(reading, nowMs)] as const;
-    }),
-  );
-  return [...accounts].sort(
-    (a, b) =>
-      Number(b.pinned) - Number(a.pinned) ||
-      compareBandRank(facts.get(a.id) ?? {}, facts.get(b.id) ?? {}),
-  );
-}
-
-/**
- * Whether an account a computer listed can serve a task there: enabled,
- * signed in, needing no new sign-in, and withheld by nothing there (no
- * Claude Code, one too old, or a typed cut-off standing on it - a lost
- * sign-in, a refusal, or a spent allowance until its reset). A cut-off is
- * skipped as this Mac skips its own (docs/quota.md, "The cut-off on the
- * account"), so a task goes to another sign-in there, or waits for this one.
- */
-function servesThere(account: AccountView, nowMs: number): boolean {
-  return !withheldThere(account) && standingCutOff(account, nowMs) === undefined;
-}
-
-/**
- * Whether a conversation that ran on `accountId` there resumes on it again
- * on `model` (docs/claude-client.md, "Moving work between Claude accounts";
- * docs/helper.md, "Its own sign-ins"): as a resume here keeps a healthy
- * account, one still listed for the model's provider, enabled, signed in,
- * withheld by nothing but a cut-off and still listing the model is kept, so
- * a resume never changes account by itself; a spent allowance's tasks move
- * only through the run-out move (`claudeRunOutTargetThere`). The
- * computer's own list is read, not the pool's, which leaves out an account
- * a cut-off withholds; an account that lists no models (a computer on
- * protocol 2.6.0 through 8.1.0) serves its provider's catalog
- * (`catalogWhereUnlisted`).
- */
-export function keepsThere(
-  signIns: ComputerSignIns | null | undefined,
-  accountId: string,
-  model: { provider: string; id: string },
-): boolean {
-  const account = signIns?.accounts.find((row) => row.id === accountId);
-  if (!account || account.providerId !== model.provider || withheldThere(account)) return false;
-  if (!signIns?.served) return true;
-  const listed = signIns.served.find((row) => row.accountId === accountId)?.models;
-  return (
-    listed !== undefined &&
-    (listed.length === 0 ||
-      listed.some((each) => each.provider === model.provider && each.id === model.id))
-  );
-}
-
-/**
- * The account there that work on `fromId` moves to by itself once that one
- * ran out, as this Mac's `AccountSelector.runOutTarget` picks among its own
- * (docs/claude-client.md, "On a computer that runs work"): another account
- * of that computer's own that serves now, keeps `model` (`keepsThere`), has
- * allowance left in that computer's reading and sits on the same plan side,
- * an account whose side is unknown staying eligible; ranked by room alone
- * (`compareRunOutRoom`), never by the pin or spend priority. The crossing
- * card reads `roomThere` instead.
- */
-export function runOutThere(
-  signIns: ComputerSignIns | null | undefined,
-  fromId: string,
-  model: { provider: string; id: string },
-  nowMs: number,
-): AccountView | undefined {
-  const from = signIns?.accounts.find((row) => row.id === fromId);
-  if (!signIns || !from) return undefined;
-  const quotaId = quotaEntryForPiProvider(from.providerId)?.quotaId;
-  const open = signIns.accounts.flatMap((account) => {
-    if (account.id === fromId || account.providerId !== from.providerId) return [];
-    if (!servesThere(account, nowMs) || !keepsThere(signIns, account.id, model)) return [];
-    if (
-      from.planSide !== undefined &&
-      account.planSide !== undefined &&
-      account.planSide !== from.planSide
-    )
-      return [];
-    const reading = signIns.quota?.providers.find(
-      (row) => row.accountId === account.id && row.provider === quotaId,
-    );
-    const effective = effectiveFromProvider(reading, nowMs, model.id);
-    return allowanceSpent(effective) ? [] : [{ account, ...effective }];
-  });
-  return open.sort(compareRunOutRoom)[0]?.account;
-}
-
-/**
- * Where work waiting on a spent account on a computer could go there now
- * (docs/claude-client.md, "Moving work between Claude accounts"): another
- * account there of the same provider that serves and has allowance left,
- * one on the same plan side first, each side ranked as a task there takes
- * them (`rankedThere`). `across` says it is on the other side, work or
- * personal, which only the captain's click crosses.
- */
-export function roomThere(
-  signIns: ComputerSignIns | null | undefined,
-  fromId: string,
-  nowMs: number,
-): { account: AccountView; across: boolean } | undefined {
-  const from = signIns?.accounts.find((row) => row.id === fromId);
-  if (!signIns || !from) return undefined;
-  const quotaId = quotaEntryForPiProvider(from.providerId)?.quotaId;
-  const open = signIns.accounts.filter((account) => {
-    if (account.id === fromId || account.providerId !== from.providerId) return false;
-    if (!servesThere(account, nowMs)) return false;
-    const reading = signIns.quota?.providers.find(
-      (row) => row.accountId === account.id && row.provider === quotaId,
-    );
-    return !allowanceSpent(effectiveFromProvider(reading, nowMs));
-  });
-  const ranked = rankedThere(open, signIns.quota, nowMs);
-  const across = (account: AccountView) =>
-    from.planSide !== undefined &&
-    account.planSide !== undefined &&
-    account.planSide !== from.planSide;
-  const account = ranked.find((row) => !across(row)) ?? ranked[0];
-  return account ? { account, across: across(account) } : undefined;
-}
-
-/**
- * A computer's sign-ins kept to one plan side, work or personal
- * (docs/claude-client.md, "Work and personal plans"): a Claude account
- * whose row names the other side is left out, with what it serves, so a
- * project's work there never takes the other side's room by itself. When
- * that leaves no Claude account there, the task routes as on a computer
- * with none. A row that names no side, as an older computer's, stays.
- */
-export function keptToSide(
-  signIns: ComputerSignIns | null,
-  side: PlanSide,
-): ComputerSignIns | null {
-  if (!signIns) return signIns;
-  const apart = new Set(
-    signIns.accounts
-      .filter((account) => account.planSide !== undefined && account.planSide !== side)
-      .map((account) => account.id),
-  );
-  if (apart.size === 0) return signIns;
-  return {
-    ...signIns,
-    accounts: signIns.accounts.filter((account) => !apart.has(account.id)),
-    ...(signIns.served
-      ? { served: signIns.served.filter((row) => !apart.has(row.accountId)) }
-      : {}),
-  };
-}
-
-/** Whether an account a computer listed serves nothing for a reason other than a cut-off. */
-function withheldThere(account: AccountView): boolean {
-  return !(
-    account.enabled &&
-    account.connected &&
-    account.needsReauth !== true &&
-    account.detail === undefined
-  );
-}
-
-/**
- * The account a cut-off alone keeps from serving a task there, when nothing
- * else there serves: a task for that computer waits for it, as a task on a
- * cut-off account here does, rather than failing to start. Undefined when
- * something there serves, or nothing would serve even without a cut-off.
- */
-export function heldThere(
-  signIns: ComputerSignIns | null | undefined,
-  nowMs: number,
-): AccountView | undefined {
-  const accounts = signIns?.accounts ?? [];
-  if (accounts.some((account) => servesThere(account, nowMs))) return undefined;
-  return accounts.find(
-    (account) => !withheldThere(account) && standingCutOff(account, nowMs) !== undefined,
-  );
-}
-
-/**
- * The pool, built from the computer's word and this Mac's provider-wide
- * catalog (`models`, which needs no sign-in to list): every catalog model
- * of a provider the computer holds an account that serves, with that
- * computer's own reading of the allowance, so a spent subscription there is
- * skipped and one with allowance to spare there is spent first. A computer
- * that has said nothing serves nothing.
- */
 /**
  * Models a computer serves that this Mac's board should list, tagged with
- * that computer: its checked custom models, and models of a provider this
- * Mac's catalog does not list. Slot keys stay provider/id, so a custom id
- * minted there never collides with one minted here.
+ * that computer: its checked custom models, and every model it serves that
+ * no account on this Mac offers (`here`, this Mac's own board rows). It
+ * goes by model, never by provider or by this Mac's catalog, so Gemini 4
+ * Neon served there stays listed once this Mac's own Gemini account is
+ * paused (#706). Slot keys stay provider/id, so a custom id minted there
+ * never collides with one minted here.
  */
 export function computerBoardModels(
   devices: readonly DeviceSignIns[],
-  catalogProviders: ReadonlySet<string>,
+  here: readonly { models: readonly { provider: string; id: string }[] }[],
 ): {
   accountId: string;
   accountLabel: string;
@@ -304,6 +93,8 @@ export function computerBoardModels(
     id: string;
     name?: string;
     reasoningCapabilities?: ReasoningCapabilities;
+    speeds?: readonly CrewSpeed[];
+    servedSpeed?: { speed: CrewSpeed; at: number };
   }[];
 }[] {
   const rows: {
@@ -316,8 +107,11 @@ export function computerBoardModels(
       id: string;
       name?: string;
       reasoningCapabilities?: ReasoningCapabilities;
+      speeds?: readonly CrewSpeed[];
+      servedSpeed?: { speed: CrewSpeed; at: number };
     }[];
   }[] = [];
+  const offeredHere = new Set(here.flatMap((row) => row.models.map(servedModelKey)));
   for (const device of devices) {
     const signIns = device.signIns;
     if (!signIns) continue;
@@ -348,12 +142,14 @@ export function computerBoardModels(
       const account = signIns.accounts.find((row) => row.id === served.accountId);
       if (!account || isCustomApiProvider(account.providerId)) continue;
       const models = served.models
-        .filter((model) => !catalogProviders.has(model.provider))
+        .filter((model) => !offeredHere.has(servedModelKey(model)))
         .map((model) => {
-          const { speeds, speedsUntil, ...rest } = model;
+          const { speeds, speedsUntil, servedSpeed: _speed, servedSpeedAt: _at, ...rest } = model;
+          const servedSpeed = freshServedSpeed(model);
           return {
             ...rest,
             ...(speeds && speedsUntil !== undefined && speedsUntil > Date.now() ? { speeds } : {}),
+            ...(servedSpeed ? { servedSpeed } : {}),
           };
         });
       if (models.length === 0) continue;
@@ -369,20 +165,75 @@ export function computerBoardModels(
   return rows;
 }
 
+// The work computer sends only a fresh one; the home holds it to the same day.
+function freshServedSpeed(model: {
+  servedSpeed?: CrewSpeed;
+  servedSpeedAt?: number;
+}): { speed: CrewSpeed; at: number } | undefined {
+  const { servedSpeed, servedSpeedAt } = model;
+  return servedSpeed && servedSpeedAt !== undefined && Date.now() - servedSpeedAt < SPEED_FRESH_MS
+    ? { speed: servedSpeed, at: servedSpeedAt }
+    : undefined;
+}
+
+/**
+ * The newest fresh speed a reply to a faster crew request served for this
+ * model on any computer that runs work. `computerBoardModels` leaves out a
+ * model this Mac also offers, so the board reads that model's served speed
+ * there through this.
+ */
+export function computerServedSpeed(
+  devices: readonly DeviceSignIns[],
+  ref: { provider: string; id: string },
+): { speed: CrewSpeed; at: number } | undefined {
+  let newest: { speed: CrewSpeed; at: number } | undefined;
+  for (const device of devices)
+    for (const served of device.signIns?.served ?? [])
+      for (const model of served.models) {
+        if (model.provider !== ref.provider || model.id !== ref.id) continue;
+        const fresh = freshServedSpeed(model);
+        if (fresh && fresh.at > (newest?.at ?? -1)) newest = fresh;
+      }
+  return newest;
+}
+
+/**
+ * The pool, built from the computer's word and this Mac's provider-wide
+ * catalog (`models`, which needs no sign-in to list): every catalog model
+ * of a provider the computer holds an account that serves, and every model
+ * an account there says it serves that the catalog lacks, with that
+ * computer's own reading of the allowance, so a spent subscription there is
+ * skipped and one with allowance to spare there is spent first. A computer
+ * that has said nothing serves nothing.
+ */
 export function computerPool(
   who: string,
   signIns: ComputerSignIns | null | undefined,
   models: readonly QuotaCatalogModel[],
   nowMs: number,
+  choice: PoolChoice,
 ): ComputerPool {
   const accounts = new Map<string, string>();
-  const serving = signIns?.accounts.filter((account) => servesThere(account, nowMs)) ?? [];
-  for (const account of rankedThere(serving, signIns?.quota, nowMs))
-    if (!accounts.has(account.providerId)) accounts.set(account.providerId, account.id);
-  const catalogProviders = new Set(models.map((model) => model.provider));
+  const offering = (account: AccountView) =>
+    choice.serves(account) || choice.heldSpent?.(account) === true;
+  const serving = signIns?.accounts.filter(offering) ?? [];
+  // A provider whose serving accounts a pick passes over (all spent, say)
+  // still ranks by one of them, the pin first, so routing reads its spent
+  // allowance and holds the work rather than losing the provider. An
+  // account that serves comes before one a spent allowance holds.
+  const fallback = [...serving].sort(
+    (a, b) =>
+      Number(choice.serves(b)) - Number(choice.serves(a)) || Number(b.pinned) - Number(a.pinned),
+  );
+  for (const account of fallback)
+    if (!accounts.has(account.providerId))
+      accounts.set(account.providerId, choice.account(account.providerId) ?? account.id);
+  // OpenRouter joins this Mac's catalog only while one of its own accounts
+  // has a spending budget; a computer still routes it from its own list.
+  const listed = models.filter((model) => model.provider !== OPENROUTER_PROVIDER_ID);
   const extra: QuotaCatalogModel[] = [];
   const seen = new Set(
-    models
+    listed
       .filter((model) => accounts.has(model.provider))
       .map((model) => `${model.provider}/${model.id}`),
   );
@@ -395,38 +246,53 @@ export function computerPool(
   // Checked custom models are this computer's own. The home catalog lists none.
   for (const view of signIns?.custom ?? []) {
     const account = signIns?.accounts.find((row) => row.id === view.accountId);
-    if (!account || !servesThere(account, nowMs) || !view.enabled) continue;
+    if (!account || !offering(account) || !view.enabled) continue;
     if (!isCustomApiProvider(account.providerId)) continue;
     for (const model of view.models) if (model.checked) add(account.providerId, model.id);
   }
-  // A provider this Mac's catalog lacks (OpenRouter) takes the computer's own list.
+  // A model this Mac's catalog lacks takes the computer's own word, by model
+  // and not by provider: OpenRouter's whole list, and Gemini 4 Neon when this
+  // Mac's catalog keeps only its shipped Gemini row (#706). `add` skips the
+  // catalog's own models.
   for (const row of signIns?.served ?? []) {
     const account = signIns?.accounts.find((entry) => entry.id === row.accountId);
-    if (!account || !servesThere(account, nowMs)) continue;
+    if (!account || !offering(account)) continue;
     for (const model of row.models) {
-      if (catalogProviders.has(model.provider) || isCustomApiProvider(model.provider)) continue;
+      if (isCustomApiProvider(model.provider)) continue;
       add(model.provider, model.id, model.name ?? model.id);
     }
   }
-  const offered = [...models.filter((model) => accounts.has(model.provider)), ...extra];
-  const quota = signIns?.quota;
+  const offered = [...listed.filter((model) => accounts.has(model.provider)), ...extra];
+  const quota = readingNow(signIns?.quota, nowMs);
+  const readings = heldReadings(
+    quota?.providers ?? [],
+    serving.filter((account) => !choice.serves(account)),
+    nowMs,
+  );
   const catalog = buildModelsCatalog(
     offered,
-    quota?.providers ?? [],
+    readings,
     quota?.generatedAt ?? new Date(nowMs).toISOString(),
     nowMs,
   ).models;
+  const describedKeys = new Set(catalog.map((model) => servedModelKey(model)));
   const providers = [...accounts.keys()];
   const count = `${offered.length} ${offered.length === 1 ? "model" : "models"}`;
   return {
     available: offered.map((model) => ({ provider: model.provider, id: model.id })),
     catalog,
-    readings: quota?.providers,
+    ...(quota ? { readings } : {}),
     accounts,
     place: who,
     note: `${who}'s own sign-ins (${providers.length > 0 ? providers.join(", ") : "none"}): ${count}`,
+    withheld: withheldModelsOf(signIns, nowMs, (account) =>
+      listed.filter((model) => model.provider === account.providerId),
+    ),
+    // Only a model the pool's catalog gives no row: Gemini 4 Neon added above
+    // is ranked by this computer's Antigravity reading, OpenRouter's is not.
     unowned: extra
       .filter((model) => !isCustomApiProvider(model.provider))
+      .filter((model) => !describedKeys.has(servedModelKey(model)))
       .map(({ provider, id }) => ({ provider, id })),
   };
 }
@@ -461,6 +327,7 @@ export function actualComputerPool(
   signIns: ComputerSignIns | null,
   models: readonly QuotaCatalogModel[],
   nowMs: number,
+  choice: PoolChoice,
 ):
   | (ComputerPool & {
       modelAccounts: ReadonlyMap<string, string>;
@@ -469,7 +336,9 @@ export function actualComputerPool(
   | null {
   if (!signIns?.served) return null;
   const serving = new Set(
-    signIns.accounts.filter((account) => servesThere(account, nowMs)).map((account) => account.id),
+    signIns.accounts
+      .filter((account) => choice.serves(account) || choice.heldSpent?.(account) === true)
+      .map((account) => account.id),
   );
   const actual = new Map(
     signIns.served
@@ -479,20 +348,21 @@ export function actualComputerPool(
       ),
   );
   const described = models.filter((model) => actual.has(`${model.provider}/${model.id}`));
-  const modelAccounts = new Map<string, string>();
   const servedBy = new Map<string, Set<string>>();
-  for (const account of rankedThere(
-    signIns.accounts.filter((row) => serving.has(row.id)),
-    signIns.quota,
-    nowMs,
-  ))
-    for (const model of signIns.served.find((row) => row.accountId === account.id)?.models ?? []) {
-      const key = `${model.provider}/${model.id}`;
-      if (!modelAccounts.has(key)) modelAccounts.set(key, account.id);
-      servedBy.set(key, (servedBy.get(key) ?? new Set()).add(account.id));
-    }
+  for (const row of signIns.served)
+    if (serving.has(row.accountId))
+      for (const model of row.models) {
+        const key = `${model.provider}/${model.id}`;
+        servedBy.set(key, (servedBy.get(key) ?? new Set()).add(row.accountId));
+      }
+  const modelAccounts = new Map<string, string>();
+  for (const key of servedBy.keys()) {
+    const slash = key.indexOf("/");
+    const account = choice.account(key.slice(0, slash), key.slice(slash + 1));
+    if (account !== undefined) modelAccounts.set(key, account);
+  }
   // computerPool's catalog expansion is safe with exactly this computer's identities.
-  const pool = computerPool(who, signIns, described, nowMs);
+  const pool = computerPool(who, signIns, described, nowMs, choice);
   return {
     ...pool,
     modelAccounts,
@@ -502,3 +372,62 @@ export function actualComputerPool(
     catalog: pool.catalog.filter((model) => actual.has(servedModelKey(model))),
   };
 }
+
+/**
+ * A computer's readings with each held account's laid at no room until its
+ * hold's reset: the computer carries a spent allowance on the account's row
+ * (`AccountView.cutOff`) while its own reading of that account can still show
+ * room, and this Mac lays the same refusal over its own meter (`noteCutOff`).
+ * An account with no reading of its own gets one, so its allowance reads
+ * spent, never unknown.
+ */
+export function heldReadings(
+  readings: readonly QuotaProviderView[],
+  held: readonly AccountView[],
+  nowMs: number,
+): QuotaProviderView[] {
+  const holds = new Map<string, number | undefined>();
+  for (const account of held) {
+    const cutOff = standingCutOff(account, nowMs);
+    if (cutOff?.class === "no_headroom") holds.set(account.id, cutOff.resetsAt);
+  }
+  if (holds.size === 0) return [...readings];
+  const window = (resetsAt: number | undefined): QuotaWindowView => ({
+    id: HELD_SPENT_WINDOW,
+    label: HELD_SPENT_WINDOW,
+    percentRemaining: 0,
+    ...(resetsAt !== undefined ? { resetsAtMs: resetsAt } : {}),
+  });
+  const laid = readings.map((row): QuotaProviderView => {
+    if (!row.accountId || !holds.has(row.accountId)) return row;
+    // A held account never serves, on credits or otherwise, until the hold
+    // ends, as it never did while it was left out of the pool; a reading
+    // that is stale or failed bounds nothing, so only the hold does.
+    const { keepGoingOnCredits: _credits, ...rest } = row;
+    const read = row.status === "ok" && !row.stale ? row.windows : [];
+    return {
+      ...rest,
+      status: "ok",
+      stale: false,
+      windows: [...read, window(holds.get(row.accountId))],
+    };
+  });
+  const read = new Set(readings.flatMap((row) => (row.accountId ? [row.accountId] : [])));
+  for (const account of held) {
+    const quotaId = allowanceRowProviderOf(account.providerId);
+    if (!holds.has(account.id) || read.has(account.id) || !quotaId) continue;
+    laid.push({
+      provider: quotaId,
+      label: account.label,
+      accountId: account.id,
+      accountLabel: account.label,
+      status: "ok",
+      stale: false,
+      windows: [window(holds.get(account.id))],
+    });
+  }
+  return laid;
+}
+
+/** The window a held account's laid reading adds; never shown, read only by routing. */
+const HELD_SPENT_WINDOW = "held-spent";

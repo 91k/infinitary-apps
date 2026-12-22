@@ -4,11 +4,16 @@ What a client of the home is written against: `docs/contract.json`, every core r
 A paired view, the helper and a native app read the same file.
 How the connection carries it is `docs/connection.md`; how a device pairs is `docs/devices.md`.
 
+## Recent task ordering
+
+`usage-task-sort` adds an optional sort to the Recent tasks read.
+A view offers Highest cost only when its home lists that change, and otherwise sends the original newest-order request without the field.
+
 ## Shared card sightings
 
 `card-current-update-seen` adds optional `currentUpdateId` and `currentUpdateSeen` snapshot fields and a separate `inf:cards:seen-update(cardId, lifecycleId, updateId)` request.
 The existing two-argument `inf:cards:seen` request and lifecycle-wide `Card.seen` retain their meanings; legacy reports cannot acknowledge an unidentifiable newer answer.
-Updated views use the new request with a home on `CARD_SEEN_UPDATE_SINCE` (major 13) or later, read from the healthcheck's `protocolVersion`, or with an older home that lists the named change through the connection welcome or the healthcheck's optional `changes` list (`readsSeenUpdate`, `src/shared/contractFeatures.ts`).
+Updated views use the new request with a home on `CARD_SEEN_UPDATE_SINCE` (major 13) or later, or with an older home that lists the named change, read from the connection welcome (a view's `thisMac.seenUpdates`) or, in the window on the first mate's own computer, from the healthcheck's `protocolVersion` and optional `changes` list (`readsSeenUpdate`, `src/shared/contractFeatures.ts`).
 Any other home keeps the legacy path, and an older phone ignores the new fields.
 Older desktop card decoders are strict, so the connection omits the added snapshot fields for a desktop on an earlier major that did not advertise the named change, on list replies, live pushes and replay alike.
 This compatibility projection changes neither permissions nor access.
@@ -62,7 +67,7 @@ How the shapes are written:
 
 ## The version rule
 
-`PROTOCOL_VERSION` is `major.minor.patch` (`src/shared/ipc.ts`), and only a major change moves it.
+`PROTOCOL_VERSION` is `major.minor.patch` (`src/shared/protocolVersion.ts`), and only a major change moves it.
 Every change to the contract adds one Markdown file to `src/shared/contract-changes/`, named for the change and never for a number; that folder's README says how to write one.
 
 - **Minor**: additive - a new request, a new push, a new optional field, a new capability, a new order.
@@ -82,12 +87,13 @@ The minor stays where it is until the next major: major 10 keeps 10.1, the last 
 The published file and the phone's generated file carry the version, so they change it only with a major too.
 
 A computer that runs work is answered every request only on the home's own major (`PROTOCOL_MAJORS_BEHIND`, 0), because the home updates it over the connection from the same release.
-A view - a phone, or a computer with Infinitary open that controls the home - updates on its own schedule, a phone through TestFlight or App Review, so it is answered every request from the home's view floor (`VIEW_FLOOR`, `src/shared/ipc.ts`) up to the home's major.
+A view - a phone, or a computer with Infinitary open that controls the home - updates on its own schedule, a phone through TestFlight or App Review, so it is answered every request from the home's view floor (`VIEW_FLOOR`, `src/shared/protocolVersion.ts`) up to the home's major.
 A newer view says its own floor in its hello (`viewFloor`), and is answered every request on an older home whose major that floor reaches.
 A computer viewing from before the floor says none and reads closed lists strictly, so it is answered as a computer that runs work is; a phone from before it reads those lists as text and is measured against the floor all the same.
 A client outside its window is answered its reads (`effect: "read"`) and sent every push, and each change (`effect: "change"`) is refused, as the result's error, until the older side is updated.
 A view outside its window is still answered the few changes `READ_ONLY_ASKS` lists (`src/shared/contractFeatures.ts`), each in a shape no major changes: a plain-text message to the first mate, `inf:converse` with one string, so the captain keeps talking to the first mate across a version split (`messages-while-reading`).
 The home's own update is the other: `inf:home-update:install` and `inf:home-update:later`, beside the read `inf:home-update:status`, keep their names and shapes on every major, so a view can end the split it is on (`home-update`, `src/shared/homeUpdate.ts`).
+`inf:home-update:check` passes too, since it changes nothing there but what the home last read, and so does `inf:devices:app-follow`, an older app's own word on whether it can catch up by itself (`home-update-check`).
 A view keeps its message box on while reading only from a home that lists that change or speaks a newer major (`homeHearsWhileReading`), and sends it words alone.
 A client on an answered major keeps everything it knows whatever its minor, because a minor only adds.
 
@@ -149,7 +155,7 @@ These wait within a major, and every one but the last is older than major 10, so
 | Number | What waits for it |
 | --- | --- |
 | `PLACED_WORK_SINCE` (1.64) | A computer takes work at all (`takesWork`), and the published `orders` start here. |
-| `CUSTOM_API_SIGN_INS_SINCE` (2.6) | The home asks a computer the custom API sign-in orders (`speaksCustomApi`), and refuses with "Update Infinitary on" that computer "first." otherwise. |
+| `CUSTOM_API_SIGN_INS_SINCE` (2.6) | The home asks a computer the custom API sign-in orders (`speaksCustomApi`), and refuses with "Update Infinitary on" that computer "first." otherwise; a computer out of reach reports no version, so it is refused as out of reach before this is read. |
 | `PLACED_SEED_SINCE` (3.1) | A computer takes a task with no project (`speaksSeed`). |
 | `KNOWLEDGE_THERE_SINCE` (5.5) | The home names the knowledge pair among a task's tools and writes its saved-knowledge line into the brief (`speaksKnowledge`; `docs/knowledge.md`, "The tools"). |
 | `RESOURCE_OBSERVATIONS_SINCE` (6.3) | The home asks a computer its CPU and memory (`speaksResources`); an older one's reading is unknown, `unsupported`. |
@@ -174,8 +180,8 @@ They also carry an optional `continues`, a crewmate's declaration that the capta
 They also carry an optional `answering`, the author's declaration that the card answers the captain's message it is about, and a card in the snapshot carries an optional `asked`, when that message was sent and its words, which the home reads from the saved message and a view draws as the "You asked" line; an older view ignores both.
 Its optional `kind`, `choice`, `key` and `through` say when the work came from a click, an automation or another task instead (added before major 14 as `card-origin-line`).
 A card in the snapshot may carry an optional `answeredBy`, "firstmate" on every host card the first mate answers (`docs/card-threads.md`, "Who answers a card"), which a view reads as taking a reply that the first mate answers; an older view draws no reply row on it, as before.
-A card action's effect may be `request_write`: a crewmate's ask to send a write it kept where its project lives, which only the captain's click sends (`docs/forge.md`, "A write that asks").
-The setup card's Add project and Not now carry the host ops `add-project` and `decline-project` (`docs/fleet.md`, "Asking the first mate to add a project"), and the project-change card's Apply change and Not now carry `apply-project-change` and `decline-project-change`.
+A card action's effect may be `request_write`: a crewmate's ask to send a write it kept where its project lives, which only the captain's click, or their spoken yes on a call (`docs/live-voice.md`, "Buttons held for the click"), sends (`docs/forge.md`, "A write that asks").
+The setup card's Start / Add project and Not now carry the host ops `add-project` and `decline-project` (`docs/fleet.md`, "Asking the first mate to add a project"), and the project-change card's Apply change and Not now carry `apply-project-change` and `decline-project-change`.
 
 Host operations include confirming and deferring a required action, and task operations include `show-card` (`docs/required-actions.md`).
 Cards, captured offers and placed requests may carry required-action declarations, and task rows may carry durable action state.
@@ -194,12 +200,14 @@ A view's `inf:cards:minimize` changes saved stack visibility without resolving a
 The optional fourth boolean argument of `inf:cards:reply`, an older view's send-time decision that an ordinary card leaves the stack, is read no more (INF-770).
 Every replied-under card stays, and the home keeps the hold in the existing awaiting and reply-stamp fields; waiting stamped cards keep their place until answered.
 
-A card's files for the captain (`docs/card-authoring.md`, "Files for the captain") ride the card as references in its optional `files` (added before major 16 as `card-files`), and travel only by the `inf:cards:file` view read, a piece of 1 MB at a time, when the captain clicks Save on the desktop or Open on the phone.
+A card's files for the captain (`docs/card-authoring.md`, "Files for the captain") ride the card as references in its optional `files` (added before major 16 as `card-files`), and travel only by the `inf:cards:file` view read, a piece of 1 MB at a time, when the captain clicks Save or View on the desktop or Open on the phone.
 A preview's project fonts (`docs/card-authoring.md`, "Fonts by reference") travel by the `inf:cards:typeface` view read, which answers the home's own copy of a font by its minted name, and by the `inf:work:typeface` work request, which carries a kept font home before the card that names it.
 A card's data files (`docs/card-authoring.md`, "Data by reference"; added before major 16 as `card-data`) travel by the `inf:cards:data` view read, which answers the home's own copy of one as text by its minted name, and as a card's media by the `inf:work:media` work request before the card that names them.
 
 A saved story's `version` is 1 or 2: version 2 carries up to six typed `checked` facts beside folded `verification` and optional `cardSections`, filled from the staged story's `sections` (`docs/forge.md`, "A section"), and a version-1 story stays readable and keeps its rendering (`docs/forge.md`, "Saved change stories").
 `inf:work:prepare-change` stages a saved change story, and change publication and merge cards may carry its revision.
+`story-squash-text` adds optional `squash` text to a staged story and `recovery.squash` to `inf:work:open-change` for a reading-bound reconciliation.
+A computer running work sends these fields only when the home lists that change; it never drops the author's commit words to satisfy an older schema.
 `open_change`'s input (`inf:work:open-change`) takes an optional `around`: one exact passage of the words around a published story and what replaces it.
 A home before `STORY_AROUND_SINCE` would strip `around` and answer as if nothing was asked, so a computer that runs work refuses such a call to it and sends nothing.
 
@@ -235,7 +243,7 @@ A plan item's `label` and `short` in `inf:tasks:detail` carry no length limit: a
 `retrieval` is a work and usage kind, and `R10` one of the model reason rules.
 The retired teaching kind is no longer published; ongoing work and requested intelligence are generic declarations (`docs/routing.md`).
 
-Crew speed has a per-model write (`inf:models:speed:set`), the placed speed read (`inf:work:speed`), and optional speed fields on model rows (`speed`, `speeds`), task shapes (`override_speed`) and the placed spec (`speed`).
+Crew speed has a per-model write (`inf:models:speed:set`), the placed speed read (`inf:work:speed`), and optional speed fields on model rows (`speed`, `speeds`, and `servedSpeed`, the speed a reply last served for a provider whose replies name it), work computers' sign-in model rows (`speeds`, `speedsUntil`, `servedSpeed`, `servedSpeedAt`), task shapes (`override_speed`) and the placed spec (`speed`).
 Speed capability stays on the executing computer; only the requested setting is read from the home.
 
 A project's setup (`inf:repos:setup`) takes an optional `key`, the task key its tasks are numbered with, which the home refuses in words when another project has it (`docs/fleet.md`, "Choosing a task key").
@@ -262,7 +270,8 @@ The hello and the welcome carry the optional `spellings`, the channel-name spell
 A side that lists none reads only `fm` and is written Firstmate 3000's names, and the update, download and progress orders keep one name in every spelling (`FROZEN_CHANNELS`).
 The published file names channels in `inf:`, except those frozen orders, and a client written against it says it reads `inf`, as `scripts/contract-client.ts` does.
 
-The pair request (`POST /pair`, `docs/devices.md`, "Joining") takes an optional `system`, and a phone that says `ios` joins as a view whichever link it used.
+The pair request (`POST /pair`, `docs/devices.md`, "Joining") takes an optional `system`, and a phone that says `ios` or `android` joins as a view whichever link it used.
+A home refuses `android` as malformed unless its welcome lists `android-system` (`src/shared/contract-changes/android-system.md`).
 A phone always sends it, since a first join can read no version: the welcome comes after pairing and `/pair` exposes none.
 A phone reads a `malformed` answer to its pair request as a Mac that needs updating, and says so.
 
@@ -301,7 +310,9 @@ A task's browser on a computer that runs work (`docs/task-browser.md`, "On anoth
 The home gives a task there a browser only when that computer's roster says `browsers`.
 
 A crewmate there runs the integrations command (`docs/integrations.md`, "On a computer that runs work") over the `inf:work:integrations` read, its list and show, and the `inf:work:use-integration` change, its call, and the placed spec's `integrations`.
-The home sends `integrations` only to a computer whose roster says `browsers`, since the command rides the same task channel, and runs the current contract major.
+The home sends `integrations` only to a computer that runs the current contract major and reports `taskCommands`.
+When that field is absent, the home uses the older `browsers` flag for both capabilities.
+A worker that predates browser policy cannot revoke just one capability from an existing key; the home revokes that key and holds browser-capable sessions until it can enforce the policy.
 
 A crewmate there lists the home's Secrets catalog (`docs/secrets.md`, "Current command seam") over the metadata-only `inf:work:secrets` read and the placed spec's `secrets`; no work request asks for a use.
 The home sends `secrets` on the same terms as `integrations`, and its transport is included in the current work major.
@@ -326,11 +337,13 @@ It recovers saved conversations once, before any opens (`docs/helper.md`, "After
 `inf:session:clean-temp` removes only a closed task's provisioned temporary folder (`docs/task-retention.md`, "A task's temporary folder"); a pending answer is not final and is asked again.
 
 `inf:session:copy` may carry `refresh`, which has the computer refresh its app-owned session record from the live client's transcript before answering the first piece of a copy (`docs/helper.md`, "The record's copy").
+It may also carry `withoutStaged`, sent only to a computer that lists `record-copy-leaves-staged`, which leaves the sessions' staged skills out of the answer (#1997).
 A placed `continuation_ended` may carry `interrupted` when shutdown or recovery ended the computer's work, and the home then uses its own interruption wording with that computer's name; an ordinary client failure keeps its own `error` and `cutOff`.
 A background job's end (`inf:work:job-exit`) may carry `interrupted` (`docs/helper.md`, "Holding a conversation").
 It is `quit` or `crash` at a computer's next start, for a job its last run's end cut off, so the home tells the crewmate the job never exited.
 It is `client` at once for each background task a Claude client still ran when the client ended while the computer ran on: the home let go of it, a moved contract reopened the conversation, or the client stopped by itself.
 A home before `CLIENT_JOB_ENDS_SINCE` hears a client end without `interrupted`, and words it as an exit by signal.
+It may carry `stopped: "owner"` for a job its crewmate stopped with its load command's cancel, sent only to a home that lists the `job-stopped-by-owner` change; an older home hears the plain exit.
 
 The read-only `inf:computer:placement` order carries actual served models and project, tool and physical-computer facts, and projects and tasks may declare placement requirements and keep placement explanations.
 Each account a computer's sign-ins serve may carry `accountList`, the ids a Codex or Grok account's own model list named there, beside Pi's catalog for it, which the home narrows behind its own rail (`docs/helper.md`, "Its own sign-ins").

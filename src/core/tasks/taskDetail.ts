@@ -1,23 +1,27 @@
 import { mergeEffectOf } from "@shared/cards";
 import { cardWords } from "@shared/cardWords";
+import { decisionCardsFor, taskDecisionCards } from "@shared/decisionCards";
 import { deliveryFactsOf } from "@shared/deliveryFacts";
 import { liveValidationSummary } from "@shared/liveValidationSummary";
 import { providerLabel, slotSchema } from "@shared/modelSlots";
 import { personalReadOf } from "@shared/personalSet";
-import { crewProblem, typedFailureOf } from "@shared/plainProblem";
+import { failureProblem } from "@shared/plainProblem";
 import { isAllowanceProvider, servedProviderOf } from "@shared/quota";
 import { type Reasoning, reasoningSchema } from "@shared/reasoning";
 import { type TaskHold, taskHoldWords } from "@shared/taskHold";
 import { planOf } from "@shared/taskPlan";
 import { effectiveTaskPolicies } from "@shared/taskPolicies";
 import { isUnstartedWork, type TaskDetail, type TaskEventView } from "@shared/tasks";
+import { renderKeptAppToolMentions } from "../axi/appToolWords";
+import { withoutReaderMarksIn } from "../orchestrator/readerData";
 import { sameFilesOf } from "../orchestrator/reviewCarry";
 import { askReceipt } from "../storage/askStore";
 import { currentChange, taskPullRequestsOf } from "../storage/changeProjection";
 import type { TaskEvent } from "../storage/taskEventStore";
 import type { TaskRecord } from "../storage/taskRecords";
+import { deliveryViewOf } from "./deliveryView";
 import { standingDependencyWaits } from "./dependencyWaits";
-import { settlePartsStatus } from "./partsStatus";
+import { openWorkUnderFinished, settlePartsStatus } from "./partsStatus";
 import { type ConcernedEventView, condenseActivity } from "./recordActivity";
 import type { TaskProtocolOptions } from "./taskProtocolOptions";
 import { TaskService } from "./taskService";
@@ -60,33 +64,45 @@ export function taskDetailOf(
   // reads it (INF-6805's plan, item 1).
   const partRows = tasks.graph.children(id);
   // Its status word, and each part's, follows the open work beneath it as
-  // its board row's does (INF-6805's plan, piece 2): an open part's own
-  // open parts are read too, down to the deepest, since a closed row's
-  // parts never count.
+  // its board row's does (INF-6805's plan, piece 2): every row beneath its
+  // parts is read, down to the deepest, since a finished one at any depth
+  // passes up the open work under it (INF-13436's plan).
   const deeper: TaskRecord[] = [];
   const seen = new Set([id, ...partRows.map((part) => part.id)]);
   const reach = [...partRows];
   for (let row = reach.pop(); row; row = reach.pop()) {
-    if (TaskService.isClosed(row)) continue;
-    for (const part of tasks.graph.openChildren(row.id)) {
+    for (const part of tasks.graph.children(row.id)) {
       if (seen.has(part.id)) continue;
       seen.add(part.id);
       deeper.push(part);
       reach.push(part);
     }
   }
+  // Of those rows, only the open ones and the finished ones on the way to
+  // them are viewed: the rest of the finished history moves no word.
+  const deeperById = new Map(deeper.map((row) => [row.id, row]));
+  const onTheWay = new Set<string>();
+  for (const row of deeper) {
+    if (TaskService.isClosed(row)) continue;
+    for (let up = deeperById.get(row.parentId ?? ""); up; up = deeperById.get(up.parentId ?? "")) {
+      if (onTheWay.has(up.id)) break;
+      onTheWay.add(up.id);
+    }
+  }
+  const kept = deeper.filter((row) => !TaskService.isClosed(row) || onTheWay.has(row.id));
   for (const each of seen) named.delete(each);
-  const graph = graphFor(options, [record, ...partRows, ...deeper, ...tasks.getMany([...named])]);
+  const graph = graphFor(options, [record, ...partRows, ...kept, ...tasks.getMany([...named])]);
   const own = viewOf(options, record, graph, tiersOf(options, [record]), liveFacts(record));
   const viewsOf = (rows: TaskRecord[]) => {
     const rowTiers = tiersOf(options, rows);
     return rows.map((row) => viewOf(options, row, graph, rowTiers, liveFacts(row)));
   };
   const read = viewsOf(partRows);
-  const under = new Map([own, ...read, ...viewsOf(deeper)].map((each) => [each.id, each] as const));
+  const under = new Map([own, ...read, ...viewsOf(kept)].map((each) => [each.id, each] as const));
   const moved = settlePartsStatus(under);
   const view = moved.get(id) ?? own;
   const parts = read.map((part) => moved.get(part.id) ?? part);
+  const partsUnderFinished = openWorkUnderFinished(parts, under);
   const origin = crewFilingOrigin(record, graph);
   const timeline = tasks.timeline(id);
   const why = timeline.find((event) => typeof event.data?.why === "string")?.data?.why;
@@ -116,12 +132,19 @@ export function taskDetailOf(
   const modelReason = options.modelReason?.(record);
   const modelChoice = options.modelChoice?.(record);
   const runsOn = options.runsOn?.(record);
+  const decisionCards = decisionCardsFor({
+    task: taskDecisionCards(record),
+    repo: record.repoId ? options.repos.get(record.repoId) : undefined,
+  });
   const personal = personalReadOf(timeline);
   const reasoning = reasoningOf(record, timeline);
   const browser = options.browser?.(id);
   const cost = options.cost?.(record);
+  // One read of the task's card evidence serves its time, timeline and Cards row (#2092).
+  const evidence = options.cards.observationsForTask?.(id);
+  const time = options.time?.(record, timeline, evidence);
   const hold = holdOf(record);
-  const cards = options.cards.forTask?.(id, cardIdsOf(timeline)) ?? [];
+  const cards = options.cards.forTask?.(id, cardIdsOf(timeline), evidence) ?? [];
   const cardTitle = (cardId: string) => cards.find((card) => card.id === cardId)?.title;
   // Other tasks' events that concern this one, each naming the task that
   // wrote it (docs/task-record.md, "Whom an event concerns").
@@ -180,11 +203,13 @@ export function taskDetailOf(
   // Every pull request on the task, from the changes its record keeps,
   // listed only on the record's read (INF-2490).
   const pullRequests = taskPullRequestsOf(tasks.changesFor(id), finishingChange(options, record));
-  return {
+  // The record keeps a reader's words marked for the agents that read it; the person reads them bare.
+  // The row leaves the goal and most of the delivery to this read (`board-rows-slim`).
+  const delivery = deliveryViewOf(record.delivery);
+  return withoutReaderMarksIn({
     ...view,
-    ...(view.delivery && pullRequests.length > 0
-      ? { delivery: { ...view.delivery, pullRequests } }
-      : {}),
+    goal: record.goal,
+    delivery: delivery && pullRequests.length > 0 ? { ...delivery, pullRequests } : delivery,
     ...(origin
       ? {
           filing: {
@@ -196,6 +221,7 @@ export function taskDetailOf(
       : {}),
     ...(cost ? { cost } : {}),
     ...(parts.length > 0 ? { parts } : {}),
+    ...(partsUnderFinished.length > 0 ? { partsUnderFinished } : {}),
     intent: record.intent,
     liveValidation: proof,
     // The rigor the host derived at dispatch (delivery rigor phase 2), off
@@ -205,6 +231,7 @@ export function taskDetailOf(
       record.repoId ? options.repos.get(record.repoId) : undefined,
     ),
     ...(runsOn ? { runsOn } : {}),
+    ...(decisionCards.value !== "ask" ? { decisionCards } : {}),
     ...(record.placement ? { placement: record.placement.snapshot } : {}),
     ...(personal ? { personal } : {}),
     rigor: record.shape?.rigor ?? null,
@@ -214,7 +241,8 @@ export function taskDetailOf(
     // The basis as the record names it, its verdict derived now.
     basis: tasks.graph.basisOf(record),
     skippedPlanBecause: record.shape?.skipped_plan_because ?? null,
-    brief: record.prompt,
+    // A brief kept for its reader's words reads here as tools.
+    brief: renderKeptAppToolMentions(record.prompt, "tools"),
     outcome: readableOutcome(record, timeline),
     modelLabel: record.model ? modelLabel(record.model) : null,
     ...(modelReason ? { modelReason } : {}),
@@ -222,7 +250,10 @@ export function taskDetailOf(
     ...(reasoning ? { reasoning } : {}),
     cards,
     events,
-    ...(options.timeline ? { timeline: options.timeline.history(id) } : {}),
+    ...(options.timeline
+      ? { timeline: options.timeline.history(id, evidence, { own: timeline, concerning }) }
+      : {}),
+    ...(time ? { time } : {}),
     activityLog: condenseActivity(events, modelLabel, {
       cardTitle,
       concerned,
@@ -232,7 +263,7 @@ export function taskDetailOf(
     said: options.said?.(record) ?? null,
     plan: planOf(timeline),
     closing: closingOf(record, events, tasks.graph.carriedOn(id)),
-    problem: problemOf(events),
+    problem: problemOf(events, record),
     ...(hold ? { hold: taskHoldWords(hold) } : {}),
     asks: tasks.capture.asksFor(id).flatMap((ask) => {
       const text = askReceipt(ask);
@@ -251,7 +282,8 @@ export function taskDetailOf(
     }),
     ...(isUnstartedWork(record) ? { dropEffects: tasks.dropEffects(id) } : {}),
     ...(browser ? { browser } : {}),
-  };
+    ...(options.browserDisabled?.(id) ? { browserDisabled: true as const } : {}),
+  });
 }
 
 /**
@@ -415,12 +447,14 @@ function holdOf(record: TaskRecord): TaskHold | undefined {
  * vocabulary's words for its error (never the raw text), an interruption as
  * the stop it was.
  */
-function problemOf(events: readonly TaskEventView[]): string | null {
+function problemOf(events: readonly TaskEventView[], record: TaskRecord): string | null {
   const last = events.findLast((event) => event.kind === "failed" || event.kind === "interrupted");
   if (!last) return null;
   if (last.kind === "interrupted") return "Its turn was stopped before it finished.";
-  const error = typeof last.data?.error === "string" ? last.data.error : last.text;
-  const words = crewProblem(error, typedFailureOf(last.data ?? {}));
+  // Who heard it, as its Activity line says (`taskFeedLine`): only a crewmate's
+  // turn or merge leaves a failure on a task that lives on.
+  const crewmate = last.data?.fatal === false || Boolean(record.assignee);
+  const words = failureProblem(last.data, last.text, crewmate);
   return `${words.charAt(0).toUpperCase()}${words.slice(1)}.`;
 }
 

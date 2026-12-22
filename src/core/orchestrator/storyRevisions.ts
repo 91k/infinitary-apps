@@ -3,6 +3,7 @@ import {
   type ChangePresentationRecord,
   changePresentationSchema,
 } from "@shared/changePresentation";
+import { parseWithZodRefusal } from "@shared/zodRefusal";
 
 /**
  * Two revisions saying the same thing (show_merge_card): every field but the
@@ -38,25 +39,25 @@ export function sameStoryWords(saved: ChangePresentation, next: ChangePresentati
 
 /**
  * A story again at a later version of its change, its words unchanged, as the
- * next revision: After media that declares no applicability gets `applicability`.
+ * next revision: unless an earlier move already said it, `applicability` is
+ * said once for every After picture that declares none of its own.
  */
 export function atVersion(
   story: ChangePresentation,
   toHead: string,
   applicability: string,
 ): ChangePresentation {
-  return changePresentationSchema.parse({
-    ...story,
-    revision: story.revision + 1,
-    head: toHead,
-    views: story.views.map((view) => ({
-      ...view,
-      after: view.after.map((media) => ({
-        ...media,
-        applicability: media.applicability ?? applicability,
-      })),
-    })),
-  });
+  return parseWithZodRefusal(
+    changePresentationSchema,
+    {
+      ...story,
+      revision: story.revision + 1,
+      head: toHead,
+      afterApplicability: story.afterApplicability ?? applicability,
+    },
+    // i18n-exempt: refusal served only to the crewmate
+    { prefix: "story", lead: "Story refused" },
+  );
 }
 
 /**
@@ -75,4 +76,26 @@ export function shownRevision(
   return refreshed?.revision === newest.revision && refreshed.refreshOf === revision
     ? newest.revision
     : undefined;
+}
+
+/**
+ * The revisions a story ledger keeps when it is saved (docs/forge.md, "Saved
+ * change stories"): the newest, the last complete one and `clicked`, the one a
+ * merge approval's card showed, whose after-merge steps its merge files. Where
+ * the story has a publication, the last complete revision is the one published,
+ * or the opening one while its outcome is unknown, even beside an older
+ * confirmation on the pushed branch from before its pull request opened
+ * (INF-14959): `republishLocked` resumes from it. Otherwise it is the one
+ * confirmed on the pushed branch or kept locally.
+ */
+export function keptRevisions(
+  record: ChangePresentationRecord,
+  clicked: number | undefined,
+): ChangePresentation[] {
+  const newest = record.revisions.at(-1)?.revision;
+  const complete = (record.published ?? record.publication ?? record.completion)?.revision;
+  return record.revisions.filter(
+    (story) =>
+      story.revision === newest || story.revision === clicked || story.revision === complete,
+  );
 }

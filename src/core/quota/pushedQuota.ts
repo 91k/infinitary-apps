@@ -1,4 +1,8 @@
-import type { QuotaCreditsView, QuotaProviderView } from "@shared/quota";
+import {
+  type QuotaCreditsView,
+  type QuotaProviderView,
+  READING_STALE_AFTER_MS,
+} from "@shared/quota";
 import type { AppDatabase } from "../storage/db";
 import { buildWindow } from "./pace";
 
@@ -15,7 +19,7 @@ import { buildWindow } from "./pace";
  */
 
 /** A reading older than this is last-known rather than current. */
-export const PUSHED_STALE_AFTER_MS = 30 * 60 * 1000;
+export const PUSHED_STALE_AFTER_MS = READING_STALE_AFTER_MS;
 
 /** Whether the window still allows work, as the session reported it. */
 export type PushedWindowStatus = "allowed" | "allowed_warning" | "rejected";
@@ -55,7 +59,19 @@ const WINDOW_LABELS: Record<string, string> = {
 };
 
 function windowLabel(windowId: string): string {
-  return WINDOW_LABELS[windowId] ?? windowId.replace(/_/g, " ");
+  const known = WINDOW_LABELS[windowId];
+  if (known) return known;
+  // A model group's weekly limit (`groupWindowId`, Antigravity) by the families it names.
+  const group = /^model:([a-z0-9+]+):7d$/.exec(windowId)?.[1];
+  if (group) return `${WINDOW_LABELS.seven_day} (${group.split("+").map(familyName).join(", ")})`;
+  return windowId.replace(/_/g, " ");
+}
+
+/** A family word as a name: "gemini" is Gemini, and a short one such as "gpt" is GPT. */
+function familyName(family: string): string {
+  return family.length <= 3
+    ? family.toUpperCase()
+    : `${family.charAt(0).toUpperCase()}${family.slice(1)}`;
 }
 
 /**
@@ -66,7 +82,8 @@ function windowLabel(windowId: string): string {
 export class PushedQuotaStore {
   private readonly readings = new Map<string, Map<string, PushedWindow>>();
 
-  constructor(private readonly db: AppDatabase) {
+  /** A work computer has no quota database; its next read rebuilds the windows. */
+  constructor(private readonly db?: AppDatabase) {
     this.load();
   }
 
@@ -75,7 +92,7 @@ export class PushedQuotaStore {
     windows.set(window.windowId, window);
     this.readings.set(accountId, windows);
     this.db
-      .prepare(
+      ?.prepare(
         "INSERT INTO pushed_quota (account_id, window_id, status, utilization, resets_at," +
           " overage_status, overage_reason, using_overage, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)" +
           " ON CONFLICT(account_id, window_id) DO UPDATE SET status = excluded.status," +
@@ -96,9 +113,27 @@ export class PushedQuotaStore {
       );
   }
 
+  /**
+   * Keeps a reading that names every window the account has, such as an
+   * Antigravity usage report: a window it no longer names is dropped, so a
+   * window an older reading kept under another id leaves the meter.
+   */
+  replace(accountId: string, windows: readonly PushedWindow[]): void {
+    const kept = new Set(windows.map((window) => window.windowId));
+    for (const windowId of this.readings.get(accountId)?.keys() ?? []) {
+      if (kept.has(windowId)) continue;
+      this.readings.get(accountId)?.delete(windowId);
+      // i18n-exempt: a statement, never shown
+      this.db
+        ?.prepare("DELETE FROM pushed_quota WHERE account_id = ? AND window_id = ?")
+        .run(accountId, windowId);
+    }
+    for (const window of windows) this.record(accountId, window);
+  }
+
   forget(accountId: string): void {
     this.readings.delete(accountId);
-    this.db.prepare("DELETE FROM pushed_quota WHERE account_id = ?").run(accountId);
+    this.db?.prepare("DELETE FROM pushed_quota WHERE account_id = ?").run(accountId);
   }
 
   windowsFor(accountId: string): PushedWindow[] {
@@ -106,6 +141,7 @@ export class PushedQuotaStore {
   }
 
   private load(): void {
+    if (!this.db) return;
     const rows = this.db
       .prepare(
         "SELECT account_id, window_id, status, utilization, resets_at, overage_status," +

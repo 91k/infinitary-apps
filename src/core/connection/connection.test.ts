@@ -6,7 +6,7 @@ import { ownChannel } from "@shared/codeNames";
 import { CONNECTION_CLOSE, REMOVAL_NOTICE, REPLACED_PUSH_CHANNEL } from "@shared/connection";
 import { SHARED_CARDS_SINCE } from "@shared/contractFeatures";
 import { parsePairingLink } from "@shared/devices";
-import { ENDED_CLOSE, ENDED_CORNER, endedLineWords } from "@shared/endedCard";
+import { endedCloseOf, endedCornerOf, endedLineOf } from "@shared/endedCard";
 import { type CoreInvokeChannel, isViewInvokeChannel, PROTOCOL_VERSION } from "@shared/ipc";
 import { publishedContract } from "@shared/publishedContract";
 import { describe, expect, it, vi } from "vitest";
@@ -15,8 +15,8 @@ import {
   ANOTHER_USER,
   answersAt,
   changed,
+  closeWhenTestEnds,
   home,
-  open,
   postPair,
 } from "../../../tests/helpers/connectionHome";
 import { pausedDevice } from "../../../tests/helpers/pausedDevice";
@@ -191,6 +191,7 @@ describe("the home's connection", () => {
         name: "Studio Mac",
         pairedAt: clock.now(),
         onThisMac: true,
+        abilities: { control: { on: true }, work: { on: false, fixed: "same-computer" } },
       },
     ]);
 
@@ -431,8 +432,11 @@ describe("the home's connection", () => {
       subscribe: (listener) => pairing.subscribe(listener),
       identity: () => pairing.identity(),
       holds: (id) => pairing.holds(id),
+      controls: (id) => pairing.controls(id),
+      takesWork: (id) => pairing.takesWork(id),
       claim: (body, request) => pairing.claim(body, request),
       leave: (id) => pairing.leave(id),
+      systemOf: (id) => pairing.systemOf(id),
       admit: (request) => {
         const device = pairing.admit(request);
         if (device?.id === gone.deviceId) pairing.remove(gone.deviceId);
@@ -446,7 +450,7 @@ describe("the home's connection", () => {
       devices: seam,
       port: at.port,
     });
-    open.push(connection);
+    closeWhenTestEnds(connection);
     await connection.settled();
     await expect(connectClient(gone)).rejects.toThrow("refused: 401");
     await expect(connectClient(kept)).resolves.toMatchObject({ welcome: { catchUp: "reload" } });
@@ -689,13 +693,13 @@ describe("the home's connection", () => {
         lifecycleId: "plan-life",
         offerId: "plan-offer",
         seen: true,
-        noteDone: ENDED_CLOSE,
-        corner: ENDED_CORNER,
+        noteDone: endedCloseOf(),
+        corner: endedCornerOf(),
         ended: {
           by: "crewmate",
           reason: "Your words went to the first mate, who starts planning crewmates.",
           at: 2000,
-          line: endedLineWords(
+          ...endedLineOf(
             "crewmate",
             "Your words went to the first mate, who starts planning crewmates.",
           ),
@@ -713,7 +717,10 @@ describe("the home's connection", () => {
       const phone = await connectClient(grant, { system: { system: "ios" }, changes: [] });
       const legacyDecoder = cardSchema.omit({ ended: true });
       const listed = await old.invoke("inf:cards:list", []);
-      expect(legacyDecoder.parse(listed[0])).toMatchObject({ id: card.id, noteDone: ENDED_CLOSE });
+      expect(legacyDecoder.parse(listed[0])).toMatchObject({
+        id: card.id,
+        noteDone: endedCloseOf(),
+      });
       expect((await current.invoke("inf:cards:list", []))[0]).toEqual(card);
       expect((await phone.invoke("inf:cards:list", []))[0]).toEqual(card);
       at.events.emit("inf:cards", [card]);

@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { seatTool } from "../axi/appToolWords";
 import { errorText } from "../personal/errorText";
 import type { TaskRecord } from "../storage/taskRecords";
 import { TaskGraphRefusal } from "../tasks/taskGraph";
@@ -14,7 +15,12 @@ export type RepositoryMoveHost = Pick<
 > & {
   /** What a task's working copy on a computer that runs work holds unmerged; null while nobody can tell. */
   placedStatus?: (taskId: string) => Promise<{ dirty: boolean; unlandedCommits: number } | null>;
-  /** Closes the task's conversation on that computer and removes its working copy there. */
+  /**
+   * Closes the task's conversation on that computer and removes its working
+   * copy there. Each ask is its own close order: nothing saves this move
+   * between asks, and a conversation opened there since must close too,
+   * which an answer remembered from an earlier ask would skip.
+   */
   retireThere?: (deviceId: string, taskId: string) => Promise<void>;
   /** Whether a move to another model or computer holds the task now (`TaskMoves.isMoving`). */
   moving: (taskId: string) => boolean;
@@ -119,7 +125,7 @@ export class RepositoryMoves {
     const name = target.name;
     if (!RepositoryMoves.started(record))
       // i18n-exempt: a tool answer served to the first mate, not shown to a person
-      return `${key} is not started work, so this move does not apply: update_task's repository moves open work that has not started on its own.`;
+      return `${key} is not started work, so this move does not apply: ${seatTool("update_task")}'s repository moves open work that has not started on its own.`;
     const holder = this.locks.holder(record.id);
     // i18n-exempt: a tool answer served to the first mate, not shown to a person
     if (holder) return `${key} cannot move now: ${holder} is in progress. Wait for its outcome.`;
@@ -132,6 +138,12 @@ export class RepositoryMoves {
     if (record.shape?.branch_from)
       // i18n-exempt: a tool answer served to the first mate, not shown to a person
       return `${key} started from ${record.shape.branch_from}'s work in its own repository, so it keeps that repository.`;
+    if (record.shape?.merge_from?.length)
+      // i18n-exempt: a tool answer served to the first mate, not shown to a person
+      return `${key} started combining ${record.shape.merge_from.join(", ")}'s work in its own repository, so it keeps that repository.`;
+    if (record.shape?.into?.trim())
+      // i18n-exempt: a tool answer served to the first mate, not shown to a person
+      return `${key} goes into the branch ${record.shape.into.trim()} of its own repository, so it keeps that repository.`;
     const part = this.host.tasks.graph
       .children(record.id)
       .find((child) => !TaskService.isClosed(child));

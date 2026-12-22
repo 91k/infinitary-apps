@@ -13,7 +13,6 @@ import {
   claudeAccessRefusedText,
 } from "@shared/claudeAccess";
 import { NEEDS_REAUTH_CONSEQUENCE } from "@shared/credentialHealth";
-import { PLAIN_PROBLEM_FALLBACK } from "@shared/plainProblem";
 import { CLAUDE_PROVIDER_ID, COPILOT_PROVIDER_ID } from "@shared/providers";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -30,8 +29,8 @@ import {
   workComputer,
 } from "../../../tests/helpers/crewHarness";
 import { PI_CONTROL_PROFILE } from "../pi/controlProfile";
+import { holdingRecoverableAttempt } from "../pi/failedTurns";
 import { piSessionEvents } from "../pi/piEvents";
-import { holdingRecoverableAttempt } from "../pi/session";
 import type { SessionEvent } from "../session/session";
 import { ActivityStore } from "../storage/activityStore";
 import type { TaskEvent } from "../storage/taskEventStore";
@@ -127,6 +126,34 @@ describe("CrewSupervisor", () => {
     expect(ops.at(-1)).toContain("Background command failed");
   });
 
+  // INF-11366's approved plan, part 3, gap 3: a continuation the stop or
+  // crash of the computer that ran it cut carries on as the home's own quit
+  // does, never as a model failure (`continuation-cut.md`).
+  it("carries on a continuation another computer's stop cut, with no failure", async () => {
+    const crewmate = fakeCrewmate();
+    const { supervisor, ops, tasks } = setup(crewmate);
+    const { taskId } = await supervisor.intake.commission({
+      title: "Watch the release checks",
+      intent: intentOf("watch the release checks"),
+    });
+    await tick();
+    crewmate.emit({ type: "turn_end", taskId });
+    crewmate.finishPrompt();
+    await tick();
+    const prompts = crewmate.promptCalls.length;
+
+    crewmate.emit({ type: "continuation_started" });
+    crewmate.emit({ type: "turn_end", taskId });
+    crewmate.emit({ type: "continuation_ended", cut: true, unexpected: true });
+    await vi.waitFor(() => expect(crewmate.promptCalls.length).toBe(prompts + 1));
+
+    expect(crewmate.promptCalls.at(-1)).toContain(
+      "Your last turn stopped part way when the app closed",
+    );
+    expect(ops.filter((line) => line.includes("failed"))).toEqual([]);
+    expect(tasks.get(taskId)?.status).toBe("active");
+  });
+
   // INF-849: the captain's "this card should display task key, not crewmate
   // number" - a sign-in refused as a turn starts keeps the task, so the card
   // carries it and the head reads its key and title.
@@ -206,7 +233,8 @@ describe("CrewSupervisor", () => {
     expect(card?.actions.map((action) => [action.label, action.default === true])).toEqual([
       // The captain's words: show "Move to <model>", the model it would run on.
       ["Move to GPT-6.1 Sol", true],
-      ["Open settings", false],
+      // Beside it, Sign in lands on the account its turns were served by.
+      ["Sign in", false],
     ]);
     // A message the captain sent meanwhile is tried again on Copilot, and the
     // click waits for that turn to end: a turn is never cut short.
@@ -238,7 +266,7 @@ describe("CrewSupervisor", () => {
     expect(moved.promptCalls.join("\n")).toContain("the release run finished");
     expect(tasks.timeline(taskId).map((event) => [event.actor, event.text])).toContainEqual([
       "captain",
-      "the captain moved it from Copilot to GPT-6.1 Sol on Codex",
+      "you switched it from gpt-5.1 to GPT-6.1 Sol on Codex",
     ]);
     await tick();
     expect(cards().find((entry) => entry.id === `card-auth-${taskId}`)).toBeUndefined();
@@ -753,7 +781,9 @@ describe("CrewSupervisor", () => {
         { class: "no_headroom", resetsAt: 1_800_000_000_000 },
         "Problem: your plan's allowance ran out - it comes back when it resets",
       ],
-      [{ class: "refused" }, `Problem: ${PLAIN_PROBLEM_FALLBACK}`],
+      // INF-14709: a refusal stands on its account, whose wake tells the first
+      // mate once (`AccountHolds.checkCutOffs`), so nobody is asked to try again.
+      [{ class: "refused" }, "Problem: something went wrong - your first mate is told"],
     ] as const) {
       await supervisor.steer.steerCrewmate(taskId, "again");
       await tick();
@@ -786,7 +816,7 @@ describe("CrewSupervisor", () => {
       failureSignals: "typed",
     });
     expect(taskFeedLine(tasks.get(taskId) as TaskRecord, closed as TaskEvent)?.text).toBe(
-      `Failed: ${PLAIN_PROBLEM_FALLBACK}`,
+      "Failed: something went wrong - your first mate is told",
     );
   });
 });

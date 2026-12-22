@@ -1,4 +1,5 @@
 import { z } from "zod";
+import * as m from "./i18n/messages.generated.ts";
 import {
   type AnyCommandId,
   allCommandIds,
@@ -11,6 +12,7 @@ import {
   chordLabel,
   commandEntry,
   DEFAULT_BINDINGS,
+  DESKTOP_ARROW_CHORDS,
   isPanelCommandId,
   KEYBOARD_COMMANDS,
   type KeyBinding,
@@ -100,19 +102,22 @@ export const DEFAULT_SAVED_KEYMAP: SavedKeymap = presetKeymap("legacy");
 export type SavedKeymapRead = { saved: SavedKeymap; unreadable: boolean };
 
 /**
- * Catalog commands that became a panel's own (docs/keyboard.md, "A panel's
- * commands"): the Tasks panel's search and its board, once the catalog's
- * `tasks.*`, are the commands of its ordinary folder now. A key a person
- * saved under the old id is read as the new command's, so it carries over;
- * one saved under the new id already wins. Saved-data compatibility only:
- * nothing else in the app knows the panel by its id.
+ * Retired commands and the command a key saved under each now runs, so it
+ * carries over; one saved under the new id already wins. Saved-data
+ * compatibility only. Catalog commands that became a panel's own
+ * (docs/keyboard.md, "A panel's commands"): the Tasks panel's search and its
+ * board, once the catalog's `tasks.*`, are the commands of its ordinary folder
+ * now, and nothing else in the app knows the panel by its id. Group crew
+ * animation's switch became three choices (docs/keyboard.md), and its toggle
+ * mostly turned grouping by project on, so its key runs that choice.
  */
-export const RETIRED_COMMANDS: Readonly<Record<string, PanelCommandId>> = {
+export const RETIRED_COMMANDS: Readonly<Record<string, PanelCommandId | CommandId>> = {
   "tasks.find": "panel:now/find",
   "tasks.board": "panel:now/board",
   "tasks.board-find": "panel:now/board-find",
   "tasks.board-dropped": "panel:now/board-dropped",
   "tasks.board-move": "panel:now/board-move",
+  "crew-grouping.toggle": "crew-grouping.project",
 };
 
 function carriedOver(changed: SavedKeymap["keys"]): SavedKeymap["keys"] {
@@ -223,7 +228,7 @@ export function withPrefix(saved: SavedKeymap, prefix: KeyChord): SavedKeymap {
  */
 export function prefixProblem(prefix: KeyChord, system: KeySystem = "mac"): string | null {
   if (!holdsCommandOrControl(prefix, system))
-    return `A prefix holds ${COMMAND_KEY_WORDS[system]}, so typing never presses it`;
+    return m.settingsKeyboardRefusalPrefixHolds({ keys: COMMAND_KEY_WORDS[system]() });
   const problem = keyProblem(prefix, system, false, false, undefined, true);
   if (problem) return problem;
   const answer = COMMAND_IDS.find(
@@ -231,7 +236,9 @@ export function prefixProblem(prefix: KeyChord, system: KeySystem = "mac"): stri
       KEYBOARD_COMMANDS[id].risk === "close" &&
       catalogKeys(id, system).some((key) => chordsOverlap(key, prefix)),
   );
-  return answer ? `${chordLabel(prefix, system)} answers a card, and keeps that job` : null;
+  return answer
+    ? m.settingsKeyboardRefusalPrefixAnswers({ key: chordLabel(prefix, system) })
+    : null;
 }
 
 /** Whether a saved value is only a preset picked: its changes are the ones kept for that preset. */
@@ -362,64 +369,68 @@ function ownKeys(
 const LETTER = /^[a-z]$/;
 const FUNCTION_KEY = /^F([1-9]|1[0-9]|2[0-4])$/;
 
-/** Keys that keep their own job everywhere, and the words that say which. */
-const OWN_JOBS: Readonly<Record<string, string>> = {
-  Enter: "Enter sends and chooses, and keeps that job",
-  Tab: "Tab moves between controls, and keeps that job",
-  Escape: "Escape closes what is open, and keeps that job",
-  Backspace: "Delete erases text, and keeps that job",
-  Delete: "Delete erases text, and keeps that job",
-  ArrowUp: "The arrow keys move the cursor and through lists, and keep that job",
-  ArrowDown: "The arrow keys move the cursor and through lists, and keep that job",
-  ArrowLeft: "The arrow keys move the cursor and through lists, and keep that job",
-  ArrowRight: "The arrow keys move the cursor and through lists, and keep that job",
-  Home: "Home, End and the page keys scroll, and keep that job",
-  End: "Home, End and the page keys scroll, and keep that job",
-  PageUp: "Home, End and the page keys scroll, and keep that job",
-  PageDown: "Home, End and the page keys scroll, and keep that job",
+/**
+ * Keys that keep their own job everywhere, and the words that say which,
+ * worded when read so they follow the window's language.
+ */
+const OWN_JOBS: Readonly<Record<string, () => string>> = {
+  Enter: m.settingsKeyboardOwnJobEnter,
+  Tab: m.settingsKeyboardOwnJobTab,
+  Escape: m.settingsKeyboardOwnJobEscape,
+  Backspace: m.settingsKeyboardOwnJobDelete,
+  Delete: m.settingsKeyboardOwnJobDelete,
+  ArrowUp: m.settingsKeyboardOwnJobArrows,
+  ArrowDown: m.settingsKeyboardOwnJobArrows,
+  ArrowLeft: m.settingsKeyboardOwnJobArrows,
+  ArrowRight: m.settingsKeyboardOwnJobArrows,
+  Home: m.settingsKeyboardOwnJobScroll,
+  End: m.settingsKeyboardOwnJobScroll,
+  PageUp: m.settingsKeyboardOwnJobScroll,
+  PageDown: m.settingsKeyboardOwnJobScroll,
 };
 
 /**
- * A key a system keeps for itself. `field`: a text field's own key, which
- * does nothing outside one, so a key that works only when not typing, or a
- * second key the window takes first, may be it (docs/keyboard.md, "Which
- * keys a command may take").
+ * A key a system keeps for itself, and the words that say its job, given
+ * the key as Keyboard settings writes it. `field`: a text field's own key,
+ * which does nothing outside one, so a key that works only when not typing,
+ * or a second key the window takes first, may be it (docs/keyboard.md,
+ * "Which keys a command may take").
  */
-type ReservedKey = { chord: KeyChord; job: string; field?: true };
+type ReservedKey = { chord: KeyChord; job: (words: { key: string }) => string; field?: true };
 
 /** The Mac's own keys and the app's native ones: a recording never takes them. */
 const PLATFORM_KEYS: readonly ReservedKey[] = [
-  { chord: { key: "q", meta: true }, job: "quits Infinitary" },
-  { chord: { key: "w", meta: true }, job: "closes the window" },
-  { chord: { key: "h", meta: true }, job: "hides Infinitary" },
-  { chord: { key: "h", meta: true, alt: true }, job: "hides the other apps" },
-  { chord: { key: "m", meta: true }, job: "minimizes the window" },
-  { chord: { key: "c", meta: true }, job: "copies" },
-  { chord: { key: "x", meta: true }, job: "cuts" },
-  { chord: { key: "v", meta: true }, job: "pastes" },
-  { chord: { key: "v", meta: true, alt: true, shift: true }, job: "pastes" },
-  { chord: { key: "a", meta: true }, job: "selects all" },
-  { chord: { key: "z", meta: true }, job: "undoes" },
-  { chord: { key: "z", meta: true, shift: true }, job: "redoes" },
-  { chord: { key: "`", meta: true }, job: "moves between windows" },
-  { chord: { key: " ", meta: true }, job: "opens Spotlight" },
-  { chord: { key: " ", ctrl: true }, job: "changes the input source" },
-  { chord: { key: " ", ctrl: true, alt: true }, job: "changes the input source" },
-  { chord: { key: " ", ctrl: true, meta: true }, job: "opens the character viewer" },
-  { chord: { key: "f", ctrl: true, meta: true }, job: "makes the window full screen" },
-  { chord: { key: "q", ctrl: true, meta: true }, job: "locks the screen" },
-  { chord: { key: "3", meta: true, shift: true }, job: "takes a screenshot" },
-  { chord: { key: "4", meta: true, shift: true }, job: "takes a screenshot" },
-  { chord: { key: "5", meta: true, shift: true }, job: "takes a screenshot" },
-  { chord: { key: "a", ctrl: true }, job: "moves to the start of the line", field: true },
-  { chord: { key: "e", ctrl: true }, job: "moves to the end of the line", field: true },
-  { chord: { key: "b", ctrl: true }, job: "moves back a character", field: true },
-  { chord: { key: "f", ctrl: true }, job: "moves forward a character", field: true },
-  { chord: { key: "n", ctrl: true }, job: "moves down a line", field: true },
-  { chord: { key: "d", ctrl: true }, job: "deletes the next character", field: true },
-  { chord: { key: "h", ctrl: true }, job: "deletes the character before", field: true },
-  { chord: { key: "o", ctrl: true }, job: "opens a new line", field: true },
-  { chord: { key: "t", ctrl: true }, job: "swaps two characters", field: true },
+  { chord: { key: "q", meta: true }, job: m.settingsKeyboardJobQuits },
+  { chord: { key: "w", meta: true }, job: m.settingsKeyboardJobClosesWindow },
+  { chord: { key: "h", meta: true }, job: m.settingsKeyboardJobHides },
+  { chord: { key: "h", meta: true, alt: true }, job: m.settingsKeyboardJobHidesOthers },
+  { chord: { key: "m", meta: true }, job: m.settingsKeyboardJobMinimizes },
+  { chord: { key: "c", meta: true }, job: m.settingsKeyboardJobCopies },
+  { chord: { key: "x", meta: true }, job: m.settingsKeyboardJobCuts },
+  { chord: { key: "v", meta: true }, job: m.settingsKeyboardJobPastes },
+  { chord: { key: "v", meta: true, alt: true, shift: true }, job: m.settingsKeyboardJobPastes },
+  { chord: { key: "a", meta: true }, job: m.settingsKeyboardJobSelectsAll },
+  { chord: { key: "z", meta: true }, job: m.settingsKeyboardJobUndoes },
+  { chord: { key: "z", meta: true, shift: true }, job: m.settingsKeyboardJobRedoes },
+  { chord: { key: "`", meta: true }, job: m.settingsKeyboardJobMovesBetweenWindows },
+  { chord: { key: " ", meta: true }, job: m.settingsKeyboardJobOpensSpotlight },
+  { chord: { key: " ", ctrl: true }, job: m.settingsKeyboardJobChangesInputSource },
+  { chord: { key: " ", ctrl: true, alt: true }, job: m.settingsKeyboardJobChangesInputSource },
+  { chord: { key: " ", ctrl: true, meta: true }, job: m.settingsKeyboardJobOpensCharacterViewer },
+  { chord: { key: "f", ctrl: true, meta: true }, job: m.settingsKeyboardJobFullScreen },
+  { chord: { key: "q", ctrl: true, meta: true }, job: m.settingsKeyboardJobLocksScreen },
+  { chord: { key: "3", meta: true, shift: true }, job: m.settingsKeyboardJobScreenshot },
+  { chord: { key: "4", meta: true, shift: true }, job: m.settingsKeyboardJobScreenshot },
+  { chord: { key: "5", meta: true, shift: true }, job: m.settingsKeyboardJobScreenshot },
+  { chord: { key: "a", ctrl: true }, job: m.settingsKeyboardJobLineStart, field: true },
+  { chord: { key: "e", ctrl: true }, job: m.settingsKeyboardJobLineEnd, field: true },
+  { chord: { key: "b", ctrl: true }, job: m.settingsKeyboardJobCharacterBack, field: true },
+  { chord: { key: "f", ctrl: true }, job: m.settingsKeyboardJobCharacterForward, field: true },
+  { chord: { key: "n", ctrl: true }, job: m.settingsKeyboardJobLineDown, field: true },
+  { chord: { key: "d", ctrl: true }, job: m.settingsKeyboardJobDeletesNext, field: true },
+  { chord: { key: "h", ctrl: true }, job: m.settingsKeyboardJobDeletesBefore, field: true },
+  { chord: { key: "o", ctrl: true }, job: m.settingsKeyboardJobOpensLine, field: true },
+  { chord: { key: "t", ctrl: true }, job: m.settingsKeyboardJobSwapsCharacters, field: true },
 ];
 
 /**
@@ -429,30 +440,37 @@ const PLATFORM_KEYS: readonly ReservedKey[] = [
  * the Super key belongs to the desktop too (`keyProblem`).
  */
 const CTRL_SYSTEM_KEYS: readonly ReservedKey[] = [
-  { chord: { key: "q", ctrl: true }, job: "quits Infinitary" },
-  { chord: { key: "w", ctrl: true }, job: "closes the window" },
-  { chord: { key: "F4", alt: true }, job: "closes the window" },
-  { chord: { key: "c", ctrl: true }, job: "copies" },
+  { chord: { key: "q", ctrl: true }, job: m.settingsKeyboardJobQuits },
+  { chord: { key: "w", ctrl: true }, job: m.settingsKeyboardJobClosesWindow },
+  { chord: { key: "F4", alt: true }, job: m.settingsKeyboardJobClosesWindow },
+  { chord: { key: "c", ctrl: true }, job: m.settingsKeyboardJobCopies },
   // Cut and paste only in a text field, so outside one they may be keys, as Emacs's are.
-  { chord: { key: "x", ctrl: true }, job: "cuts", field: true },
-  { chord: { key: "v", ctrl: true }, job: "pastes", field: true },
-  { chord: { key: "v", ctrl: true, shift: true }, job: "pastes" },
-  { chord: { key: "a", ctrl: true }, job: "selects all" },
-  { chord: { key: "z", ctrl: true }, job: "undoes" },
-  { chord: { key: "z", ctrl: true, shift: true }, job: "redoes" },
-  { chord: { key: "y", ctrl: true }, job: "redoes" },
-  { chord: { key: " ", ctrl: true }, job: "changes the input source" },
-  { chord: { key: "u", ctrl: true, shift: true }, job: "types a character by its code" },
-  { chord: { key: ".", ctrl: true }, job: "opens the emoji picker" },
-  { chord: { key: "t", ctrl: true, alt: true }, job: "opens a terminal" },
+  { chord: { key: "x", ctrl: true }, job: m.settingsKeyboardJobCuts, field: true },
+  { chord: { key: "v", ctrl: true }, job: m.settingsKeyboardJobPastes, field: true },
+  { chord: { key: "v", ctrl: true, shift: true }, job: m.settingsKeyboardJobPastes },
+  { chord: { key: "a", ctrl: true }, job: m.settingsKeyboardJobSelectsAll },
+  { chord: { key: "z", ctrl: true }, job: m.settingsKeyboardJobUndoes },
+  { chord: { key: "z", ctrl: true, shift: true }, job: m.settingsKeyboardJobRedoes },
+  { chord: { key: "y", ctrl: true }, job: m.settingsKeyboardJobRedoes },
+  { chord: { key: " ", ctrl: true }, job: m.settingsKeyboardJobChangesInputSource },
+  { chord: { key: "u", ctrl: true, shift: true }, job: m.settingsKeyboardJobTypesByCode },
+  { chord: { key: ".", ctrl: true }, job: m.settingsKeyboardJobOpensEmojiPicker },
+  { chord: { key: "t", ctrl: true, alt: true }, job: m.settingsKeyboardJobOpensTerminal },
   ...Array.from({ length: 12 }, (_, index) => ({
     chord: { key: `F${index + 1}`, ctrl: true, alt: true },
-    job: "switches to a text console",
+    job: m.settingsKeyboardJobTextConsole,
   })),
 ];
 
 export function reservedKeys(system: KeySystem): readonly ReservedKey[] {
-  return system === "mac" ? PLATFORM_KEYS : CTRL_SYSTEM_KEYS;
+  if (system === "mac") return PLATFORM_KEYS;
+  return [
+    ...CTRL_SYSTEM_KEYS,
+    ...DESKTOP_ARROW_CHORDS.map((chord) => ({
+      chord,
+      job: m.settingsKeyboardJobSwitchesWorkspaces,
+    })),
+  ];
 }
 
 /** A chord as the recorder makes it from a press: the letter in lower case, Shift as held. */
@@ -538,12 +556,13 @@ function keyProblem(
     (notTyping && NOT_TYPING_NAMED_KEYS.has(chord.key)) ||
     (second && ARROWS.has(chord.key));
   const own = OWN_JOBS[chord.key];
-  if (own && !free) return own;
+  if (own && !free) return own();
   if (chord.key.length > 1 && !FUNCTION_KEY.test(chord.key) && !free)
     return chord.key === "Dead"
-      ? "That key starts an accent, so it can't be a shortcut"
-      : "That key can't be a shortcut";
-  if (system !== "mac" && chord.meta) return `${chordLabel(chord, system)} belongs to your desktop`;
+      ? m.settingsKeyboardRefusalAccent()
+      : m.settingsKeyboardRefusalNotShortcut();
+  if (system !== "mac" && chord.meta)
+    return m.settingsKeyboardRefusalDesktop({ key: chordLabel(chord, system) });
   if (isTextMove(chord, id, system)) return null;
   // A prefix works while typing too, so it may take over only a Mac text field's
   // movement keys, as tmux's ⌃B does in a terminal; a Ctrl system's text-field
@@ -553,7 +572,7 @@ function keyProblem(
     (entry) =>
       chordsOverlap(entry.chord, chord) && !(entry.field && (notTyping || second || prefixFree)),
   );
-  return platform ? `${chordLabel(chord, system)} ${platform.job}` : null;
+  return platform ? platform.job({ key: chordLabel(chord, system) }) : null;
 }
 
 /** Whether a chord holds ⌘ or ⌃ - Ctrl on a Ctrl system - so typing never presses it. */
@@ -570,11 +589,15 @@ function holdsOptionAlone(chord: KeyChord, system: KeySystem): boolean {
 }
 
 /** Which keys a shortcut must hold, in the words the recorder shows. */
-const COMMAND_KEY_WORDS: Readonly<Record<KeySystem, string>> = { mac: "⌘ or ⌃", ctrl: "Ctrl" };
+const COMMAND_KEY_WORDS: Readonly<Record<KeySystem, () => string>> = {
+  mac: m.settingsKeyboardKeysCommandMac,
+  // i18n-exempt: a key name
+  ctrl: () => "Ctrl",
+};
 /** Which keys an anywhere shortcut may hold instead, ⌥ among them (docs/keyboard.md). */
-const ANYWHERE_KEY_WORDS: Readonly<Record<KeySystem, string>> = {
-  mac: "⌘, ⌃ or ⌥",
-  ctrl: "Ctrl or Alt",
+const ANYWHERE_KEY_WORDS: Readonly<Record<KeySystem, () => string>> = {
+  mac: m.settingsKeyboardKeysAnywhereMac,
+  ctrl: m.settingsKeyboardKeysAnywhereCtrl,
 };
 
 /**
@@ -598,9 +621,8 @@ export function bindingProblem(
 ): string | null {
   const entry = commandEntry(id, panels, system);
   if (binding.when === "not-typing" && entry?.scope !== "window")
-    return "Only a window command can work when not typing";
-  if (binding.when === "not-typing" && binding.key === " ")
-    return "Space scrolls and presses controls, and keeps that job";
+    return m.settingsKeyboardRefusalNotTypingWindow();
+  if (binding.when === "not-typing" && binding.key === " ") return m.settingsKeyboardOwnJobSpace();
   const startsWithPrefix =
     prefix !== undefined &&
     binding.second !== undefined &&
@@ -621,12 +643,11 @@ export function bindingProblem(
     !holdsOptionAlone(binding, system) &&
     !FUNCTION_KEY.test(binding.key)
   )
-    return `A shortcut that works anywhere holds ${ANYWHERE_KEY_WORDS[system]}; a plain key works only when not typing`;
+    return m.settingsKeyboardRefusalAnywhereHolds({ keys: ANYWHERE_KEY_WORDS[system]() });
   if (!binding.second) return null;
-  if (entryOf(id, panels).scope !== "window")
-    return "Only a command that works anywhere in the window takes two keys";
+  if (entryOf(id, panels).scope !== "window") return m.settingsKeyboardRefusalTwoKeysWindow();
   if (binding.when !== "not-typing" && !holdsCommandOrControl(binding, system))
-    return `A two-key shortcut starts with ${COMMAND_KEY_WORDS[system]}, or works when not typing`;
+    return m.settingsKeyboardRefusalTwoKeysStart({ keys: COMMAND_KEY_WORDS[system]() });
   return keyProblem(binding.second, system, false, true);
 }
 
@@ -644,14 +665,16 @@ export function bindingWarning(
   typed?: string,
 ): string | null {
   if (commandEntry(id, panels, system)?.risk === "close" && !holdsCommandOrControl(binding, system))
-    return "One press of this key can answer or close a card. This can also happen while typing inside a card if Infinitary does not recognize its text field.";
-  if (binding.when !== "not-typing" && !binding.second && holdsOptionAlone(binding, system))
+    return m.settingsKeyboardWarningClose();
+  if (binding.when !== "not-typing" && !binding.second && holdsOptionAlone(binding, system)) {
+    const key = chordLabel(binding, system);
     return typed &&
       [...typed].length === 1 &&
       typed.trim() !== "" &&
       typed.toLowerCase() !== binding.key.toLowerCase()
-      ? `${chordLabel(binding, system)} types “${typed}”, which no text field will take from this key once it is a shortcut.`
-      : `${chordLabel(binding, system)} will no longer type in any text field once it is a shortcut.`;
+      ? m.settingsKeyboardWarningOptionTypes({ key, character: typed })
+      : m.settingsKeyboardWarningOption({ key });
+  }
   return null;
 }
 
@@ -661,17 +684,33 @@ export function scopesOverlap(a: CommandScope, b: CommandScope): boolean {
   return CONTEXTS.some((context) => scopeIsActive(a, context) && scopeIsActive(b, context));
 }
 
-/** Where a command works, as Keyboard settings says it. */
+/**
+ * Where a command works, as Keyboard settings says it, worded when read so
+ * it follows the window's language.
+ */
 export const SCOPE_WORDS: Readonly<Record<CommandScope, string>> = {
-  window: "Anywhere in the window",
-  "message-field": "In the main message and a card's reply",
-  "main-message": "In the main message",
+  get window() {
+    return m.settingsKeyboardPlaceWindow();
+  },
+  get "message-field"() {
+    return m.settingsKeyboardPlaceMessageField();
+  },
+  get "main-message"() {
+    return m.settingsKeyboardPlaceMainMessage();
+  },
+};
+
+/** Where a command works, as a clash says it inside its sentence. */
+const PLACE_WORDS: Readonly<Record<CommandScope, () => string>> = {
+  window: m.settingsKeyboardClashPlaceWindow,
+  "message-field": m.settingsKeyboardClashPlaceMessageField,
+  "main-message": m.settingsKeyboardClashPlaceMainMessage,
 };
 
 /** Where two overlapping scopes both work, in the words a clash names: the narrower's. */
 export function sharedPlace(a: CommandScope, b: CommandScope): string {
   const narrower = a === "window" ? b : b === "window" ? a : a === "main-message" ? a : b;
-  return SCOPE_WORDS[narrower].replace(/^./, (first) => first.toLowerCase());
+  return PLACE_WORDS[narrower]();
 }
 
 /**
@@ -728,13 +767,16 @@ export function clashWords(
   system: KeySystem = "mac",
 ): string {
   const theirs = entryOf(clash.id, panels);
-  const where = sharedPlace(entryOf(id, panels).scope, theirs.scope);
-  const keys = bindingLabel(clash.binding, system);
+  const words = {
+    keys: bindingLabel(clash.binding, system),
+    command: theirs.label,
+    place: sharedPlace(entryOf(id, panels).scope, theirs.scope),
+  };
   return clash.kind === "same"
-    ? `${keys} already runs “${theirs.label}” ${where}`
+    ? m.settingsKeyboardClashSame(words)
     : clash.binding.second
-      ? `${keys} runs “${theirs.label}” ${where}, and starts with this key`
-      : `${keys} runs “${theirs.label}” ${where}, so it can't start two keys`;
+      ? m.settingsKeyboardClashStarts(words)
+      : m.settingsKeyboardClashCantStart(words);
 }
 
 type Taken = { id: AnyCommandId; scope: CommandScope; binding: KeyBinding };
@@ -853,7 +895,7 @@ export function keymapRefusal(
   if (onlyPicksPreset(next, current)) return null;
   if (next.prefix) {
     const problem = prefixProblem(next.prefix, system);
-    if (problem) return `Prefix: ${problem}`;
+    if (problem) return m.settingsKeyboardRefusalPrefix({ problem });
   }
   const bindings = resolveBindings(next, panels, system);
   for (const id of allCommandIds(panels)) {
@@ -862,14 +904,23 @@ export function keymapRefusal(
     const label = entryOf(id, panels).label;
     for (const [index, binding] of own.entries()) {
       const problem = bindingProblem(binding, id, panels, system, prefixOf(next));
-      if (problem) return `${label}: ${problem}`;
+      if (problem) return m.settingsKeyboardRefusalCommand({ command: label, problem });
       if (own.slice(0, index).some((earlier) => bindingsClash(earlier, binding) === "same"))
-        return `${label} lists ${bindingLabel(binding, system)} twice`;
+        return m.settingsKeyboardRefusalTwice({
+          command: label,
+          keys: bindingLabel(binding, system),
+        });
       if (!keysOf(bindings, id).some((kept) => sameBinding(kept, binding))) {
         const clash = clashesWith(bindings, id, binding, panels)[0];
         return clash
-          ? `${label}: ${clashWords(id, clash, panels, system)}`
-          : `${label}: ${bindingLabel(binding, system)} clashes with another key`;
+          ? m.settingsKeyboardRefusalCommand({
+              command: label,
+              problem: clashWords(id, clash, panels, system),
+            })
+          : m.settingsKeyboardRefusalClashes({
+              command: label,
+              keys: bindingLabel(binding, system),
+            });
       }
     }
   }
@@ -881,9 +932,14 @@ export function keymapRefusal(
   if (!moved) return null;
   const holder = clashesWith(bindings, moved.id, moved.binding, panels)[0];
   const label = KEYBOARD_COMMANDS[moved.id].label;
+  const keys = bindingLabel(moved.binding, system);
   return holder
-    ? `${bindingLabel(moved.binding, system)} runs “${entryOf(holder.id, panels).label}” now, so “${label}” can't have it too`
-    : `“${label}” can't keep ${bindingLabel(moved.binding, system)}`;
+    ? m.settingsKeyboardRefusalTaken({
+        keys,
+        holder: entryOf(holder.id, panels).label,
+        command: label,
+      })
+    : m.settingsKeyboardRefusalCantKeep({ command: label, keys });
 }
 
 export function keymapSnapshot(

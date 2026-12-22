@@ -6,6 +6,7 @@ import {
   COMMAND_IDS,
   type CommandId,
   type CommandSections,
+  isBrowserCommand,
   isCatalogCommand,
   isWindowCommand,
   KEYBOARD_COMMANDS,
@@ -71,12 +72,13 @@ function catalogSearchWords(command: KeyboardCommand): readonly string[] {
 }
 
 /**
- * Whether this build offers a command where it acts: one whose Settings
- * section this build does not show - Devices, behind the multi-machine
- * gate, or Secrets without protected storage - is never listed
- * (docs/keyboard.md, "A command").
+ * Whether this build offers a command where it acts: one whose part
+ * of the app this build does not show - Devices, behind the multi-machine
+ * gate, Secrets with neither protected storage nor task browsers, or calls outside an alpha - is
+ * never listed (docs/keyboard.md, "A command").
  */
 export function commandOffered(id: CommandId, sections: CommandSections): boolean {
+  if (sections.browserDisabled && isBrowserCommand(id)) return false;
   const { section } = KEYBOARD_COMMANDS[id] as KeyboardCommand;
   return section === undefined || sections[section] === true;
 }

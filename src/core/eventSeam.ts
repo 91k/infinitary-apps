@@ -28,9 +28,11 @@ export type EventSeam = {
   /** Observe's live buffer hears every event from here on. */
   attachObserve: (observe: (event: FmEvent) => void) => void;
   /** The first launch hears each crewmate's start from here on (docs/first-launch.md). */
-  attachFirstLaunch: (started: () => void) => void;
+  attachFirstLaunch: (started: (taskId: string) => void) => void;
   /** The usage report hears every session's turns and tool runs from here on (docs/usage-report.md). */
   attachUsageReport: (hear: (event: FmEvent) => void) => void;
+  /** A call hears every event while it is on (docs/live-voice.md); answers the unsubscribe. */
+  listen: (hear: (event: FmEvent) => void) => () => void;
 };
 
 export function createEventSeam(options: {
@@ -44,8 +46,9 @@ export function createEventSeam(options: {
   const { tasks, activity, sharing, crewLive, emit } = options;
   let observeEvent: (event: FmEvent) => void = () => {};
   let hearPresentation: (event: FmEvent) => void = () => {};
-  let crewmateStarted: () => void = () => {};
+  let crewmateStarted: (taskId: string) => void = () => {};
   let hearUsageReport: (event: FmEvent) => void = () => {};
+  const listeners = new Set<(event: FmEvent) => void>();
   // The run whose line is Activity's newest, with that line's row
   // (`feedRunOf`): the captain's settled run on one setting
   // (docs/orchestrator-contract.md, "Settled runs"), or a copy's count of
@@ -88,8 +91,9 @@ export function createEventSeam(options: {
     hearUsageReport(event);
     crewLive.apply(event);
     emit("inf:event", event);
+    for (const hear of listeners) hear(event);
     // After the start reached every window, so its note follows the crewmate.
-    if (event.type === "task_started") crewmateStarted();
+    if (event.type === "task_started") crewmateStarted(event.taskId);
   };
   return {
     broadcastEvent,
@@ -105,6 +109,10 @@ export function createEventSeam(options: {
     },
     attachUsageReport: (hear) => {
       hearUsageReport = hear;
+    },
+    listen: (hear) => {
+      listeners.add(hear);
+      return () => listeners.delete(hear);
     },
   };
 }

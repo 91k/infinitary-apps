@@ -35,7 +35,6 @@ const HOME: RefusalState = {
   pickingDictationKey: false,
   recordingKeys: false,
   firstRun: null,
-  firstRunSettled: true,
   commandSearchOpen: false,
   cards: [card("a"), card("b")],
   cardIndex: 0,
@@ -51,13 +50,44 @@ const HOME: RefusalState = {
   thisMac: null,
   devicesShown: true,
   secretsShown: true,
+  secretsSitesOnly: false,
   secretsCrewOff: false,
+  callsShown: true,
   pendingCardActions: {},
   lastTurn: { you: "Is it done?", reply: { text: "Not yet." } },
 };
 const CLEAR: WindowFacts = { dialogOpen: false };
 
 describe("why a window command cannot run now", () => {
+  // INF-8998's plan, the captain's answer "Search the shown card; Find a task
+  // keeps ⇧⌘F": Vim's / finds in the shown card, or a task where none is shown.
+  it("refuses Find in this card or a task only when neither can run", () => {
+    const findATask = panelCommandId("now", "find");
+    const tasks = (refusal: string | null): WindowFacts => ({
+      ...CLEAR,
+      panelCommand: (id) => (id === findATask ? refusal : "another panel's command"),
+    });
+    const noCard = { ...HOME, cards: [] };
+    expect(commandRefusal("cards.find-or-task", HOME, tasks("The Tasks panel is off"))).toBeNull();
+    expect(commandRefusal("cards.find-or-task", noCard, tasks(null))).toBeNull();
+    expect(commandRefusal("cards.find-or-task", noCard, tasks("The Tasks panel is off"))).toBe(
+      "The Tasks panel is off",
+    );
+  });
+
+  // INF-9001 and INF-9440: Select words and Move a cursor are refused, with the
+  // reason, when no body is shown and while a key is being recorded.
+  it("refuses Select words and Move a cursor where no body is shown or a key is being recorded", () => {
+    const shown = { ...CLEAR, cardBodyShown: true };
+    for (const id of ["cards.cursor", "cards.select-words"] as const) {
+      expect(commandRefusal(id, HOME, shown)).toBeNull();
+      expect(commandRefusal(id, HOME, CLEAR)).toBe(m.refuseThisCardHasNoBodyToSelect());
+      expect(commandRefusal(id, { ...HOME, recordingKeys: true }, shown)).toBe(
+        m.refuseSettingsIsRecordingAKey(),
+      );
+    }
+  });
+
   // INF-7928, approved part 2: the selection does not take per-card commands before it arrives.
   it("refuses commands on the arriving card but keeps stack navigation available", () => {
     const arriving = { ...CLEAR, cardArriving: true };
@@ -74,7 +104,9 @@ describe("why a window command cannot run now", () => {
       "cards.thread",
       "cards.thread-new",
       "cards.show-info",
+      "cards.show-timeline",
       "cards.show-cards",
+      "cards.show-files",
       "cards.show-activity",
       "cards.show-crewmate",
       "cards.show-browser",
@@ -83,6 +115,9 @@ describe("why a window command cannot run now", () => {
       "cards.find",
       "cards.find-next",
       "cards.find-previous",
+      "cards.find-or-task",
+      "cards.cursor",
+      "cards.select-words",
       "focus.card-reply",
     ] as const) {
       expect(commandRefusal(command, state, arriving)).toBe("The card is still coming up");
@@ -219,9 +254,11 @@ describe("why a window command cannot run now", () => {
     expect(commandRefusal("browser.card", HOME, { ...CLEAR, browserCard: true })).toBeNull();
   });
 
-  // INF-1109's accepted Secrets boundary (docs/secrets.md, "Remote decisions"): its Settings stay
-  // on the home, so their command is refused wherever the tab is not offered.
-  it("keeps the Secrets command on the home", () => {
+  // INF-15616: Settings offers the first mate's Secrets on a window that controls it
+  // (docs/secrets.md, "From a window on another computer"), so Open Secrets opens it there, and
+  // Move secrets from another tool, offered wherever Secrets is, starts there as its button does.
+  // Where that computer needs an update for Secrets, the tab only says so and has no Move button.
+  describe("the Secrets commands on a window that controls another computer", () => {
     const view = {
       role: "view",
       name: "Mac mini",
@@ -232,10 +269,21 @@ describe("why a window command cannot run now", () => {
       heardAt: null,
       caughtUp: 1,
     } as const;
-    expect(commandRefusal("settings.secrets", HOME, CLEAR)).toBeNull();
-    expect(commandRefusal("settings.secrets", { ...HOME, thisMac: view }, CLEAR)).toBe(
-      "Secrets is on Mac mini",
-    );
+
+    it("runs Open Secrets and Move secrets from another tool there", () => {
+      const onAView = { ...HOME, thisMac: view };
+      expect(commandRefusal("settings.secrets", HOME, CLEAR)).toBeNull();
+      expect(commandRefusal("settings.secrets", onAView, CLEAR)).toBeNull();
+      expect(commandRefusal("secrets.move", onAView, CLEAR)).toBeNull();
+    });
+
+    it("opens Secrets but refuses Move while that computer needs an update for Secrets", () => {
+      const older = { ...HOME, thisMac: { ...view, secretsNeedUpdateThere: true as const } };
+      expect(commandRefusal("settings.secrets", older, CLEAR)).toBeNull();
+      expect(commandRefusal("secrets.move", older, CLEAR)).toBe(
+        "Update Infinitary on Mac mini to manage Secrets from here.",
+      );
+    });
   });
 
   // INF-1690's accepted answer: a build without protected storage has no Secrets to open.
@@ -243,6 +291,25 @@ describe("why a window command cannot run now", () => {
     expect(commandRefusal("settings.secrets", { ...HOME, secretsShown: false }, CLEAR)).toBe(
       "Secrets is not in this build",
     );
+  });
+
+  // INF-15602's plan, the captain's pick "A Secrets tab holding only Signed-in sites": without
+  // protected storage the tab still opens for the sites, while Move from another tool stays off.
+  it("opens Secrets for Signed-in sites alone where storage is missing but task browsers are kept", () => {
+    const sitesOnly = { ...HOME, secretsShown: false, secretsSitesOnly: true };
+    expect(commandRefusal("settings.secrets", sitesOnly, CLEAR)).toBeNull();
+    expect(commandRefusal("secrets.move", sitesOnly, CLEAR)).toBe("Secrets is not in this build");
+  });
+
+  // The captain, on the desktop call: "let's gate this to alpha builds for now".
+  it("refuses a call in a build that offers none, and still ends one that is on", () => {
+    const stable = { ...HOME, callsShown: false };
+    for (const id of ["call.toggle", "call.mute"] as const) {
+      expect(commandRefusal(id, stable, CLEAR), id).toBe("Calls are not in this build");
+      expect(commandRefusal(id, stable, { ...CLEAR, onCall: true }), id).toBeNull();
+    }
+    expect(commandRefusal("call.toggle", HOME, CLEAR)).toBeNull();
+    expect(commandRefusal("call.mute", HOME, CLEAR)).toBe("No call is on");
   });
 
   // INF-7715's plan, the captain's pick "turn off the crew's part and say why":
@@ -290,12 +357,42 @@ describe("why a window command cannot run now", () => {
     expect(commandRefusal("updates.home", HOME, CLEAR)).toBe("No update is available");
   });
 
+  // INF-14651's plan: these commands act on the first mate's computer, so their refusal names it.
+  it("says the first mate's computer is out of reach where its update cannot be checked or shown", () => {
+    const away = { ...CLEAR, checksUpdates: false, updateAvailable: false, updateAway: "Mac mini" };
+    for (const command of ["updates.check", "updates.show"] as const)
+      expect(commandRefusal(command, HOME, away)).toBe("Mac mini is out of reach");
+    expect(commandRefusal("updates.show", HOME, CLEAR)).toBe("No update is available");
+  });
+
   it("INF-1879: the new Done control preserves the existing recording focus guard", () => {
     const answer = { ...CLEAR, answerDoneReady: true };
     expect(commandRefusal("focus.card-actions", HOME, answer)).toBeNull();
     expect(commandRefusal("focus.card-actions", { ...HOME, recording: true }, answer)).toBe(
       commandRefusal("focus.card-body", { ...HOME, recording: true }, CLEAR),
     );
+  });
+
+  // INF-9424 part 3: Migrate a kunchenguid/firstmate setup runs on home and on a view,
+  // and refuses while the main message box is held.
+  it("refuses Migrate a kunchenguid/firstmate setup while the message box is held", () => {
+    const view = {
+      role: "view",
+      name: "Mac mini",
+      address: "192.168.1.30",
+      joinedAt: 0,
+      contact: "in-reach",
+      readOnly: null,
+      heardAt: null,
+      caughtUp: 1,
+    } as const;
+    expect(commandRefusal("projects.move-from-firstmate", HOME, CLEAR)).toBeNull();
+    expect(
+      commandRefusal("projects.move-from-firstmate", { ...HOME, thisMac: view }, CLEAR),
+    ).toBeNull();
+    expect(
+      commandRefusal("projects.move-from-firstmate", { ...HOME, recording: true }, CLEAR),
+    ).toBe(commandRefusal("focus.main-message", { ...HOME, recording: true }, CLEAR));
   });
 
   it("lets every command run on a home screen with cards", () => {
@@ -458,6 +555,8 @@ describe("why a window command cannot run now", () => {
       expect(commandRefusal("cards.show-activity", record, CLEAR)).toBe(
         "This card has no such tab",
       );
+      // INF-9315's plan: so does Files on a task whose cards carried nothing.
+      expect(commandRefusal("cards.show-files", record, CLEAR)).toBe("This card has no such tab");
       expect(commandRefusal("cards.next-tab", { ...record, view: "settings" }, CLEAR)).toBe(
         "Settings is open",
       );
@@ -475,6 +574,9 @@ describe("why a window command cannot run now", () => {
       // INF-2261: a card about a task is one of its cards and a line of its Activity.
       expect(commandRefusal("cards.show-cards", HOME, CLEAR)).toBeNull();
       expect(commandRefusal("cards.show-activity", HOME, CLEAR)).toBeNull();
+      // INF-9315's plan: a Show Files command reaches the Files tab from a card about the task,
+      // whose Files view says so when its cards carried nothing.
+      expect(commandRefusal("cards.show-files", HOME, CLEAR)).toBeNull();
       // No crewmate has run the task: it has no Crewmate tab to show.
       expect(commandRefusal("cards.show-crewmate", HOME, CLEAR)).toBe("This card has no such tab");
       expect(commandRefusal("cards.show-crewmate", { ...HOME, cardIndex: 1 }, CLEAR)).toBeNull();
@@ -507,13 +609,25 @@ describe("why a window command cannot run now", () => {
   // INF-3963's approved plan: the footer's stepper through a card's
   // questions, in keys, refused where there is nothing to step through.
   it("moves between a card's questions only on a shown card whose body asks some", () => {
-    const decision = card("d", { body: "<fieldset><legend>Who?</legend></fieldset>" });
-    // A playable preview runs controls of its own: its settings are its own controls'.
-    const preview = card("p", { body: `${decision.body}<script>draw()</script>` });
-    // A style sheet alone keeps a decision a decision (INF-5452).
-    const styled = card("s", { body: `<style>p{color:red}</style>${decision.body}` });
-    const reading = { answered: 0, picked: 0, of: 2, changed: 0, answers: [] };
-    const asking = { ...HOME, cards: [decision], cardAnswers: { d: reading } };
+    const body = `<fieldset><legend>Who can see the report?</legend>
+      <label><input type="radio" name="audience" value="project" required> The project</label></fieldset>
+      <label>Send date <input type="date" name="send_date"></label>`;
+    const decision = card("d", { body });
+    const preview = card("p", { body: `<canvas aria-label="Report layout"></canvas>${body}` });
+    const styled = card("s", { body: `<style>label{display:block}</style>${body}` });
+    const reading = {
+      answered: 1,
+      picked: 0,
+      of: 2,
+      changed: 0,
+      answers: [
+        { name: "audience", values: [], changed: false },
+        { name: "send_date", values: [], changed: false },
+      ],
+    };
+    const reachable = { ...reading, steps: 2 };
+    const notReachable = { ...reading, steps: 0 };
+    const asking = { ...HOME, cards: [decision], cardAnswers: { d: reachable } };
     for (const id of [
       "cards.next-question",
       "cards.previous-question",
@@ -524,11 +638,20 @@ describe("why a window command cannot run now", () => {
         m.refuseThisCardAsksNoQuestions(),
       );
       expect(
-        commandRefusal(id, { ...HOME, cards: [preview], cardAnswers: { p: reading } }, CLEAR),
+        commandRefusal(id, { ...HOME, cards: [preview], cardAnswers: { p: notReachable } }, CLEAR),
       ).toBe(m.refuseThisCardAsksNoQuestions());
       expect(
-        commandRefusal(id, { ...HOME, cards: [styled], cardAnswers: { s: reading } }, CLEAR),
+        commandRefusal(id, { ...HOME, cards: [styled], cardAnswers: { s: reachable } }, CLEAR),
       ).toBeNull();
+      // INF-8777: search follows the frame, even on a playable card or a plain card with no reachable questions.
+      expect(
+        commandRefusal(id, { ...HOME, cards: [preview], cardAnswers: { p: reachable } }, CLEAR),
+      ).toBeNull();
+      for (const unavailable of [reading, notReachable]) {
+        expect(commandRefusal(id, { ...asking, cardAnswers: { d: unavailable } }, CLEAR)).toBe(
+          m.refuseThisCardAsksNoQuestions(),
+        );
+      }
       expect(commandRefusal(id, { ...asking, recording: true }, CLEAR)).toBe(
         m.refuseARecordingIsRunning(),
       );
@@ -661,10 +784,6 @@ describe("why a window command cannot run now", () => {
     );
     expect(commandRefusal("focus.main-message", { ...HOME, recording: true }, CLEAR)).toBe(
       "A recording is running",
-    );
-    // Before the first read of the gate settles, nobody knows yet whether it is up.
-    expect(commandRefusal("focus.main-message", { ...HOME, firstRunSettled: false }, CLEAR)).toBe(
-      "Infinitary is still starting",
     );
   });
 });

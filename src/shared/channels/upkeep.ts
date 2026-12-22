@@ -2,7 +2,7 @@ import { z } from "zod";
 import { decisionModelIdSchema, decisionsSettingsSchema, decisionsViewSchema } from "../decisions";
 import { decisionUseRequestSchema } from "../decisionUses";
 import { homeUpdateSchema } from "../homeUpdate";
-import { keptFilesLengthSchema, keptFilesViewSchema } from "../keptFiles";
+import { keptFilesComputersSchema, keptFilesLengthSchema, keptFilesViewSchema } from "../keptFiles";
 import { releaseNotesViewSchema, shownReleaseNoteSchema } from "../releaseTracking";
 import { resetScopeSchema } from "../reset";
 import { keptOutsideDataSchema, outsideDataDeletedSchema } from "../savedOutsideData";
@@ -14,6 +14,8 @@ import {
   updateStatusSchema,
 } from "../update";
 import { type ChannelDeclaration, okSchema } from "./common";
+
+const homeLoginSchema = z.strictObject({ startAtLogin: z.boolean(), platform: z.string() });
 
 /** Decisions and their keys, the app's own updates, release notes, presence and retention. */
 export const upkeepChannels = {
@@ -101,6 +103,18 @@ export const upkeepChannels = {
     request: z.tuple([updateInstallOptionsSchema.optional()]),
     response: updateInstallResultSchema,
   },
+  // Turn off beside "Updates install with no password" on the Version row
+  // (docs/linux-packages.md, "Updates with no password"): removes this
+  // account's rule with no password, as the rule allows, and answers the
+  // status, whose Install asks for the password again. An app controlling
+  // another computer turns off its own, never the other's.
+  "inf:update:password-free-off": {
+    effect: "change",
+    surface: "core",
+    reach: "home",
+    request: z.tuple([]),
+    response: updateStatusSchema,
+  },
   // Update later (docs/alpha.md, "Saving work before an update"): lets an
   // update go while it saves the crew's work, so nothing is replaced and
   // the work carries on. An app controlling another computer lets its own
@@ -135,7 +149,7 @@ export const upkeepChannels = {
     request: z.tuple([]),
     response: homeUpdateSchema,
   },
-  // `now` is Update now, once the home's save let its update go (`update-save-limit.md`).
+  // `now`, an older view's Update now (`update-save-limit.md`), installs as without it.
   "inf:home-update:install": {
     effect: "change",
     surface: "core",
@@ -148,6 +162,23 @@ export const upkeepChannels = {
     surface: "core",
     reach: "views",
     request: z.tuple([]),
+    response: homeUpdateSchema,
+  },
+  // A view leads with the first mate's computer's update (`home-update-check.md`):
+  // Check for updates reads that computer's release source now, and the
+  // Update channel row sets that computer's channel, which every computer follows.
+  "inf:home-update:check": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: homeUpdateSchema,
+  },
+  "inf:home-update:channel": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([updateChannelSchema]),
     response: homeUpdateSchema,
   },
   // The release notes the app showed, newest first, with the version running
@@ -172,6 +203,20 @@ export const upkeepChannels = {
     reach: "home",
     request: z.tuple([z.string().min(1).max(64).nullable()]),
     response: shownReleaseNoteSchema.extend({ open: z.boolean() }),
+  },
+  "inf:home-login:get": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: homeLoginSchema,
+  },
+  "inf:home-login:set": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.boolean()]),
+    response: homeLoginSchema,
   },
   "inf:presence:get": {
     effect: "read",
@@ -254,13 +299,14 @@ export const upkeepChannels = {
    * Delete the words from outside every saved conversation on this
    * computer holds, now: a note takes their place, and a conversation
    * still working follows once it pauses (docs/task-retention.md, "Words
-   * from outside").
+   * from outside"). With a kind's fence label, only that kind's words go
+   * (the `x-integration` change); without one, every kind's.
    */
   "inf:retention:delete-outside": {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([]),
+    request: z.tuple([keptOutsideDataSchema.shape.label.optional()]),
     response: outsideDataDeletedSchema,
   },
   /**
@@ -291,5 +337,17 @@ export const upkeepChannels = {
     reach: "views",
     request: z.tuple([]),
     response: keptFilesViewSchema,
+  },
+  /**
+   * What each computer keeps in bytes and tasks: the first mate's computer
+   * first, then each computer that runs work keeping any, as its last
+   * answer said (`kept-files-there.md`).
+   */
+  "inf:retention:kept-files:computers": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: keptFilesComputersSchema,
   },
 } as const satisfies Record<string, ChannelDeclaration>;

@@ -1,5 +1,27 @@
 ---
-source: 5fd224ac58250390
+source:
+  start:
+    "363a59988a0fbe60"
+  "#where-runbooks-live":
+    "7581826fda5a4a25"
+  "#turn-a-runbook-on-or-off":
+    "4a743c64bda75e82"
+  "#the-built-in-runbooks":
+    "c2a98d4013104fb3"
+  "#read-a-runbook":
+    "24bd42779c54ae45"
+  "#make-your-own":
+    "e8f69a71c316a9d6"
+  "#make-a-built-in-runbook-yours":
+    "33383ed4e56637b8"
+  "#add-a-runbook-someone-shared":
+    "6959af2be494a9d1"
+  "#a-runbook-from-a-project":
+    "ce40ee6e52aa7420"
+  "#from-another-computer":
+    "c3b48cdcab31fb00"
+  "#use-the-keyboard":
+    "5a468dbc69944e02"
 title: Procédures
 description: Les consignes écrites que suivent votre second et votre équipage pour certains types de travail, et comment les activer ou les désactiver, les lire, créer les vôtres ou en ajouter.
 ---
@@ -16,10 +38,11 @@ Infinitary est fourni avec ses propres procédures, et vous pouvez en créer ou 
 Ouvrez les **Réglages**, puis **Procédures**.
 Vous pouvez aussi chercher **Ouvrir Procédures** dans la recherche de commandes.
 
-La section comporte trois groupes :
+La section comporte ces groupes :
 
 - **Intégrées** liste les procédures fournies avec Infinitary.
 - **Les vôtres** liste les procédures que vous avez ajoutées ou créées avec votre second.
+- **De vos projets** liste les procédures que vos projets gardent dans leurs propres fichiers, par projet, quand il y en a.
 - **Créer les vôtres** contient **Votre dossier de procédures** et des exemples de ce que vous pouvez demander.
 
 Chaque ligne affiche le nom d’une procédure, son rôle et son interrupteur.
@@ -46,7 +69,7 @@ Six restent désactivées jusqu’à ce que vous les activiez : **Demandes de t
 - **Niveaux de soin** : ce que chaque niveau demande à une modification : **Rapide**, **Par défaut** et **Minutieux**.
   Voir [Soin](/fr/tasks-and-crewmates/#rigor).
 - **Nommage des commits et des demandes de tirage** : la façon de nommer les commits, les demandes de tirage et les branches de travail.
-  Quand elle est désactivée, et qu’aucune procédure à vous ne les nomme, Infinitary ne vérifie aucun nom.
+  L’équipage suit en priorité les instructions du projet et les consignes permanentes applicables. La procédure fournit des valeurs par défaut ; les motifs des anciennes procédures ne bloquent aucun nom.
 - **Programmes** : pour un travail qu’un script peut découper, un équipier écrit un court script qui crée chaque partie comme une tâche à part entière.
 - **Projets de loisir** : la façon dont votre second configure de petits projets pour le plaisir ou un usage personnel.
   Voir [Ce que vous pouvez demander](/fr/what-you-can-ask-for/#a-small-project-for-fun).
@@ -60,6 +83,7 @@ Six restent désactivées jusqu’à ce que vous les activiez : **Demandes de t
   Il fait seul les corrections claires, et vous soumet les moins claires sous forme de choix.
 - **Éléments de travail externes** : quand un travail répond à un ticket, une issue ou une demande gardée hors d’Infinitary, une tâche dédiée répond à cet élément et le ferme une fois le travail livré.
   Chaque réponse ou fermeture attend votre clic, sauf si vous l’avez autorisée.
+  Elle fixe aussi ce qu’un équipier qui lit un ticket peut proposer et les choix que vous donne sa carte, comme **Accueillir une demande de tirage** sur une idée : rien n’est classé, et l’équipier demande à répondre, à la manière du projet, qu’une demande de tirage est la bienvenue.
   Voir [Une étape qui attend du travail](/fr/tasks-and-crewmates/#a-step-that-waits-on-work).
 - **Battement de cœur** : quand un travail se met à attendre sans que rien ne le signale, ou après un long calme, votre second passe en revue le travail en attente, le fait avancer ou vous pose la question une fois.
   Elle apporte une automatisation que vous pouvez mettre en pause dans Réglages → **Automatisation**, et désactiver la procédure la retire.
@@ -70,6 +94,8 @@ Six restent désactivées jusqu’à ce que vous les activiez : **Demandes de t
 - **Importer des secrets** : la façon dont un équipier déplace des secrets d’un autre outil vers **Secrets** sans qu’aucun agent ne voie une valeur.
   Un équipier ne la lit que pendant un tel déplacement.
   Voir [Secrets](/fr/secrets/).
+- **Migrer depuis kunchenguid/firstmate** : comment votre second et un équipier migrent les projets, le travail en attente, les préférences permanentes et les fichiers de secrets depuis un dossier `kunchenguid/firstmate` vers Infinitary sans modifier ce dossier.
+  Voir [Migrer depuis kunchenguid/firstmate](/fr/from-firstmate/).
 - **Avis** : tapez `/feedback` et quelques mots dans n’importe quelle zone de message, et un équipier rédige un ticket pour le créateur d’Infinitary, que vous lisez et publiez vous-même.
   Il contient des faits sur l’app et votre système, jamais vos noms, chemins ou projets.
 - **Architecture avancée** : cartographie les parties d’un projet et leurs liens, et montre ce qu’une modification déplace sur cette carte.
@@ -141,10 +167,22 @@ Une procédure intégrée qu’elle a désactivée reste désactivée jusqu’à
 
 Une procédure de **Les vôtres** qu’Infinitary ne peut pas lire en indique la raison, sans interrupteur, et ne guide personne tant qu’elle n’est pas corrigée.
 
+## Une procédure venue d’un projet {#a-runbook-from-a-project}
+
+Un dépôt peut garder des procédures pour son propre projet dans son dossier `.infinitary` (voir [Fichiers du projet](/fr/project-files/#runbooks)).
+Chacune est listée sous **De vos projets**, avec le dépôt et la version d’où elle vient, et commence désactivée.
+
+Activez-la et une carte vous demande d’abord, comme « Ajouter Release ? ».
+Elle nomme le dépôt et la version, ce à quoi la procédure accède et toute procédure intégrée qu’elle désactive pour ce projet.
+**L’ajouter** l’active ; dès lors, elle guide votre second, et seulement l’équipage des tâches de ce projet.
+
+Une modification que vous avez fusionnée avec sa carte de fusion s’applique d’elle-même.
+Toute autre modification s’affiche sous la procédure avec chaque fichier modifié, **Avant** et **Après**, et **Appliquer** ; la version que vous avez ajoutée continue de guider jusqu’à ce que vous appliquiez la modification.
+
 ## Depuis un autre ordinateur {#from-another-computer}
 
 Sur un ordinateur qui pilote votre second depuis ailleurs, les interrupteurs changent les procédures là où vit votre second.
-**Voir** et **Ouvrir le dossier** ne fonctionnent que sur cet ordinateur, et la ligne du dossier le nomme.
+**Voir** et **Ouvrir le dossier** affichent les fichiers de cet ordinateur pour vous permettre de les lire dans cette fenêtre sans les modifier.
 Voir [Vos autres ordinateurs](/fr/your-other-computers/).
 
 ## Utiliser le clavier {#use-the-keyboard}

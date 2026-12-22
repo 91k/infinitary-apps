@@ -258,56 +258,63 @@ describe("selectAccount - crew allowance bands (INF-1714)", () => {
   });
 });
 
-// The captain's claude-seat-mix answer: a work seat and a personal plan stay
-// apart by themselves; only the captain's own move crosses.
-describe("selectAccount keeps work and personal plans apart", () => {
-  it("never picks an account on the other side, even with more headroom", () => {
+// The captain's ask: each account is used on All projects or on Selected
+// projects, never kept apart by its plan's kind (docs/subscriptions-tab.md,
+// "Use on").
+describe("selectAccount keeps to each account's Use on", () => {
+  it("never picks an account whose Use on leaves the project out, even with more headroom", () => {
     const decision = selectAccount({
       providerId: "anthropic-claude",
       candidates: [
         candidate({
           accountId: "seat",
           label: "Work seat",
-          side: "work",
+          useOn: ["proj_work"],
           effectivePercentRemaining: 90,
         }),
-        candidate({
-          accountId: "max",
-          label: "Own Max",
-          side: "personal",
-          effectivePercentRemaining: 20,
-        }),
+        candidate({ accountId: "max", label: "Own Max", effectivePercentRemaining: 20 }),
       ],
-      side: "personal",
+      project: "proj_home",
     });
     expect(decision.accountId).toBe("max");
-    expect(decision.reasons).toContain("skipped Work seat: kept apart (work plan)");
+    expect(decision.reasons).toContain("skipped Work seat: its Use on leaves out this project");
     expect(decision.candidates.find((row) => row.accountId === "seat")?.status).toBe(
-      "skipped: kept apart (work plan)",
+      "skipped: not used on this project",
     );
   });
 
-  it("waits rather than crossing when its own side is spent", () => {
+  it("waits rather than use a left-out account when the allowed one is spent", () => {
     const decision = selectAccount({
       providerId: "anthropic-claude",
       candidates: [
-        candidate({ accountId: "seat", side: "work", effectivePercentRemaining: 80 }),
-        candidate({ accountId: "max", side: "personal", effectivePercentRemaining: 0 }),
+        candidate({ accountId: "seat", useOn: ["proj_work"], effectivePercentRemaining: 80 }),
+        candidate({ accountId: "max", effectivePercentRemaining: 0 }),
       ],
-      side: "personal",
+      project: "proj_home",
     });
     expect(decision.accountId).toBeUndefined();
   });
 
-  it("keeps an account whose plan is not known yet in the running", () => {
+  it("picks a limited account for a project it lists", () => {
     const decision = selectAccount({
       providerId: "anthropic-claude",
       candidates: [
-        candidate({ accountId: "seat", side: "work", effectivePercentRemaining: 90 }),
-        candidate({ accountId: "new", effectivePercentRemaining: 50 }),
+        candidate({ accountId: "seat", useOn: ["proj_work"], effectivePercentRemaining: 90 }),
+        candidate({ accountId: "max", effectivePercentRemaining: 20 }),
       ],
-      side: "personal",
+      project: "proj_work",
     });
-    expect(decision.accountId).toBe("new");
+    expect(decision.accountId).toBe("seat");
+  });
+
+  it("gives work tied to no project only an account on All projects", () => {
+    const decision = selectAccount({
+      providerId: "anthropic-claude",
+      candidates: [
+        candidate({ accountId: "seat", useOn: ["proj_work"], effectivePercentRemaining: 90 }),
+      ],
+      project: null,
+    });
+    expect(decision.accountId).toBeUndefined();
   });
 });

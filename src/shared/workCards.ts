@@ -48,6 +48,8 @@ export const placedCardSchema = z.object({
   interim: z.boolean().optional(),
   riskDeclaration: riskDeclarationSchema.optional(),
   requiredActions: requiredActionsSchema.optional(),
+  /** Its steps filed at once rather than at an approval (`card-steps-now.md`); an older home drops them. */
+  stepsNow: z.array(z.string()).optional(),
   /** A plan card's parts (`plan-parts.md`); an older home drops them. */
   planParts: planPartsSchema.optional(),
   asking: z.boolean().optional(),
@@ -87,11 +89,18 @@ export const placedCardSchema = z.object({
   reads: cardReadsSchema.optional(),
   sql: cardViewsSchema.optional(),
   /** The ordinary action whose click the home keeps as the captain's yes, and what it covers (docs/delivery-rigor.md, "What the captain already allowed"). */
-  allows: z.object({ action: z.string(), covers: z.string() }).optional(),
+  allows: z
+    .object({ action: z.string(), covers: z.string(), gate: z.string().optional() })
+    .optional(),
   /** The standing yes beside a kept write's send, and its direction's words (docs/forge.md, "A yes that still stands"). */
   standing: z.object({ covers: z.string() }).optional(),
 });
 
+/**
+ * `ci-cap`, the retired CI round cap's reason, is one no build gives any more; it stays in this
+ * closed set until the contract's next major, since removing a member breaks a side written
+ * against it (`docs/contract.md`, "The version rule").
+ */
 export const cardRefusalReasonSchema = z.enum(["checks", "ci-cap", "review", "shape", "other"]);
 
 /** A card answer: shown, or refused with the typed reason a completion card's refusal keeps. */

@@ -1,5 +1,31 @@
 ---
-source: 2f7263374f0ddb33
+source:
+  start:
+    "09458f6a717028f5"
+  "#where-automations-live":
+    "4d752cdec814c83c"
+  "#make-an-automation":
+    "84dbb4621596ed55"
+  "#when-it-runs":
+    "b5d239e3eb4521b1"
+  "#turn-it-on":
+    "daad71929ed133a3"
+  "#pause-change-or-delete":
+    "efd7220e4a5e77e2"
+  "#automations-from-a-projects-files":
+    "b5be092a38a745e0"
+  "#when-infinitary-is-closed":
+    "75c517d6a88b9a2d"
+  "#history":
+    "2bf386bd4c89b88d"
+  "#what-its-tasks-bring-you":
+    "d3bb156750640d67"
+  "#notes":
+    "5f18c1eb44373f41"
+  "#kept-running":
+    "573c0cd70aaa461d"
+  "#the-automation-panel":
+    "1b9072414d50d0fb"
 title: Automatización
 description: Dale a tu primer oficial una indicación que se ejecuta según un horario o cuando pasa algo, y pausa, cambia o vuelve a leer cualquiera de ellas en Configuración.
 ---
@@ -86,15 +112,10 @@ Una automatización que se repite y que tu primer oficial crea por su cuenta esp
 ## Automatizaciones desde los archivos de un proyecto {#automations-from-a-projects-files}
 
 Un proyecto puede guardar automatizaciones junto a su código, en una carpeta `.infinitary` en la raíz de su repositorio.
-Cada automatización son dos archivos en `.infinitary/rules`: un archivo `.json` con su nombre y cuándo se ejecuta, y un archivo `.md` con su mensaje.
-Infinitary los lee de la rama predeterminada del proyecto y los muestra en **Configuración → Automatización**, con el archivo y la versión de la que vienen.
-
-- Una automatización nueva desde los archivos de un proyecto empieza como borrador y solo se ejecuta cuando la activas.
-- Para cambiar su nombre, sus horas o su mensaje, cambia sus archivos en la rama predeterminada.
-  **Configuración** los muestra pero no los edita.
-- Un cambio que fusionaste tú mismo se aplica de inmediato.
-  Cualquier otro cambio espera: la automatización muestra **Antes**, **Después** y **Aplicar**, y sigue ejecutando lo que aprobaste hasta que eliges **Aplicar**.
-- Un archivo que Infinitary no puede usar aparece en la página del proyecto en **Configuración → Proyectos**, y la automatización que declara conserva su última versión aplicada.
+Cada automatización son dos archivos en `.infinitary/rules`: un archivo `.json` con su nombre y cuándo se ejecuta, y un archivo `.md` con su indicación.
+Infinitary los lee de la rama predeterminada del proyecto y los muestra aquí como borradores, que solo se ejecutan cuando los activas.
+Para cambiar una, cambia sus archivos: un cambio que no fusionó Infinitary espera a **Aplicar** en la página de la automatización.
+Consulta [Archivos del proyecto](/es/project-files/#automations) para ver un ejemplo, cada horario y sus límites.
 
 ## Cuando Infinitary está cerrado {#when-infinitary-is-closed}
 
@@ -142,7 +163,7 @@ Son consejos, nunca instrucciones.
 
 ## Sigue en marcha {#kept-running}
 
-Debajo de la lista, **Sigue en marcha** muestra los trabajos que un tripulante configuró a petición tuya y que siguen en marcha después de que su tarea se cerró.
+Debajo de la lista, **Sigue en marcha** muestra los trabajos que un tripulante configuró a petición tuya y que siguen en marcha después de que su tarea se cerró o pasó a otra computadora.
 **Comprobar** mira si un trabajo sigue en marcha, y **Quitar** lo retira.
 
 ## El panel Automatización {#the-automation-panel}

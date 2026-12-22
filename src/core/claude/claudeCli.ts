@@ -1,14 +1,15 @@
 import { execFile, spawn } from "node:child_process";
 import { accessSync, constants, readdirSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
-import { homedir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { withoutAwsEnvironment } from "@shared/awsEnvironment";
 import { CLAUDE_CLIENT_MISSING_TEXT, claudeClientOutdatedText } from "@shared/claudeClient";
 import { settingFrom } from "@shared/envSettings";
 import { returnsToLoopback } from "@shared/signIns";
 import { hostEnv, loginPathCapture } from "../hostEnv";
+import { unpackedAsarPath } from "../plainFs";
 import { hostPlatform, hostPlatformProfile } from "../platform";
+import { homeFolders } from "../userBin";
 import { isDefaultClaudeConfigDir } from "./claudeQuota";
 
 /**
@@ -38,6 +39,12 @@ export const STATUS_TIMEOUT_MS = 20_000;
 export const CLAUDE_AUTH_STATUS_ARGS = ["auth", "status", "--json"] as const;
 /** A login is a human-paced browser flow; give it room, but not forever. */
 export const LOGIN_TIMEOUT_MS = 5 * 60 * 1000;
+/**
+ * How long `claude auth login` may run before printing its sign-in link.
+ * It prints the link as it starts; Pi's sign-ins allow 15 seconds for
+ * their first step, and this allows twice that.
+ */
+export const LOGIN_IDLE_MS = 30_000;
 /** A `--version` read is instant; anything slower is a wedged binary. */
 export const VERSION_TIMEOUT_MS = 10_000;
 /** A login shell can stall on a prompt; the lookup gets this and no more. */
@@ -45,7 +52,6 @@ export const SHELL_LOOKUP_TIMEOUT_MS = 3_000;
 /** A failed login-shell lookup is not repeated before this much time passes. */
 export const SHELL_LOOKUP_RETRY_MS = 5 * 60 * 1000;
 
-const CLIENT_FILE = hostPlatform() === "win32" ? "claude.exe" : "claude";
 /**
  * Where `npm install -g @anthropic-ai/claude-code` keeps the client, under
  * the npm folder it puts on PATH. On Windows that folder holds only the
@@ -54,6 +60,13 @@ const CLIENT_FILE = hostPlatform() === "win32" ? "claude.exe" : "claude";
  * package names its binary claude.exe on every system.
  */
 const NPM_CLIENT = join("node_modules", "@anthropic-ai", "claude-code", "bin", "claude.exe");
+/**
+ * How the folder `winget install Anthropic.ClaudeCode` copies the client
+ * into begins, in lower case since Windows' names ignore case: WinGet names
+ * it for the package and the source it came from, such as
+ * `Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe` for its own.
+ */
+const WINGET_PACKAGE_FOLDER = "anthropic.claudecode_";
 
 let cachedExecutable: string | undefined;
 let shellFound: string | undefined;
@@ -78,25 +91,62 @@ export function resetClaudeClientCache(): void {
  * `~/.local/share/claude/versions/<v>` that the client's own updater keeps
  * pointing at the current build), the older local installer's shim,
  * Homebrew on Apple silicon and on Intel, then the Node version managers'
- * global bins. A Finder-launched app sees the login PATH - on a stock Mac
+ * global bins, each under every home folder (`homeFolders`: on Windows the
+ * profile, where Anthropic's installer puts claude.exe, even when HOME names
+ * another folder). A Finder-launched app sees the login PATH - on a stock Mac
  * just /usr/bin:/bin:/usr/sbin:/sbin - so these are checked before PATH.
+ * On Windows, npm's global folder and WinGet's follow, for an app started
+ * before PATH named them: an install adds its folder only to the PATH of
+ * programs started later, and closing the window leaves the app running.
  */
 export function knownClaudeHomes(env: NodeJS.ProcessEnv = process.env): string[] {
-  const home = env.HOME?.trim() || homedir();
+  const folders = homeFolders(env);
   const homes = [
-    join(home, ".local", "bin"),
-    join(home, ".claude", "local"),
+    ...folders.flatMap((home) => [join(home, ".local", "bin"), join(home, ".claude", "local")]),
     "/opt/homebrew/bin",
     "/usr/local/bin",
-    join(home, ".volta", "bin"),
-    join(home, ".npm-global", "bin"),
+    ...folders.flatMap((home) => [join(home, ".volta", "bin"), join(home, ".npm-global", "bin")]),
   ];
-  // npm's global folder on Windows, for an app started before PATH named it.
   if (env.APPDATA?.trim()) homes.push(join(env.APPDATA.trim(), "npm"));
-  for (const version of nodeVersionDirs(join(home, ".nvm", "versions", "node"))) {
-    homes.push(join(version, "bin"));
+  homes.push(...wingetHomes(env));
+  for (const home of folders) {
+    for (const version of nodeVersionDirs(join(home, ".nvm", "versions", "node"))) {
+      homes.push(join(version, "bin"));
+    }
   }
   return homes;
+}
+
+/**
+ * Where `winget install Anthropic.ClaudeCode` puts the client, for the
+ * person's own install and for one with `--scope machine`: WinGet's Links
+ * folder, which holds a claude.exe link to the installed client, then the
+ * package's own folder, which WinGet puts on PATH instead where it cannot
+ * make a link (WinGet's portable package spec, microsoft/winget-cli #182).
+ */
+function wingetHomes(env: NodeJS.ProcessEnv): string[] {
+  // i18n-exempt: folder names of WinGet's
+  const roots = [
+    env.LOCALAPPDATA?.trim() ? join(env.LOCALAPPDATA.trim(), "Microsoft", "WinGet") : undefined,
+    env.ProgramFiles?.trim() ? join(env.ProgramFiles.trim(), "WinGet") : undefined,
+  ];
+  // i18n-exempt: folder names of WinGet's
+  return roots.flatMap((root) =>
+    root === undefined ? [] : [join(root, "Links"), ...wingetPackageDirs(join(root, "Packages"))],
+  );
+}
+
+function wingetPackageDirs(root: string): string[] {
+  let names: string[];
+  try {
+    names = readdirSync(root);
+  } catch {
+    return [];
+  }
+  return names
+    .filter((name) => name.toLowerCase().startsWith(WINGET_PACKAGE_FOLDER))
+    .sort()
+    .map((name) => join(root, name));
 }
 
 function nodeVersionDirs(root: string): string[] {
@@ -162,7 +212,7 @@ function findOnPath(env: NodeJS.ProcessEnv): string | undefined {
 
 /** The client's own file in a folder, then the one an npm global install keeps under it. */
 function clientsIn(dir: string): string[] {
-  return [join(dir, CLIENT_FILE), join(dir, NPM_CLIENT)];
+  return [join(dir, hostPlatform() === "win32" ? "claude.exe" : "claude"), join(dir, NPM_CLIENT)];
 }
 
 function isExecutable(path: string): boolean {
@@ -360,19 +410,6 @@ export function claudeClientIssueText(check: ClaudeClientCheck): string | undefi
   return undefined;
 }
 
-/** A path segment that is an asar archive, plus the separator after it. */
-const ASAR_SEGMENT = /([^/\\]+\.asar)([/\\])/;
-
-/**
- * The same file as it really sits on disk, next to the archive rather than
- * inside it. electron-builder unpacks native trees to `<name>.asar.unpacked/`
- * for exactly this reason. No client ships in the archive any more (F14),
- * but an override may still name one, and the guard costs nothing.
- */
-export function unpackedAsarPath(path: string): string | undefined {
-  return ASAR_SEGMENT.test(path) ? path.replace(ASAR_SEGMENT, "$1.unpacked$2") : undefined;
-}
-
 /**
  * A path this module may hand to `spawn`, or nothing.
  *
@@ -479,6 +516,8 @@ export const runClaude: RunClaude = (args, configDir, options = {}) => {
   return new Promise<ClaudeRunResult>((resolve, reject) => {
     const child = spawn(executable, args, {
       stdio: ["pipe", "pipe", "pipe"],
+      // Without it, each status, sign-in and sign-out run opens a console window on Windows.
+      windowsHide: true,
       env: withoutAwsEnvironment({ ...claudeEnvFor(hostEnv(), configDir), ...options.env }),
     });
     let stdout = "";

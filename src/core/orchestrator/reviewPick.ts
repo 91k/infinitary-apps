@@ -36,6 +36,8 @@ export function reviewPick(
     shape: WorkShape;
     route: Pick<RouteOptions, "avoidProvider" | "images">;
     started: ReviewStart;
+    /** The words the person sent with a Critique press. */
+    words?: string;
   },
 ): Promise<ReviewPick | undefined> {
   const { builder } = args;
@@ -56,8 +58,13 @@ export function reviewPick(
       ...(rigor ? { rigor: RIGOR_WORDS[rigor] ?? rigor } : {}),
     },
     started: args.started,
+    ...(args.words ? { words: args.words } : {}),
     models: () =>
-      placement.reviewerModels(args.brief, args.shape, builder.deviceId ?? null, args.route),
+      // The review serves the builder's project, so the builder's Use on limits it.
+      placement.reviewerModels(args.brief, args.shape, builder.deviceId ?? null, {
+        ...args.route,
+        taskId: builder.id,
+      }),
     name,
   }).catch((caught: unknown) => {
     // A failed reading is no pick: the usual start decides, as before.

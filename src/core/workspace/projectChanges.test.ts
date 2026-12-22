@@ -1,8 +1,10 @@
 import type { Card } from "@shared/cards";
 import type { DeviceView } from "@shared/devices";
+import { said, saidMark } from "@shared/i18n/said";
 import { AUTOMATIC_COMPUTER } from "@shared/placement";
 import type { RepoView } from "@shared/repos";
 import { describe, expect, it } from "vitest";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { CoreDispatch } from "../dispatcher";
 import { ProjectChanges } from "./projectChanges";
 import type { RepoRegistry } from "./repoRegistry";
@@ -102,6 +104,37 @@ describe("the app's exact-change card", () => {
     ]);
   });
 
+  // INF-8759 piece 2: the first mate can turn a project's "merges need a
+  // review" fact on or off, and its card words it from the project's record.
+  it("words Merges need a review from the project's record and the change", async () => {
+    const row = async (project: RepoView, reviewGate: boolean) => {
+      const raised: Omit<Card, "author" | "priority" | "status" | "createdAt">[] = [];
+      const changes = new ProjectChanges({
+        repos: { get: () => project, checkDetails: async () => {} } as unknown as RepoRegistry,
+        devices: () => [],
+        raiseCard: (card) => raised.push(card),
+        tell: () => {},
+      });
+      changes.bindDispatch((async (channel: string) => {
+        if (channel === "inf:repos:list") return [project];
+        throw new Error(`No ${channel} here.`);
+      }) as CoreDispatch);
+      await changes.request(
+        "project-settings",
+        { repoId: project.id, changes: { reviewGate } },
+        { kind: "firstmate", wake: "other" },
+      );
+      const cells = raised[0]?.body.match(
+        /<tr><th>Merges need a review<\/th><td[^>]*>([^<]*)<\/td><td[^>]*>([^<]*)<\/td><\/tr>/,
+      );
+      return cells?.slice(1);
+    };
+    expect(await row(WEBSITE, true)).toEqual(["Off", "On"]);
+    expect(
+      await row({ ...WEBSITE, reviewGate: { state: "on", at: 1, from: "rules" } }, false),
+    ).toEqual(["On", "Off"]);
+  });
+
   it("offers a primary Apply change as the default and a ghost Not now", async () => {
     const raised: Omit<Card, "author" | "priority" | "status" | "createdAt">[] = [];
     const changes = new ProjectChanges({
@@ -132,6 +165,41 @@ describe("the app's exact-change card", () => {
       { label: "Apply change", variant: "primary", default: true },
       { label: "Not now", variant: "ghost", default: false },
     ]);
+  });
+});
+
+// The captain read "Change infra-2?" after a move as the first mate's ask,
+// though nobody asked: the app's own look found the folder's address differs.
+describe("the card the app's own address look raises", () => {
+  it("says the app found a different address in the folder, not that the first mate asks", async () => {
+    const saved = {
+      ...WEBSITE,
+      path: scratchDir("infinitary-address-look-"),
+      origin: "git@github.com:someone/website.git",
+    };
+    const raised: Omit<Card, "author" | "priority" | "status" | "createdAt">[] = [];
+    const changes = new ProjectChanges({
+      repos: {
+        get: () => saved,
+        checkDetails: async () => {},
+        detectedOrigin: async () => "https://github.com/someone/website.git",
+      } as unknown as RepoRegistry,
+      devices: () => [],
+      raiseCard: (card) => raised.push(card),
+      tell: () => {},
+    });
+    changes.bindDispatch((async (channel: string) => {
+      if (channel === "inf:repos:list") return [saved];
+      throw new Error(`No ${channel} here.`);
+    }) as CoreDispatch);
+
+    await changes.inspect(saved.id);
+
+    expect(raised).toHaveLength(1);
+    const body = raised[0]?.body ?? "";
+    expect(body.startsWith(saidMark(said("projectsAddressDiffers"), "p"))).toBe(true);
+    expect(body.endsWith(saidMark(said("projectsAddressKept"), "p"))).toBe(true);
+    expect(body).not.toContain("Your first mate asks");
   });
 });
 
@@ -243,6 +311,8 @@ describe("the move card's words for rules in a repository's files", () => {
           tasksJoining: () => [],
           automationsAbout: () => 4,
           fileRulesOf: (repoId) => (repoId === "repo-website" ? 2 : 0),
+          runbooksOf: (repoId) => (repoId === "repo-website" ? 1 : 0),
+          panelsOf: (repoId) => (repoId === "repo-website" ? 2 : 0),
         }),
       raiseCard: (card) => raised.push(card),
       tell: () => {},
@@ -260,5 +330,13 @@ describe("the move card's words for rules in a repository's files", () => {
       ">2 automations from the moving repositories' files move to Sea turned off; turn each on again there.<",
     );
     expect(body).not.toContain("leave the list");
+    // INF-14675's approved plan, part 1: its runbooks move too, arriving off.
+    expect(body).toContain(
+      ">1 runbook from the moving repositories' files arrives in Sea off; add it again there to use it.<",
+    );
+    // Part 2: and its panels.
+    expect(body).toContain(
+      ">2 panels from the moving repositories' files arrive in Sea off; add each again there to show it.<",
+    );
   });
 });

@@ -6,12 +6,13 @@ import SwiftUI
 /// Theme and approvals keep their existing owners.
 /// INF-3563: Projects, Intelligence, Runbooks, Usage and Automation are the computer's own pages in the computer's
 /// words (docs/ios.md, "Settings pages in the computer's words"); signing in stays on the computer.
+/// INF-14041, the captain's picks: a switch at the top shows one side at a time, First mate (the computer's rows) and
+/// This phone or This iPad (this device's own), so each setting has one place and General and Devices are gone.
 struct PhoneSettingsSheet: View {
     let session: ReadOnlySession
-    /// Where a panel's `point.openSettings` opens the sheet, read once as it opens; nil opens the list.
-    var opening: PhoneSettingsPlace?
-    /// Opens the sheet at Your computer instead, as Command-I and the reach line do.
-    var openingComputer = false
+    /// Where the sheet is asked to show: read as it opens, and again on each later ask while it shows, such as a
+    /// panel's `point.openSettings`, Command-Comma for the list and Command-I or the reach line for Your computer.
+    let request: PhoneSettingsRequest
     let model: PhoneModel
     /// What Your computer's choices do once Settings has closed (`PhoneComputerPage`).
     let leave: (ReadOnlySession) -> Void
@@ -23,42 +24,56 @@ struct PhoneSettingsSheet: View {
     @Environment(PhoneGoogle.self) private var google: PhoneGoogle?
     @Environment(PhoneSettings.self) private var settings: PhoneSettings?
     @Environment(PhonePushes.self) private var pushes: PhonePushes?
-    /// Why the computer refused the last turn of Group crew animation by project, shown under its switch.
-    @State private var groupingProblem: String?
     @FocusState private var themeFocused: Bool
     @FocusState private var languageFocused: Bool
+    @FocusState private var swipeFocused: Bool
     @FocusState private var foldFocused: Bool
     @FocusState private var pencilFocused: Bool
     @FocusState private var groupingFocused: Bool
-    /// Which General link the keyboard rings; none until Tab is pressed.
-    @State private var generalRing: String?
+    /// Which About link the keyboard rings; none until Tab is pressed.
+    @State private var aboutRing: String?
     @Environment(\.openURL) private var openURL
     @State private var section: Section?
     /// The pages opened inside a section, outermost first: an automation, its review, a project.
     @State private var path: [Detail] = []
     @State private var lastSection: Section = .computer
+    /// The side the list shows; a page opened on the other side, from a panel or a key, shows its own side on Back.
+    @State private var side: Side = .computer
     @State private var browsing = false
+    @Environment(\.layoutDirection) private var layoutDirection
     /// The page last read for, so a page reads at once as it opens and a burst of changes reads once.
     @State private var followed: Place?
 
+    /// Whose settings the list shows: the computer's, under the switch's First mate, or this device's own.
+    private enum Side: Hashable { case computer, phone }
+
     private enum Section: String, CaseIterable {
-        case computer, general, appearance, projects, intelligence, runbooks, usage, automation, integrations, devices
+        case computer, projects, intelligence, runbooks, usage, automation, integrations
+        case notifications, appearance, approvals, about
         var id: String { rawValue }
 
-        /// The section's name: the phone's own word for its five sections, and for each of the computer's pages the
+        var side: Side {
+            switch self {
+            case .computer, .projects, .intelligence, .runbooks, .usage, .automation, .integrations: .computer
+            case .notifications, .appearance, .approvals, .about: .phone
+            }
+        }
+
+        /// The section's name: the phone's own word for its own sections, and for each of the computer's pages the
         /// computer's own name for that Settings tab.
         var title: String {
             switch self {
             case .computer: PhoneMessages.phoneComputerTitle()
-            case .general: PhoneMessages.phoneSettingsGeneral()
-            case .appearance: PhoneMessages.phoneSettingsAppearance()
             case .projects: PhoneMessages.panelSettingsProjects()
             case .intelligence: PhoneMessages.panelSettingsIntelligence()
             case .runbooks: PhoneMessages.panelSettingsRunbooks()
             case .usage: PhoneMessages.panelSettingsUsage()
             case .automation: PhoneMessages.panelSettingsAutomation()
             case .integrations: PhoneMessages.phoneSettingsIntegrations()
-            case .devices: PhoneMessages.phoneSettingsDevices()
+            case .notifications: PhoneMessages.phoneSettingsNotifications()
+            case .appearance: PhoneMessages.phoneSettingsAppearance()
+            case .approvals: PhoneMessages.phoneSettingsSecretsApprovals()
+            case .about: PhoneMessages.phoneSettingsAbout()
             }
         }
 
@@ -70,7 +85,7 @@ struct PhoneSettingsSheet: View {
             case .runbooks: .runbooks
             case .usage: .usage
             case .automation: .automation
-            case .computer, .general, .appearance, .integrations, .devices: nil
+            case .computer, .integrations, .notifications, .appearance, .approvals, .about: nil
             }
         }
 
@@ -126,6 +141,12 @@ struct PhoneSettingsSheet: View {
                     }
                 }
         }
+        // The bar's Command-Comma behind the sheet does not answer while the sheet shows, so the sheet keeps its own
+        // for docs/ios.md's rule that Command-Comma opens the list from any page.
+        .background {
+            Button(PhoneMessages.phoneCommonSettings()) { arrive(PhoneSettingsRequest(place: .list)) }
+                .keyboardShortcut(",", modifiers: .command).hidden()
+        }
         // INF-3454: Integrations shows once the computer answered its connections; one that cannot hides it.
         .task(id: session.contact) { await google?.refresh() }
         .task(id: watch) { await follow() }
@@ -133,9 +154,10 @@ struct PhoneSettingsSheet: View {
         .onChange(of: shown) { _, shown in
             if let section, !shown.contains(section), !waiting(section) { path = []; settings?.closeRule(); self.section = nil }
         }
-        .onAppear(perform: arrive)
+        .onAppear { arrive(request) }
+        .onChange(of: request) { _, request in arrive(request) }
         .font(PhoneFont.body).foregroundStyle(PhoneTheme.text).tint(PhoneTheme.accent)
-        // Ten sections do not fit half a screen: Settings opens at full height, with no half stop on the way down.
+        // The switch and seven rows do not fit half a screen: Settings opens at full height, with no half stop on the way down.
         .presentationDragIndicator(.visible).phoneSheetSurface()
     }
 
@@ -162,62 +184,63 @@ struct PhoneSettingsSheet: View {
         switch section {
         case .computer:
             PhoneComputerPage(session: session, model: model, leave: leave, forget: forget, add: add)
-        case .general:
+            // INF-14041: what this phone may do on the computer, then Infinitary on the computer and its update where it
+            // answers them, then Tailscale in this app, which exists only to reach the computer. The sample has neither.
+            VStack(alignment: .leading, spacing: PhoneTheme.space2) {
+                Text(capability).font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary).accessibilityIdentifier("this-phone-capability")
+                Text(PhoneMessages.phoneSettingsConversationStays(computer: session.mac.name)).font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary)
+            }
+            if session.homeUpdates { PhoneHomeUpdateControls(session: session, row: true) }
+            if !session.isSample { PhoneTailscaleSection(tailscale: model.tailscale) }
+        case .about:
             VStack(alignment: .leading, spacing: PhoneTheme.space2) {
                 Text("Infinitary").font(PhoneFont.headline)
                 Text(PhoneMessages.phoneSettingsVersion(version: Self.version)).font(PhoneFont.data).foregroundStyle(PhoneTheme.muted)
                     .accessibilityIdentifier("app-version")
-                // INF-4012's direction 1: Infinitary on the computer, its version and update, where it answers them.
-                if session.homeUpdates { PhoneHomeUpdateControls(session: session, row: true).padding(.top, PhoneTheme.space3) }
                 if let privacy = URL(string: PhoneContract.privacyPolicyPage),
                    let store = URL(string: PhoneContract.appStorePage) {
                     Link(PhoneMessages.phoneSettingsPrivacy(), destination: privacy)
                         .font(PhoneFont.callout).foregroundStyle(PhoneTheme.accent).frame(minHeight: 44)
                         .padding(.top, PhoneTheme.space3).accessibilityIdentifier("privacy-policy")
                         .pressedByKeys { openURL(privacy) }
-                        .phoneStop("privacy-policy", PhoneStopRing(at: generalRing), outset: 4)
-                        .accessibilityAddTraits(generalRing == "privacy-policy" ? .isSelected : [])
+                        .phoneStop("privacy-policy", PhoneStopRing(at: aboutRing), outset: 4)
+                        .accessibilityAddTraits(aboutRing == "privacy-policy" ? .isSelected : [])
                     Link(PhoneMessages.phoneSettingsAppStore(), destination: store)
                         .font(PhoneFont.callout).foregroundStyle(PhoneTheme.accent).frame(minHeight: 44)
                         .accessibilityIdentifier("app-store")
                         .pressedByKeys { openURL(store) }
-                        .phoneStop("app-store", PhoneStopRing(at: generalRing), outset: 4)
-                        .accessibilityAddTraits(generalRing == "app-store" ? .isSelected : [])
-                        // On a sample or a computer that offers no update the two links are the page's only controls.
+                        .phoneStop("app-store", PhoneStopRing(at: aboutRing), outset: 4)
+                        .accessibilityAddTraits(aboutRing == "app-store" ? .isSelected : [])
+                        // The two links are the page's only controls.
                         // SwiftUI focus set as the page appears inside this sheet can fail to land, as it did on the
                         // sample's Your computer, and never takes Tab, so the scene's native keyboard owner walks them as
                         // a Settings page walks its stops: Return or Space with nothing ringed opens the privacy policy,
                         // Tab or the arrows ring a link and Return or Space opens the ringed one. Esc stays the sheet's.
                         .background {
-                            PhoneBrowsingKeys(active: !session.homeUpdates, returnOpens: true, keys: [.up, .down, .next, .open]) { key in
+                            PhoneBrowsingKeys(active: true, returnOpens: true, keys: [.up, .down, .next, .open]) { key in
                                 let stops = ["privacy-policy", "app-store"]
-                                let at = generalRing.flatMap { stops.firstIndex(of: $0) }
+                                let at = aboutRing.flatMap { stops.firstIndex(of: $0) }
                                 switch key {
-                                case .up: generalRing = stops[max((at ?? 1) - 1, 0)]
-                                case .down: generalRing = stops[at.map { min($0 + 1, stops.count - 1) } ?? 0]
-                                case .next: generalRing = stops[at.map { ($0 + 1) % stops.count } ?? 0]
-                                case .open: openURL(generalRing == "app-store" ? store : privacy)
+                                case .up: aboutRing = stops[max((at ?? 1) - 1, 0)]
+                                case .down: aboutRing = stops[at.map { min($0 + 1, stops.count - 1) } ?? 0]
+                                case .next: aboutRing = stops[at.map { ($0 + 1) % stops.count } ?? 0]
+                                case .open: openURL(aboutRing == "app-store" ? store : privacy)
                                 case .left, .right, .stop: break
                                 }
                             }.frame(width: 0, height: 0).accessibilityHidden(true)
                         }
                 }
             }
-            .onDisappear { generalRing = nil }
+            .onDisappear { aboutRing = nil }
         case .appearance:
             if let appearance { theme(appearance) }
         case .integrations:
             // INF-3454's phone part: Google's row, under Integrations as on the computer.
             if let google { PhoneGoogleSection(session: session, google: google) }
-        case .devices:
-            VStack(alignment: .leading, spacing: PhoneTheme.space2) {
-                Text(device).font(PhoneFont.headline)
-                Text(capability).font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary)
-                Text(PhoneMessages.phoneSettingsConversationStays()).font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary)
-                if let secrets, secrets.standing != .unavailable { approvals(secrets) }
-                // The sample asks for no notifications (docs/ios.md, "The sample").
-                if !session.isSample, let pushes { PhonePushSection(session: session, pushes: pushes).padding(.top, PhoneTheme.space3) }
-            }
+        case .notifications:
+            if let pushes { PhonePushSection(session: session, pushes: pushes) }
+        case .approvals:
+            if let secrets, secrets.standing != .unavailable { approvals(secrets) }
         case .projects, .intelligence, .runbooks, .usage, .automation:
             EmptyView()
         }
@@ -246,7 +269,7 @@ struct PhoneSettingsSheet: View {
             } else if let page = settings.automation {
                 PhoneAutomationView(page: page, settings: settings, open: { open(.rule($0)) }, review: { open(.review($0)) }, back: back)
             }
-        case .computer, .general, .appearance, .integrations, .devices:
+        case .computer, .integrations, .notifications, .appearance, .approvals, .about:
             EmptyView()
         }
     }
@@ -365,10 +388,29 @@ struct PhoneSettingsSheet: View {
     }
 
     private var sections: some View {
+        VStack(alignment: .leading, spacing: PhoneTheme.space4) {
+            sideSwitch
+            rows
+        }
+    }
+
+    /// The switch at the top: First mate, the computer's settings, and This phone or This iPad. The captain named the
+    /// computer's side First mate rather than the computer's own name.
+    private var sideSwitch: some View {
+        PhoneSegmentedControl(name: PhoneMessages.phoneSettingsSides(), choices: [PhoneMessages.phoneSettingsSideFirstMate(), device],
+                              selected: side == .computer ? 0 : 1) { show($0 == 0 ? .computer : .phone) }
+            .accessibilityIdentifier("phone-settings-sides")
+    }
+
+    private var rows: some View {
         PhoneList {
             ForEach(shown, id: \.self) { section in
                 Button { open(section) } label: {
-                    PhoneRow(title: section.title, line: summary(section), chevron: true)
+                    if section == .computer {
+                        PhoneRow(symbol: .computer, title: session.mac.name, line: summary(section), chevron: true)
+                    } else {
+                        PhoneRow(title: section.title, line: summary(section), chevron: true)
+                    }
                 }
                 .buttonStyle(PhoneRowStyle())
                 .overlay {
@@ -388,51 +430,76 @@ struct PhoneSettingsSheet: View {
             case .down, .next: moveSection(by: 1)
             case .open: open(lastSection)
             case .stop: dismiss()
-            case .left, .right: break
+            // The arrows move toward the side drawn there, so a right-to-left language's first side is on the right.
+            case .left: show(layoutDirection == .rightToLeft ? .phone : .computer)
+            case .right: show(layoutDirection == .rightToLeft ? .computer : .phone)
             }
         })
     }
 
-    private var capability: String {
-        session.contact == "in-reach" && session.access != "full"
-            ? PhoneMessages.phoneSettingsCapabilityRead(update: PhoneUpdate.side(phone: PhoneContract.version, computer: session.homeVersion).words)
-            : PhoneMessages.phoneSettingsCapabilityFull()
+    /// Shows one side, with the keyboard's ring on its first row.
+    private func show(_ side: Side) {
+        guard side != self.side else { return }
+        self.side = side
+        if let first = shown.first { lastSection = first }
     }
 
-    /// Sections with nothing to show stay off the list: Integrations waits for the computer's connections, and each
-    /// of the computer's own pages for the computer's answer. Those five arrive together, once each has been asked
-    /// for, so the list changes under a finger once and not five times.
+    private var capability: String {
+        session.contact == "in-reach" && session.access != "full"
+            ? PhoneMessages.phoneSettingsCapabilityRead(update: PhoneUpdate.side(phone: PhoneContract.version, computer: session.homeVersion).words(computer: session.mac.name))
+            : PhoneMessages.phoneSettingsCapabilityFull(computer: session.mac.name)
+    }
+
+    /// The shown side's sections, less those with nothing to show: Integrations waits for the computer's connections,
+    /// and each of the computer's own pages for the computer's answer. Those five arrive together, once each has been
+    /// asked for, so the list changes under a finger once and not five times. Notifications shows once the phone can
+    /// ask for them, never on the sample, and Secrets approvals while the computer offers Secrets.
     private var shown: [Section] {
         Section.allCases.filter { section in
-            switch section {
+            guard section.side == side else { return false }
+            return switch section {
             case .integrations: google?.read == true
             case .projects: settings?.read == true && settings?.projects != nil
             case .intelligence: settings?.read == true && settings?.intelligence != nil
             case .runbooks: settings?.read == true && settings?.runbooks != nil
             case .usage: settings?.read == true && settings?.usage != nil
             case .automation: settings?.read == true && settings?.automation != nil
-            case .computer, .general, .appearance, .devices: true
+            case .notifications: !session.isSample && pushes != nil
+            case .approvals: secrets.map { $0.standing != .unavailable } ?? false
+            case .computer, .appearance, .about: true
             }
         }
     }
 
     private func summary(_ section: Section) -> String {
         switch section {
-        case .computer: PhoneMessages.phoneSettingsComputerSummary(computer: session.mac.name, reach: session.reachWords)
-        case .general: PhoneMessages.phoneSettingsVersion(version: Self.version)
+        case .computer:
+            session.isSample || model.kept.others.isEmpty
+                ? session.reachWords
+                : PhoneMessages.phoneSettingsMoreComputers(count: model.kept.others.count, reach: session.reachWords)
+        case .about: PhoneMessages.phoneSettingsVersion(version: Self.version)
+        case .notifications:
+            session.homeTakesPushes && pushes?.permission == .on ? PhoneMessages.phoneSettingsStateOn() : PhoneMessages.phoneSettingsStateOff()
+        case .approvals:
+            switch secrets?.standing ?? .unavailable {
+            case .enrolled: PhoneMessages.phoneSettingsStateOn()
+            case .offered: PhoneMessages.phoneSettingsStateConfirm(computer: session.mac.name)
+            case .damaged: PhoneMessages.phoneSettingsSetUpAgain()
+            case .none, .unavailable, .replaced: PhoneMessages.phoneSettingsStateOff()
+            }
         case .appearance: PhoneMessages.phoneSettingsThemeSummary(theme: appearance?.look.words ?? PhoneLook.device.words)
         case .projects: settings?.projects?.summary ?? ""
         case .intelligence: settings?.intelligence?.summary ?? ""
         case .runbooks: settings?.runbooks?.summary ?? ""
         case .usage: settings?.usage?.summary ?? ""
         case .automation: settings?.automation?.summary ?? ""
-        case .integrations: PhoneMessages.phoneSettingsGoogleSummary(account: google?.row.map { $0.account ?? PhoneMessages.phoneSettingsGoogleSignedIn() } ?? PhoneMessages.phoneSettingsGoogleSignedOut())
-        case .devices: device
+        case .integrations: PhoneMessages.phoneSettingsGoogleSummary(account: google.flatMap { $0.rows.isEmpty ? nil : PhoneFormats.list($0.rows.map { $0.account ?? PhoneMessages.phoneSettingsGoogleSignedIn() }) } ?? PhoneMessages.phoneSettingsGoogleSignedOut())
         }
     }
 
     private func open(_ section: Section) {
         lastSection = section
+        side = section.side
         path = []
         settings?.problem = nil
         self.section = section
@@ -444,10 +511,18 @@ struct PhoneSettingsSheet: View {
         section.live != nil ? settings?.read != true : section == .integrations && google?.read != true
     }
 
-    /// Opens Your computer, or the section and page a panel named (`opening`), as the captain's own taps there would.
-    private func arrive() {
-        if openingComputer { open(.computer); return }
-        guard let opening, let place = Section(rawValue: opening.section.rawValue) else { return }
+    /// Shows the list, Your computer, or the section and page a panel named, as the captain's own taps there would.
+    private func arrive(_ request: PhoneSettingsRequest) {
+        settings?.problem = nil
+        if !path.isEmpty { path = []; settings?.closeRule() }
+        section = nil
+        let opening: PhoneSettingsPlace
+        switch request.place {
+        case .list: return
+        case .computer: open(.computer); return
+        case .place(let place): opening = place
+        }
+        guard let place = Section(rawValue: opening.section.rawValue) else { return }
         open(place)
         switch opening.detail {
         case .rule(let id): open(.rule(id))
@@ -487,51 +562,50 @@ struct PhoneSettingsSheet: View {
             .onAppear { themeFocused = true }
             textSize
             language
+            swipeToDecide(appearance)
             if appearance.foldSeen { foldSplit(appearance) }
             if appearance.pencilSeen { pencilTop(appearance) }
-            if groupingShown { crewGrouping }
+            if groupingShown { crewGrouping(appearance) }
         }
     }
 
-    /// Group crew animation by project is the computer's own switch (docs/ios.md, "Grouping the crew by project"),
-    /// shown as the computer shows it: once it reads the switch and two projects of the person's own are on its board,
-    /// or once it is on. Tab reaches it; Return or Space turns it.
+    /// Group crew animation is this device's own choice (docs/ios.md, "Grouping the crew"), shown as the computer
+    /// shows its own: once the computer answers its grouping and two projects of the person's own are on its board, or
+    /// a second computer runs work, or the choice is other than By computer. Tab reaches it; the arrows move the choice.
     private var groupingShown: Bool {
-        session.homeGroupsCrew && (session.crewGrouping == "project"
-            || (session.board?.projects.filter { $0.archived != true && !PhoneCrewGroups.builtIn($0) }.count ?? 0) >= 2)
+        guard session.homeGroupsCrew, let appearance else { return false }
+        let drawn = PhoneCrewGrouping.drawn(saved: appearance.crewGrouping, heard: session.crewGrouping, homeGroupsCrew: true)
+        return drawn != "computer" || !session.computers.isEmpty
+            || (session.board?.projects.filter { $0.archived != true && !PhoneCrewGroups.builtIn($0) }.count ?? 0) >= 2
     }
 
-    private var crewGrouping: some View {
-        let on = Binding(get: { session.crewGrouping == "project" }, set: { turnGrouping($0) })
+    private static var groupingChoices: [PhoneChoice] {
+        [PhoneChoice(value: "computer", label: PhoneMessages.settingsAppearanceCrewGroupingComputer()),
+         PhoneChoice(value: "project", label: PhoneMessages.settingsAppearanceCrewGroupingProject()),
+         PhoneChoice(value: "none", label: PhoneMessages.settingsAppearanceCrewGroupingNone())]
+    }
+
+    private func crewGrouping(_ appearance: PhoneAppearance) -> some View {
+        let value = PhoneCrewGrouping.drawn(saved: appearance.crewGrouping, heard: session.crewGrouping, homeGroupsCrew: true)
         return VStack(alignment: .leading, spacing: PhoneTheme.space2) {
-            HStack(spacing: PhoneTheme.space3) {
-                Text(PhoneMessages.phoneSettingsCrewGrouping()).font(PhoneFont.headline)
-                Spacer(minLength: 0)
-                Toggle(PhoneMessages.phoneSettingsCrewGrouping(), isOn: on)
-                    .labelsHidden().tint(PhoneTheme.accent).disabled(!session.canChange)
-                    .focusable().focused($groupingFocused)
-                    .onKeyPress(.return) { turnGrouping(session.crewGrouping != "project"); return .handled }
-                    .onKeyPress(.space) { turnGrouping(session.crewGrouping != "project"); return .handled }
-                    .overlay { if groupingFocused { Capsule().strokeBorder(PhoneTheme.accent, lineWidth: 1.5).padding(-3) } }
-                    .accessibilityIdentifier("phone-crew-grouping")
+            Text(PhoneMessages.phoneSettingsCrewGrouping()).font(PhoneFont.headline)
+                .padding(.top, PhoneTheme.space3)
+            PhonePills(name: PhoneMessages.phoneSettingsCrewGrouping(), choices: Self.groupingChoices, value: value) {
+                appearance.crewGrouping = $0
             }
-            .padding(.top, PhoneTheme.space3)
-            Text(PhoneMessages.phoneSettingsCrewGroupingScope(computer: session.mac.name))
+            .focusable().focused($groupingFocused)
+            .onKeyPress(.leftArrow) { stepGrouping(appearance, from: value, by: -1); return .handled }
+            .onKeyPress(.rightArrow) { stepGrouping(appearance, from: value, by: 1); return .handled }
+            .overlay { if groupingFocused { RoundedRectangle(cornerRadius: 10).strokeBorder(PhoneTheme.accent, lineWidth: 1.5).padding(-3) } }
+            .accessibilityIdentifier("phone-crew-grouping")
+            Text(PhoneMessages.phoneSettingsCrewGroupingScope(device: label))
                 .font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary).fixedSize(horizontal: false, vertical: true)
-            if let groupingProblem {
-                Text(groupingProblem).font(PhoneFont.callout).foregroundStyle(PhoneTheme.danger)
-                    .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("phone-crew-grouping-problem")
-            }
+                .accessibilityIdentifier("phone-crew-grouping-scope")
         }
     }
 
-    private func turnGrouping(_ on: Bool) {
-        guard session.canChange else { return }
-        groupingProblem = nil
-        Task {
-            do { try await session.setCrewGrouping(on ? "project" : "computer") }
-            catch { groupingProblem = error.localizedDescription }
-        }
+    private func stepGrouping(_ appearance: PhoneAppearance, from value: String, by offset: Int) {
+        if let next = PhonePills.step(Self.groupingChoices, from: value, by: offset) { appearance.crewGrouping = next }
     }
 
     /// The captain's Approve and build (INF-4713): Infinitary, cards and panels included, follows the device's own Text
@@ -561,7 +635,7 @@ struct PhoneSettingsSheet: View {
                     .focusable().focused($foldFocused)
                     .onKeyPress(.return) { appearance.splitAtFold.toggle(); return .handled }
                     .onKeyPress(.space) { appearance.splitAtFold.toggle(); return .handled }
-                    .onKeyPress(.upArrow) { languageFocused = true; return .handled }
+                    .onKeyPress(.upArrow) { swipeFocused = true; return .handled }
                     .onKeyPress(.downArrow) {
                         guard appearance.pencilSeen else { return .ignored }
                         pencilFocused = true; return .handled
@@ -591,7 +665,7 @@ struct PhoneSettingsSheet: View {
                     .onKeyPress(.return) { appearance.pencilTop.toggle(); return .handled }
                     .onKeyPress(.space) { appearance.pencilTop.toggle(); return .handled }
                     .onKeyPress(.upArrow) {
-                        if appearance.foldSeen { foldFocused = true } else { languageFocused = true }
+                        if appearance.foldSeen { foldFocused = true } else { swipeFocused = true }
                         return .handled
                     }
                     .overlay { if pencilFocused { Capsule().strokeBorder(PhoneTheme.accent, lineWidth: 1.5).padding(-3) } }
@@ -622,9 +696,7 @@ struct PhoneSettingsSheet: View {
                 .onKeyPress(.space) { openLanguage(); return .handled }
                 .onKeyPress(.upArrow) { themeFocused = true; return .handled }
                 .onKeyPress(.downArrow) {
-                    if appearance?.foldSeen == true { foldFocused = true; return .handled }
-                    guard appearance?.pencilSeen == true else { return .ignored }
-                    pencilFocused = true; return .handled
+                    swipeFocused = true; return .handled
                 }
                 .accessibilityIdentifier("phone-language")
             }
@@ -632,17 +704,46 @@ struct PhoneSettingsSheet: View {
         }
     }
 
+    /// INF-9611: Swipe to decide is this device's own switch (`PhoneSwipeToDecide`), off by default, saved beside
+    /// Theme and never sent to the computer. Tab or the down arrow from Language reaches it; Return or Space flips it.
+    private func swipeToDecide(_ appearance: PhoneAppearance) -> some View {
+        @Bindable var appearance = appearance
+        return VStack(alignment: .leading, spacing: PhoneTheme.space2) {
+            HStack(spacing: PhoneTheme.space3) {
+                Text(PhoneMessages.phoneSettingsSwipeToDecide()).font(PhoneFont.headline)
+                Spacer(minLength: 0)
+                Toggle(PhoneMessages.phoneSettingsSwipeToDecide(), isOn: $appearance.swipeToDecide)
+                    .labelsHidden().tint(PhoneTheme.accent)
+                    .focusable().focused($swipeFocused)
+                    .onKeyPress(.return) { appearance.swipeToDecide.toggle(); return .handled }
+                    .onKeyPress(.space) { appearance.swipeToDecide.toggle(); return .handled }
+                    .onKeyPress(.upArrow) { languageFocused = true; return .handled }
+                    .onKeyPress(.downArrow) {
+                        if appearance.foldSeen { foldFocused = true; return .handled }
+                        guard appearance.pencilSeen else { return .ignored }
+                        pencilFocused = true; return .handled
+                    }
+                    .overlay { if swipeFocused { Capsule().strokeBorder(PhoneTheme.accent, lineWidth: 1.5).padding(-3) } }
+                    .accessibilityIdentifier("phone-swipe-to-decide")
+            }
+            .padding(.top, PhoneTheme.space3)
+            Text(PhoneMessages.phoneSettingsSwipeToDecideScope(device: label))
+                .font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("phone-swipe-to-decide-scope")
+        }
+    }
+
     private func openLanguage() {
         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
     }
 
-    /// INF-1109's phone approvals (docs/secrets.md, "Remote decisions"): only while the computer offers Secrets.
+    /// INF-1109's phone approvals (docs/secrets.md, "Remote decisions"): only while the computer offers Secrets, on
+    /// their own page under This phone, titled Secrets approvals.
     /// INF-1690 piece 4: one switch, Approves secret uses, the same one Settings → Devices shows beside this phone on
     /// the computer. Turning it on offers this phone's key, and the computer's code comparison stays the one
     /// confirmation. Turning it off is the computer's, which confirms that too, so here it says where.
     private func approvals(_ secrets: PhoneSecrets) -> some View {
         VStack(alignment: .leading, spacing: PhoneTheme.space2) {
-            Text(PhoneMessages.phoneSettingsSecretsApprovals()).font(PhoneFont.headline)
             if secrets.standing == .damaged {
                 // INF-1109: a record this phone reads but cannot decode. Only this choice replaces it, under a new
                 // device name, so the computer confirms the new key like a first one and keeps any earlier one.

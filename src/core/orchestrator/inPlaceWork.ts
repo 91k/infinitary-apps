@@ -5,6 +5,7 @@ import {
   type FolderRefreshRefusal,
   folderRefreshWords,
 } from "@shared/folderRefresh";
+import { type Said, said, saidLine } from "@shared/i18n/said";
 import type { RepoView } from "@shared/repos";
 import {
   type InPlaceFacts,
@@ -22,6 +23,7 @@ import { nearestFolderAbove } from "../workspace/workspaceService";
 import type { CardService } from "./cardService";
 import type { TaskRuntime } from "./crewRuntime";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
+import { fetchFailureWords, statusFailureWords } from "./inPlaceBriefs";
 import {
   FOLDER_REPAIR_TITLE,
   PULL_REPAIR_TITLE,
@@ -89,12 +91,14 @@ export class InPlaceWork {
       ...(refusal.branch ? { branch: refusal.branch } : {}),
       ...(refusal.reach ? { reach: refusal.reach } : {}),
       ...(refusal.remote ? { remote: refusal.remote } : {}),
+      ...(refusal.fetch ? { fetch: refusal.fetch } : {}),
+      ...(refusal.status ? { status: refusal.status } : {}),
       ...(merged.key ? { after: merged.key } : {}),
     };
     return this.fileRepairFor(
       repo,
       facts,
-      `Another merge, ${merged.key || merged.id}, could not bring the folder up to date either: ${folderRefreshWords(facts.cause)}. The folder must now reach ${facts.reach ?? `origin's ${facts.branch ?? "default branch"}`}.`,
+      `Another merge, ${merged.key || merged.id}, could not bring the folder up to date either: ${folderRefreshWords(facts.cause)}${facts.fetch ? ` (${fetchFailureWords(facts.fetch)})` : ""}${facts.status ? ` (${statusFailureWords(facts.status)})` : ""}. The folder must now reach ${facts.reach ?? `origin's ${facts.branch ?? "the branch work goes into"}`}.`,
     );
   }
 
@@ -113,7 +117,7 @@ export class InPlaceWork {
       repair = this.fileRepairFor(
         repo,
         { cause: "missing", noticed, ...(by?.key ? { after: by.key } : {}) },
-        `The folder ${repo.path} is now missing: bring it back instead. Find out why it is missing, and clone it again into the same path only if it was deleted; otherwise ask the captain on a card.`,
+        `The folder ${repo.path} is now missing: bring it back instead. Find out why it is missing, and clone it again into the same path only if it was deleted and the project has an address where it lives; otherwise ask the captain on a card.`,
       );
     } catch (caught) {
       console.warn("[crew] the folder repair could not be filed:", caught);
@@ -130,7 +134,7 @@ export class InPlaceWork {
    * (INF-572, the captain's answers): every project with an address where it
    * lives is read once, in the background. A missing folder waits until work
    * needs it; a folder on another branch or on none is left alone; one that
-   * is behind and clean on its default branch is brought up to date, with
+   * is behind and clean on the branch work goes into is brought up to date, with
    * one Activity line; one behind with edits or its own commits gets the
    * repair, unless the captain closed one for that same version of where
    * the project lives. A read that fails changes nothing.
@@ -341,7 +345,7 @@ export class InPlaceWork {
   /**
    * The closing half of a task that works in place (INF-549): it closes as
    * settled, with a feed line, once the host reads what it was for done - a
-   * folder clean, on the default branch and at or past the merged version,
+   * folder clean, on the branch work goes into and at or past the merged version,
    * or a pull request closed where the project lives. A crewmate mid-turn,
    * or a card of the task's still up, keeps it open.
    */
@@ -360,16 +364,16 @@ export class InPlaceWork {
       if (this.host.cards.snapshot().some((card) => card.taskId === record.id)) continue;
       this.closingFolders.add(record.id);
       try {
-        const line = await this.inPlaceDone(facts, repo.path);
+        const line = await this.inPlaceDone(facts, repo);
         if (!line) continue;
         const now = this.options.tasks.get(record.id);
         if (!now || TaskService.isClosed(now)) continue;
         const after = this.host.runtime(record.id)?.turn.busy;
         if (after) continue;
-        this.options.tasks.note(record.id, line, {
+        this.options.tasks.note(record.id, line.text, {
           news: true,
           feed: true,
-          data: { feedLine: true },
+          data: { feedLine: true, ...(line.said ? { said: line.said } : {}) },
         });
         await this.host.settling.closing.closeTask(record.id, {
           status: "done",
@@ -391,31 +395,56 @@ export class InPlaceWork {
    */
   private async inPlaceDone(
     facts: InPlaceFacts | InPlacePull,
-    folder: string,
-  ): Promise<string | undefined> {
+    repo: Pick<RepoView, "path" | "origin">,
+  ): Promise<{ text: string; said?: Said } | undefined> {
     if (isPullRepair(facts)) {
       const pull = await this.options
         .readPull?.(facts.after_id, facts.pull.number)
         .catch(() => undefined);
       if (pull?.state !== "closed") return undefined;
-      return `The pull request ${facts.pull.label} is ${pull.merged ? "merged" : "closed"} where the project lives.`;
+      return {
+        text: `The pull request ${facts.pull.label} is ${pull.merged ? "merged" : "closed"} where the project lives.`,
+      };
     }
-    // A repair that never read a default branch - the folder was missing,
+    const folder = repo.path;
+    // A repair that never read the branch work goes into - the folder was missing,
     // or named none - reads it from the folder as it stands now (INF-572).
-    const branch =
+    let branch =
       facts.branch ??
       (typeof this.options.workspace.folderDefaultBranch === "function"
         ? await this.options.workspace.folderDefaultBranch(folder).catch(() => "")
         : "");
-    if (!branch) return undefined;
-    const current = await this.options.workspace
-      .folderCurrent(folder, branch, facts.reach)
-      .catch(() => false);
-    if (!current) return undefined;
-    if (facts.cause === "missing") {
-      return `The project's folder is back: clean, on ${branch} and level with origin's ${branch}.`;
+    // A project with no address has no origin to name that branch: its work
+    // merges into the branch its folder has checked out, where a merged close
+    // reads its commit, so a repair standing for such a project closes once
+    // that branch holds the merged version (#1854, #1978).
+    if (!branch && !repo.origin && typeof this.options.workspace.folderCheckedOut === "function") {
+      branch = await this.options.workspace.folderCheckedOut(folder).catch(() => "");
     }
-    return folderUpToDateLine(branch, facts.reach);
+    if (!branch) return undefined;
+    // Such a project has no remote branch to be level with either: with no
+    // merged version known, its folder is done once it is clean on its
+    // branch, as a missing folder that came back is, and its line names no
+    // origin (#1854, #1978).
+    const local = !repo.origin && !facts.reach;
+    const current = await (local
+      ? this.options.workspace.folderClean(folder, branch)
+      : this.options.workspace.folderCurrent(folder, branch, facts.reach)
+    ).catch(() => false);
+    if (!current) return undefined;
+    if (local) {
+      return saidLine(
+        said(facts.cause === "missing" ? "feedProjectFolderBack" : "feedProjectFolderUpToDate", {
+          branch,
+        }),
+      );
+    }
+    if (facts.cause === "missing" && repo.origin) {
+      return {
+        text: `The project's folder is back: clean, on ${branch} and level with origin's ${branch}.`,
+      };
+    }
+    return { text: folderUpToDateLine(branch, facts.reach) };
   }
 }
 

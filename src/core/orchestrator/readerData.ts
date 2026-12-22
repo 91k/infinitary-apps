@@ -9,7 +9,7 @@ import {
   cardAnswersSchema,
 } from "@shared/cards";
 import * as m from "@shared/i18n/messages.generated";
-import { fenced, fencedAnswer, fencedListReminder } from "@shared/outsideData";
+import { fenced, fencedAnswer, fencedListReminder, withoutFences } from "@shared/outsideData";
 import { cutText } from "@shared/textCut";
 import type { TimelineEntry } from "@shared/timeline";
 import type { TaskEvent } from "../storage/taskEventStore";
@@ -111,18 +111,26 @@ export function servedCardLine(
 
 /**
  * A task's title as an agent reads it: one an unsafe data reader filed as
- * a follow-up is the reader's words, so it is marked the same on every
- * read; any other task's title is as written. `origins` are the tasks it
- * was found in (`TaskGraph.discoveredOrigins`).
+ * a follow-up is the reader's words, and so is the copy Start again files
+ * from it, so it is marked the same on every read; any other task's title
+ * is as written. The graph names the tasks the title was written in
+ * (`TaskGraph.titleOrigins`).
  */
 export function servedTaskTitle(
   task: { id: string; title: string },
-  origins: readonly Origin[],
+  graph: TitleGraph,
   form: "answer" | "line",
 ): string {
-  if (!origins.some((origin) => origin.shape?.unsafe_data_reader === true)) return task.title;
+  if (!readerWroteTitle(task.id, graph)) return task.title;
   const key = `task:${task.id}`;
   return form === "answer" ? readerSavedAnswer(key, task.title) : readerSavedLine(key, task.title);
+}
+
+export type TitleGraph = { titleOrigins(id: string): readonly Origin[] };
+
+/** Whether an unsafe data reader wrote a task's title (`TaskGraph.titleOrigins`). */
+export function readerWroteTitle(taskId: string, graph: TitleGraph): boolean {
+  return graph.titleOrigins(taskId).some((origin) => origin.shape?.unsafe_data_reader === true);
 }
 
 /**
@@ -167,6 +175,58 @@ export function withReaderDataReminder(text: string): string {
 /** Whether text holds a reader-data span. */
 export function holdsReaderData(text: string): boolean {
   return text.includes(`[[${READER_DATA_LABEL} fence=`);
+}
+
+/**
+ * A reader's saved words as a person reads them: the record keeps them
+ * marked for every agent that reads it, and the person's screens show the
+ * words alone (docs/agents-reach.md, "An unsafe data reader").
+ */
+export function withoutReaderMarks(text: string): string {
+  return withoutFences(text, READER_DATA_LABEL);
+}
+
+/**
+ * A read served to the person's screens, every string in it without
+ * reader-data marks. A part holding none comes back as the same value, so
+ * a read with no reader's words in it is never copied.
+ */
+export function withoutReaderMarksIn<T>(value: T): T {
+  return shownValue(value) as T;
+}
+
+// A long record's read runs to megabytes in many thousands of parts, nearly
+// all holding no mark: the walk allocates nothing until a part changes.
+function shownValue(value: unknown): unknown {
+  if (typeof value === "string") return withoutReaderMarks(value);
+  if (Array.isArray(value)) {
+    let shown: unknown[] | undefined;
+    for (let index = 0; index < value.length; index++) {
+      const item: unknown = value[index];
+      const next = shownValue(item);
+      if (next === item) continue;
+      shown ??= value.slice();
+      shown[index] = next;
+    }
+    return shown ?? value;
+  }
+  if (
+    value === null ||
+    typeof value !== "object" ||
+    Object.getPrototypeOf(value) !== Object.prototype
+  )
+    return value;
+  const fields = value as Record<string, unknown>;
+  let shown: Record<string, unknown> | undefined;
+  for (const key in fields) {
+    if (!Object.hasOwn(fields, key)) continue;
+    const item = fields[key];
+    const next = shownValue(item);
+    if (next === item) continue;
+    shown ??= { ...fields };
+    shown[key] = next;
+  }
+  return shown ?? value;
 }
 
 /**

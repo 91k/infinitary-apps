@@ -3,6 +3,13 @@ import { chmodSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "
 import { availableParallelism } from "node:os";
 import { basename, join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import {
+  DESKTOP_GROUPS,
+  PARALLEL_GROUPS,
+  PROJECT_DESKTOP_GROUPS,
+  PROJECT_MAC_GROUP,
+  selectLanes,
+} from "../scripts/check-lanes.mjs";
 import { sharesOneApp } from "../scripts/e2e-alone.ts";
 import { budget, linuxParts } from "../scripts/journey-budget.ts";
 import {
@@ -111,19 +118,29 @@ describe("a release's own queues", () => {
   const placed = (dryRun: "true" | "false", vars: Record<string, string>) => {
     const needs = { resolve: { outputs: { dry_run: dryRun } } };
     const passed = (id: string, input: string) =>
-      workflowValue(release[id]?.with?.[input] ?? "", { needs, vars });
+      workflowString(release[id]?.with?.[input] ?? "", { needs, vars });
     const updateIn = (id: string) =>
       workflowValue(update?.["runs-on"] ?? "", { inputs: { runner: passed(id, "runner") }, vars });
-    // Every Mac lane of verify's, each a job of its own (INF-2779), starts in one place.
-    const verify = ["mac", "parallel", "desktop-1", "desktop-2"].map((lane) =>
+    // Every Mac lane of verify's, each a job of its own (INF-2779), starts in
+    // one place: GitHub's Macs, a dry run's too (the captain's pick on INF-9932),
+    // but the desktop lane's last group, on the project's Mac (batches #796
+    // and #805).
+    const lanePlace = (lane: string) =>
       workflowValue(verifyLane?.["runs-on"] ?? "", {
         matrix: { lane },
-        inputs: { mac_runner: passed("verify", "mac_runner") },
+        inputs: {
+          mac_runner: passed("verify", "mac_runner"),
+          native_runner: passed("verify", "native_runner"),
+          project_mac_runner: passed("verify", "project_mac_runner"),
+        },
         vars,
-      }),
-    );
+      });
+    const verify = ["mac", ...PARALLEL_GROUPS, ...DESKTOP_GROUPS]
+      .filter((lane) => lane !== PROJECT_MAC_GROUP)
+      .map(lanePlace);
     return {
       verify: new Set(verify).size === 1 ? verify[0] : verify,
+      projectMac: lanePlace(PROJECT_MAC_GROUP),
       sign: workflowValue(release.release?.["runs-on"] ?? "", { needs, vars }),
       update: updateIn("update"),
       publish: workflowValue(release.publish?.["runs-on"] ?? "", { needs, vars }),
@@ -132,7 +149,8 @@ describe("a release's own queues", () => {
 
   it("sends a publishing run's Mac jobs to the release queues of their place kind", () => {
     expect(placed("false", { ...ordinary, ...queues })).toEqual({
-      verify: "mini-mac-release-any",
+      verify: "macos-15",
+      projectMac: "mini-mac-release-any",
       sign: "mini-mac-release-real",
       update: "mini-mac-release-virtual",
       publish: "mini-mac-release-virtual",
@@ -148,7 +166,8 @@ describe("a release's own queues", () => {
 
   it("keeps a dry run on the ordinary queues, so a rehearsal never takes a release's place", () => {
     expect(placed("true", { ...ordinary, ...queues })).toEqual({
-      verify: "mini-mac-any",
+      verify: "macos-15",
+      projectMac: "mini-mac-any",
       sign: "mini-mac-real",
       update: "mini-mac-virtual",
       publish: "mini-mac-virtual",
@@ -157,7 +176,8 @@ describe("a release's own queues", () => {
 
   it("keeps today's routing while the release kinds are unset", () => {
     const today = {
-      verify: "mini-mac-any",
+      verify: "macos-15",
+      projectMac: "mini-mac-any",
       sign: "mini-mac-real",
       update: "mini-mac-virtual",
       publish: "mini-mac-virtual",
@@ -165,7 +185,7 @@ describe("a release's own queues", () => {
     expect(placed("false", ordinary)).toEqual(today);
     expect(placed("true", ordinary)).toEqual(today);
     expect(workflowValue(testflight?.["runs-on"] ?? "", { vars: ordinary })).toBe("mini-mac-real");
-    expect(placed("false", {})).toEqual({ ...today, verify: "macos-15", sign: "macos-15" });
+    expect(placed("false", {})).toEqual({ ...today, projectMac: "macos-15", sign: "macos-15" });
     // With only the ordinary kinds named, a publishing run goes where a dry run goes.
     const plain = {
       MAC_QUEUES: JSON.stringify({
@@ -175,7 +195,8 @@ describe("a release's own queues", () => {
       }),
     };
     const ordinaryKinds = {
-      verify: "mini-mac-split",
+      verify: "macos-15",
+      projectMac: "mini-mac-split",
       sign: "mini-mac-sign",
       update: "mini-mac-light",
       publish: "mini-mac-light",
@@ -235,7 +256,13 @@ describe("each Mac job's kind", () => {
       "mini-mac-any",
     ],
     ["verify.yml", "lane", { matrix: { lane: "desktop-1" }, inputs: {} }, "split", "mini-mac-any"],
-    ["journeys.yml", "affected-journeys", { inputs: {} }, "journeys", "mini-mac-any"],
+    [
+      "journeys.yml",
+      "affected-journeys",
+      { inputs: {}, needs: { "choose-journeys": { outputs: { "project-mac": "true" } } } },
+      "journeys",
+      "mini-mac-any",
+    ],
     ["phone.yml", "scene-evidence", {}, "light", "mini-mac-any"],
     ["ios-release.yml", "testflight", {}, "testflight", "mini-mac-real"],
     ["mac-installer.yml", "build", { inputs: {} }, "build", "mini-mac-virtual"],
@@ -294,7 +321,8 @@ describe("each Mac job's kind", () => {
     const split = (runner: string, desktop: string) => ({
       "linux-checks": "ubuntu-24.04",
       mac: runner,
-      ...Object.fromEntries([1, 2, 3, 4].map((group) => [`parallel-${group}`, runner])),
+      "mac-unit": runner,
+      ...Object.fromEntries(PARALLEL_GROUPS.map((group) => [group, runner])),
       "desktop-1": desktop,
       "desktop-2": desktop,
     });
@@ -307,6 +335,7 @@ describe("each Mac job's kind", () => {
     expect(placed(batch, before)).toEqual({
       "linux-checks": "ubuntu-24.04",
       mac: "q-release-split",
+      "mac-unit": "q-release-split",
       parallel: "q-release-split",
       "desktop-1": "q-release-split",
       "desktop-2": "q-release-split",
@@ -315,6 +344,108 @@ describe("each Mac job's kind", () => {
       split("macos-15-intel", "q-split"),
     );
   });
+
+  // The captain's pick on INF-9932, once the organization had GitHub's
+  // Enterprise plan: every batch and alpha Mac lane runs on GitHub's Macs,
+  // in enough groups to end near the Linux lanes, so the compute Macs' places
+  // are left to phone checks, whatever MAC_QUEUES names. Batch #796 sent the
+  // move back: the freeze journey reached its processor-time line on GitHub's
+  // Mac, and batch #805 sent it back again when the quiet messages journey
+  // reached its time limit there, so the desktop lane's last group keeps the
+  // project's Mac.
+  const placeCall = (
+    file: "batch-checks.yml" | "release.yml",
+    named: Record<string, string>,
+    retry?: string,
+  ): { lanes: string[]; placed: Record<string, unknown> } => {
+    const caller = loadYamlFile(`.github/workflows/${file}`) as {
+      jobs: Record<string, { with: Record<string, string> }>;
+    };
+    const verify = jobs("verify.yml").lane!;
+    const vars = { MAC_QUEUES: JSON.stringify(named) };
+    const passed =
+      caller.jobs[retry ? "mac-retry" : file === "release.yml" ? "verify" : "sweep"]!.with;
+    const needs = {
+      "read-mac-retry": { outputs: { lanes: JSON.stringify([retry]) } },
+      resolve: { outputs: { dry_run: "false" } },
+    };
+    const inputs = {
+      mac_runner: workflowString(passed.mac_runner!, { vars, needs }),
+      native_runner: workflowString(passed.native_runner!, { vars, needs }),
+      project_mac_runner: workflowString(passed.project_mac_runner!, { vars, needs }),
+      lanes: retry ? (workflowValue(passed.lanes!, { needs }) as string) : "",
+    };
+    // verify.yml's request job selects the named lanes (scripts/check-lanes.mjs).
+    const request = inputs.lanes
+      ? {
+          outputs: {
+            lanes: JSON.stringify(
+              selectLanes(JSON.parse(inputs.lanes), PARALLEL_GROUPS, DESKTOP_GROUPS).lanes,
+            ),
+          },
+        }
+      : {};
+    const lanes = workflowValue(String(verify.strategy?.matrix?.lane), {
+      inputs,
+      vars,
+      needs: { request },
+    }) as string[];
+    const placed = Object.fromEntries(
+      lanes.map((lane) => [
+        lane,
+        workflowValue(verify["runs-on"]!, { inputs, vars, matrix: { lane } }),
+      ]),
+    );
+    return { lanes, placed };
+  };
+
+  it.each(["batch-checks.yml", "release.yml"] as const)(
+    "runs the Mac lanes of %s on GitHub's Macs in the catalog's groups and the last desktop group on the project's",
+    (file) => {
+      const compute = {
+        native: "macos-15",
+        release_split: "mini-mac-release-split",
+        split: "mini-mac-split",
+      };
+      for (const [named, project] of [
+        [compute, "mini-mac-release-split"],
+        [{}, "macos-15"],
+      ] as const) {
+        const { lanes, placed } = placeCall(file, named);
+        expect(lanes).toEqual([
+          "linux-checks",
+          "mac",
+          "mac-unit",
+          ...PARALLEL_GROUPS,
+          ...DESKTOP_GROUPS,
+        ]);
+        // At most 18 of GitHub's Macs at once (INF-10880): the organization's
+        // 50 also hold an alpha's run, journey requests and contributors'.
+        expect(
+          Object.values(placed).filter((runner) => runner === "macos-15").length,
+        ).toBeLessThanOrEqual(named === compute ? 18 : 19);
+        const { "linux-checks": linux, [PROJECT_MAC_GROUP]: projectMac, ...mac } = placed;
+        expect(linux).toBe("ubuntu-24.04");
+        expect(projectMac).toBe(project);
+        expect(new Set(Object.values(mac))).toEqual(new Set(["macos-15"]));
+      }
+      // An allocation retry asks for the one group GitHub never placed, on the same Macs.
+      expect(
+        placeCall(
+          file,
+          { native: "macos-15", release_split: "mini-mac-release-split" },
+          "desktop-3",
+        ).placed,
+      ).toEqual({ "desktop-3": "macos-15" });
+      expect(
+        placeCall(
+          file,
+          { native: "macos-15", release_split: "mini-mac-release-split" },
+          "parallel-7",
+        ).placed,
+      ).toEqual({ "parallel-7": "macos-15" });
+    },
+  );
 
   // INF-5571's approved plan, part 5: a publishing release's signed installer
   // build asks for the release_build queue, which the placement service starts
@@ -374,7 +505,12 @@ describe("each Mac job's kind", () => {
               vars,
               matrix,
               inputs: {},
-              needs: publishing(true),
+              // A journey request's part bound for the project's Mac; any
+              // other part runs on GitHub's macos-15, which needs no kind.
+              needs: {
+                ...publishing(true),
+                "choose-journeys": { outputs: { "project-mac": "true" } },
+              },
             });
           const before = runner({ ...today, MAC_QUEUES: "{}" });
           const configured = runner({ ...today, MAC_QUEUES: JSON.stringify(queues) });
@@ -421,21 +557,16 @@ describe("each Mac job's kind", () => {
 
   // INF-6330's approved plan (option D): on GitHub's Macs, a machine of the
   // job's own, the journeys take every core but one, and the parallel lanes
-  // run in the four parallel jobs and the mac job.
+  // run in the parallel jobs and the mac job.
   it("gives a GitHub Mac's journeys every core but one", () => {
-    for (const lane of ["parallel-1", "parallel-4", "mac", "desktop-1"])
+    for (const lane of ["parallel-1", "parallel-6", "desktop-1", "desktop-5"])
       expect(journeysRun(lane, { cores: "3", hosted: true }), lane).toContain(" --workers=2 ");
   });
 
   it.each([
     ["the project's Macs", false, "", ["parallel", "mac"]],
-    ["GitHub's Macs", true, "", ["parallel-1", "parallel-2", "parallel-3", "parallel-4", "mac"]],
-    [
-      "GitHub's Macs, journeys part",
-      true,
-      "journeys",
-      ["parallel-1", "parallel-2", "parallel-3", "parallel-4"],
-    ],
+    ["GitHub's Macs", true, "", [...PARALLEL_GROUPS, "mac"]],
+    ["GitHub's Macs, journeys part", true, "journeys", PARALLEL_GROUPS],
     ["the project's Macs, journeys part", false, "journeys", ["parallel"]],
   ] as const)(
     "runs every parallel journey once across the jobs on %s",
@@ -448,6 +579,19 @@ describe("each Mac job's kind", () => {
       expect(files.toSorted()).toEqual(laneFiles("parallel").map(fileArgument).toSorted());
     },
   );
+
+  it.each([
+    ["the project's Macs", false, PROJECT_DESKTOP_GROUPS],
+    ["GitHub's Macs", true, DESKTOP_GROUPS],
+  ] as const)("runs every desktop journey once across the jobs on %s", (_where, hosted, jobs) => {
+    const runs = jobs.map((lane) =>
+      journeysRun(lane, { cores: "3", hosted: hosted && lane !== PROJECT_MAC_GROUP })
+        .split(" ")
+        .filter((word) => word.startsWith("/tests/")),
+    );
+    expect(runs.every((files) => files.length > 0)).toBe(true);
+    expect(runs.flat().toSorted()).toEqual(laneFiles("desktop").map(fileArgument).toSorted());
+  });
 });
 
 /**
@@ -470,8 +614,13 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     "release.yml:resolve",
     "release.yml:notes",
     "release.yml:phone",
+    "release.yml:zip",
     // INF-2498's plan, piece 2: the uploads, on a machine GitHub hosts.
     "release.yml:upload",
+    // INF-14511's goal: the shared card page's archive, built beside the release's other Linux jobs.
+    "release.yml:share-page",
+    // Its browsers' system libraries install with sudo, which only GitHub's hosted machines give.
+    "share-page.yml:browsers",
     "ios-release.yml:resolve",
     // The Apple readiness job must not bring its credentials onto the fleet.
     "ios-release.yml:preflight",
@@ -479,6 +628,17 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     "ios-release.yml:external",
     // Its token alone may write, so it never reaches the fleet (INF-7716's plan, part 4).
     "ios-release.yml:tag",
+    // The Android app's Play release (docs/android.md, "Releases on Google Play"): the upload key and Play's
+    // service account never reach the fleet, and its tag job's token alone may write.
+    "android-release.yml:resolve",
+    "android-release.yml:bundle",
+    "android-release.yml:upload",
+    "android-release.yml:internal",
+    "android-release.yml:tag",
+    "android-release.yml:move",
+    "android-play-pictures.yml:build",
+    "android-play-pictures.yml:capture",
+    "android-play-pictures.yml:listing",
     // The App Store step, its watch and its preflight hold the Apple key and the release settings, as the readiness job does.
     "app-store.yml:prepare",
     "app-store.yml:apple",
@@ -487,6 +647,13 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     "app-store-watch.yml:submitted-version",
     "app-store-preflight.yml:tool",
     "app-store-preflight.yml:contact",
+    // It writes the computer's own Chrome policy as root, so it runs only on a
+    // throwaway machine GitHub hosts (docs/testing.md, "The installed browser policy check on request").
+    "installed-browser-policy.yml:policy",
+    // It writes Claude Code's own managed policy as root (docs/testing.md, "The Claude managed tier check on request").
+    "claude-managed-tier.yml:tier",
+    // The AppImage restart check needs FUSE, which a container has none of.
+    "appimage-relaunch.yml:restart",
     // Its callers (INF-2441): main.yml, the swept batch and a Linux-only request.
     "linux-startup.yml:runtime-facts",
     // INF-2465: main's wait for the alpha cut, which main.yml alone calls;
@@ -497,6 +664,8 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     // The swept batch and main's sort of each push (INF-2430's plan, piece 3).
     "main.yml:sort",
     "main.yml:covered",
+    // Main's mark of a push a batch partly covered.
+    "main.yml:partial",
     // Main's stop on a push that merged an outside pull request (INF-6982).
     "main.yml:outside",
     // Main's last job, which dispatches its alpha cut (INF-3738).
@@ -526,6 +695,22 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     // The batch's reading of its Windows-relevant files (INF-4243's pick:
     // "On each combined batch that touches Windows-relevant files").
     "batch-checks.yml:windows-paths",
+    // The Android check, on GitHub's free hosted Ubuntu by the approved Android
+    // plan (INF-10335): its emulator needs the hosted image's KVM, and the
+    // batch's reading of its Android files is plain Node, as the Windows one is.
+    "android.yml:replace-older-request",
+    "android.yml:checks",
+    "android.yml:request",
+    "android.yml:journeys",
+    // The release launch check, which the Android check and the Play release call: its emulator needs the hosted
+    // image's KVM, and the release runs it on the signed bundle off the fleet.
+    "android-release-launch.yml:build",
+    "android-release-launch.yml:launch",
+    "batch-checks.yml:android-paths",
+    // The deletion of the Gradle cache a failed Android cache fill, or its second try, saved, which holds an Actions
+    // write token (docs/testing.md, "The Android check on request").
+    "android-cache.yml:discard",
+    "android-cache.yml:discard-refill",
     // The batch's release notes check and phone contract flag: plain Node
     // reading the batch's commits, as release.yml's notes job does.
     "batch-checks.yml:notes",
@@ -540,6 +725,8 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     // An outside contributor's pull request reads what its change reaches
     // on GitHub's machines alone (docs/public-ci.md, "Outside contributors").
     "contributors.yml:paths",
+    "contributor-stop.yml:watch",
+    "contributor-stop.yml:stop",
     // The contributor agreement check, which holds a write token for an
     // outside pull request (docs/public-ci.md, "Outside contributors").
     "contributor-agreement.yml:check",
@@ -571,6 +758,9 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     "mac-placement-probe.yml:on-failure",
     "mac-placement-probe.yml:verdict",
   ];
+  // INF-9050 (arm64-build-check): ARM64 Linux package jobs always run on
+  // GitHub's free ubuntu-24.04-arm runner, never on x64 LINUX_RUNNER.
+  const hostedAlwaysArm64 = ["linux-packages.yml:build-arm64", "linux-packages.yml:check-arm64"];
   // DOP-251's plan: each kind is one stage of moving Linux jobs to the Mac
   // mini's Linux guests (docs/testing.md, "Each Linux job's kind").
   const queues: Record<string, string[]> = {
@@ -584,8 +774,16 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
       "docs-site.yml:build-and-check",
       // INF-7175: a dealt phone check's join of its jobs' part times reads small JSON files with plain Node.
       "phone.yml:part-times",
+      // The measured test times' daily refresh rebuilds two JSON records with plain Node.
+      "test-times.yml:refresh",
     ],
-    light_gate: ["journeys.yml:replace-older-request"],
+    light_gate: [
+      "journeys.yml:replace-older-request",
+      "phone.yml:replace-older-request",
+      "journeys.yml:mark-the-change-proved",
+      "ci.yml:cancel-journeys",
+      "ci.yml:hold-for-journeys",
+    ],
     // The batch's watch polls its run for about 40 minutes, so the project's
     // home sends it off GitHub's Linux machines (the captain's pick in the
     // velocity review of 2026-11-30); only this project's own batch reaches it.
@@ -613,6 +811,7 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
       "ci.yml:reached-tests-wide-parts",
       "ci.yml:browser-tests",
       "ci.yml:build",
+      "ci.yml:journeys-list",
       // The batch's regeneration of the phone's generated files, which installs as the code checks do.
       "batch-checks.yml:regenerate",
     ],
@@ -656,6 +855,11 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
         if (hostedAlways.includes(`${file}:${id}`)) {
           expect(hosted, name).toBe("ubuntu-24.04");
           expect(runner({ LINUX_RUNNER: "shell-pc-linux" }), name).toBe("ubuntu-24.04");
+          continue;
+        }
+        if (hostedAlwaysArm64.includes(`${file}:${id}`)) {
+          expect(hosted, name).toBe("ubuntu-24.04-arm");
+          expect(runner({ LINUX_RUNNER: "shell-pc-linux" }), name).toBe("ubuntu-24.04-arm");
           continue;
         }
         // INF-2539's audit: one hosted image everywhere, never the moving `ubuntu-latest`.
@@ -702,6 +906,7 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     "linux-startup.yml:runtime-facts",
     "linux-packages.yml:build",
     "linux-packages.yml:check",
+    ...hostedAlwaysArm64,
     ...gate,
     ...hostedAlways,
   ])
@@ -712,9 +917,8 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
 });
 
 /**
- * INF-5159: a journey whose far computer is this one needs an SSH server and
- * an x64 chip there, and a compute Mac's arm64 Linux guest has neither, so
- * its tests skipped there and the untagged-skip step failed the request. A
+ * INF-5159: a journey whose far computer is this one needs an SSH server
+ * there, which a compute Mac's arm64 Linux guest lacks, so its tests skipped there and the untagged-skip step failed the request. A
  * journey request's Linux part that holds one keeps LINUX_RUNNER's places
  * while LINUX_QUEUES sends the journeys kind to the queue that overflows to
  * those guests; every other part still takes that queue (docs/testing.md,
@@ -1084,11 +1288,21 @@ describe("a release's hosted machines", () => {
  * project's own machine.
  */
 describe("windows.yml's runners", () => {
-  type Job = { "runs-on"?: string };
-  const jobs = (loadYamlFile(".github/workflows/windows.yml") as { jobs: Record<string, Job> })
-    .jobs;
-  const runner = (id: string, vars: Record<string, string>, hosted = false) =>
-    workflowValue(jobs[id]?.["runs-on"] ?? "", { vars, inputs: { hosted } });
+  type Job = { "runs-on"?: string; with?: Record<string, string> };
+  const jobsOf = (file: string) =>
+    (loadYamlFile(`.github/workflows/${file}`) as { jobs: Record<string, Job> }).jobs;
+  const jobs = jobsOf("windows.yml");
+  const runner = (
+    id: string,
+    vars: Record<string, string>,
+    hosted = false,
+    inputs: Record<string, unknown> = {},
+  ) => workflowValue(jobs[id]?.["runs-on"] ?? "", { vars, inputs: { hosted, ...inputs } });
+  /** The queue a caller's `windows` job passes, read from its own file. */
+  const queue = (file: string, contexts: Record<string, unknown>) =>
+    workflowString(jobsOf(file).windows?.with?.queue ?? "", contexts);
+  const publishing = { needs: { resolve: { outputs: { dry_run: "false" } } } };
+  const rehearsal = { needs: { resolve: { outputs: { dry_run: "true" } } } };
 
   it("builds on hosted Windows unless a place is named, and always when hosted", () => {
     expect(runner("build", {})).toBe("windows-2025");
@@ -1096,8 +1310,37 @@ describe("windows.yml's runners", () => {
     expect(runner("build", { WINDOWS_RUNNER: "shell-pc-windows" }, true)).toBe("windows-2025");
   });
 
-  it("checks the installer on the clean Windows 11 machine whatever else is set", () => {
-    expect(runner("check", {})).toBe("shell-pc-win11");
-    expect(runner("check", { WINDOWS_CLEAN_RUNNER: "clean" })).toBe("clean");
-  });
+  it.each(["check", "update"])(
+    "runs %s on the clean Windows 11 machine whatever else is set",
+    (id) => {
+      expect(runner(id, {})).toBe("shell-pc-win11");
+      expect(runner(id, { WINDOWS_CLEAN_RUNNER: "clean" })).toBe("clean");
+    },
+  );
+
+  /**
+   * The PC's placement service starts a release's fresh Windows 11 jobs first,
+   * then a merge batch's, then every other run's, and each needs a label of its
+   * own, since GitHub gives a new runner the oldest job of its label.
+   */
+  it.each(["check", "update"])(
+    "asks for %s's own label for a publishing release and a merge batch",
+    (id) => {
+      const at = (passed: string) => runner(id, {}, false, { queue: passed });
+      expect(at(queue("release.yml", publishing))).toBe("shell-pc-win11-release");
+      expect(at(queue("batch-checks.yml", { inputs: { trigger: "Merge batch" } }))).toBe(
+        "shell-pc-win11-batch",
+      );
+      // A rehearsal waits in the ordinary queue, as its Mac jobs do.
+      expect(at(queue("release.yml", rehearsal))).toBe("shell-pc-win11");
+      // A request names no queue, and a contributor's call passes none.
+      expect(jobsOf("contributors.yml").windows?.with).not.toHaveProperty("queue");
+      expect(runner(id, {})).toBe("shell-pc-win11");
+      // The variable still names the one place every queue's job goes.
+      for (const passed of ["release", "batch"])
+        expect(runner(id, { WINDOWS_CLEAN_RUNNER: "clean" }, false, { queue: passed })).toBe(
+          "clean",
+        );
+    },
+  );
 });

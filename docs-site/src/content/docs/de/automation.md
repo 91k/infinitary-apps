@@ -1,5 +1,31 @@
 ---
-source: 2f7263374f0ddb33
+source:
+  start:
+    "09458f6a717028f5"
+  "#where-automations-live":
+    "4d752cdec814c83c"
+  "#make-an-automation":
+    "84dbb4621596ed55"
+  "#when-it-runs":
+    "b5d239e3eb4521b1"
+  "#turn-it-on":
+    "daad71929ed133a3"
+  "#pause-change-or-delete":
+    "efd7220e4a5e77e2"
+  "#automations-from-a-projects-files":
+    "b5be092a38a745e0"
+  "#when-infinitary-is-closed":
+    "75c517d6a88b9a2d"
+  "#history":
+    "2bf386bd4c89b88d"
+  "#what-its-tasks-bring-you":
+    "d3bb156750640d67"
+  "#notes":
+    "5f18c1eb44373f41"
+  "#kept-running":
+    "573c0cd70aaa461d"
+  "#the-automation-panel":
+    "1b9072414d50d0fb"
 title: Automatisierung
 description: Gib deinem ersten Offizier eine Nachricht, die nach Zeitplan oder bei einem Ereignis läuft, und pausiere, ändere oder lies jede davon in den Einstellungen nach.
 ---
@@ -87,14 +113,9 @@ Eine sich wiederholende Automatisierung, die dein erster Offizier von sich aus e
 
 Ein Projekt kann Automatisierungen neben seinem Code aufbewahren, in einem Ordner `.infinitary` ganz oben in seinem Repository.
 Jede Automatisierung besteht aus zwei Dateien in `.infinitary/rules`: einer `.json`-Datei mit ihrem Namen und wann sie läuft, und einer `.md`-Datei mit ihrer Nachricht.
-Infinitary liest sie aus dem Standard-Branch des Projekts und zeigt sie unter **Einstellungen → Automatisierung**, mit der Datei und der Version, aus der sie stammen.
-
-- Eine neue Automatisierung aus den Dateien eines Projekts beginnt als Entwurf und läuft erst, wenn du sie einschaltest.
-- Um ihren Namen, ihre Zeiten oder ihre Nachricht zu ändern, änderst du ihre Dateien im Standard-Branch.
-  **Einrichtung** zeigt sie, bearbeitet sie aber nicht.
-- Eine Änderung, die du selbst zusammengeführt hast, gilt sofort.
-  Jede andere Änderung wartet: Die Automatisierung zeigt **Vorher**, **Nachher** und **Übernehmen** und führt weiter aus, was du freigegeben hast, bis du **Übernehmen** wählst.
-- Eine Datei, die Infinitary nicht verwenden kann, wird auf der Seite des Projekts unter **Einstellungen → Projekte** genannt, und die Automatisierung, die sie festlegt, behält ihre zuletzt übernommene Version.
+Infinitary liest sie aus dem Standard-Branch des Projekts und zeigt sie hier als Entwürfe, die erst laufen, wenn du sie einschaltest.
+Um eine zu ändern, änderst du ihre Dateien: Eine Änderung, die Infinitary nicht zusammengeführt hat, wartet auf der Seite der Automatisierung auf **Übernehmen**.
+Unter [Projektdateien](/de/project-files/#automations) findest du ein Beispiel, jeden Zeitplan und seine Grenzen.
 
 ## Wenn Infinitary geschlossen ist {#when-infinitary-is-closed}
 
@@ -142,7 +163,7 @@ Sie sind Ratschläge, nie Anweisungen.
 
 ## Läuft weiter {#kept-running}
 
-Unter der Liste zeigt **Läuft weiter** Jobs, die ein Crewmitglied auf deine Bitte eingerichtet hat und die nach dem Schließen seiner Aufgabe weiterlaufen.
+Unter der Liste zeigt **Läuft weiter** Jobs, die ein Crewmitglied auf deine Bitte eingerichtet hat und die weiterlaufen, wenn seine Aufgabe geschlossen wird oder auf einen anderen Computer wechselt.
 **Prüfen** sieht nach, ob ein Job noch läuft, und **Entfernen** nimmt ihn weg.
 
 ## Das Automatisierungs-Panel {#the-automation-panel}

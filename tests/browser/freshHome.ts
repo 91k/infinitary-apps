@@ -1,4 +1,4 @@
-import { type CardDraft, type CardDraftChange, emptyDraft } from "@shared/cardDrafts";
+import type { CardDraft } from "@shared/cardDrafts";
 import { DEFAULT_CARD_OVERLAY } from "@shared/cardOverlay";
 import { DEFAULT_SAVED_KEYMAP } from "@shared/keymap";
 import { DEFAULT_KEY_REMINDERS } from "@shared/keyReminders";
@@ -9,7 +9,10 @@ import "../helpers/browserProvided";
 import { InstalledKeymap } from "../../src/main/keyboard";
 import { builtinManifest } from "../../src/renderer/src/plugins/builtin/manifest";
 import type { FreshHomeAnswers } from "../helpers/browserProvided";
+import { draftStandIn } from "../helpers/cardDraftStandIn";
 import { type Answers, NoAnswer } from "./bridge";
+
+export { draftStandIn };
 
 /**
  * The answers a fresh home gives the window (docs/testing.md, "The browser
@@ -34,14 +37,18 @@ export async function seededHome(input?: unknown): Promise<Answers> {
 
 /**
  * The Settings sections the app declares that `home` offers: Secrets only
- * where the home keeps protected storage, as its own answer says
- * (docs/secrets.md), which a fresh home does not.
+ * where the home keeps protected storage or task browsers, as its own
+ * answers say (docs/secrets.md, "A build without protected storage"); a
+ * fresh home keeps no protected storage.
  */
 export function offeredSettingsSections(home: Answers) {
   const secrets = home["inf:secrets:shown"];
-  const secretsShown = typeof secrets === "object" && secrets.shown;
+  const sites = home["inf:browser:sign-ins"];
+  const secretsOffered =
+    (typeof secrets === "object" && secrets.shown) ||
+    (typeof sites === "object" && sites.available);
   return builtinManifest.contributes.settingsSections.filter(
-    (section) => section.id !== "secrets" || secretsShown,
+    (section) => section.id !== "secrets" || secretsOffered,
   );
 }
 
@@ -113,6 +120,23 @@ function homeAnswers({ plain, asked }: FreshHomeAnswers): Answers {
       pastes: true,
       outside: false,
     },
+    // A home keeps only its own first mate (src/main/shell.ts, firstMatesView), so the
+    // window draws no switcher; at a first launch a join replaces it, as joining always has.
+    "inf:devices:first-mates": {
+      shown: "own",
+      rows: [
+        {
+          id: "own",
+          name: "Sam's Mac mini",
+          own: true,
+          reach: "shown",
+          runsWork: false,
+          listedAsWork: false,
+        },
+      ],
+      joinsByAddress: true,
+      keeps: false,
+    },
     // A Mac opens its Sharing settings (src/main/ipc/index.ts).
     "inf:devices:open-sharing": { ok: true },
     "inf:voice:recognizer": { where: "window" },
@@ -134,49 +158,5 @@ function homeAnswers({ plain, asked }: FreshHomeAnswers): Answers {
     // A card's unsent draft (docs/card-authoring.md, "Unsent picks follow
     // you"), kept as the core keeps it (`draftStandIn`).
     "inf:cards:draft": drafts.change,
-  };
-}
-
-/**
- * The first mate's computer's drafts as `CardDrafts` keeps them, for a
- * browser test, which draws one window: `change` answers that window's
- * `inf:cards:draft` request, and `elsewhere` is another window's change,
- * whose draft the test pushes. A part changed after the request's `since`
- * keeps the newer value, and every part taken moves to one new revision.
- */
-export function draftStandIn(seed: readonly CardDraft[]) {
-  const drafts = new Map(seed.map((draft) => [draft.cardId, draft]));
-  // Each part's revision, by card: a seeded part counts from its draft's.
-  const revisions = new Map<string, Map<string, number>>();
-  const partsOf = (change: Omit<CardDraftChange, "since">) => [
-    ...(change.answers ?? []).map((answer) => `answer:${answer.name}`),
-    ...(change.words !== undefined ? ["words"] : []),
-    ...(change.notes !== undefined ? ["notes"] : []),
-  ];
-  const change = (cardId: string, asked: CardDraftChange): { draft: CardDraft } => {
-    const held = drafts.get(cardId) ?? emptyDraft(cardId);
-    const kept = revisions.get(cardId) ?? new Map<string, number>();
-    const newer = (part: string) => (kept.get(part) ?? 0) > asked.since;
-    const revision = held.revision + 1;
-    const answers = new Map(held.answers.map((answer) => [answer.name, answer]));
-    for (const answer of asked.answers ?? [])
-      if (!newer(`answer:${answer.name}`)) answers.set(answer.name, answer);
-    const draft: CardDraft = {
-      ...held,
-      revision,
-      answers: [...answers.values()],
-      words: asked.words !== undefined && !newer("words") ? asked.words : held.words,
-      notes: asked.notes !== undefined && !newer("notes") ? asked.notes : held.notes,
-    };
-    for (const part of partsOf(asked)) if (!newer(part)) kept.set(part, revision);
-    revisions.set(cardId, kept);
-    drafts.set(cardId, draft);
-    return { draft };
-  };
-  return {
-    change,
-    /** Another window's change, taken over everything this window sent: the draft to push. */
-    elsewhere: (cardId: string, parts: Omit<CardDraftChange, "since">): CardDraft =>
-      change(cardId, { ...parts, since: drafts.get(cardId)?.revision ?? 0 }).draft,
   };
 }

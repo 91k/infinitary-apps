@@ -2,12 +2,12 @@ import { dirname, join } from "node:path";
 import { InMemoryCredentialStore, type ThinkingLevelMap } from "@earendil-works/pi-ai";
 import { ModelRuntime } from "@earendil-works/pi-coding-agent";
 
-import { BEDROCK_PROVIDER_ID, OPENCODE_GO_PROVIDER_ID, PROVIDER_CATALOG } from "@shared/providers";
+import { BEDROCK_PROVIDER_ID, PROVIDER_CATALOG } from "@shared/providers";
 import type { BedrockClaudeSetup } from "../claude/claudeAccess";
 import { bedrockAccountProvider } from "./bedrock";
 import type { BedrockResolver } from "./bedrockConnection";
-import { googleAiPlanGuard } from "./googleAiPlanGuard";
-import { withOpenCodeGoDecisions } from "./openCodeGoDecisions";
+import { googleAiPlanGuards } from "./googleAiPlanGuard";
+import { atProviderStandIn } from "./providerAddress";
 import { storedKeyOnly } from "./storedKeyOnly";
 
 /**
@@ -18,8 +18,10 @@ import { storedKeyOnly } from "./storedKeyOnly";
  * a pi.dev overlay merged over it. The overlay is fetched only when network
  * is allowed, so without it Infinitary's model lists are frozen to whatever
  * pi-ai shipped (that is how grok-4.6 went missing). It adds one
- * unauthenticated, ETag-revalidated GET per signed-in provider per 4h
- * (docs/architecture.md §1 egress list).
+ * unauthenticated, ETag-revalidated GET per signed-in provider per 4h, and
+ * one more per press of an account's Check for new models, which forces it
+ * inside that window (captain-approved 2026-12-03; docs/architecture.md §1
+ * egress list).
  *
  * Captain's hard requirements: a failing pi.dev must never be visible, and
  * nothing the person does may wait on a catalog read (lean model lists,
@@ -113,7 +115,25 @@ export function withHonestReasoning<
   return usable ? model : { ...model, reasoning: false };
 }
 
+/**
+ * The stand-in pi.dev every runtime's catalog asks when its own options name
+ * none: an unpackaged run's `INFINITARY_PI_CATALOG_URL` (`standIns.ts`), so a check of
+ * a live catalog request reaches a local server from every runtime the app
+ * makes, never the real pi.dev. Unset, Pi asks pi.dev itself.
+ */
+let catalogStandIn: string | undefined;
+
+/** Points every runtime made from now on at `url`; the answer puts back the one before. */
+export function standInCatalog(url: string | undefined): () => void {
+  const before = catalogStandIn;
+  catalogStandIn = url;
+  return () => {
+    catalogStandIn = before;
+  };
+}
+
 export async function createModelRuntime(options: ModelRuntimeOptions): Promise<ModelRuntime> {
+  const catalogBaseUrl = options.catalogBaseUrl ?? catalogStandIn;
   const base = {
     authPath: options.authPath,
     modelsPath: options.connectionProvider || options.bedrockAccount ? null : options.modelsPath,
@@ -121,7 +141,7 @@ export async function createModelRuntime(options: ModelRuntimeOptions): Promise<
       ? { credentials: new InMemoryCredentialStore(), refreshOnCreate: false }
       : {}),
     ...(options.modelsStorePath ? { modelsStorePath: options.modelsStorePath } : {}),
-    ...(options.catalogBaseUrl ? { catalogBaseUrl: options.catalogBaseUrl } : {}),
+    ...(catalogBaseUrl ? { catalogBaseUrl } : {}),
   };
   // Offline: the bundled catalog and this store's last overlay, no network.
   const runtime = await ModelRuntime.create({ ...base, allowModelNetwork: false });
@@ -156,11 +176,11 @@ export async function createModelRuntime(options: ModelRuntimeOptions): Promise<
   // whole when none did. Registering fires an unscoped refresh whose pass
   // applies that narrowing, and from then on Pi's rebuilds keep a provider
   // that narrows its own list to its last pass
-  // (patches/@earendil-works__pi-coding-agent@1.5.0.patch). So exactly the
+  // (patches/@earendil-works__pi-coding-agent@1.10.0.patch). So exactly the
   // refreshes the registrations fire are awaited and no other starts beside
   // them: a pass started later supersedes theirs and can land only after this
-  // returns. Every runtime kind registers the Google AI plan guard first; a
-  // Bedrock account's runtime serves no other provider, so beside the guard
+  // returns. Every runtime kind registers the Google AI plan guards first; a
+  // Bedrock account's runtime serves no other provider, so beside the guards
   // it registers only its own.
   const settleRegistrations = async (register: () => void) => {
     registering = [];
@@ -169,7 +189,9 @@ export async function createModelRuntime(options: ModelRuntimeOptions): Promise<
     registering = undefined;
     await Promise.all(fired);
   };
-  await settleRegistrations(() => runtime.registerNativeProvider(googleAiPlanGuard()));
+  await settleRegistrations(() => {
+    for (const guard of googleAiPlanGuards()) runtime.registerNativeProvider(guard);
+  });
   if (options.bedrockAccount) {
     const stock = runtime.getProvider(BEDROCK_PROVIDER_ID);
     if (!stock) throw new Error("Amazon Bedrock models could not be loaded.");
@@ -220,19 +242,19 @@ export async function createModelRuntime(options: ModelRuntimeOptions): Promise<
 
 /**
  * Every offered Pi provider signed in with a key takes it from the account's
- * own store alone (`storedKeyOnly`). Amazon Bedrock is left out: its account
- * runtime registers its own sign-in (`bedrock.ts`), and no other runtime
- * serves it. OpenCode Go also gets its decision models (`openCodeGoDecisions.ts`).
+ * own store alone (`storedKeyOnly`), and every one is served at the stand-in
+ * origin when a run names one (`atProviderStandIn`). Pi keeps its own
+ * registration of a provider neither changes, such as Codex in an installed
+ * app. Amazon Bedrock is left out: its account runtime registers its own
+ * sign-in and address (`bedrock.ts`), and no other runtime serves it.
  */
 function keepKeysInTheStore(runtime: ModelRuntime): void {
   for (const entry of PROVIDER_CATALOG) {
     if (entry.backend !== "pi" || entry.id === BEDROCK_PROVIDER_ID) continue;
     const stock = runtime.getProvider(entry.id);
-    if (!stock?.auth.apiKey) continue;
-    const kept = storedKeyOnly(stock);
-    runtime.registerNativeProvider(
-      entry.id === OPENCODE_GO_PROVIDER_ID ? withOpenCodeGoDecisions(kept) : kept,
-    );
+    if (!stock) continue;
+    const served = storedKeyOnly(atProviderStandIn(stock));
+    if (served !== stock) runtime.registerNativeProvider(served);
   }
 }
 
@@ -255,13 +277,14 @@ export async function createCatalogRuntime(options: {
   fetch: (providers: readonly string[], stop?: AbortSignal) => Promise<void>;
 }> {
   const credentials = new InMemoryCredentialStore();
+  const catalogBaseUrl = options.catalogBaseUrl ?? catalogStandIn;
   const runtime = await ModelRuntime.create({
     // No models.json: the catalog stays Pi's own, never a person's config.
     modelsPath: options.modelsStorePath
       ? join(dirname(options.modelsStorePath), "catalog-only-models.json")
       : null,
     ...(options.modelsStorePath ? { modelsStorePath: options.modelsStorePath } : {}),
-    ...(options.catalogBaseUrl ? { catalogBaseUrl: options.catalogBaseUrl } : {}),
+    ...(catalogBaseUrl ? { catalogBaseUrl } : {}),
     credentials,
     refreshOnCreate: true,
     allowModelNetwork: false,
@@ -275,7 +298,7 @@ export async function createCatalogRuntime(options: {
     fired.push(work);
     return work;
   };
-  runtime.registerNativeProvider(googleAiPlanGuard());
+  for (const guard of googleAiPlanGuards()) runtime.registerNativeProvider(guard);
   runtime.refresh = refresh;
   await Promise.all(fired);
   runtime.getModel = () => undefined;
@@ -362,13 +385,17 @@ export async function catalogRefreshesSettled(): Promise<void> {
  * holds a credential for it, and its own post-sign-in refresh is offline, so
  * a sign-in that lands after the runtime was created runs this again or the
  * provider's pi.dev-only models never load until a restart. Unscoped, so
- * Pi's availability pass narrows Copilot and key providers again.
+ * Pi's availability pass narrows Copilot and key providers again. `force`
+ * asks pi.dev even inside Pi's own 4-hour window, for a person's Check for
+ * new models (docs/model-lists.md, "Checking one account now"). It answers
+ * whether the network refresh landed, uncut and with no provider failing.
  */
 export function refreshCatalogInBackground(
   runtime: ModelRuntime,
   onRefreshed?: () => void,
-): Promise<void> {
-  return tracked(refreshInBackground(runtime, onRefreshed));
+  options: { force?: boolean } = {},
+): Promise<boolean> {
+  return tracked(refreshInBackground(runtime, onRefreshed, options.force === true));
 }
 
 /**
@@ -380,11 +407,20 @@ export function refreshCatalogInBackground(
  * would wait for the next pass: that pass runs offline here - the list may
  * grow when the overlay lands, never shrink because it did not.
  */
-async function refreshInBackground(runtime: ModelRuntime, onRefreshed?: () => void): Promise<void> {
+async function refreshInBackground(
+  runtime: ModelRuntime,
+  onRefreshed: (() => void) | undefined,
+  force: boolean,
+): Promise<boolean> {
   let cut = true;
+  let landed = false;
   try {
-    cut = (await runtime.refresh({ signal: AbortSignal.timeout(MODEL_REFRESH_TIMEOUT_MS) }))
-      .aborted;
+    const result = await runtime.refresh({
+      signal: AbortSignal.timeout(MODEL_REFRESH_TIMEOUT_MS),
+      ...(force ? { force } : {}),
+    });
+    cut = result.aborted;
+    landed = !result.aborted && result.errors.size === 0;
   } catch {
     // A failed refresh leaves the offline catalog, and its pass runs again below.
   }
@@ -394,4 +430,5 @@ async function refreshInBackground(runtime: ModelRuntime, onRefreshed?: () => vo
   } catch {
     // A listener's failure is its own; the catalog is already in place.
   }
+  return landed;
 }

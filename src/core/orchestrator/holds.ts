@@ -1,12 +1,11 @@
 /**
  * A hold the host placed on a task, and how to get out of it (contract v3.6,
  * captain lock 3 of 2026-09-19 on the visual-density audit, 4.4b rows 7 and
- * 8). Three host state machines - the CI round cap, the review round cap, and
- * the escalation gate a crewmate's own "I am blocked" runs into - each need
- * the captain, and each reached him the same way: a wake or a refusal that
- * SPELLED OUT the card to write, in prose, in three places, while the host
- * already held every fact and every option. The audit found all eight cap
- * cards carrying the same three options under five different labelings.
+ * 8): the escalation gate a crewmate's own "I am blocked" runs into, a
+ * captain gate with no card behind it, and an idle stall. Spelled out as a
+ * card to write, in prose, each such hold drifted: the audit found eight
+ * cards carrying the same three options under five different labelings,
+ * while the host already held every fact and every option.
  *
  * So a hold is an OUTCOME with ways out, the way a close refusal has been
  * since WI-12 (`SettleRefusal`): `text` is the facts in one line, for the
@@ -27,6 +26,13 @@ import { escalationFloor } from "../routing/policy";
  * over on every steer.
  */
 export const BACKLOG_PARK_LABEL = "Park it in the backlog until something changes";
+/**
+ * The stall way for a crewmate waiting on another task's close (INF-15889's
+ * plan, part wait-owner): the link is that wait's record, read by the idle
+ * ladder and the next-move check, so the close wakes whoever comes next.
+ */
+// i18n-exempt: served to the first mate in the idle-stall ways, never shown by the host
+export const LINK_WAIT_LABEL = "Link it to the task whose close it waits on";
 /** The stall way that keeps a started task waiting quietly (INF-5145). */
 export const HOLD_UNTIL_LABEL = "Hold it until its wait ends";
 
@@ -35,23 +41,23 @@ export type HoldWay = {
   hold?: HoldKind;
   approach?: RecoveryWay["approach"];
   label: string;
-  tool: "steer_crewmate" | "spawn_crewmate" | "settle_task" | "interrupt_crewmate" | "update_task";
+  tool:
+    | "steer_crewmate"
+    | "spawn_crewmate"
+    | "settle_task"
+    | "interrupt_crewmate"
+    | "update_task"
+    | "link_tasks";
   args: Record<string, unknown>;
 };
 
 export type HoldRefusal = {
-  held: "ci-cap" | "review-cap" | "escalation-needs-captain" | "idle-stall" | "captain-gate";
+  held: "escalation-needs-captain" | "idle-stall" | "captain-gate";
   task: { id: string; title?: string };
   ways: HoldWay[];
   text: string;
 };
 
-/**
- * The three ways out of a crew hold, in the order the audit found every cap
- * card offering them: keep going, go stronger, or stop. Named once here so
- * the CI cap, the review cap and the escalation gate cannot drift apart the
- * way their prose did.
- */
 export function premiumRetryPossible(task?: {
   difficulty?: "low" | "medium" | "high" | "premium" | null;
   shape?: { escalation?: { attempt: number } } | null;
@@ -63,6 +69,12 @@ export function premiumRetryPossible(task?: {
   );
 }
 
+/**
+ * The three ways out of a crew hold, in the order the audit found every such
+ * card offering them: keep going, go stronger, or stop. Named once here so
+ * the escalation gate and the captain gate cannot drift apart the way their
+ * prose did.
+ */
 export function crewHoldWays(
   taskId: string,
   task?: Parameters<typeof premiumRetryPossible>[0],
@@ -78,7 +90,7 @@ export function crewHoldWays(
     ...(eligible
       ? [
           {
-            label: premiumCanServe ? "Try a premium model" : "Try a stronger model",
+            label: premiumCanServe ? "Try an on demand model" : "Try a stronger model",
             tool: "spawn_crewmate" as const,
             args: {
               shape: {
@@ -101,9 +113,10 @@ export function crewHoldWays(
  * The ways out of an idle stall (docs/report-sort.md, "The idle ladder"):
  * a crewmate that stopped with nothing running, no card up and nothing
  * queued, after the host's own nudge did not move it. Tell it what to do,
- * park it in the backlog with its work kept until news reaches it or a
- * Start (INF-3143's direction A: a blocker no steer can change parks
- * where its wait shows, rather than starting the cycle again), hold it
+ * link it to the task whose close it waits on, park it in the backlog
+ * with its work kept until news reaches it or a Start (INF-3143's
+ * direction A: a blocker no steer can change parks where its wait shows,
+ * rather than starting the cycle again), hold it
  * started until a time when it waits on something no message speeds
  * (INF-5145), drop the task, or throw the work away. Its host card
  * offers the captain the same steer, park and discard if the Firstmate
@@ -117,6 +130,13 @@ export function idleStallWays(taskId: string): HoldWay[] {
       label: "Tell it what to do next",
       tool: "steer_crewmate",
       args: { task_id: taskId },
+    },
+    {
+      hold: "waits",
+      approach: "workaround",
+      label: LINK_WAIT_LABEL,
+      tool: "link_tasks",
+      args: { from: "<task whose close it waits on>", to: taskId, type: "blocks" },
     },
     {
       hold: "waits",

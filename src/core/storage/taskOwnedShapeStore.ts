@@ -15,11 +15,13 @@ export const CONTRACT_FIELDS = [
 export const PROGRAM_FIELDS = [
   "program",
   "program_part",
+  "merge_from",
 ] as const satisfies readonly (keyof WorkShape)[];
 export const WORKSPACE_FIELDS = [
   "in_place",
   "branch",
   "built_on",
+  "into",
 ] as const satisfies readonly (keyof WorkShape)[];
 export const PLACEMENT_FIELDS = [
   "runs_on_ask",
@@ -28,6 +30,10 @@ export const PLACEMENT_FIELDS = [
   "placement_wait",
   "start_wait_since",
   "computer_move",
+  "line_kept",
+  "hours_watch",
+  "line_places",
+  "model_switch",
   "move_cancel",
   "home_copy",
   "away_copies",
@@ -42,6 +48,7 @@ export const ROUTING_FIELDS = [
   "kind",
   "premium_ask",
   "override_model_id",
+  "level_ask",
   "review_model",
   "override_speed",
   "override_reasoning",
@@ -50,6 +57,7 @@ export const ROUTING_FIELDS = [
   "kind_detail",
   "rigor",
   "autonomy",
+  "autonomy_direction",
 ] as const satisfies readonly (keyof WorkShape)[];
 
 export type TaskContract = Pick<WorkShape, (typeof CONTRACT_FIELDS)[number]>;

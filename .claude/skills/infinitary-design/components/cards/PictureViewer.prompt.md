@@ -11,8 +11,9 @@ A click on a group's mono `+N` tile opens the set at the first picture the strip
 A picture inside a link, a button, a `summary`, a `label` or a `data-inf-action` element belongs to that control and opens nothing, and a body's own script that handles the click first keeps it.
 A click on a diagram opens it the same way, alone, as a set of one, never in the pictures' set: the outermost inline drawing in a figure, or one drawn the width of what holds it.
 A small mark beside words, a drawing in a control or a `figcaption`, and a playable preview's drawings open nothing.
-A mouse drag that selects words in a diagram keeps them selected and opens nothing, even when it ends on the box past the last letter.
-A deliberate click opens the diagram, even right after words were selected in it or elsewhere.
+A mouse drag that selects words in a diagram keeps exactly those words selected and opens nothing, even when it ends on the box past the last letter.
+A double- or triple-click on a diagram's words selects them and opens nothing, so a mouse click on its words - its drawn text or a text box - opens it only once half a second, the Mac's double-click time, has passed with no second click and no words selected since.
+A click anywhere else on the diagram opens it at once, and either click opens it even right after words were selected in it or elsewhere.
 The diagram opens as it stands at the press, in the card's colors and type, with no script; its caption is the figure's `figcaption`, else its label.
 In the body a picture or a diagram that opens the viewer shows the `zoom-in` cursor, and so does the `+N` tile.
 The keyboard reaches the same pictures and diagrams: each is a Tab stop with the body's `:focus-visible` ring, and `Enter` or `Space` opens it as a click does; a group's pictures past the fifth thumbnail are reached in the viewer.
@@ -48,7 +49,7 @@ The card leaving the stage closes its viewer with it.
 
 **Pointing at a place.**
 Feedback on a picture is about a place in it, so the viewer is where a place is marked (`docs/card-threads.md`, "Pointing at a place").
-The header carries Point at, the card's own control and key (`AnnotationControls`, the same arrow glyph), on a picture of a card that takes a reply, when its frame named the picture's part; a demo, a held record and a card that takes no reply show none.
+The header carries Point at, the card's own control and key (`PointAtButton`, the same arrow glyph), on a picture of a card that takes a reply, when its frame named the picture's part; a demo, a held record and a card that takes no reply show none.
 On, it reads pressed in `--accent` on `--accent-dim`, the cursor over the picture is a crosshair, and two tools appear before it in the header, pressed the same way: "Box or spot" and "Freehand line".
 With the box tool a drag draws a box and a press with no drag marks a spot; with the line tool the pointer draws one freehand line, as wide as a pen presses where the pointer reports its pressure.
 With Point at on the pointer only marks: it does not zoom, drag or close, and the wheel still moves a picture at 1:1.
@@ -108,12 +109,26 @@ Focus, Tab, `Space`, `Enter`, `Esc`, reduced motion and a recording that cannot 
 A merge card names each log a live validation run kept by one line in its table: the log's words as a button, its size beside it in mono `--text-xs` / `--fg-3` (`24 KB`); the card never holds the log's text.
 A press on the line, by click, `Enter` or `Space`, opens the log reader, the viewer's twin for text, over the whole window on the same surface; it is named "Log from <card title>".
 Its header is the viewer's: the line's words in `--fg-1` at `--text-base`, one line with an ellipsis, the size in mono `--text-xs` / `--fg-3`, and an `IconButton` "Close the log".
-The rest of the height is the log: mono `--text-xs` at 1.6 line height in `--fg-1`, on `--bg-1` with `--radius-s` and `--shadow-2`, at most 120ch wide and centred, `--space-8` from the window's sides and foot, wrapping long lines and scrolling inside itself.
+The rest of the height is the log: mono `--text-xs` at 1.6 line height in `--fg-1`, on `--bg-1` with `--radius-s` and `--shadow-2`, at most 120ch wide and centred, `--space-8` from the window's sides and foot, wrapping long lines and scrolling inside itself, in the text's own direction whatever the window's.
 It takes focus once its text is there, so the reading keys scroll it at once; it is the one Tab stop besides Close, with the focus ring.
 While it reads it says "Reading the log…" in `--text-sm` / `--fg-2` where the text will be, and a log the computer no longer keeps says "This log could not be read.
 Your computer may no longer keep it."
 `Esc`, Close or a click on the backdrop leaves, focus returning to the line that opened it; the motion and theme are the viewer's.
 On the phone the log opens in a sheet with the line's words as its title, its size, the text selectable, and Done.
+
+**Pictures not sent yet.**
+A picture still waiting in a message box opens on the same surface from its chip's thumbnail ([VoiceInput](../voice/VoiceInput.prompt.md), "Waiting pictures"), titled "Pictures not sent yet", paging that box's waiting pictures in their order and opening at the one pressed.
+Its header carries **Remove from message**, a ghost `Button` between the count and Close: it takes the shown picture out of the draft and shows the next one, or the one before at the end, with the count following; on the last picture it closes the viewer and the focus goes to the box's field.
+It is off while that box's reply is leaving.
+`Esc`, Close or a click on the backdrop leaves, focus returning to the thumbnail that opened it, or to the shown picture's thumbnail when that one was removed.
+These pictures have no menu and take no mark.
+
+**Text not sent yet.**
+A long paste or a text file still waiting in a message box opens in the proof log's reader (`TextReader`) from its chip ([VoiceInput](../voice/VoiceInput.prompt.md)), named "Text not sent yet".
+Its header shows the file's name, or the paste's first line, then its lines and size in mono, and **Remove from message**, the waiting picture's ghost `Button`, beside Close: it takes the text out of the draft, closes the reader and puts the focus in the box's field.
+It is off while that box's reply is leaving.
+`Esc`, Close or a click on the backdrop leaves, focus returning to the chip.
+The text is for reading only.
 
 **A part full screen.**
 A part of a card's body that asks to open full screen - the map part's Full screen button or `F` - opens on the same surface: the same header, named "<card title>, full screen", with no count, and Close.
@@ -128,6 +143,8 @@ A `--dur-med` (360 ms) `--ease-drift` fade in and out; none at all under reduced
 
 **Theme.**
 Dark and light through the tokens alone.
+
+A card's files - a PDF, a recording, a picture or a sound handed over on its rows - open in its twin, the file viewer (`FileViewer.prompt.md`).
 
 In the app this is `src/renderer/src/design/cards/PictureViewer.tsx`, opened by the card layer (`src/renderer/src/app/stage/CardLayer.tsx`) from the frame bridge's `image` message (`src/shared/plugins/bridge.ts`).
 The viewer shows only what the host accepts (`viewablePictures` in `src/shared/cardPictures.ts`): the host's own `app-frame://images/` copies, `data:` PNG, JPEG, GIF or WebP pictures, and a diagram the bridge wrote out as an SVG picture (`isDrawingSource`), nothing else.

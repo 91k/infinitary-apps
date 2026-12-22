@@ -7,8 +7,8 @@ import { CONNECTION_MAX_FRAME_BYTES } from "@shared/connection";
  * `stage` frame of its own naming the request's id, then the request marked
  * `staged` with a `{ "$staged": key }` in each one's place, and the home puts
  * them back before it reads the request.
- * A message's whole set of pictures and its four pasted files then go behind
- * one Send, each frame within `CONNECTION_MAX_FRAME_BYTES`.
+ * A message's whole set of pictures, its attached files, and its four pasted
+ * files then go behind one Send, each frame within `CONNECTION_MAX_FRAME_BYTES`.
  */
 
 /** A request longer than this goes as several frames, so its own frame keeps room to spare. */
@@ -24,9 +24,55 @@ export const STAGED_TEXT_MIN_BYTES = 1024 * 1024;
 export const STAGED_MAX_BYTES = 2 * CONNECTION_MAX_FRAME_BYTES;
 export const STAGED_MAX = 64;
 
+/** Whether `staged` stays within what the home holds for one request (`STAGED_MAX` and `STAGED_MAX_BYTES`). */
+export function stagedFitsLimits(staged: readonly StageFrame[]): boolean {
+  if (staged.length > STAGED_MAX) return false;
+  let bytes = 0;
+  for (const frame of staged) {
+    bytes += Buffer.byteLength(frame.text, "utf8");
+    if (bytes > STAGED_MAX_BYTES) return false;
+  }
+  return true;
+}
+
+/**
+ * Packs one `invoke` request into the JSON frames to write on the wire, staging strings of at
+ * least `STAGED_TEXT_MIN_BYTES` when the request exceeds `STAGE_ABOVE_BYTES` and `canStage` holds,
+ * naming `held`, the digest of an answer the view holds to the same read (`held-answers`), when given.
+ * Returns `null` when staged counts/bytes exceed `STAGED_MAX` / `STAGED_MAX_BYTES` or any frame
+ * exceeds `CONNECTION_MAX_FRAME_BYTES`, so the caller refuses before writing anything.
+ */
+export function packInvokeFrames(
+  id: number | string,
+  wireChannel: string,
+  args: unknown,
+  canStage: boolean,
+  held?: string,
+): { frames: string[]; staged: StageFrame[]; compact: unknown; wasStaged: boolean } | null {
+  const asked = { t: "invoke", id, channel: wireChannel, ...(held ? { held } : {}) };
+  let text = JSON.stringify({ ...asked, args });
+  let ahead: StageFrame[] = [];
+  let compact: unknown = args;
+  let wasStaged = false;
+  if (Buffer.byteLength(text, "utf8") > STAGE_ABOVE_BYTES && canStage) {
+    const split = stagedArgs(id, args);
+    ahead = split.staged;
+    compact = split.args;
+    wasStaged = true;
+    text = JSON.stringify({ ...asked, args: split.args, staged: true });
+  }
+  const frames = [...ahead.map((frame) => JSON.stringify(frame)), text];
+  if (
+    !stagedFitsLimits(ahead) ||
+    frames.some((frame) => Buffer.byteLength(frame, "utf8") > CONNECTION_MAX_FRAME_BYTES)
+  )
+    return null;
+  return { frames, staged: ahead, compact, wasStaged };
+}
+
 /**
  * The requests a view may send in parts: those that carry a message's pictures and pasted
- * files. Any other request is read as it came, whatever its arguments hold.
+ * files, and a window's answer that carries a panel's picture. Any other request is read as it came, whatever its arguments hold.
  */
 export const STAGED_CHANNELS: ReadonlySet<string> = new Set([
   "inf:converse",
@@ -34,6 +80,8 @@ export const STAGED_CHANNELS: ReadonlySet<string> = new Set([
   "inf:cards:act",
   "inf:cards:note-done",
   "inf:task:steer",
+  // A panel's picture the window took for its first mate (`window-panel-capture.md`).
+  "inf:own-window:answer",
 ]);
 
 /** The `stage` frame a view sends ahead of its request, naming that request's id. */

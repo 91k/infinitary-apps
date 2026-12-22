@@ -4,8 +4,8 @@
     "iphone": 250276
   },
   "talk-tasks": {
-    "ipad": 155932,
-    "iphone": 216223
+    "ipad": 238491,
+    "iphone": 232892
   },
   "address": {
     "ipad": 47471,
@@ -24,12 +24,16 @@
     "iphone": 112319
   },
   "panels": {
-    "ipad": 74197,
-    "iphone": 60858
+    "ipad": 172611,
+    "iphone": 168230
+  },
+  "panels-files": {
+    "ipad": 68857,
+    "iphone": 218664
   },
   "talk-compose": {
-    "ipad": 143658,
-    "iphone": 151726
+    "ipad": 469328,
+    "iphone": 307480
   },
   "rest": {
     "ipad": 448129,
@@ -96,6 +100,9 @@
   "cards-run": {
     "iphone": 80941
   },
+  "cards-copy": {
+    "iphone": 60000
+  },
   "sent-rows": {
     "iphone": 240000
   },
@@ -135,6 +142,9 @@
   "take-over": {
     "iphone": 135745
   },
+  "move-reach": {
+    "ipad": 96543
+  },
   "push": {
     "iphone": 84202
   },
@@ -152,6 +162,10 @@
     "iphone": 112425,
     "ipad": 70191
   },
+  "cards-share": {
+    "iphone": 124990,
+    "ipad": 126385
+  },
   "tasks-rest": {
     "ipad": 60000,
     "iphone": 60000
@@ -167,6 +181,10 @@
   "cards-files": {
     "iphone": 128358,
     "ipad": 139168
+  },
+  "task-files": {
+    "iphone": 144454,
+    "ipad": 131841
   },
   "task-updates-bottom": {
     "iphone": 108150
@@ -191,5 +209,16 @@
   },
   "task-updates-finish-short": {
     "iphone": 37679
+  },
+  "tailscale": {
+    "iphone": 152970
+  },
+  "cards-swipe": {
+    "ipad": 334316,
+    "iphone": 305681
+  },
+  "call": {
+    "ipad": 123102,
+    "iphone": 122935
   }
 }

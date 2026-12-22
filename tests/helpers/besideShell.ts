@@ -14,7 +14,7 @@ import type { StartEntry } from "../../src/main/besideRun";
 import type { PresenceWatch } from "../../src/main/presenceWatch";
 import type { OwnedRun } from "../../src/main/runCommand";
 import type { RunStatus } from "../../src/main/runStatus";
-import { Shell } from "../../src/main/shell";
+import { Shell, type ShellOptions } from "../../src/main/shell";
 import { scratchDir } from "./scratchDirs";
 import { type otherMac, ownCore, ownUpdates, stops } from "./shellStandIns";
 
@@ -108,15 +108,17 @@ export function commandRun() {
   let connection: HomeConnection | null = null;
   /**
    * Opens the command's door, naming the run it stands for, as a command does: the joined run
-   * unless another is given, and none for a door from before doors named their run.
+   * unless another is given, and none for a door from before doors named their run; `changes`
+   * stands in the contract changes of a first mate from another build.
    */
-  const open = (doorRun: OwnedRun | null = JOINED) => {
+  const open = (doorRun: OwnedRun | null = JOINED, changes?: readonly string[]) => {
     connection = startConnection({
       dispatch: run.core.dispatch,
       events: run.core.events,
       devices: pairing,
       localDoor: doorDir,
       ...(doorRun ? { localDoorRun: doorRun } : {}),
+      ...(changes ? { changes } : {}),
       port: 0,
       onProblem: () => {},
     });
@@ -160,6 +162,8 @@ export function besideShell(
     /** When this window started the command, and the starter it started it with. */
     startedAt?: number;
     starts?: boolean;
+    /** The start the window asked as it opened and did not wait for (`BesideOptions.starting`). */
+    starting?: Promise<boolean>;
     /** How long the window waits for a running command to answer before it says it does not. */
     answerWaitMs?: number;
     /** How long Start it here waits for a run asked to stop to let the folder go. */
@@ -179,6 +183,9 @@ export function besideShell(
     presence?: PresenceWatch;
     /** A Mac starter's direct start of an ended run (`kickRunAgent`); none by default. */
     kick?: () => Promise<KickOutcome>;
+    /** How the window's links to other kept first mates are made; real links by default. */
+    view?: ShellOptions["view"];
+    policy?: ShellOptions["policy"];
   } = {},
 ) {
   const startCore: Mock<() => Promise<Core>> = vi.fn(async () => ownCore().core);
@@ -199,6 +206,12 @@ export function besideShell(
     dock: [] as boolean[],
     startAtLogin: false,
     picked: ["/home/kai/report.pdf"],
+    /** What this program's Secrets recovery pickers choose, and each step they were asked for. */
+    recoveryPicked: {
+      archive: "/home/kai/Secrets.infinitary-recovery",
+      key: "/media/kai/USB/Secrets.infinitary-recovery-key",
+    } as { archive: string; key: string } | "cancelled" | "no-window",
+    recoverySteps: [] as ("save" | "restore")[],
     notified: [] as { title: string; body: string }[],
   };
   /** The command's starter (docs/run.md, "The window starts it"), and Stop's signals. */
@@ -242,11 +255,16 @@ export function besideShell(
         setShowInDock: (visible) => program.dock.push(visible),
       },
       chooseFiles: async () => program.picked,
+      chooseRecoveryPaths: async (step) => {
+        program.recoverySteps.push(step);
+        return program.recoveryPicked;
+      },
       installsUpdates: options.installsUpdates ?? false,
       programReplaced: () => command.programReplaced,
       ...(options.starts ? { starter } : {}),
       ownedRun: options.ownedRun ?? (() => OWNED),
       ...(options.startedAt === undefined ? {} : { startedAt: options.startedAt }),
+      ...(options.starting ? { starting: options.starting } : {}),
       ...(options.answerWaitMs === undefined ? {} : { answerWaitMs: options.answerWaitMs }),
       ...(options.stopWaitMs === undefined ? {} : { stopWaitMs: options.stopWaitMs }),
       stopCommand: (only?: OwnedRun) => {
@@ -284,6 +302,8 @@ export function besideShell(
         }
       : {}),
     ...(options.workDir ? { work: { dataDir: options.workDir } } : {}),
+    ...(options.view ? { view: options.view } : {}),
+    ...(options.policy ? { policy: options.policy } : {}),
     ...(options.presence ? { presence: () => options.presence as PresenceWatch } : {}),
     broadcast: (channel, payload) => pushes.push({ channel, payload }),
     notifications: {

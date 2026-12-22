@@ -1,5 +1,33 @@
 ---
-source: 1296d75ba324bd9f
+source:
+  start:
+    "d3d868fc33767f98"
+  "#a-subscription-needs-you-to-sign-in-again":
+    "f42f9260cfecf48f"
+  "#your-plans-allowance-ran-out":
+    "80737f491e714212"
+  "#your-first-mate-is-not-answering":
+    "5387c94a2c8542df"
+  "#a-crewmate-is-waiting":
+    "cc82fce1890bbc60"
+  "#the-checks-failed-on-a-pull-request":
+    "573940ba47c96c3d"
+  "#another-computer-is-out-of-reach":
+    "d9438a4e80f53599"
+  "#a-computer-is-listed-twice":
+    "289823aac24ea8ee"
+  "#the-window-stops-answering":
+    "a961dd55a956a04f"
+  "#infinitary-could-not-start":
+    "82b30c6b83923d17"
+  "#reset-from-a-terminal":
+    "196f96bf9df428dd"
+  "#macos-asks-about-other-apps-data":
+    "200e1559573a7d1b"
+  "#claude-code-is-missing":
+    "c6c5482eb9430d5e"
+  "#still-stuck":
+    "0226f3408ff7aff0"
 title: 문제 해결
 description: Infinitary에서 자주 생기는 문제와, 각 문제에서 앱이 보여 주는 말, 그리고 할 일이에요.
 ---
@@ -28,7 +56,7 @@ description: Infinitary에서 자주 생기는 문제와, 각 문제에서 앱�
 - 제공자 쪽에서 무언가를 바꿨다면 **사용 한도 다시 확인**을 누르세요.
 - 다시 확인해도 바뀐 것이 없으면, 카드는 제공자에게 한 번 더 시도하는 선택지(**Try Claude again** 등)도 보여 줘요. 선장님의 말은 한 번 보내지고, 사용 한도가 여전히 다 쓰였다면 일등항해사는 다시 일시 정지돼요.
 - 카드가 다른 제공자를 제안하면 그 제공자로 **옮기기**를 누르세요.
-- 일등항해사에게 작업을 다른 모델로 옮겨 달라고 하세요.
+- 일등항해사에게 작업을 다른 모델로 옮겨 달라고 하거나, 직접 [작업의 모델을 전환](/ko/tasks-and-crewmates/#switch-a-tasks-model)하세요.
 
 설정 → **지능**에서 요금제마다 사용 한도가 얼마나 남았는지, 언제 다시 채워지는지 볼 수 있어요.
 Claude와 Codex에서는 **크레딧으로 계속하기**를 쓰면 제공자에게 설정해 둔 크레딧으로 계정이 계속 일할 수 있어요.
@@ -61,6 +89,7 @@ Claude와 Codex에서는 **크레딧으로 계속하기**를 쓰면 제공자에
 그러면 병합 카드에 **오류를 고친 뒤 병합**이 나타나요.
 그것을 누르면 병합이 보관돼요: "병합이 수정을 기다려요: 검사가 실패했어요."
 수정의 검사를 통과하면 병합되고, 수정 때문에 작업이 바뀌었다면 선원이 새 카드로 다시 물어봐요.
+알아서 병합하는 작업이거나 상시 지침 중 하나가 수정에 해당하면, 작업을 바꾼 수정도 검사를 통과하면 다시 묻지 않고 병합돼요.
 
 ## 다른 컴퓨터에 연락이 닿지 않을 때 {#another-computer-is-out-of-reach}
 
@@ -105,7 +134,7 @@ Infinitary가 시작을 마치기 전에 두 번 멈추면, "Infinitary를 시�
 - **다시 시도**는 Infinitary를 한 번 더 시작해요.
 - **Infinitary 재설정**은 처음 설치한 것처럼 새로 시작해요.
   먼저 물어보고, **모두 유지**를 누르면 돌아가요. 그다음 컴퓨터가 본인임을 확인해요.
-  Infinitary가 이 컴퓨터에 보관한 모든 것을 지우지만, 내 폴더에 있는 프로젝트는 모든 파일과 커밋이 그대로 남아요.
+  Infinitary가 지금 사용하는 컴퓨터에 보관한 모든 것을 지우지만, 내 폴더에 있는 프로젝트는 모든 파일과 커밋이 그대로 남아요.
 - **종료**는 화면을 닫고, 다음에 Infinitary를 시작하면 이 화면이 다시 나타나요.
 
 저장된 작업을 열 수 없을 때 Infinitary가 보여 주는 화면에도 **Infinitary 재설정**이 있어요.
@@ -121,7 +150,7 @@ infinitary reset
 
 Mac에서는 `/Applications/Infinitary.app/Contents/MacOS/Infinitary`를 `infinitary` 대신 입력하고, AppImage라면 파일의 경로를 입력하세요.
 컴퓨터가 본인임을 확인하면, 명령이 "Infinitary를 재설정했어요. 다음에 열면 환영 화면이 나와요."라고 답해요.
-이 컴퓨터에서 Infinitary가 열려 있거나 확인하지 않으면, 명령은 아무것도 재설정하지 않았다고 알려 줘요.
+그 컴퓨터에서 Infinitary가 열려 있거나 확인하지 않으면, 명령은 아무것도 재설정하지 않았다고 알려 줘요.
 
 ## macOS가 다른 앱의 데이터에 대해 물을 때 {#macos-asks-about-other-apps-data}
 

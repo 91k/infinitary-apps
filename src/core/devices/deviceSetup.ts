@@ -3,7 +3,6 @@ import {
   computerForgeHost,
   DEVICE_SETUP_ACTIONS,
   type DeviceSetupFacts,
-  deviceForgeSignInCardId,
   deviceSetupActions,
   deviceSetupBody,
   deviceSetupCardId,
@@ -13,9 +12,16 @@ import {
   deviceSetupTitle,
   GITHUB_HOST,
 } from "@shared/deviceSetup";
-import { type DeviceView, deviceRunsWork, type FoundTools, reachFrom } from "@shared/devices";
+import {
+  type DeviceView,
+  deviceRunsWork,
+  deviceTakesWork,
+  type FoundTools,
+  reachFrom,
+} from "@shared/devices";
 import type { FmEvent } from "@shared/events";
 import { changeRequestKind } from "@shared/forgeKinds";
+import { forgeSignInCardId } from "@shared/forges";
 import { AUTOMATIC_COMPUTER } from "@shared/placement";
 import type { RepoView } from "@shared/repos";
 import { type ComputerSignIns, signInPlace } from "@shared/signIns";
@@ -56,6 +62,7 @@ type ListedDevice = Pick<
   | "ssh"
   | "workSetup"
   | "heldOnLocalNetwork"
+  | "abilities"
 >;
 
 export type DeviceSetupOptions = {
@@ -105,8 +112,9 @@ export class DeviceSetup {
    * A device used its link: a computer that runs work gets its setup card,
    * from what the join found and nothing else yet. One that found this Mac
    * again runs work as before, and a Mac that controls this Firstmate
-   * needs no setup. `fromFirstLaunch` when it joined at its own first
-   * launch, with its window.
+   * needs no setup, nor one whose link's add form turned Can take work off
+   * (docs/devices.md, "Choosing what it can do"). `fromFirstLaunch` when it
+   * joined at its own first launch, with its window.
    */
   joined(
     device: ListedDevice,
@@ -114,7 +122,7 @@ export class DeviceSetup {
     again: boolean,
     fromFirstLaunch = false,
   ): void {
-    if (!deviceRunsWork(device.kind) || again) return;
+    if (!deviceTakesWork(device) || again) return;
     this.found.set(device.id, found);
     this.raised.set(device.id, undefined);
     if (fromFirstLaunch) this.fromFirstLaunch.add(device.id);
@@ -197,10 +205,7 @@ export class DeviceSetup {
       for (const repo of this.options.repos.list())
         if (repo.host?.name && changeRequestKind(repo.host.kind)) hosts.add(repo.host.name);
       for (const host of hosts)
-        this.options.cards.withdraw(
-          deviceForgeSignInCardId(host, deviceId),
-          "the computer was removed",
-        );
+        this.options.cards.withdraw(forgeSignInCardId(host, deviceId), "the computer was removed");
     }
   }
 
@@ -302,7 +307,7 @@ export class DeviceSetup {
     });
     // Its setup card owns the next step, so a second card cannot offer a stale sign-in.
     this.options.cards.withdraw(
-      deviceForgeSignInCardId(GITHUB_HOST, deviceId),
+      forgeSignInCardId(GITHUB_HOST, deviceId),
       "the setup card asks for it",
     );
   }

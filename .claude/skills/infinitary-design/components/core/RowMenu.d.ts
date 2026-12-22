@@ -7,6 +7,8 @@ export type RowMenuItem =
       tone?: "danger";
       /** A trailing glyph, e.g. the ✱ pin. */
       trailing?: React.ReactNode;
+      /** A small mark before the label that says the item's state, e.g. a StatusDot. */
+      leading?: React.ReactNode;
       /** A sub-line under the label: what it does, or why it cannot run. */
       detail?: string;
       /** Listed but dim: it cannot run now, and its detail says why. */
@@ -15,6 +17,8 @@ export type RowMenuItem =
       checked?: boolean;
       /** One of a few choices: a check at its end while it is the current one; a pick makes it the choice and closes the menu. */
       chosen?: boolean;
+      /** Opens a submenu beside it instead of running (MenuCascade; "A submenu"): a caret at its end, one level deep. */
+      submenu?: { label: string; items: RowMenuItem[] };
     }
   | { separator: true };
 export interface RowMenuProps {

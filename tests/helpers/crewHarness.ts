@@ -4,10 +4,12 @@
  * real one over real git, on request), with the helpers its tests share.
  * Each test file that drives a supervisor imports what it needs from here.
  */
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { KnowledgeService } from "@core/knowledge/knowledgeService";
+import { CardDrafts } from "@core/orchestrator/cardDrafts";
 import { type CrewmateSpec, crewmateSessionSpec } from "@core/orchestrator/crewSession";
 import { CrewSupervisor } from "@core/orchestrator/crewSupervisor";
 import type {
@@ -18,7 +20,12 @@ import type {
 import { QUEUED_GUIDANCE_LINE } from "@core/orchestrator/crewTurns";
 import type { AccountServeability } from "@core/orchestrator/idleLadder";
 import type { SpawnIntent } from "@core/orchestrator/intentBrief";
-import { renderWake, type WakeBody, type WakeFacts } from "@core/orchestrator/wakes";
+import {
+  renderWake,
+  type TypedWake,
+  type WakeBody,
+  type WakeFacts,
+} from "@core/orchestrator/wakes";
 import { type AppPaths, appPathsFor } from "@core/paths";
 import { PI_CONTROL_PROFILE } from "@core/pi/controlProfile";
 import type { AutomaticPlacement } from "@core/placed/automaticPlacement";
@@ -26,12 +33,15 @@ import type { CrewMachines } from "@core/placed/crewMachines";
 import type { QuotaService } from "@core/quota/quotaService";
 import { Router } from "@core/routing/router";
 import { Runbooks } from "@core/runbooks/runbooks";
+import { JobEnds } from "@core/session/conversationRules";
 import type { ModelSession, SessionSpec } from "@core/session/session";
 import { CardStore } from "@core/storage/cardStore";
 import type { AppDatabase } from "@core/storage/db";
 import { DecisionStore } from "@core/storage/decisionStore";
 import { FIRSTMATE_RECIPIENT, InboxStore } from "@core/storage/inboxStore";
+import { JobStore } from "@core/storage/jobStore";
 import { SettingsStore } from "@core/storage/settingsStore";
+import { UsageStore } from "@core/storage/usageStore";
 import { SETTLE_FOLD } from "@core/tasks/taskFeed";
 import { TaskService } from "@core/tasks/taskService";
 import { RepoRegistry } from "@core/workspace/repoRegistry";
@@ -49,11 +59,13 @@ import {
 import type { CheckChangeInput } from "@shared/checkRepair";
 import type { FmEvent } from "@shared/events";
 import type { KeptValidationInput } from "@shared/liveValidation";
-import type { Slot } from "@shared/modelSlots";
+import { namesOffering, offeringKey, type Slot } from "@shared/modelSlots";
 import type { RequiredAction } from "@shared/requiredActions";
 import type { RiskDeclaration } from "@shared/risk";
 import type { WorkShape } from "@shared/routingPolicy";
+import type { ServedWakeOrigin } from "@shared/servedFrame";
 import { signInPlace } from "@shared/signIns";
+import { branchWorkGoesInto } from "@shared/workingBranch";
 import { afterEach, beforeEach, type Mock, vi } from "vitest";
 import { completionCardBody } from "./completionCard";
 import { freshDatabase as openInMemoryDatabase } from "./database";
@@ -193,6 +205,22 @@ export type RebootOver = {
  * `open` and `specs` are the new launch's crewmate sessions
  * (`crewSessions`); every other option passes through as given.
  */
+/**
+ * The crew's job ends over the database's job rows, as the app wires them
+ * (`services.ts`), so a crew a test boots again finds what the last one left.
+ */
+function crewJobEnds(
+  db: AppDatabase,
+  now: (() => number) | undefined,
+  supervisor: () => CrewSupervisor,
+): JobEnds {
+  return new JobEnds({
+    store: new JobStore(db),
+    tell: (end) => supervisor().watch.deliverJobEnd(end),
+    now: now ?? Date.now,
+  });
+}
+
 export function reboot(
   over: RebootOver,
   open: (spec: SessionSpec) => Promise<ModelSession>,
@@ -200,7 +228,8 @@ export function reboot(
 ): CrewSupervisor {
   const { specs, ...given } = options;
   const now = given.now;
-  return new CrewSupervisor({
+  const supervisor: CrewSupervisor = new CrewSupervisor({
+    jobEnds: crewJobEnds(over.db, now, () => supervisor),
     ...crewSessions(over.paths, open, specs),
     workspace: over.workspace,
     repos: given.repos ?? over.repos ?? new RepoRegistry(over.db, over.paths.fleetDir),
@@ -215,6 +244,7 @@ export function reboot(
     broadcastCards: () => {},
     ...given,
   });
+  return supervisor;
 }
 
 type RecordUsageInput = {
@@ -245,6 +275,8 @@ export type SetupExtras = {
    * "Automatic starts"); nothing asks those computers anything here.
    */
   automatic?: Pick<AutomaticPlacement, "choose">;
+  /** Whether Automatic follows a direction's hours now; absent, not. */
+  automaticReadsHours?: () => boolean;
   reasoningChoice?: import("@core/routing/router").Router["reasoningChoice"];
   accounts?: AccountAttachment;
   routedModel?: { provider: string; id: string };
@@ -264,6 +296,12 @@ export type SetupExtras = {
     avoidProvider?: string;
   }) => void;
   recordUsage?: (input: RecordUsageInput) => void;
+  /**
+   * The real usage ledger on the harness's own database: each turn's usage
+   * is recorded there as the home records it, and the quiet look reads it
+   * (`CrewSupervisorOptions.cacheReadings`). `at` stamps each row.
+   */
+  usageLedger?: { at: () => number };
   /** The cost limits, read off the harness's own database (docs/usage.md, "The cost limit"). */
   costLimits?: (
     db: ReturnType<typeof openInMemoryDatabase>,
@@ -280,11 +318,15 @@ export type SetupExtras = {
   /** A model's Settings name (`ModelSlots.nameOf`). */
   modelName?: (model: { provider: string; id: string }) => string;
   serveability?: AccountServeability;
-  quotaGateCleared?: (ref: string) => boolean;
+  /** Where the first mate's reading of a refusal holds an account (`CrewSupervisorOptions.refusals`). */
+  refusals?: CrewSupervisorOptions["refusals"];
+  quotaGateCleared?: (ref: string, deviceId: string | null) => boolean | Promise<boolean>;
   quotaGateRefValid?: (ref: string) => boolean;
   hasRunningJobs?: (taskId: string) => boolean;
   /** The task's run waiting in its computer's heavy-run line; absent, none. */
   lineRun?: CrewSupervisorOptions["lineRun"];
+  /** A task's administrator policy (docs/managed-policy.md); absent, nothing is turned off. */
+  policyOf?: CrewSupervisorOptions["policyOf"];
   moveChangedLine?: CrewSupervisorOptions["moveChangedLine"];
   /** The computers whose followed update is a restart (`Computers.restartingOf`); absent, none. */
   restartingOf?: CrewSupervisorOptions["restartingOf"];
@@ -293,12 +335,22 @@ export type SetupExtras = {
     taskId: string,
   ) => { jobId: string; command: string; startedAt: number } | undefined;
   killJobs?: (taskId: string) => void;
+  /** The purge's holds on folders kept across a quit, over the harness's own database. */
+  purgedFolders?: (
+    db: ReturnType<typeof openInMemoryDatabase>,
+  ) => NonNullable<CrewSupervisorOptions["purgedFolders"]>;
   /** The close's sweep of what a task left running (docs/leftover-programs.md). */
   leftovers?: CrewSupervisorOptions["leftovers"];
   /** The runner that times each part of a task's close (docs/freeze-recorder.md). */
   step?: CrewSupervisorOptions["step"];
   mergePullRequest?: CrewSupervisorOptions["mergePullRequest"];
   mergeReview?: CrewSupervisorOptions["mergeReview"];
+  /** The merge question at a merge offer (docs/decision-models.md, `merge`), its ledger on the harness's own database. */
+  mergeDecision?: (
+    db: ReturnType<typeof openInMemoryDatabase>,
+  ) => CrewSupervisorOptions["mergeDecision"];
+  /** Each computer's copies of task work, as the merge question reads committed file counts there. */
+  copiesOf?: CrewSupervisorOptions["copiesOf"];
   reviewGate?: CrewSupervisorOptions["reviewGate"];
   readPull?: CrewSupervisorOptions["readPull"];
   mergedStory?: CrewSupervisorOptions["mergedStory"];
@@ -330,6 +382,8 @@ export type SetupExtras = {
   summaryPoint?: CrewSupervisorOptions["summaryPoint"];
   /** Where the captain's input comes from (docs/devices.md, "Where the captain is"). */
   captainPlaces?: CrewSupervisorOptions["captainPlaces"];
+  /** The captain's time zone a crewmate's turns name; absent, as in most tests, they name none. */
+  captainTimeZone?: CrewSupervisorOptions["captainTimeZone"];
   /** The commit name a crewmate session's shell carries (`workspace/commitName.ts`). */
   commitName?: CrewSupervisorOptions["commitName"];
   /** A panel's held call was answered: the panel hears the choice (`HomeIntegrations`). */
@@ -340,6 +394,8 @@ export type SetupExtras = {
   /** The bundled runbooks, when a test reads the guidance the task's facts select. */
   runbooks?: CrewSupervisorOptions["runbooks"];
   readCheckWatch?: CrewSupervisorOptions["readCheckWatch"];
+  /** The run watch's quiet read of a watched workflow run. */
+  readRunWatch?: CrewSupervisorOptions["readRunWatch"];
   readMainChecks?: CrewSupervisorOptions["readMainChecks"];
   knowledge?: (repos: RepoRegistry) => KnowledgeService;
   /** The kind classifier (S3); absent keeps S2's every-shape-unclear behaviour. */
@@ -354,7 +410,7 @@ export type SetupExtras = {
   realWorkspace?: boolean;
   /** Each task's own browser (docs/task-browser.md). */
   browsers?: CrewSupervisorOptions["browsers"];
-  /** The task channel; a stand-in that grants a key path when the app has browsers. */
+  /** The task channel; a stand-in that grants a key path when the app has browsers, or this one whenever given. */
   taskCommands?: CrewSupervisorOptions["taskCommands"];
   /** The host's one clock (the ticker's), for the task record, the inbox and the supervisor. */
   now?: () => number;
@@ -362,12 +418,16 @@ export type SetupExtras = {
   bind?: CrewSupervisorOptions["bind"];
   /** The backends besides Pi the fake crewmate opens for (`crewSessions`). */
   alsoServes?: readonly ("claude" | "antigravity")[];
+  /** Each runtime's commands switch on this build (`appToolCommandsOn`). */
+  appToolCommands?: CrewSupervisorOptions["appToolCommands"];
   /** Opens each crewmate session in place of the fake, as a live probe opens a real client. */
   open?: (spec: SessionSpec) => Promise<ModelSession>;
   /** Open cards a previous build saved, there before the supervisor starts. */
   savedCards?: Card[];
   /** The computers that run work for this one, as the crew reads them. */
   machines?: CrewMachines;
+  /** The crew's approval where a task runs (docs/managed-policy.md, "Approval modes"). */
+  crewApproval?: CrewSupervisorOptions["crewApproval"];
   /** Whether a computer takes no new work until it is updated (`Computers.takesNoWorkUntilUpdated`). */
   takesNoWorkUntilUpdated?: CrewSupervisorOptions["takesNoWorkUntilUpdated"];
   /** A task began waiting for a computer's update: its Update card returns. */
@@ -387,6 +447,14 @@ export type SetupExtras = {
  * placed at instead; `spent` lists subscription models whose allowance the
  * catalog reads as used up.
  */
+function namedAmong<T extends { provider: string; id: string }>(
+  models: readonly T[],
+  named: string,
+): T[] {
+  const whole = models.filter((model) => offeringKey(model) === named);
+  return whole.length > 0 ? whole : models.filter((model) => model.id === named);
+}
+
 export function catalogLessRouter(
   db: ReturnType<typeof openInMemoryDatabase>,
   models: { provider: string; id: string }[],
@@ -394,11 +462,22 @@ export function catalogLessRouter(
     capabilityFor?: import("@core/routing/capability").ModelCapabilityLookup;
     slotsFor?: (model: { provider: string; id: string }) => readonly Slot[];
     spent?: readonly { provider: string; id: string }[];
+    /** Models placed in Settings that this computer does not serve. */
+    unserved?: readonly { provider: string; id: string }[];
+    /** Use on for this computer's providers, as `Router`'s own option. */
+    servesProject?: (provider: string, taskId?: string, modelId?: string) => boolean;
   } = {},
 ) {
-  const { capabilityFor, slotsFor = () => ["medium"], spent = [] } = options;
+  const { capabilityFor, slotsFor = () => ["medium"], spent = [], servesProject } = options;
+  // Only `slotsFor` is a person's placements; without it the levels are the fallback rung.
+  const placements = options.slotsFor
+    ? [...models, ...(options.unserved ?? [])]
+        .map((model) => ({ ref: model, slots: [...slotsFor(model)] }))
+        .filter((placed) => placed.slots.length > 0)
+    : [];
   return new Router({
     ...(capabilityFor ? { capabilityFor } : {}),
+    ...(servesProject ? { servesProject } : {}),
     settings: new SettingsStore(db),
     decisions: new DecisionStore(db),
     quota: {
@@ -414,13 +493,12 @@ export function catalogLessRouter(
         models: available.flatMap((model) => slotsFor(model).map((slot) => ({ ...model, slot }))),
         note: "no slotted or starter-map model is available; using every listed model",
       }),
-      slotsOf: () => [],
-      namedSlots: (named: string) =>
-        models
-          .filter((model) =>
-            named.includes("/") ? `${model.provider}/${model.id}` === named : model.id === named,
-          )
-          .flatMap((model) => slotsFor(model)),
+      slotsOf: (model: { provider: string; id: string }) => slotsFor(model),
+      placements: () => placements,
+      listedAmong: (served: { provider: string; id: string }[]) => new Set(served.map(offeringKey)),
+      // As `ModelSlots.namedOfferings` resolves a name: the whole key, else every own id.
+      namedOfferings: (named: string) => namedAmong(models, named).map(offeringKey),
+      namedSlots: (named: string) => namedAmong(models, named).flatMap((model) => slotsFor(model)),
       reasoningChoice: () => undefined,
       nameOf: () => undefined,
     } as unknown as import("@core/routing/modelSlots").ModelSlots,
@@ -431,12 +509,20 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
   const paths = appPathsFor(scratchDir("infinitary-crew-"));
   const events: FmEvent[] = [];
   const ops: string[] = [];
+  /**
+   * Each wake `notifyOp` was handed, with the line it served, so a test can
+   * pass them through the first mate's real inbox, which drops repeats
+   * (`InboxStore.enqueueWake`). Captain-choice wakes are in `ops` only.
+   */
+  const opWakes: { wake: TypedWake; origin: ServedWakeOrigin; ref?: string; line: string }[] = [];
   const sorts: { taskId: string; verdict: "routine" | "captain"; rule: string }[] = [];
   /** The text each ledger row records, in order (what the replay scorer matches). */
   const ledger: string[] = [];
   /** The typed facts each ledger row carries beside that text (P6); undefined for a line. */
   const ledgerFacts: (WakeFacts | undefined)[] = [];
   let cards: Card[] = [];
+  /** Every cards broadcast, oldest first: what the Mac notifier and phone pushes observe. */
+  const cardBroadcasts: Card[][] = [];
   const threads: CardThread[] = [];
   const workspace = {
     createTaskWorktree: vi.fn(async (taskId: string) => ({
@@ -445,6 +531,10 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
       branch: `fm/task-${taskId}`,
       repoDir: paths.defaultWorkspaceDir,
     })),
+    // A move's rehearsal here refuses nothing, as the stand-in above makes every working copy it is asked for.
+    rehearseMovingWorktree: vi.fn(
+      async () => ({}) as import("@core/workspace/workspaceService").WorktreeRehearsal,
+    ),
     // The branch a computer that runs work is sent, as the stand-in above names it.
     taskBranchName: vi.fn(async (taskId: string) => `fm/task-${taskId}`),
     removeTaskWorktree: vi.fn(async () => {}),
@@ -462,18 +552,36 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     landTaskWork: vi.fn(async () => ({ mode: "fast-forward" as const, into: "main" })),
     taskWorkStatus: vi.fn(async () => ({ dirty: false, unlandedCommits: 0 })),
     ensureDefaultRepo: vi.fn(async () => paths.defaultWorkspaceDir),
+    baseAt: vi.fn(async (_repo: string, ref: string) => ({
+      sha: createHash("sha1").update(ref).digest("hex"),
+      ref,
+      fetch: "none" as const,
+    })),
     installDependencies: vi.fn(async () => ({ outcome: "skipped" as const })),
     listTaskBranches: vi.fn(async () => [] as { branch: string; taskId: string }[]),
     retireTaskBranch: vi.fn(async () => ({ outcome: "removed" as const })),
     branchHead: vi.fn(async () => null as string | null),
     reviewChangedFiles: vi.fn(async () => ["src/meter.ts", "tests/meter.test.ts"]),
     reviewChangeReading: vi.fn(async () => "a".repeat(64)),
+    // A task that follows its project's branch has no own base to measure from.
+    taskReviewBase: vi.fn(async () => undefined as string | undefined),
     filesTree: vi.fn(async () => null as string | null),
     changeLines: vi.fn(
       async () => null as import("@core/workspace/workspaceService").ChangeLineCount | null,
     ),
+    // Reads no commits: a handoff then names the git commands that list them.
+    sinceRead: vi.fn(async () => null as import("@shared/work").SinceRead | null),
   } as unknown as WorkspaceService;
-  const realWorkspace = extras.realWorkspace ? new RealWorkspaceService(paths) : undefined;
+  // Wired as the app wires its home workspace (src/core/services.ts): the branch a task's work goes into.
+  const realWorkspace = extras.realWorkspace
+    ? new RealWorkspaceService(paths, {
+        workingBranch: (repoDir, taskId) =>
+          branchWorkGoesInto(
+            taskId ? tasks.get(taskId) : undefined,
+            repos.list().find((repo) => resolve(repo.path) === resolve(repoDir)),
+          ),
+      })
+    : undefined;
   const specs: CrewmateSpec[] = [];
   const sessionSpecs: SessionSpec[] = [];
   const open = vi.fn(async (spec: SessionSpec): Promise<ModelSession> => {
@@ -489,18 +597,25 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
   const repos = new RepoRegistry(db, paths.fleetDir);
   const tasks = new TaskService({ db, repos, strict: true, ...clock });
   const cardStore = new CardStore(db);
+  const cardDrafts = new CardDrafts(db, () => {});
   for (const card of extras.savedCards ?? []) cardStore.upsert(card);
   const inbox = new InboxStore(db, clock);
   /** Each task's newest routing choice, as the real router reads it off routing_decisions. */
   const routedChoices = new Map<
     string,
-    { model: { provider: string; id: string }; slot: import("@shared/modelSlots").Slot }
+    {
+      model: { provider: string; id: string };
+      slot: import("@shared/modelSlots").Slot;
+      named: boolean;
+    }
   >();
   const routed = (taskId: string, result: import("@core/routing/router").RouteResult) => {
     if (result.choice)
       routedChoices.set(taskId, {
         model: result.choice,
         slot: result.servedBucket ?? result.bucket,
+        // As `Router.servedChoice` reads it: the recorded named fact, else the rule.
+        named: result.named ?? result.rule === "R0",
       });
     return result;
   };
@@ -518,18 +633,26 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
             options?: { avoidProvider?: string },
           ) => {
             extras.onRouteDecide?.({ taskId, prompt, shape, ...options });
+            const result = extras.routeResult ?? {
+              choice: extras.routedModel,
+              bucket: "high" as const,
+              rule: "R8" as const,
+            };
+            // A real router says whether its choice is the model the task
+            // named; this one routes a single model, so the name decides.
+            const named = shape.override_model_id?.trim();
             return routed(
               taskId,
-              extras.routeResult ?? {
-                choice: extras.routedModel,
-                bucket: "high" as const,
-                rule: "R8" as const,
-              },
+              named && result.named === undefined && result.choice
+                ? { ...result, named: namesOffering(named, result.choice) }
+                : result,
             );
           },
           servedChoice: (taskId: string) => routedChoices.get(taskId),
-          // A stand-in router has no levels: every model it routed stays held.
+          // A stand-in router has no levels: every model it routed stays held,
+          // and no model is placed at one.
           holdsAtALevel: () => true,
+          slotsOf: () => [],
           // It keeps no routing record, so an account-less start records nothing.
           recordNamedAccountless: () => {},
           // A move's evaluation, never recorded until it is committed.
@@ -577,10 +700,12 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
           modelLabel: (ref: { provider: string; id: string }) => ref.id,
         }
       : undefined);
-  const supervisor = new CrewSupervisor({
+  const supervisor: CrewSupervisor = new CrewSupervisor({
     ...clock,
+    jobEnds: crewJobEnds(db, extras.now, () => supervisor),
     ...crewSessions(paths, open, specs, extras.alsoServes),
     ...(extras.bind ? { bind: extras.bind } : {}),
+    ...(extras.appToolCommands ? { appToolCommands: extras.appToolCommands } : {}),
     workspace: realWorkspace ?? workspace,
     repos,
     tasks,
@@ -590,16 +715,12 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     ...(extras.knowledge ? { knowledge: extras.knowledge(repos) } : {}),
     ...(extras.reviewerChooser ? { reviewerChooser: extras.reviewerChooser } : {}),
     ...(router ? { router: router as unknown as import("@core/routing/router").Router } : {}),
+    ...(extras.automaticReadsHours ? { automaticReadsHours: extras.automaticReadsHours } : {}),
     ...(extras.automatic
       ? {
           automaticPlacement: extras.automatic as AutomaticPlacement,
           // Automatic compares no computers of its own here; a crewmate's brief reads the list.
           machines: { computers: () => [] } as unknown as CrewMachines,
-          // This Mac's routing, for a task that starts here once it no longer runs on Automatic.
-          // A real router stays itself: a spread copy would lose its class's methods.
-          router: (extras.realRouter
-            ? router
-            : { ...router }) as unknown as import("@core/routing/router").Router,
         }
       : {}),
     ...(extras.accounts ? { accounts: extras.accounts } : {}),
@@ -618,16 +739,19 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     ...(extras.takesNoWorkUntilUpdated
       ? { takesNoWorkUntilUpdated: extras.takesNoWorkUntilUpdated }
       : {}),
+    ...(extras.crewApproval ? { crewApproval: extras.crewApproval } : {}),
     ...(extras.commitName ? { commitName: extras.commitName } : {}),
     ...(extras.recallUpdateCard ? { recallUpdateCard: extras.recallUpdateCard } : {}),
     ...(extras.programProcess ? { programProcess: extras.programProcess } : {}),
     ...(extras.answerJson ? { answerJson: extras.answerJson } : {}),
     ...(extras.readerCheck ? { readerCheck: extras.readerCheck } : {}),
     ...(extras.recordUsage ? { recordUsage: extras.recordUsage } : {}),
+    ...(extras.usageLedger ? usageLedgerOptions(db, extras.usageLedger.at) : {}),
     ...(extras.costLimits ? { costLimits: extras.costLimits(db) } : {}),
     ...(extras.noteCutOff ? { noteCutOff: extras.noteCutOff } : {}),
     ...(extras.modelName ? { modelName: extras.modelName } : {}),
     ...(extras.serveability ? { serveability: extras.serveability } : {}),
+    ...(extras.refusals ? { refusals: extras.refusals } : {}),
     ...(extras.quotaGateCleared ? { quotaGateCleared: extras.quotaGateCleared } : {}),
     ...(extras.quotaGateRefValid ? { quotaGateRefValid: extras.quotaGateRefValid } : {}),
     ...(extras.hasRunningJobs ? { hasRunningJobs: extras.hasRunningJobs } : {}),
@@ -637,10 +761,13 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     ...(extras.oldestLineJob ? { oldestLineJob: extras.oldestLineJob } : {}),
     ...(extras.lineRun ? { lineRun: extras.lineRun } : {}),
     ...(extras.killJobs ? { killJobs: extras.killJobs } : {}),
+    ...(extras.purgedFolders ? { purgedFolders: extras.purgedFolders(db) } : {}),
     ...(extras.leftovers ? { leftovers: extras.leftovers } : {}),
     ...(extras.step ? { step: extras.step } : {}),
     ...(extras.mergePullRequest ? { mergePullRequest: extras.mergePullRequest } : {}),
     ...(extras.mergeReview ? { mergeReview: extras.mergeReview } : {}),
+    ...(extras.mergeDecision ? { mergeDecision: extras.mergeDecision(db) } : {}),
+    ...(extras.copiesOf ? { copiesOf: extras.copiesOf } : {}),
     ...(extras.reviewGate ? { reviewGate: extras.reviewGate } : {}),
     ...(extras.closePullRequest ? { closePullRequest: extras.closePullRequest } : {}),
     ...(extras.readPull ? { readPull: extras.readPull } : {}),
@@ -653,9 +780,11 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
       : {}),
     ...(extras.sendWriteAsk ? { sendWriteAsk: extras.sendWriteAsk } : {}),
     ...(extras.captainPlaces ? { captainPlaces: extras.captainPlaces } : {}),
+    ...(extras.captainTimeZone ? { captainTimeZone: extras.captainTimeZone } : {}),
     ...(extras.panelAskAnswered ? { panelAskAnswered: extras.panelAskAnswered } : {}),
     ...(extras.checkCi ? { checkCi: extras.checkCi } : {}),
     ...(extras.runbooks ? { runbooks: extras.runbooks } : {}),
+    ...(extras.policyOf ? { policyOf: extras.policyOf } : {}),
     ...(extras.openChange ? { openChange: extras.openChange } : {}),
     ...(extras.completionPresentation
       ? { completionPresentation: extras.completionPresentation }
@@ -667,10 +796,11 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     ...(extras.readWorkflow ? { readWorkflow: extras.readWorkflow } : {}),
     ...(extras.downloadArtifact ? { downloadArtifact: extras.downloadArtifact } : {}),
     ...(extras.readCheckWatch ? { readCheckWatch: extras.readCheckWatch } : {}),
+    ...(extras.readRunWatch ? { readRunWatch: extras.readRunWatch } : {}),
     ...(extras.readMainChecks ? { readMainChecks: extras.readMainChecks } : {}),
     ...(extras.classifier ? { classifier: extras.classifier } : {}),
     ...(extras.browsers ? { browsers: extras.browsers } : {}),
-    ...(extras.browsers
+    ...(extras.browsers || extras.taskCommands
       ? {
           taskCommands: extras.taskCommands ?? {
             grant: (taskId: string) => ({
@@ -691,11 +821,20 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     broadcastEvent: (event: FmEvent) => events.push(event),
     broadcastCards: (snapshot: Card[]) => {
       cards = snapshot;
+      cardBroadcasts.push(snapshot);
     },
     broadcastThread: (thread) => threads.push(thread),
+    prefillCard: (cardId, lifecycle, answers) => {
+      cardDrafts.prefill(cardId, lifecycle, answers);
+    },
+    emptyCardField: (cardId) => cardDrafts.replied(cardId),
   });
   const hooks: FirstmateHooks = {
-    notifyOp: (wake) => ops.push(served(wake)),
+    notifyOp: (wake, origin, ref) => {
+      const line = served(wake);
+      opWakes.push({ wake, origin, ...(ref ? { ref } : {}), line });
+      return ops.push(line);
+    },
     notifyCaptainChoice: (wake) => ops.push(served(wake)),
     retryConverse: vi.fn(),
   };
@@ -704,10 +843,13 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     supervisor,
     events,
     ops,
+    opWakes,
     sorts,
     ledger,
     ledgerFacts,
     cards: () => cards,
+    cardBroadcasts,
+    cardDrafts,
     threads,
     sessions: { open },
     workspace,
@@ -939,8 +1081,8 @@ export const bundledRunbooks = () =>
 
 /**
  * One computer that runs work, as the crew reads it: named, in reach unless
- * `ready` says otherwise, serving no account of its own, and answering
- * whatever else a case names in `fields`.
+ * `ready` says otherwise, serving no account of its own and saying none,
+ * and answering whatever else a case names in `fields`.
  */
 export function workComputer(
   id: string,
@@ -953,6 +1095,19 @@ export function workComputer(
     nameOf: () => name,
     placeOf: () => signInPlace({ name, onThisMac: false }),
     accountOf: () => undefined,
+    signInsOf: async () => null,
     ...fields,
   } as unknown as CrewMachines;
+}
+
+/** The home's ledger wiring (`homeUsage.ts`, `homeCrew.ts`) on the harness's database. */
+function usageLedgerOptions(
+  db: ReturnType<typeof openInMemoryDatabase>,
+  at: () => number,
+): Pick<CrewSupervisorOptions, "recordUsage" | "cacheReadings"> {
+  const store = new UsageStore(db);
+  return {
+    recordUsage: (input) => void store.record({ ...input, at: at() }),
+    cacheReadings: (taskId, limit) => store.cacheReadings(taskId, limit),
+  };
 }

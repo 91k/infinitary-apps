@@ -25,6 +25,7 @@ import { ActivityStore } from "../storage/activityStore";
 import { STUCK_REFUSAL_LIMIT } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { recentFeed } from "../tasks/taskFeed";
+import { CLAUDE_BYPASS_CARD_ID, claudeBypassThereCardId } from "./hostCards";
 
 fakeCrewTimersEachTest();
 
@@ -50,10 +51,10 @@ describe("a crewmate stuck at its provider", () => {
 
   const stuckWakes = (ops: string[]) => ops.filter((op) => op.includes("is stuck at its provider"));
 
-  async function refuseUntilStuck(harness: Awaited<ReturnType<typeof stopped>>) {
+  async function refuseUntilStuck(harness: Awaited<ReturnType<typeof stopped>>, words = REFUSAL) {
     for (let refusal = 1; refusal <= STUCK_REFUSAL_LIMIT; refusal++) {
       if (refusal > 1) await sweepWhenDue(harness, harness.taskId);
-      await failTurn(harness.crewmate, harness.taskId, REFUSAL);
+      await failTurn(harness.crewmate, harness.taskId, words);
     }
   }
 
@@ -169,6 +170,40 @@ describe("a crewmate stuck at its provider", () => {
     `API Error: Opus 5.5's safeguards flagged this message (https://www.anthropic.com/legal/aup). This sometimes happens with safe, normal conversations. Claude Code can't respond to this message with Opus 5.5.\n\nTry rephrasing the request in a new session or change your model.\n\nRequest ID: req_011ChUxbPbKQy3Pva5Rv2${n}\n\nMessage ID: msg_011ChUxbQKivYZGMiX4Fk${n}`;
   const refused = { refused: { category: "reasoning_extraction" } };
 
+  // Outside issue #1393: a custom connection's refused turns all read one
+  // status, and the server's reason beside them tells their causes apart.
+  it("counts a custom connection's refusals by their server reason, and shows the reason", async () => {
+    const harness = await stopped();
+    const { supervisor, crewmate, taskId, tasks, inbox, ops } = harness;
+    await supervisor.steer.steerCrewmate(taskId, "carry on with the handoff");
+    await settle();
+    const words = "The server refused the request (400).";
+    const bound = { serverReason: "The block is bound to a different conversation." };
+    const tooLarge = { serverReason: "max_tokens: 64000 > 32000" };
+
+    await failTurn(crewmate, taskId, words, tooLarge);
+    for (let refusal = 1; refusal <= STUCK_REFUSAL_LIMIT; refusal++) {
+      await sweepWhenDue(harness, taskId);
+      expect(inbox.stuck(taskId)).toBeUndefined();
+      await failTurn(crewmate, taskId, words, bound);
+    }
+    expect(inbox.stuck(taskId)).toMatchObject({ refusals: STUCK_REFUSAL_LIMIT });
+    expect(
+      tasks
+        .timeline(taskId)
+        .filter((event) => event.kind === "failed")
+        .map((event) => event.data?.serverReason),
+    ).toEqual([tooLarge.serverReason, bound.serverReason, bound.serverReason, bound.serverReason]);
+    // The outage counts every failed try; the stuck count only the alike ones.
+    expect(feedOf(harness).at(-1)).toMatch(
+      /^Stuck at its provider: the provider refused the crewmate's request, 4 tries in a row since .+ - the app stopped retrying, and your first mate is choosing what to do · The server said: The block is bound to a different conversation\.$/,
+    );
+    expect(stuckWakes(ops)).toHaveLength(1);
+    expect(stuckWakes(ops)[0]).toContain(
+      `${words}. The server's reason: "The block is bound to a different conversation.".`,
+    );
+  });
+
   it("stops at the third safety-filter refusal by its typed fact, whatever message each names, and restarts on the answer", async () => {
     const harness = await stopped();
     const { supervisor, crewmate, taskId, tasks, inbox, ops, specs } = harness;
@@ -204,9 +239,11 @@ describe("a crewmate stuck at its provider", () => {
   });
 
   // INF-7967, started by the captain from INF-7962's answer: "Stop a Claude
-  // crewmate's task with that reason". A Claude Code policy that turns
-  // permission bypass off refuses every turn alike until someone changes it.
-  it("stops at the first turn a policy without permission bypass refused, and tells the first mate its words", async () => {
+  // crewmate's task with that reason", as INF-10461's part
+  // claude-policy-unblock narrows it: a Claude Code policy that leaves a
+  // crewmate neither permission bypass nor auto mode stops every turn alike
+  // until someone changes it, and the feed line says so.
+  it("stops at the first turn a policy leaving neither permission bypass nor auto mode refused, and tells the first mate its words", async () => {
     const harness = await stopped();
     const { supervisor, crewmate, taskId, tasks, inbox, ops } = harness;
     await supervisor.steer.steerCrewmate(taskId, "carry on with the handoff");
@@ -216,7 +253,7 @@ describe("a crewmate stuck at its provider", () => {
     expect(inbox.stuck(taskId)).toMatchObject({ refusals: 1 });
     expect(statusOf(harness)).toBe(AT_PROVIDER_WORDS.stuck);
     expect(feedOf(harness).at(-1)).toMatch(
-      /^Stuck at its provider: a Claude Code policy turns off permission bypass, so this crewmate cannot run commands or edit files, 1 try in a row since .+ - the app stopped retrying, and your first mate is choosing what to do$/,
+      /^Stuck at its provider: a Claude Code policy leaves this crewmate neither permission bypass nor auto mode, so it cannot run commands or edit files, 1 try in a row since .+ - the app stopped retrying, and your first mate is choosing what to do$/,
     );
     expect(stuckWakes(ops)).toHaveLength(1);
     expect(stuckWakes(ops)[0]).toContain("turns permission bypass off");
@@ -229,6 +266,53 @@ describe("a crewmate stuck at its provider", () => {
     await settle();
     expect(crewmate.promptCalls).toHaveLength(prompts);
     expect(inbox.allFor(taskId)).toHaveLength(1);
+  });
+
+  // INF-8661's disagreement 18, settled by INF-8738: a computer that runs
+  // work reports the policy only on its crewmate's failed turn, so the
+  // notice the home's own sessions raise goes up from that turn too.
+  it("puts up the notice that a policy left neither permission bypass nor auto mode from a crewmate's refused turn, once", async () => {
+    const harness = await stopped();
+    const { supervisor, crewmate, taskId } = harness;
+    const notices = () =>
+      supervisor.cards.snapshot().filter((card) => card.id === CLAUDE_BYPASS_CARD_ID);
+    expect(notices()).toEqual([]);
+    await supervisor.steer.steerCrewmate(taskId, "carry on with the handoff");
+    await settle();
+    await failTurn(crewmate, taskId, CLAUDE_BYPASS_WITHHELD_TEXT, { bypassWithheld: true });
+    expect(notices()).toHaveLength(1);
+  });
+
+  // The same settlement: the policy met there is on that computer, so the
+  // notice names it rather than saying "this computer" of the home.
+  it("names the computer that runs work in the notice its crewmate's refused turn puts up", async () => {
+    const MINI = "mini-device";
+    const machines = {
+      computers: () => [MINI],
+      ready: () => true,
+      nameOf: () => "Studio Mac mini",
+      placeOf: () => ({ label: "Studio Mac mini", where: "on Studio Mac mini" }),
+      signInWait: () => undefined,
+      folders: () => ({ work: "/work/there", sessions: "/sessions/there" }),
+      servingAccount: () => undefined,
+      accountOf: () => undefined,
+      cutOffOf: () => undefined,
+      knows: () => false,
+    } as unknown as CrewMachines;
+    const harness = await stopped({ machines });
+    const { supervisor, crewmate, taskId, tasks } = harness;
+    tasks.placement.setDevice(taskId, MINI);
+    await supervisor.steer.steerCrewmate(taskId, "carry on with the handoff");
+    await settle();
+    await failTurn(crewmate, taskId, CLAUDE_BYPASS_WITHHELD_TEXT, { bypassWithheld: true });
+    const cards = supervisor.cards.snapshot();
+    expect(cards.filter((card) => card.id === CLAUDE_BYPASS_CARD_ID)).toEqual([]);
+    const there = cards.filter((card) => card.id === claudeBypassThereCardId(MINI));
+    expect(there).toHaveLength(1);
+    expect(there[0]?.body).toContain(
+      "A Claude Code policy on Studio Mac mini, or from your Claude organization, turns off permission bypass for the Claude crewmates there, and Claude Code would not run in auto mode instead.",
+    );
+    expect(there[0]?.body).not.toContain("this computer");
   });
 
   it("keeps the honest retry for the same words without the typed fact, and for one refusal a turn answers after", async () => {
@@ -347,6 +431,41 @@ describe("a crewmate stuck at its provider", () => {
     expect(crewmate.promptCalls.length).toBeGreaterThan(0);
     await endTurn(moved, taskId, "Finished the handoff on the other model.");
     expect(inbox.allFor(taskId)).toEqual([]);
+  });
+
+  // Issue #703: the Codex client's answer that the model is not available to
+  // the account carries no status, and was retried 27 times over 6 hours.
+  it("stops at the third identical answer that the model is not available to the account, and offers the move", async () => {
+    const codex = { provider: "openai-codex", id: "gpt-5.5" };
+    const claude = { provider: "anthropic-claude", id: "claude-opus-5-5" };
+    const notSupported =
+      "The 'gpt-5.5' model is not supported when using Codex with a ChatGPT account.";
+    const harness = await stopped(
+      {
+        routedModel: codex,
+        crewmates: [fakeCrewmate({ model: claude })],
+        movePick: (_shape, options) =>
+          options.withoutProvider === codex.provider ? claude : undefined,
+        modelName: (model) => (model.id === claude.id ? "Claude Opus 5.5" : "GPT-5.5"),
+      },
+      fakeCrewmate({ model: codex }),
+    );
+    const { supervisor, crewmate, taskId, inbox, ops } = harness;
+    await supervisor.steer.steerCrewmate(taskId, "carry on with the review");
+    await settle();
+    const prompts = crewmate.promptCalls.length;
+    await refuseUntilStuck(harness, notSupported);
+    expect(crewmate.promptCalls).toHaveLength(prompts + 2);
+    expect(inbox.stuck(taskId)).toMatchObject({ refusals: STUCK_REFUSAL_LIMIT });
+    expect(statusOf(harness)).toBe(AT_PROVIDER_WORDS.stuck);
+    expect(stuckWakes(ops)).toHaveLength(1);
+    expect(stuckWakes(ops)[0]).toContain(notSupported);
+    expect(stuckWakes(ops)[0]).toContain("unstick move, to move it to Claude Opus 5.5");
+    // No fourth try.
+    clock.now += minutes(60);
+    await supervisor.watch.sweepInbox(clock.now);
+    await settle();
+    expect(crewmate.promptCalls).toHaveLength(prompts + 2);
   });
 
   // INF-3714's piece 2: a task on a computer that runs work is offered, and

@@ -13,7 +13,8 @@ import {
   type SettleFact,
 } from "../../src/shared/cards";
 import type { ComposerNotice } from "../../src/shared/composer";
-import { ENDED_CLOSE_CARD_LABEL, ENDED_CLOSE_LABEL } from "../../src/shared/endedCard";
+import { ENDED_CLOSE_LABEL } from "../../src/shared/endedCard";
+import * as m from "../../src/shared/i18n/messages.generated";
 import type { PushChannel, PushPayload } from "../../src/shared/ipc";
 import type { RiskDimension } from "../../src/shared/risk";
 import { drawnFrame } from "./frames";
@@ -253,7 +254,8 @@ export async function stageAtRest(page: Page): Promise<void> {
   await page.waitForFunction(
     () => {
       // An animation on what carries the card layer moves every card with
-      // it, as the overlay panel's entrance does (`card-overlay-in`).
+      // it, as the overlay panel's entrance does (`card-overlay-in`); the
+      // list slides on a wrapper of its own as the center view changes.
       const carriers: Element[] = [];
       for (
         let part = document.querySelector("[data-card-layer]")?.parentElement;
@@ -263,7 +265,7 @@ export async function stageAtRest(page: Page): Promise<void> {
         carriers.push(part);
       return [
         ...document.querySelectorAll(
-          "[data-card-layer] :is([data-stage-entry], [data-card-peek], [data-card-presentation])",
+          "[data-card-layer] :is([data-stage-entry], [data-card-peek], [data-card-presentation], [data-card-list-stage])",
         ),
         ...carriers,
       ].every((moving) =>
@@ -493,7 +495,7 @@ export const noteDone = (page: Page, scope: Locator = shownEntry(page)) =>
 /** The shown card's ended line in its thread (INF-3071), with its own Close card button. */
 export const endedLine = (page: Page) => shownEntry(page).locator("[data-thread-ended]");
 export const endedCloseCard = (page: Page) =>
-  endedLine(page).getByRole("button", { name: ENDED_CLOSE_CARD_LABEL, exact: true });
+  endedLine(page).getByRole("button", { name: m.cardEndedCloseCard(), exact: true });
 
 /**
  * Returns once the card titled `title`, ended by its author while the

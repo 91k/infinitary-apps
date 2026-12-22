@@ -1,10 +1,12 @@
 import { join } from "node:path";
-import { deviceLabel, deviceRunsWork } from "@shared/devices";
+import { deviceLabel, deviceRunsWork, wordedDeviceLabel } from "@shared/devices";
+import { lastSwitch } from "@shared/firstMateRoles";
 import type { HomeMoveGap } from "@shared/homeMove";
 import { catalogEntry } from "@shared/providers";
 import {
   type OtherHome,
   STANDBY_CHANGE,
+  STANDBY_COPY_PACKS_CHANGE,
   STANDBY_SECRETS_CHANGE,
   STANDBY_SECRETS_HYBRID_CHANGE,
   STANDBY_TAKE_OVER_CHANGE,
@@ -42,6 +44,7 @@ const FACTS_FRESH_MS = 60_000;
 
 /** The home's side of keeping copies on other computers, over the core's own services. */
 export type Standbys = {
+  policyChanged: () => void;
   stream: StandbyStream;
   /** Where each copy stands, with whether it keeps the first mate's secrets, and a second home that answers with this one's number. */
   views: () => StandbyViews;
@@ -77,8 +80,12 @@ export function standbyCopies(
     return device
       ? {
           name: deviceLabel(device),
+          // The name for the translated lines, in the language the core speaks.
+          shown: wordedDeviceLabel(device),
           runsWork: deviceRunsWork(device.kind),
           mac: device.system === "macos",
+          control: device.abilities?.control.on ?? true,
+          work: device.abilities?.work.on ?? true,
         }
       : undefined;
   };
@@ -126,6 +133,7 @@ export function standbyCopies(
     read: Promise<Awaited<ReturnType<OutgoingHomeMove["takeOverFacts"]>> | null>;
   } | null = null;
   const stream = new StandbyStream({
+    ...(services.step ? { step: services.step } : {}),
     userData,
     claudeDir: defaultClaudeConfigDir(hostEnv()),
     stagingDir: join(userData, STANDBY_STAGING),
@@ -136,13 +144,17 @@ export function standbyCopies(
         connection: () => services.knowledge?.openConnection() ?? null,
       },
     ],
-    ask: (deviceId, channel, args) => workDevices.ask(deviceId, channel, args),
+    ask: (deviceId, channel, args) => {
+      services.policy.remoteAccessSignal(["work-computers"]).throwIfAborted();
+      return workDevices.ask(deviceId, channel, args);
+    },
     inReach: (deviceId) => workDevices.inReach(deviceId),
     addressesChanged: () => {
       void workDevices.tellRoutes();
       emit("inf:standby:views", views());
     },
     speaksCopy: (deviceId) => speaks(deviceId, STANDBY_CHANGE),
+    speaksPacks: (deviceId) => speaks(deviceId, STANDBY_COPY_PACKS_CHANGE),
     onReach: (listener) => workDevices.onWorkDevice((contact) => listener(contact.deviceId)),
     speaksTakeOver: (deviceId) =>
       workDevices.version(deviceId)?.changes?.includes(STANDBY_TAKE_OVER_CHANGE) ?? false,
@@ -178,7 +190,10 @@ export function standbyCopies(
     ownLock,
     speaks: speaksSecrets,
     hybrid,
-    ask: (deviceId, channel, args) => workDevices.ask(deviceId, channel, args),
+    ask: (deviceId, channel, args) => {
+      services.policy.remoteAccessSignal(["work-computers"]).throwIfAborted();
+      return workDevices.ask(deviceId, channel, args);
+    },
     listed: () => stream.listed(),
     changed: () => emit("inf:standby:views", views()),
     log: (line) => console.warn(`[standby] ${line}`),
@@ -188,9 +203,15 @@ export function standbyCopies(
   }
   // A computer no longer on the list keeps no copy: removed, or the
   // computer this first mate now runs on after a move.
+  // While what each computer may do cannot be read, a computer whose take
+  // work was off reads as one that only controls, so nothing listed is
+  // forgotten for its kind then (docs/devices.md, "What a computer can do").
   const sweep = () => {
-    for (const deviceId of stream.listed())
-      if (!computer(deviceId)?.runsWork) stream.forget(deviceId);
+    const kindsKnown = !services.devices.abilitiesUnreadable();
+    for (const deviceId of stream.listed()) {
+      const found = computer(deviceId);
+      if (!found || (kindsKnown && !found.runsWork)) stream.forget(deviceId);
+    }
     void secrets.sweep();
   };
   const views = (): StandbyViews => {
@@ -201,6 +222,7 @@ export function standbyCopies(
   // while copies are kept, this home keeps a way back to whichever of them
   // takes over, and listens for one that did while it was out of reach.
   const watch = new StepDownWatch({
+    remoteAccessSignal: () => services.policy.remoteAccessSignal(["work-computers"]),
     returning: () => {
       if (stream.named().length === 0) return null;
       const takeOver = services.devices.takeOver();
@@ -222,7 +244,10 @@ export function standbyCopies(
         inReach: workDevices.inReach(each.deviceId),
       })),
     onReach: (listener) => workDevices.onWorkDevice(() => listener()),
-    hear: (grant) => hearHomeAs(grant, (to) => dialHome(to)),
+    hear: (grant) => {
+      const signal = services.policy.remoteAccessSignal(["work-computers"]);
+      return hearHomeAs(grant, (to) => dialHome(to, { signal }), signal);
+    },
     neverSent: (since) => neverSentLines(services.recordDatabase, since),
     userData,
     stepDown: (handOver) => back.stepDown(handOver),
@@ -239,7 +264,12 @@ export function standbyCopies(
     wayBack = wayBack.then(async () => {
       try {
         if (stream.named().length === 0) services.devices.dropReturning();
-        else services.devices.returningIdentity(await back.ownName());
+        else {
+          const ownName = await back.ownName();
+          // Stopped while the name was read: the devices list is closed, or the record moved.
+          if (disposed) return;
+          services.devices.returningIdentity(ownName);
+        }
       } catch (error) {
         console.warn(`[standby] could not keep this home's way back: ${String(error)}`);
       }
@@ -282,11 +312,27 @@ export function standbyCopies(
     };
   };
   return {
+    policyChanged: () => {
+      if (services.policy.remoteAccessSignal(["work-computers"]).aborted) stream.suspend();
+      else {
+        stream.start();
+        watch.look();
+      }
+    },
     stream,
     name: (deviceId, on) => {
       const found = computer(deviceId);
       const name = found?.name ?? deviceId;
       if (on && !found?.runsWork) return { ok: false, text: STANDBY_WORDS.notWork(name) };
+      // A listed computer keeps at least one of Can control, Can take work and Can run your
+      // first mate: its row asks to remove it instead, and the first mate's or a panel's
+      // copy-stop is held here by the same rule.
+      if (
+        !on &&
+        found &&
+        lastSwitch({ control: found.control, work: found.work, run: true }, "run")
+      )
+        return { ok: false, text: STANDBY_WORDS.lastSwitch(found.shown) };
       stream.name(deviceId, on);
       keepWayBack();
       if (!on) {

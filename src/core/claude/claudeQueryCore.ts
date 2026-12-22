@@ -1,5 +1,6 @@
 import type { Options, Query, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import type { FmEvent } from "@shared/events";
+import { servedTextBlocks } from "@shared/servedFrame";
 import type { SessionClock } from "../session/bounds";
 import type { ControlProfile, SessionImage } from "../session/session";
 import { bareToolName } from "../storage/sessionReader";
@@ -16,6 +17,7 @@ import {
   fmEventsFromClaudeMessage,
 } from "./claudeEvents";
 import type { ClaudeCompanyReporting } from "./claudeReporting";
+import { CLAUDE_FIRSTMATE_TOOL_RESULT_CHARACTERS } from "./claudeToolResults";
 
 /**
  * The core both Claude sessions stand on - the rolling session
@@ -43,6 +45,8 @@ export const CLAUDE_CONTROL_PROFILE: ControlProfile = {
   // Every failed turn is classified from the SDK's typed fields
   // (`classifyClaudeSignal`), never from the words it reports.
   failureSignals: "typed",
+  // The seat's own raised band; the seat pages a longer result inside it.
+  toolAnswerWhole: CLAUDE_FIRSTMATE_TOOL_RESULT_CHARACTERS,
 };
 
 export type ClaudeQueryFactory = (params: {
@@ -96,9 +100,20 @@ export type ClaudeSessionDeps = {
   /** A plan-window reading the client pushed, for the account's quota. */
   onRateLimit?: (accountId: string, reading: ClaudeRateLimit) => void;
   /**
-   * The client reported a permission mode other than bypass at start: a
-   * Claude Code policy turned bypass off for this account's sessions
-   * (`ClaudeRollingSession.notePermissionMode`).
+   * A turn on the account failed with a 429 and no typed cut-off
+   * (`ClaudeTurnFailure.limitRefused`): its allowance reader may say whether
+   * the allowance is spent.
+   */
+  onLimitRefused?: (accountId: string) => void;
+  /**
+   * A turn on the account failed because the client found no login there
+   * (`ClaudeTurnFailure.loginMissing`): the account's store is read again.
+   */
+  onLoginMissing?: (accountId: string) => void;
+  /**
+   * The client reported at start a mode in which a crewmate's work would
+   * stop: a Claude Code policy leaves it in neither permission bypass nor
+   * auto mode on this account (`ClaudeRollingSession.notePermissionMode`).
    */
   onBypassWithheld?: (accountId: string) => void;
   /** A turn succeeded on this account: the provider accepted its login. */
@@ -214,10 +229,15 @@ export function userMessage(
       },
     ];
   });
+  // A person's typed words go as a text block of their own (`servedTextBlocks`).
+  const blocks = servedTextBlocks(text);
   const content =
-    imageBlocks.length === 0
-      ? text
-      : ([{ type: "text" as const, text }, ...imageBlocks] as SDKUserMessage["message"]["content"]);
+    imageBlocks.length === 0 && blocks.length === 1
+      ? (blocks[0] as string)
+      : ([
+          ...blocks.map((block) => ({ type: "text" as const, text: block })),
+          ...imageBlocks,
+        ] as SDKUserMessage["message"]["content"]);
   return {
     type: "user",
     message: { role: "user", content },

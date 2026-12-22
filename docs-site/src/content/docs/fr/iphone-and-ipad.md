@@ -1,8 +1,50 @@
 ---
-source: 30c80dd96979cd70
+source:
+  start:
+    "335b5731a5818aed"
+  "#getting-it":
+    "bdcf9aaa5370aeb3"
+  "#join-your-computer":
+    "980a5ef60c911993"
+  "#look-around-a-sample":
+    "1b8a8ac29e9d0ee5"
+  "#more-than-one-computer":
+    "3a759e701433a8cc"
+  "#what-it-shows":
+    "d1dac04ffb8c65a6"
+  "#swipe-to-decide":
+    "e09f1059c2e57852"
+  "#open-a-cards-files":
+    "97fd70c6ffe7b5f2"
+  "#a-tasks-files-in-one-place":
+    "d9a763349f0e0c7a"
+  "#where-a-tasks-time-went":
+    "f7785ecd38503d70"
+  "#your-phones-own-theme":
+    "30937530742d2a87"
+  "#group-the-crew-animation":
+    "7716df78f3cf8f4c"
+  "#read-a-card-on-an-open-foldable-iphone":
+    "9259d8f54a0ee6a1"
+  "#talk-to-your-first-mate":
+    "de2a4bfff31ed2f5"
+  "#infinitary-on-your-home-screen":
+    "b204efba7410bbd9"
+  "#shortcuts-and-siri":
+    "87b7285fd69ba52f"
+  "#settings-on-the-phone":
+    "554e13f8183ecd46"
+  "#when-your-computer-is-out-of-reach":
+    "1d0d31fff0d1c4de"
+  "#tailscale-in-this-app":
+    "12d0371968b9a16a"
+  "#leave-or-remove":
+    "3c0511c00174cc33"
 title: iPhone et iPad
 description: Téléchargez Infinitary pour iPhone et iPad dans l’App Store, puis rejoignez votre ordinateur pour lire les cartes et envoyer des messages.
 ---
+
+Si votre organisation désactive l’accès à distance sur l’ordinateur de votre second, votre iPhone ou iPad l’indique comme inaccessible. Une fois la restriction levée, vous pouvez vous reconnecter sans refaire le jumelage.
 
 Infinitary sur iPhone et iPad affiche le second de votre ordinateur.
 Votre second, ses tâches et leur travail restent sur votre ordinateur.
@@ -41,16 +83,16 @@ Ne rejoignez que votre propre ordinateur.
 Si vous n’avez pas encore d’ordinateur à rejoindre, touchez **Découvrir un exemple** sous les trois façons d’entrer.
 Il ouvre un ordinateur inventé avec quelques cartes, tâches et Activité, pour répondre à une carte et envoyer un message.
 Tout reste sur votre téléphone, et un message reçoit une réponse qui le dit.
-Pour revenir, touchez **Quitter l’exemple** sous la barre du haut, ou dans Réglages → **Votre ordinateur**.
+Pour revenir, touchez **Quitter l’exemple** sous la barre du haut, ou dans Réglages, sur la ligne propre à l’exemple.
 Le premier écran donne aussi le lien **Obtenir Infinitary pour votre ordinateur**, car l’app fonctionne avec Infinitary sur votre ordinateur.
 
 ## Plus d’un ordinateur {#more-than-one-computer}
 
 Votre téléphone peut garder plus d’un ordinateur, comme un à la maison et un au travail, et en affiche un à la fois.
-Pour en ajouter un autre, ouvrez Réglages sur le téléphone, touchez **Votre ordinateur** et choisissez **Ajouter un autre ordinateur**, puis scannez son code, collez son lien ou rejoignez-le par son adresse.
+Pour en ajouter un autre, ouvrez Réglages sur le téléphone, touchez le nom de votre ordinateur et choisissez **Ajouter un autre ordinateur**, puis scannez son code, collez son lien ou rejoignez-le par son adresse.
 L’ordinateur que vous affichiez reste gardé.
 
-**Votre ordinateur**, la première ligne de Réglages sur le téléphone, nomme l’ordinateur affiché, liste vos autres ordinateurs et marque chacun de ceux qui répondent depuis l’endroit où vous êtes, comme quand votre téléphone est sur le réseau ou le réseau privé de cet ordinateur.
+La ligne de votre ordinateur, la première de Réglages sur le téléphone, nomme l’ordinateur affiché et ouvre une liste de vos autres ordinateurs qui marque chacun de ceux qui répondent depuis l’endroit où vous êtes, comme quand votre téléphone est sur le réseau ou le réseau privé de cet ordinateur.
 Touchez-en un, ou appuyez sur Return dessus avec un clavier, pour l’afficher.
 Le téléphone ne change jamais de lui-même : il reste sur votre choix jusqu’à ce que vous en choisissiez un autre.
 
@@ -66,6 +108,23 @@ La barre du haut comporte **Accueil**, **Tâches** et **Activité**.
 - **Activité** montre ce qui s’est passé, le plus récent en bas.
 
 Quand vos panneaux sont activés, un quatrième onglet, **Panneaux**, les affiche les uns sous les autres.
+Les boutons d'un panneau y fonctionnent aussi, comme **Démarrer maintenant** et **Mettre en pause** dans le panneau **Lots**, ou le bouton d'un panneau qui démarre une tâche ou la met en file : touchez-en un et l'action a lieu sur votre ordinateur.
+Depuis votre téléphone, un panneau ne peut pas changer l'apparence propre de votre ordinateur, comme son thème.
+Tant que **Filtre** concentre votre téléphone sur un projet, un panneau que vous affichez seulement dans d'autres projets quitte **Panneaux**, et **Tous les projets** le remet à la même place ; voir [Afficher un panneau seulement dans certains projets](/fr/panels/#show-a-panel-only-in-some-projects).
+
+## Balayer pour décider {#swipe-to-decide}
+
+Activez **Balayer pour décider** dans Réglages → **Apparence** pour transformer **Accueil** en pile à laquelle vous répondez par balayage.
+Il est désactivé par défaut et enregistré uniquement sur cet iPhone ou cet iPad.
+
+- Balayez une carte vers son bouton principal pour choisir l’action par défaut ou le bouton d’une note.
+- Le balayage fonctionne de la même façon quand une carte affiche son fil de discussion.
+- Balayez dans l’autre sens pour mettre une note de côté, appuyer sur l’unique autre bouton de la carte ou ouvrir un menu au-dessus des flèches lorsque la carte comporte plusieurs autres boutons ou un choix rouge.
+- Un balayage seul n’appuie jamais sur un choix rouge, un choix traité sur votre ordinateur, une action de Secrets ou un choix par défaut dont une question obligatoire reste sans réponse.
+- Un marque-page glisse de derrière la carte et indique le choix avant que vous relâchiez ; quand un balayage ne peut pas décider, la raison s’affiche en haut de l’écran à la place des onglets.
+- **Annuler** retient une réponse balayée sur votre téléphone pendant 4 secondes avant de l’envoyer.
+
+Lorsque **Balayer pour décider** est activé, utilisez les flèches sous la carte ou le menu du compteur pour passer d’une carte à l’autre sans y répondre.
 
 ## Ouvrir les fichiers d’une carte {#open-a-cards-files}
 
@@ -74,6 +133,19 @@ Quand un équipier vous remet des fichiers sur une carte, chacun s’affiche sou
 **Ouvrir** fait venir le fichier depuis votre ordinateur et indique ce qui est déjà arrivé, avec **Annuler** pour arrêter.
 Le fichier s’ouvre ensuite dans le lecteur de votre téléphone, où **Partager** l’envoie vers une autre app, vers Fichiers ou, pour une image ou une vidéo, vers Photos.
 Votre téléphone ne garde le fichier que tant que le lecteur l’affiche.
+Une carte passée à laquelle vous avez déjà répondu garde les mêmes lignes de sa dernière version, pour que vous puissiez rouvrir ses fichiers plus tard.
+Un panneau qui vous montre un fichier, comme un rapport qu’il a récupéré, fait de même : appuyez sur son bouton, comme **Show**, et le fichier arrive de votre ordinateur avec **Annuler** sous le panneau, puis s’ouvre dans le visualiseur de votre téléphone avec **Partager**.
+
+## Les fichiers d’une tâche au même endroit {#a-tasks-files-in-one-place}
+
+Dans la fiche d’une tâche, **Fichiers** suit **Cartes** et rassemble chaque fichier, image, enregistrement et extrait sonore des cartes de la tâche, une seule fois chacun, avec leur nombre à côté.
+Ils se rangent sous la carte d’où ils viennent, la plus récente d’abord ; touchez le titre d’une carte pour l’afficher.
+**Ouvrir** ouvre un fichier comme sur sa carte, touchez une image pour parcourir toutes les images de la tâche, touchez un enregistrement pour le lire et appuyez sur **Écouter** pour entendre un extrait sonore.
+
+## Où est passé le temps d’une tâche {#where-a-tasks-time-went}
+
+Dans la fiche d’une tâche, **Chronologie** suit **Infos** et montre où est passé le temps de la tâche, de sa création à sa clôture, ou jusqu’à maintenant.
+Chaque couloir (Au travail, Vérifications, Revue, En attente de vous, En file d’attente, Fusion et Rien d’enregistré) montre ses périodes sur une même horloge avec son total ; touchez un couloir pour lister ses périodes.
 
 ## Le thème propre à votre téléphone {#your-phones-own-theme}
 
@@ -83,6 +155,13 @@ Un choix recolore toute l’app aussitôt, cartes comprises, et reste après la 
 Votre ordinateur et vos autres appareils gardent leur propre thème.
 Les thèmes que vous avez faits avec votre second sur votre ordinateur apparaissent sous **Les vôtres**, et changent là quand vous les changez sur votre ordinateur.
 Avec plusieurs ordinateurs, **Les vôtres** montre les thèmes de chacun, et celui que vous avez choisi reste choisi quand vous changez d'ordinateur.
+
+## Grouper l’animation de l’équipage {#group-the-crew-animation}
+
+Réglages → Apparence → **Grouper l’animation de l’équipage** sur votre iPhone ou iPad lui est propre.
+Choisissez **Par ordinateur**, **Par projet** ou **Sans groupes**, qui place tous les équipiers autour de votre second.
+Votre ordinateur et vos autres appareils gardent leur propre choix, et un équipier sur un ordinateur hors de portée reste avec cet ordinateur.
+Il part du choix de votre ordinateur.
 
 ## Lire une carte sur un iPhone pliable ouvert {#read-a-card-on-an-open-foldable-iphone}
 
@@ -104,7 +183,14 @@ La zone de message se trouve au bas de **Accueil**.
 Tapez, ou utilisez la dictée de votre clavier, et joignez des photos de votre photothèque.
 Un message prend des photos jusqu’à 25 Mo au total ; depuis un ordinateur doté d’une version plus ancienne d’Infinitary, il en prend quatre.
 Dans la fiche d’une tâche, la zone au pied de son onglet **Équipier** prend aussi des photos, et les envoie même sans rien taper.
+Touchez une photo en attente d’envoi pour la voir en plein écran et y parcourir les autres.
+**Retirer du message**, ou la croix au coin de la photo, retire une photo.
+Avec un clavier, appuyez sur Tab dans la zone pour atteindre les photos, sur Return pour en ouvrir une et sur Échap pour la fermer.
 Vos derniers messages et les réponses de votre second s’affichent au-dessus de la zone.
+
+Appuyez sur l’icône de téléphone à côté de la zone de message vide pour appeler votre second et lui parler à voix haute, avec le modèle de voix en direct choisi sur votre ordinateur ([Appeler votre second](/fr/the-first-mate/#call-your-first-mate)).
+Le son passe par votre ordinateur, et **Couper le micro** et **Raccrocher** restent à portée de main dans chaque onglet.
+Quitter l’app, ou afficher un autre ordinateur, met fin à l’appel.
 
 ## Infinitary sur votre écran d’accueil {#infinitary-on-your-home-screen}
 
@@ -138,7 +224,11 @@ Aucune action ne répond à une carte ni ne change votre travail.
 
 ## Les réglages sur le téléphone {#settings-on-the-phone}
 
-Les Réglages du téléphone affichent **Projets**, **Intelligence**, **Procédures**, **Utilisation** et **Automatisation** de votre ordinateur, avec les mots de votre ordinateur.
+Les Réglages du téléphone ont deux côtés, à choisir en haut.
+**Second** contient les réglages de votre ordinateur : sa ligne, puis **Projets**, **Intelligence**, **Procédures**, **Utilisation**, **Automatisation** et **Intégrations**, avec les mots de votre ordinateur.
+La page de votre ordinateur dit aussi ce que ce téléphone peut y faire, affiche Infinitary sur cet ordinateur et contient **Tailscale dans cette app**.
+**Ce téléphone** (**Cet iPad** sur un iPad) contient ceux de l’appareil lui-même : **Notifications**, **Apparence**, **Approbations des secrets** et **À propos**, avec la version de l’app et notre politique de confidentialité.
+Une fois votre téléphone associé à un ordinateur, les textes du téléphone nomment cet ordinateur, comme dans « Studio Mac mini est hors de portée », au lieu de dire « votre ordinateur ».
 Quand votre ordinateur a une mise à jour prête, le téléphone peut la lancer, après vous avoir demandé d’abord.
 Voir [Mettre à jour et supprimer Infinitary](/fr/update-and-remove/#your-other-computers-and-your-phone).
 
@@ -147,14 +237,24 @@ Voir [Mettre à jour et supprimer Infinitary](/fr/update-and-remove/#your-other-
 Le téléphone a besoin que votre ordinateur soit éveillé, avec Infinitary ouvert.
 S’il ne peut pas le joindre, il indique « Votre ordinateur est hors de portée. Vérifiez qu’Infinitary est ouvert et que les deux appareils partagent un réseau. »
 
+Si votre ordinateur répond maintenant à une autre adresse, par exemple après le déménagement de votre second, ouvrez les Réglages du téléphone, touchez le nom de votre ordinateur et utilisez **Joindre à une autre adresse** : saisissez l’adresse et touchez **Essayer**.
+Le téléphone ne garde l’adresse que si votre ordinateur y répond avec sa propre clé, puis s’y connecte.
+Avant que votre second ne déménage vers un autre ordinateur, votre téléphone vérifie aussi qu’il peut joindre cet ordinateur, comme vos autres appareils.
+
 Avec les notifications activées, votre téléphone affiche une notification pour chaque nouvelle carte, même quand Infinitary y est fermé.
+Votre téléphone ne suit que son propre réglage de notifications : **M’avertir quand mon second a besoin de moi** dans les réglages de votre ordinateur ne concerne que vos ordinateurs.
 Tant que vous êtes devant un ordinateur qui affiche votre second, votre téléphone reste silencieux ; les cartes arrivées entre-temps lui parviennent dès que vous partez, après cinq minutes sans clavier ni souris ou dès que l'écran se verrouille, et une carte déjà vue là ne lui parvient jamais.
 Avec plus d’un ordinateur gardé, chacun envoie les siennes, et la notification nomme l’ordinateur d’où elle vient ; la toucher affiche cet ordinateur et ouvre la carte.
 Chaque ordinateur continue de les envoyer pendant que vous en affichez un autre : votre téléphone lui laisse une note scellée par le relais d’Infinitary chaque fois que son autorisation de notifications se renouvelle, et seul cet ordinateur peut la lire.
 
+## Tailscale dans cette app {#tailscale-in-this-app}
+
+Si votre iPhone ou iPad utilise déjà une autre app VPN, iOS n’autorise qu’une seule app VPN active à la fois. Ouvrez Réglages dans Infinitary, touchez le nom de votre ordinateur et activez **Tailscale dans cette app** (désactivé par défaut) pour rejoindre votre réseau Tailscale directement dans Infinitary, sans installer l’app Tailscale et sans occuper l’emplacement VPN d’iOS. Si votre première connexion par lien échoue avant que votre ordinateur réponde et que le lien contient une adresse Tailscale alors que Tailscale est désactivé, l’erreur propose **Activer Tailscale dans cette app** afin de vous connecter et de réessayer le lien dès que Tailscale tourne.
+
+Connectez-vous sur la page Tailscale dans le navigateur intégré ; un compte Tailscale gratuit est nécessaire, et Infinitary rejoint le réseau sous le nom `infinitary-` suivi du nom de votre appareil avec l’envoi des journaux Tailscale désactivé ; le serveur de coordination de Tailscale connaît toujours les noms des appareils, leurs adresses et leurs périodes de connexion. Infinitary essaie d’abord les adresses directes enregistrées de votre ordinateur et lance son adresse Tailscale 1,5 seconde plus tard dans la même manche afin que la première ouverte l’emporte, puis revient au direct d’abord à la reconnexion suivante. Les Raccourcis, plusieurs ordinateurs et la connexion par lien passent par là ; **Prendre le relais** reste direct. Dans ce cas, la ligne d’état affiche **En direct via Tailscale**, et une clé expirée affiche **Se reconnecter**.
 ## Quitter ou retirer {#leave-or-remove}
 
-Pour ne plus afficher votre ordinateur, ouvrez Réglages sur le téléphone, touchez **Votre ordinateur** et choisissez **Quitter** suivi du nom de votre ordinateur.
+Pour ne plus afficher votre ordinateur, ouvrez Réglages sur le téléphone, touchez le nom de votre ordinateur et choisissez **Quitter** suivi du nom de votre ordinateur.
 Le téléphone oublie cet ordinateur et ses notifications, et lui laisse une note scellée pour qu’il cesse de les envoyer dans la journée, même quand il est hors de portée.
 Quand il est hors de portée, **Oublier** fait la même chose sur le téléphone seul.
 Vos autres ordinateurs gardés restent : celui que vous avez affiché le plus récemment s’affiche ensuite, et s’il n’en reste aucun, le téléphone vous accueille comme au début.

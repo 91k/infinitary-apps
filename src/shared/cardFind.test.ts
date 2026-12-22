@@ -41,4 +41,19 @@ describe("findMatches", () => {
     expect(findMatches(paragraph, "Save  changes")).toEqual(spans);
     expect(findMatches(paragraph, "changes")).toEqual([{ start: 8, end: 15 }]);
   });
+
+  // INF-8635: a Greek word's last sigma is the final ς when written in
+  // lowercase and Σ in capitals, so a word typed either way finds it.
+  it("reads Greek final sigma as sigma, in the words and in what was typed", () => {
+    const greek = "Ο ΛΟΓΟΣ και ο λόγος.";
+    const words = (typed: string) =>
+      findMatches(greek, typed).map((span) => greek.slice(span.start, span.end));
+    expect(words("λογος")).toEqual(["ΛΟΓΟΣ", "λόγος"]);
+    expect(words("λόγος")).toEqual(["ΛΟΓΟΣ", "λόγος"]);
+    expect(words("ΛΟΓΟΣ")).toEqual(["ΛΟΓΟΣ", "λόγος"]);
+    expect(findMatches(greek, "λογος")).toEqual([
+      { start: 2, end: 7 },
+      { start: 14, end: 19 },
+    ]);
+  });
 });

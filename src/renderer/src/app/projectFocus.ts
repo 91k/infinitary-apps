@@ -135,9 +135,25 @@ export function useProjectFocus(): ProjectFocusState {
   return useSyncExternalStore(projectFocus.subscribe, projectFocus.state, projectFocus.state);
 }
 
+/** The focus that holds now, read as it changes; null is All projects. */
+export function useHeldFocus(): string | null {
+  return useSyncExternalStore(projectFocus.subscribe, heldProjectFocus, heldProjectFocus);
+}
+
 /** The focus that holds now, outside React: the stack's hold, the panels' view. */
 export function heldProjectFocus(): string | null {
   return snapshot.focus;
+}
+
+/**
+ * The project the conversation's reads ask for (`inf:conversation:thread`,
+ * docs/project-focus.md): the focus that holds, once the board is read.
+ * Before then the saved focus may name a project that lost its pill, and
+ * as the stack holds nothing back until the board is read, the
+ * conversation shows every project too.
+ */
+export function conversationFocus(state: ProjectFocusState = snapshot): string | null {
+  return state.pills ? state.focus : null;
 }
 
 /**

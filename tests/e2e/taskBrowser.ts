@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { type ElectronApplication, expect, type Locator, type Page } from "@playwright/test";
 import { atRest } from "./layout";
+import { readInMain } from "./mainProcess";
 import { SHOWN_ENTRY } from "./stack";
 import { pressKey, typeInto } from "./windowKeys";
 
@@ -54,16 +55,17 @@ export async function showTabByKeys(page: Page, kind: string): Promise<void> {
 /** The view's live page: how many pictures it drew, and the colour at its centre. */
 export function canvasReading(
   page: Page,
-): Promise<{ frames: number; size: string; centre: number[] }> {
+): Promise<{ frames: number; size: string; bitmap: string; centre: number[] }> {
   return page.evaluate((selector) => {
     const canvas = document.querySelector<HTMLCanvasElement>(selector);
-    if (!canvas) return { frames: 0, size: "", centre: [] };
+    if (!canvas) return { frames: 0, size: "", bitmap: "", centre: [] };
     const pixel = canvas
       .getContext("2d")
       ?.getImageData(Math.floor(canvas.width / 2), Math.floor(canvas.height / 2), 1, 1).data;
     return {
       frames: Number(canvas.dataset.browserFrames ?? 0),
       size: canvas.dataset.browserFrameSize ?? "",
+      bitmap: `${canvas.width}x${canvas.height}`,
       centre: pixel ? Array.from(pixel.slice(0, 3)) : [],
     };
   }, `${SHOWN_ENTRY} [data-browser-canvas]`);
@@ -149,8 +151,11 @@ export async function pageLaidOutAt(app: ElectronApplication, siteUrl: string): 
 
 /**
  * Whether a task's page fills its view: the size the page lays out at, as
- * its own document reads it, when it is the view's room and the picture the
- * view drew; otherwise all three, for the poll's message.
+ * its own document reads it, when it is the view's room, the size the host
+ * labels the picture with and the picture's own pixels the view drew;
+ * otherwise all four, for the poll's message. The pixels are read apart from
+ * the label because an engine may label a picture with the page's size while
+ * drawing it smaller (#390, Chrome keeping a stream at its older size).
  */
 export async function pageFillsView(
   page: Page,
@@ -162,8 +167,10 @@ export async function pageFillsView(
     .locator("[data-browser-page]")
     .evaluate((node) => `${node.clientWidth}x${node.clientHeight}`);
   const laidOut = await pageLaidOutAt(app, pageUrl);
-  const drawn = (await canvasReading(page)).size;
-  return room === laidOut && laidOut === drawn ? laidOut : `${room} / ${laidOut} / ${drawn}`;
+  const { size: drawn, bitmap } = await canvasReading(page);
+  return room === laidOut && laidOut === drawn && drawn === bitmap
+    ? laidOut
+    : `${room} / ${laidOut} / ${drawn} / ${bitmap}`;
 }
 
 /** A size as `pageFillsView` answers it when the page fills its view: width by height. */
@@ -265,20 +272,46 @@ export async function pasteOnView(view: Locator, text: string): Promise<void> {
  * built-in engine would give it.
  */
 export function windowCount(app: ElectronApplication): Promise<number> {
-  return app.evaluate(({ BrowserWindow }) => {
-    const engines = (globalThis as Record<symbol, Set<{ pages: () => unknown[] }> | undefined>)[
-      Symbol.for("infinitary.taskBrowser.chromeEngines")
-    ];
-    let chromePages = 0;
-    for (const engine of engines ?? []) chromePages += engine.pages().length;
-    return BrowserWindow.getAllWindows().length + chromePages;
-  });
+  // It only reads, so `readInMain` may ask again when a busy main process loses
+  // its answer to a garbage collection.
+  return readInMain(() =>
+    app.evaluate(({ BrowserWindow }) => {
+      const engines = (globalThis as Record<symbol, Set<{ pages: () => unknown[] }> | undefined>)[
+        Symbol.for("infinitary.taskBrowser.chromeEngines")
+      ];
+      let chromePages = 0;
+      for (const engine of engines ?? []) chromePages += engine.pages().length;
+      return BrowserWindow.getAllWindows().length + chromePages;
+    }),
+  );
+}
+
+/**
+ * The built-in engine's hidden window of the task's page at an address, as
+ * Electron reads it: whether it shows on the desktop, and whether it is
+ * enabled, which it is not while a box of the system's is attached to it.
+ * Null where no such window holds the page, as on the Chrome engine.
+ */
+export function pageWindow(
+  app: ElectronApplication,
+  siteUrl: string,
+): Promise<{ visible: boolean; enabled: boolean } | null> {
+  return readInMain(() =>
+    app.evaluate(({ BrowserWindow, webContents }, wanted) => {
+      const contents = webContents
+        .getAllWebContents()
+        .find((candidate) => candidate.getURL().startsWith(wanted));
+      const win = contents ? BrowserWindow.fromWebContents(contents) : null;
+      return win ? { visible: win.isVisible(), enabled: win.isEnabled() } : null;
+    }, siteUrl),
+  );
 }
 
 /**
  * Stop every task browser the app runs, as the captain's Stop browser does:
  * a journey that opens browsers of its own makes room under the cap of four
- * (docs/task-browser.md, "What a crewmate has") rather than borrowing what
+ * its stand-in computer size runs (`INFINITARY_COMPUTER_SIZE` in launch.ts;
+ * docs/task-browser.md, "What a crewmate has") rather than borrowing what
  * an earlier journey left open.
  */
 export async function stopTaskBrowsers(page: Page): Promise<void> {

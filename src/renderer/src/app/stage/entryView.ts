@@ -19,7 +19,7 @@ import {
 } from "../../cards/cardGeometry";
 import type { PastRead } from "../../cards/PastCard";
 import type { Unprepared } from "../../cards/stageMarks";
-import { threadPlacement } from "../../cards/threadGeometry";
+import { THREAD_CARD_MAX, threadPlacement } from "../../cards/threadGeometry";
 import type { ShellLayout } from "../shellLayout";
 import { isHeldEntry, type StackEntry } from "../stack";
 
@@ -71,6 +71,8 @@ export type EntryView = {
    */
   request?: { cardId: string; open: boolean };
   crewColumn?: true;
+  /** The card is maximized: its body's document centers in the window (docs/renderer.md, "Maximized cards"). */
+  maximized?: true;
 };
 
 export type ViewFacts = {
@@ -145,19 +147,19 @@ export function entryView(
     };
   }
   if (maximized) {
-    // The docks give up their width while it is maximized: the window is the stage.
-    const at = maximizedPlacement(windowWidth, threadOpen);
+    const at = maximizedPlacement(windowWidth, railsWidth, threadOpen);
     return {
       replyable,
       threadOpen,
       collapsed,
       ...(chatFirst ? { chatFirst } : {}),
       home: at.home,
-      folded: false,
+      folded: at.folded,
       card: at.card,
       thread: at.thread,
       width: at.card + at.thread,
       ...(past !== undefined ? { past } : {}),
+      maximized: true,
     };
   }
   const placement = threadOpen
@@ -183,17 +185,68 @@ export function entryView(
   };
 }
 
+/** What an entry gives up so the docked panels come back: its thread, its width, or both. */
+export type PanelsBack = { thread: boolean; regular: boolean };
+
+/**
+ * What `entry`, shown as `view`, gives up so the docks it folds come back
+ * for a panel asked into sight (docs/keyboard.md, "A panel's commands"):
+ * the moves of the Show panels edge tabs, its thread collapsed into its foot,
+ * then its width returned to regular, only as far as the docks need. Null
+ * while it folds nothing, while it is maximized, or where even both moves
+ * would leave the docks folded, so it never gives up anything for nothing.
+ */
+export function panelsBack(
+  entry: StackEntry,
+  past: PastRead | null | undefined,
+  facts: ViewFacts,
+  view: EntryView,
+): PanelsBack | null {
+  if (!view.folded || view.maximized) return null;
+  let given = facts;
+  let thread = false;
+  if (view.threadOpen) {
+    // A browser view's docked column folds to its latest line under the
+    // page; a card's thread collapses into its foot.
+    const shut: ViewFacts =
+      view.request || view.crewColumn
+        ? {
+            ...facts,
+            requestColumns: {
+              ...facts.requestColumns,
+              [view.request?.cardId ?? entry.id]: "folded",
+            },
+          }
+        : { ...facts, closedThreadIds: [...facts.closedThreadIds, entry.id] };
+    const alone = entryView(entry, past, shut);
+    // A past or ended card's thread cannot collapse, so it gives nothing up.
+    if (!alone.threadOpen) {
+      given = shut;
+      thread = true;
+      if (!alone.folded) return { thread, regular: false };
+    }
+  }
+  const regular = { ...given, cardDrags: { ...given.cardDrags, [entry.id]: THREAD_CARD_MAX } };
+  return entryView(entry, past, regular).folded ? null : { thread, regular: true };
+}
+
 /**
  * Why the stage does not prepare `entry` while the captain reads, or null
  * when it may (FI3-596's approved settings, FI3-871's held preparation): an
  * ordinary card, scripted or not - its page is
  * born held, so none of its own behavior starts until it is shown. Task
  * records and past cards are read when shown, since opening a record marks
- * its filing opened, and nothing is prepared behind a hidden window.
+ * its filing opened, and nothing is prepared behind a hidden window or one
+ * left `resting` (./atRest.ts).
  */
-export function unpreparable(entry: StackEntry, windowShown: boolean): Unprepared | null {
+export function unpreparable(
+  entry: StackEntry,
+  windowShown: boolean,
+  resting = false,
+): Unprepared | null {
   if (!windowShown) return "window-hidden";
   if (isHeldEntry(entry)) return "held-view";
+  if (resting) return "at-rest";
   return null;
 }
 

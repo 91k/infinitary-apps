@@ -871,6 +871,135 @@ describe("CardService current-update sightings", () => {
   });
 });
 
+/**
+ * A revision that leaves what a decision asks alone (INF-11335, the captain's
+ * "why this card keeps getting advised? bug?"): a reviewer's recheck at each
+ * new version rewrote only its Checked section, and each one brought the card
+ * back and counted it as new.
+ */
+describe("CardService quiet revisions", () => {
+  const question = `<fieldset><legend>What should happen with the finding?</legend><label><input type="radio" name="finding" value="fix" data-inf-recommended> Fix it before merging</label><label><input type="radio" name="finding" value="later"> File it for later</label></fieldset>`;
+  const review = (checked: string, findings = "The export skips empty rows.") =>
+    `<h2>Findings</h2><p>${findings}</p><h2>Checked</h2><p>${checked}</p>${question}`;
+  const actions = [
+    { id: "send", label: "Send choice", default: true },
+    { id: "not-now", label: "Not now" },
+  ];
+  const title = "Review of the export fix: one finding left";
+
+  it("reads a recheck as seen once the update it follows was, through any number of them", () => {
+    const { make, cardStore } = setup();
+    const cards = make();
+    const write = (body: string, more: { actions?: typeof actions } = {}) =>
+      cards.addFirstmateCard({ id: "review", title, body, actions, ...more });
+    const id = write(review("Reviewed at 3d60118."));
+    const head = () => cards.snapshot().find((card) => card.id === id)!;
+    const first = head();
+    expect(first.currentUpdateSeen).toBe(false);
+    write(review("Reviewed again at 96c7082."));
+    // Nothing the captain read yet: a quiet update carries no sighting it lacks.
+    expect(head().currentUpdateSeen).toBe(false);
+    const recheck = head();
+    cards.seenUpdate(id, recheck.lifecycleId!, recheck.currentUpdateId!);
+
+    write(review("Reviewed again at 4be21f9."));
+    write(review("Reviewed again at 7c1e0d2."));
+    const latest = head();
+    expect(latest.currentUpdateId).not.toBe(recheck.currentUpdateId);
+    expect(latest.currentUpdateSeen).toBe(true);
+    // The read goes through the one sighting; none is written for the rest.
+    expect(
+      cardStore.observations(id).filter((o) => o.kind === "seen" && o.payload.updateId),
+    ).toHaveLength(1);
+
+    write(review("Reviewed again at 7c1e0d2.", "The header row is fixed too."), {
+      actions: [...actions, { id: "merge-anyway", label: "Merge with the finding" }],
+    });
+    expect(head().currentUpdateSeen).toBe(false);
+    cards.dispose();
+  });
+
+  it("reads a recheck as new when the captain or its author wrote in the thread since", () => {
+    const { make } = setup();
+    const cards = make();
+    const write = (body: string, more: { reply?: string; answersMessage?: number } = {}) =>
+      cards.addFirstmateCard({ id: "review", title, body, actions, ...more });
+    const id = write(review("Reviewed at 3d60118."));
+    const head = () => cards.snapshot().find((card) => card.id === id)!;
+    const see = () => cards.seenUpdate(id, head().lifecycleId!, head().currentUpdateId!);
+    see();
+
+    cards.addMessage(id, "firstmate", "I am rechecking the newest version.");
+    write(review("Reviewed again at 96c7082."));
+    expect(head().currentUpdateSeen).toBe(false);
+    cards.closeOut({ kind: "firstmate" }, "turn-end");
+    see();
+
+    const asked = cards.addMessage(id, "captain", "Is the header row fixed too?");
+    write(review("Reviewed again at 4be21f9."), {
+      reply: "The header row is fixed; the empty rows are still skipped.",
+      answersMessage: asked.id,
+    });
+    cards.closeOut({ kind: "firstmate" }, "turn-end");
+    expect(head().currentUpdateSeen).toBe(false);
+    cards.dispose();
+  });
+
+  it("keeps a crewmate's card the captain put aside where it was, and counts their sighting through a recheck", () => {
+    const { make, tasks, cardStore } = setup();
+    seedTask(tasks, { id: "reviewer", title: "Review the export fix", status: "idle" });
+    const cards = make();
+    const emit = (body: string, more: { actions?: typeof actions } = {}) =>
+      cards.emitCrewmateCard("reviewer", { id: "review", title, body, actions, ...more }, "m");
+    const end = () => cards.closeOut({ kind: "crewmate", taskId: "reviewer" }, "turn-end");
+    const id = emit(review("Reviewed at 3d60118."));
+    end();
+    const head = () => cards.snapshot().find((card) => card.id === id)!;
+    const first = head();
+    cards.seenUpdate(id, first.lifecycleId!, first.currentUpdateId!);
+    cards.setMinimized(id, true);
+
+    emit(review("Reviewed again at 96c7082."));
+    expect(head().minimized).toBe(true);
+    end();
+    expect(head().minimized).toBe(true);
+    expect(head().currentUpdateId).not.toBe(first.currentUpdateId);
+    expect(head().currentUpdateSeen).toBe(true);
+    expect(cardStore.seenCards("reviewer").map((seen) => seen.cardId)).toEqual([id]);
+
+    emit(review("Reviewed again at 96c7082.", "The header row is fixed too."), {
+      actions: [...actions, { id: "merge-anyway", label: "Merge with the finding" }],
+    });
+    expect(head().minimized).toBe(true);
+    end();
+    expect(head().minimized).toBeUndefined();
+    expect(head().currentUpdateSeen).toBe(false);
+    expect(cardStore.seenCards("reviewer")).toEqual([]);
+    cards.dispose();
+  });
+
+  it("keeps the first mate's card the captain put aside where it was through a recheck, and brings it back for new choices", () => {
+    const { make } = setup();
+    const cards = make();
+    const write = (body: string, more: { actions?: typeof actions } = {}) =>
+      cards.addFirstmateCard({ id: "review", title, body, actions, ...more });
+    const id = write(review("Reviewed at 3d60118."));
+    const head = () => cards.snapshot().find((card) => card.id === id)!;
+    cards.setMinimized(id, true);
+
+    write(review("Reviewed again at 96c7082."));
+    expect(head().minimized).toBe(true);
+    cards.closeOut({ kind: "firstmate" }, "turn-end");
+    expect(head().minimized).toBe(true);
+
+    write(review("Reviewed again at 96c7082."), {
+      actions: [...actions, { id: "merge-anyway", label: "Merge with the finding" }],
+    });
+    expect(head().minimized).toBeUndefined();
+    cards.dispose();
+  });
+});
+
 describe("CardService past cards", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -960,6 +1089,35 @@ describe("CardService past cards", () => {
     expect(cards.stored(id)?.risk).toEqual(second);
     cards.resolve(shownCard, "build", "build", answers, "captain");
     expect(cards.past(id)?.risk).toEqual(first);
+  });
+
+  // INF-9315 part 1: a past card carries files from the card's latest version,
+  // matching what `inf:cards:file` (`CardFileReads`) serves.
+  it("carries files from the card's latest version, even when an earlier offer was seen", () => {
+    const { tasks, make } = setup();
+    seedTask(tasks, { id: "t1", title: "Draft the letter", status: "idle" });
+    const cards = make();
+    const first = {
+      id: "t1-11111111111111111111111111111111",
+      name: "draft-v1.txt",
+      bytes: 120,
+      sha256: "1".repeat(64),
+      path: "/cards/t1-11111111111111111111111111111111.file",
+    };
+    const latest = {
+      id: "t1-22222222222222222222222222222222",
+      name: "letter-final.txt",
+      bytes: 240,
+      sha256: "2".repeat(64),
+      path: "/cards/t1-22222222222222222222222222222222.file",
+    };
+    const id = cards.emitCrewmateCard("t1", { ...plan, files: [first] }, "m");
+    cards.closeOut({ kind: "crewmate", taskId: "t1" }, "report");
+    const shownCard = cards.shown(id) as Card;
+    cards.seen(id, shownCard.offerId as string);
+    cards.emitCrewmateCard("t1", { ...plan, id, files: [latest] }, "m");
+    cards.resolve(shownCard, "build", "build", answers, "captain");
+    expect(cards.past(id)?.files).toEqual([latest]);
   });
 
   it("says how each card ended, and has nothing for one that is open or unknown", () => {

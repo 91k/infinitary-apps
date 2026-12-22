@@ -13,9 +13,11 @@ describe("appearance saves", () => {
   function arrange(write: (appearance: Record<string, unknown>) => Promise<unknown>) {
     const sent: Record<string, unknown>[] = [];
     const wash: string[] = [];
+    // The window's own page: no card overlay mark on it (src/renderer/src/overlay/overlayPage.ts).
     vi.stubGlobal("document", {
       documentElement: {
         style: { setProperty: (_name: string, value: string) => wash.push(value) },
+        hasAttribute: () => false,
       },
     });
     vi.stubGlobal("window", {
@@ -105,20 +107,25 @@ describe("appearance saves", () => {
 
   it("lets a push behind the window's own write give way to that write's answer", async () => {
     let answer!: (appearance: unknown) => void;
-    arrange(
+    const { wash } = arrange(
       () =>
         new Promise((resolve) => {
           answer = resolve;
         }),
     );
-    useShellStore.getState().setShowCrewModelNames(false);
+    useShellStore.getState().setCrewLabels("off");
     await vi.waitFor(() => expect(answer).toBeDefined());
     // An echo of an older look while the write is unanswered changes nothing shown.
     useShellStore.getState().applyAppearance(SAVED);
-    expect(useShellStore.getState().showCrewModelNames).toBe(false);
+    expect(useShellStore.getState().crewLabels).toBe("off");
+    const painted = wash.length;
     answer({ ...SAVED, showCrewModelNames: false });
-    await vi.waitFor(() => expect(useShellStore.getState().showCrewModelNames).toBe(false));
+    // The shown look already matches the answer, so only the wash the settled
+    // write paints says it has landed; the save settles some promise turns
+    // after its answer, and a push sent before then still gives way.
+    await vi.waitFor(() => expect(wash.length).toBeGreaterThan(painted));
+    expect(useShellStore.getState().crewLabels).toBe("off");
     useShellStore.getState().applyAppearance({ ...SAVED, theme: "light" });
-    expect(useShellStore.getState()).toMatchObject({ theme: "light", showCrewModelNames: true });
+    expect(useShellStore.getState()).toMatchObject({ theme: "light", crewLabels: "model" });
   });
 });

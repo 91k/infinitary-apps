@@ -1,17 +1,32 @@
 /**
  * A background job's wakes: one running past its bound, its exit, a turn
- * that ended while it ran, and a timed wait that came due.
+ * that ended while it ran, a timed wait that came due, and a heavy run that
+ * stayed quiet while others waited.
  *
  * The wake envelope, `renderWake` and `WAKE_WORDS`, the map of every
  * kind's words, are in `wakes.ts`.
  */
 
+import { LOAD_COMMAND } from "@shared/load";
 import { formatDurationShort } from "@shared/quotaSignals";
+import { JOB_ID } from "../jobs/jobManager";
 import { capWithOverflow } from "../overflow";
+import type { CrewMemoryFacts } from "../placed/crewMemoryNotices";
+import type { QuietRunFacts } from "../placed/quietRun";
 import type { TaskGate, TaskRecord } from "../storage/taskRecords";
 import type { KindWords, TypedWake, WakeFacts, WakeLane, WakeTask } from "./wakes";
 
 export type JobFacts =
+  /**
+   * The crewmate's running heavy run used almost no processor for ten minutes
+   * while other runs waited in its line (INF-11418); nothing stopped it.
+   */
+  | QuietRunFacts
+  /**
+   * The kernel held the crewmate's programs at the crew's memory ceiling, or
+   * stopped one of them, on a Linux computer (#480); the app stopped nothing.
+   */
+  | CrewMemoryFacts
   | {
       /** A background job ran past its bound and no longer counts as the task moving. */
       kind: "job-bound";
@@ -52,7 +67,7 @@ export type JobFacts =
        * The task's oldest background job, still running when the wait ended
        * (INF-1244): its command, already capped, and how long it has run.
        */
-      job?: { command: string; runMs: number };
+      job?: { command: string; runMs: number; jobId?: string };
     }
   | {
       /**
@@ -79,6 +94,8 @@ export type JobFacts =
       tail?: string;
       /** It never exited: its computer's run, or its Claude client, ended first (`JobExit.interrupted`). */
       interrupted?: "quit" | "crash" | "client";
+      /** Its owner stopped it by its id (`JobExit.stopped`). */
+      stopped?: "owner";
     };
 
 export type RunningJob = { jobId: string; command: string; startedAt: number };
@@ -111,6 +128,7 @@ export function timedWaitOver(
             job: {
               command: capWithOverflow(job.command, "timed-wait-command"),
               runMs: now - job.startedAt,
+              jobId: job.jobId,
             },
           }
         : {}),
@@ -201,8 +219,30 @@ export function unnamedBackgroundWork(computer?: string): string {
   return computer ? `background work on ${computer}` : "background work in the Claude client";
 }
 
-function jobWords(job: { command: string; runMs: number }): string {
-  return `background job is still running after ${formatDurationShort(job.runMs)}: "${job.command}".`;
+/**
+ * A timed wait's words about its running job. The id is named only where
+ * the steer names the cancel (`JOB_ID`): no cancel takes a Claude client's
+ * id, whether its client's own for a named task or a host-internal key the
+ * crewmate never saw for unnamed work.
+ */
+function jobWords(job: { command: string; runMs: number; jobId?: string }): string {
+  const id = job.jobId && JOB_ID.test(job.jobId) ? `${job.jobId} ` : "";
+  // i18n-exempt: a wake served to the crewmate's model, never shown to a person
+  return `background job ${id}is still running after ${formatDurationShort(job.runMs)}: "${job.command}".`;
+}
+
+/**
+ * How a timed wait's steer says to stop a stuck job. Only the job manager's
+ * own jobs take the load command's cancel, and only they carry its id's
+ * form (`JOB_ID`); a Claude client's background task, named by its client's
+ * id or none, stops with the client's own tools.
+ */
+function stopWords(jobId: string | undefined): string {
+  return jobId && JOB_ID.test(jobId)
+    ? // i18n-exempt: a wake served to the crewmate's model, never shown to a person
+      `stop it with \`${LOAD_COMMAND} cancel ${jobId}\` and say so`
+    : // i18n-exempt: a wake served to the crewmate's model, never shown to a person
+      "stop it and say so";
 }
 
 /** The check-back ask's once-name: one ask per job (INF-1244). */
@@ -250,6 +290,9 @@ function renderJobExit(facts: Extract<WakeFacts, { kind: "job-exit" }>): string 
     return `${job} did not finish there: "${facts.command}" was still running when Infinitary ended unexpectedly on the computer running it, and it may have kept running, even to the end. No exit will come; check what it left before you run it again.`;
   if (facts.interrupted === "client")
     return `${job} did not finish: "${facts.command}" was stopped after ${formatJobDuration(facts.durationMs)}, when the Claude Code process it ran in ended. No exit will come; run it again if you still need its result.`;
+  if (facts.stopped === "owner")
+    // i18n-exempt: a wake served to the crewmate's model, never shown to a person
+    return `${job} stopped: you stopped "${facts.command}" after ${formatJobDuration(facts.durationMs)}, and it exited ${facts.exitCode ?? "by signal"}${facts.tail !== undefined ? `. Output tail:\n${facts.tail}` : " with no output"}`;
   return `${job} finished: "${facts.command}" exited ${facts.exitCode ?? "by signal"} after ${formatJobDuration(facts.durationMs)}${facts.tail !== undefined ? `. Output tail:\n${facts.tail}` : " with no output"}`;
 }
 
@@ -273,8 +316,49 @@ export const JOB_WORDS: KindWords<JobFacts> = {
   "timed-wait-over": (facts) =>
     facts.event !== undefined
       ? `The event this task was waiting for came${facts.reason ? ` (${facts.reason})` : ""}:\n${facts.event}\nCarry on from where you stopped.`
-      : `The time this task was waiting for has come${facts.reason ? ` (${facts.reason})` : ""}.${facts.job ? ` Your ${jobWords(facts.job)} Read its output so far: if it is stuck or waiting on something that will not come, stop it and say so; if it is still making progress, report again with check_back for your next look.` : ""} Carry on from where you stopped.`,
+      : `The time this task was waiting for has come${facts.reason ? ` (${facts.reason})` : ""}.${facts.job ? ` Your ${jobWords(facts.job)} Read its output so far: if it is stuck or waiting on something that will not come, ${stopWords(facts.job.jobId)}; if it is still making progress, report again with check_back for your next look.` : ""} Carry on from where you stopped.`,
   "check-back-ask": (facts) =>
     `Your turn ended while your ${jobWords(facts)} Nothing tells you if it stalls until it ends or runs for ${formatDurationShort(facts.boundMs)}. Report again with check_back: how many minutes until you look at it again, and what you wait for. The app wakes you then with the job's facts. If you are not waiting on it, say so in that report.`,
   "job-exit": (facts) => renderJobExit(facts),
+  "heavy-run-quiet": (facts) => renderQuietRun(facts),
+  "crew-memory": (facts) => renderCrewMemory(facts),
 };
+
+const gigabytes = (bytes: number) => `${(bytes / 1024 ** 3).toFixed(2)} GB`;
+
+/** What the system did with a crewmate's programs, the program, its memory and the ceiling. */
+function renderCrewMemory(facts: CrewMemoryFacts): string {
+  // i18n-exempt: a wake served to the crewmate, never shown to a person
+  const ceiling = `${gigabytes(facts.ceilingBytes)} memory ceiling that every task's programs share there`;
+  if (facts.refused) {
+    // i18n-exempt: a wake served to the crewmate, never shown to a person
+    const which =
+      facts.program === undefined ? "One of your programs" : `Your program \`${facts.program}\``;
+    // i18n-exempt: a wake served to the crewmate, never shown to a person
+    return `${which} asked for more memory on ${facts.label} than the system allows your task's programs: together they use ${gigabytes(facts.memoryBytes)}, at the ${ceiling}. The system refused the request instead of letting it starve the app, so a program may now fail or end with an out-of-memory error. Your other programs and the app keep running. If a program is running away, end it; if the work needs this much memory, run less at once or wait for other programs to end, and say what you did in your next report. The app stopped nothing.`;
+  }
+  if (facts.event === "held") {
+    // i18n-exempt: a wake served to the crewmate, never shown to a person
+    const most = facts.program === undefined ? "" : ` The largest is \`${facts.program}\`.`;
+    // i18n-exempt: a wake served to the crewmate, never shown to a person
+    return `The system is slowing your task's programs on ${facts.label}: together they use ${gigabytes(facts.memoryBytes)}, at the ${ceiling}.${most} While they stay there the system slows them rather than stopping one, so they may seem stuck. If a program is running away, end it; if the work needs this much memory, run less at once or wait for other programs to end. The app stopped nothing.`;
+  }
+  // i18n-exempt: a wake served to the crewmate, never shown to a person
+  const which =
+    facts.program === undefined ? "one of your programs" : `your program \`${facts.program}\``;
+  // i18n-exempt: a wake served to the crewmate, never shown to a person
+  return `The system stopped ${which} on ${facts.label} when memory ran out: it last used ${gigabytes(facts.memoryBytes)}, under the ${ceiling}. Your other programs and the app keep running, and whatever started it sees it killed by a signal (status 137 in a shell). Decide whether to run it again with less running beside it or with a smaller job, and say what you did in your next report. The app stopped nothing itself.`;
+}
+
+/** A quiet heavy run as its crewmate hears it: what it holds, how long, and how many wait. */
+function renderQuietRun(facts: QuietRunFacts): string {
+  const processors = `${facts.demand.cpu} ${facts.demand.cpu === 1 ? "processor" : "processors"}`;
+  const memory = `${(facts.demand.memoryBytes / 1024 ** 3).toFixed(2)} GB`;
+  // i18n-exempt: a wake served to the crewmate, never shown to a person
+  const ran =
+    facts.runningMs === undefined ? "" : ` and has run ${formatDurationShort(facts.runningMs)}`;
+  // i18n-exempt: a wake served to the crewmate, never shown to a person
+  const waits = facts.waiting === 1 ? "1 other run waits" : `${facts.waiting} other runs wait`;
+  // i18n-exempt: a wake served to the crewmate, never shown to a person
+  return `Your heavy run ${facts.hold} on ${facts.label} has used almost no processor for ${formatDurationShort(facts.quietMs)} while ${waits} in its line. It holds ${processors} and ${memory} declared${ran}. If its program is stuck or waiting on something that will not come, end it with \`${LOAD_COMMAND} cancel ${facts.hold}\` and say so in your next report; if it is still making progress, leave it running. The app stopped nothing.`;
+}

@@ -4,11 +4,18 @@
  * destination that runs work, and the two joined as the connection joins them.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { createServer, type Server, type Socket } from "node:net";
 import { join } from "node:path";
+import { LOCAL_DOOR_FILES, LOCAL_DOOR_FOLDER } from "@shared/connection";
 import type { HomeMoveOrderChannel, HomeMoveProgress } from "@shared/homeMove";
-import { vi } from "vitest";
-import { HOME_ARRIVING_DIR, IncomingHomeMove } from "../../src/core/homeMove/arriving";
+import { onTestFinished, vi } from "vitest";
+import {
+  type HandOverHost,
+  HOME_ARRIVING_DIR,
+  type HomeAtLogin,
+  IncomingHomeMove,
+} from "../../src/core/homeMove/arriving";
 import {
   type HomeHandOver,
   OutgoingHomeMove,
@@ -20,6 +27,21 @@ import { TaskService } from "../../src/core/tasks/taskService";
 import { scratchDir } from "./scratchDirs";
 
 export const VERSION = "0.8.0-alpha.600";
+
+/** The pin of the key the destination joined with, as the old home keeps it. */
+export const MINI_PIN = "pin-of-the-mini";
+
+/**
+ * A destination's reach listener that listens at every address it offers
+ * (`home-move-reach`), for the tests whose network is not what they check;
+ * the reach check's own tests dial a real listener (`reach.test.ts`).
+ */
+export function listensEverywhere(addresses: () => string[]) {
+  return {
+    answer: async () => ({ addresses: addresses().map((address) => ({ address })) }),
+    close: () => {},
+  };
+}
 
 export function sh(cwd: string, ...args: string[]): string {
   return execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
@@ -63,38 +85,99 @@ export const ROOMY = 1024 ** 4;
 
 export const GB = 1024 ** 3;
 
+/**
+ * The first mate a destination starts, as a move reads it: once started it
+ * answers at its data folder's local door (`IncomingHomeMove.firstMateRunning`)
+ * until it stops, as at a restart of that computer.
+ */
+export function firstMateAt(homeData: string) {
+  let server: Server | null = null;
+  const sockets = new Set<Socket>();
+  const door = join(homeData, LOCAL_DOOR_FOLDER);
+  const stop = () => {
+    if (!server) return;
+    for (const socket of sockets) socket.destroy();
+    server.close();
+    server = null;
+    rmSync(door, { recursive: true, force: true });
+  };
+  return {
+    async start(): Promise<void> {
+      if (server) return;
+      onTestFinished(stop);
+      const listening = createServer((socket) => {
+        sockets.add(socket);
+        socket.once("close", () => sockets.delete(socket));
+      });
+      server = listening;
+      await new Promise<void>((resolve) => listening.listen(0, "127.0.0.1", resolve));
+      const { port } = listening.address() as { port: number };
+      mkdirSync(door, { recursive: true });
+      writeFileSync(join(door, LOCAL_DOOR_FILES.address), `127.0.0.1:${port}\n`);
+      writeFileSync(join(door, LOCAL_DOOR_FILES.pin), "pin-of-the-first-mate\n");
+      writeFileSync(join(door, LOCAL_DOOR_FILES.key), "key-of-its-door\n");
+    },
+    stop,
+  };
+}
+
 /** The destination: a computer that runs work, its app's data folder beside its work folder. */
-export function destination(startHome?: () => Promise<boolean>, free: () => number = () => ROOMY) {
+export function destination(
+  startHome?: (signal?: AbortSignal) => Promise<boolean>,
+  free: () => number = () => ROOMY,
+  remoteAccessSignal?: () => AbortSignal,
+  /** The work service whose work the arrive hands over, given the destination's data folder. */
+  handOver?: (homeData: string) => HandOverHost,
+  /** Start at login there, given its data folder and home folder; absent, it can set none. */
+  homeAtLogin?: (homeData: string, homeDir: string) => HomeAtLogin,
+) {
   const root = scratchDir("infinitary-home-move-new-");
   const homeData = join(root, "data");
   const homeDir = join(root, "home");
   mkdirSync(join(homeData, "work"), { recursive: true });
   const started: string[] = [];
-  const incomingAt = (start = startHome) =>
+  const firstMate = firstMateAt(homeData);
+  const startOwn = async () => {
+    started.push(homeData);
+    return true;
+  };
+  const incomingAt = (start = startHome, atLogin = homeAtLogin) =>
     new IncomingHomeMove({
       homeData,
+      remoteAccessSignal,
       arrivingDir: join(homeData, "work", HOME_ARRIVING_DIR),
       homeDir,
       claudeDir: null,
       appVersion: VERSION,
       addresses: () => ["192.168.1.30:47213"],
+      reach: listensEverywhere(() => ["192.168.1.30:47213"]),
       background: true,
       free,
-      startHome:
-        start ??
-        (async () => {
-          started.push(homeData);
-          return true;
-        }),
+      startHome: async () => {
+        const answers = await (start ?? startOwn)();
+        if (answers) await firstMate.start();
+        return answers;
+      },
+      ...(handOver ? { handOver: handOver(homeData) } : {}),
+      ...(atLogin ? { homeAtLogin: atLogin(homeData, homeDir) } : {}),
       log: () => {},
     });
-  return { root, homeData, homeDir, incoming: incomingAt(), incomingAt, started } as {
+  return {
+    root,
+    homeData,
+    homeDir,
+    incoming: incomingAt(),
+    incomingAt,
+    started,
+    firstMate,
+  } as {
     root: string;
     homeData: string;
     homeDir: string;
     incoming: IncomingHomeMove;
     incomingAt: typeof incomingAt;
     started: string[];
+    firstMate: ReturnType<typeof firstMateAt>;
   };
 }
 
@@ -129,7 +212,8 @@ export function move(
     claudeDir: null,
     appVersion: VERSION,
     ownName: async () => "MacBook Pro",
-    computer: (id) => (id === "mini" ? { name: "Mac mini", runsWork: true } : undefined),
+    computer: (id) =>
+      id === "mini" ? { name: "Mac mini", shown: "Mac mini", runsWork: true } : undefined,
     ask: async (_id, channel, args) => {
       orders.push(channel);
       const answer = await to.incoming.answer(
@@ -140,6 +224,9 @@ export function move(
     },
     speaksMove: () => true,
     inReach: () => false,
+    pinOf: (id) => (id === "mini" ? MINI_PIN : undefined),
+    // Every address the destination offers answers with its key, unless a test dials otherwise.
+    dial: async () => {},
     homeNumber: () => 1,
     raiseHomeNumber: () => {},
     homeKey: () => "pin-of-the-home",

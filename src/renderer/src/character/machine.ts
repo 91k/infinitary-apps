@@ -356,7 +356,7 @@ export class FirstmateMachine {
     return true;
   }
 
-  /** A tap on the character: fidget when idle, a spin kick otherwise. */
+  /** A tap on the character: fidget when idle; otherwise a kick, which the still listening rings no longer draw. */
   tap(now: number): "fidget" | "kick" {
     if (this.state === "idle" && this.requestEmote("fidget", now)) return "fidget";
     return "kick";
@@ -365,6 +365,21 @@ export class FirstmateMachine {
   private emoteDurationMs(): number {
     if (this.state === "fidget") return FIDGET_DURATION_MS[this.variant ?? "roll"];
     return EMOTE_DURATION_MS[this.state as FirstmateEmote];
+  }
+
+  /**
+   * The stage time at which the state would next change with no new input:
+   * an emote ending, or a submit grace ending while no turn runs. Null when
+   * only an input can change it. Idle fidgets are left out: they are a look,
+   * not a state anyone waits on, and they wait while cards cover the
+   * character anyway.
+   */
+  nextChangeAt(): number | null {
+    if (isEmote(this.state)) {
+      return this.pinnedT === null ? this.enteredAt + this.emoteDurationMs() : null;
+    }
+    if (this.state === "working" && !this.busy) return this.submitGraceUntil;
+    return null;
   }
 
   /** Advance timers and return the frame snapshot the renderer consumes. */

@@ -46,6 +46,8 @@ import { BATCH_GATE } from "@shared/batchGate";
 // Beside it: the screen-space paths and ellipses (./orbitPaths.ts), the
 // companions that circle a blocker or a program's mark (./companions.ts), and
 // the tasks with parts drawn as their parts circling a mark (./programs.ts).
+// The states it takes and the frames it hands out are declared in
+// ./orbitFrame.ts.
 
 import type { CenterCue } from "@shared/dependencyVisual";
 import type { Slot } from "@shared/modelSlots";
@@ -57,8 +59,30 @@ import { type WarpFrame, warpCrewTravel } from "../warp";
 import { type CircleBase, companionTargets, seatParts, withReviewCues } from "./companions";
 import { type Program, programShare, runningParts } from "./constellation";
 import { FIXED_STARS, skyPlaces, twinkleOf } from "./fixedStars";
+import { type ArmSeat, armOf, FleetLook } from "./largeFleet";
 import { lightCrewmate, meteorCrewLights } from "./meteors";
-import { CROWDED_PLANES, planePhase, planeRadius, projectPlane } from "./orbitalPlanes";
+import {
+  CROWDED_PLANES,
+  interleaveSeats,
+  type OrbitSeat,
+  planePhase,
+  planeRadius,
+  projectPlane,
+} from "./orbitalPlanes";
+import type {
+  CrewmateFrame,
+  CrewPhase,
+  CrewStatus,
+  CrewWait,
+  Cue,
+  DependencyLink,
+  LeaveMode,
+  OrbitFrame,
+  OrbitProjection,
+  PacketDirection,
+  PacketFrame,
+  StarJoin,
+} from "./orbitFrame";
 import {
   type Arc,
   alongArc,
@@ -85,23 +109,6 @@ import {
 import { CREW_RUSH, streakArc } from "./rush";
 import { kickCrewmate } from "./supernova";
 import { warpCrewmate } from "./warp";
-
-export type OrbitProjection = (
-  point: { x: number; y: number; depth: number },
-  radius: number,
-) => { x: number; y: number; depth: number };
-
-export type CrewStatus = "working" | "idle";
-/**
- * The background wait its working is, when it is one: the host's checks
- * watch, or local work it left running (posture reason `job`). Either rests
- * banked inside the wait ring; only the wires' color tells them apart.
- * A batch replaces the dashes with paired arcs, turning only during a run.
- */
-export type CrewWait = "checks" | "job" | "batch" | "batch-running" | null;
-export type CrewPhase = "spawning" | "orbiting" | "leaving";
-export type LeaveMode = "home" | "away";
-export type PacketDirection = "report" | "steer";
 
 export type OrbitTuning = {
   /** Ring radius (major axis) in px with five or fewer crewmates. */
@@ -142,6 +149,22 @@ export const DEFAULT_ORBIT: OrbitTuning = {
   packetMs: 520,
 };
 
+export type {
+  CrewmateFrame,
+  CrewPhase,
+  CrewStatus,
+  CrewWait,
+  Cue,
+  DependencyLink,
+  LeaveMode,
+  OrbitFrame,
+  OrbitProjection,
+  PacketDirection,
+  PacketFrame,
+  ProgramFrame,
+  StarJoin,
+} from "./orbitFrame";
+
 /** A home crewmate's glyph in the crowded planes, px, before the depth cue. */
 export const PLANES_GLYPH_PX = 25;
 
@@ -179,173 +202,10 @@ export const NUDGE_MS = 600;
 /** Segments in a rushing crewmate's speed streak. */
 const STREAK_POINTS = 12;
 
-export type Cue =
-  | { kind: "sendoff"; dx: number; dy: number; strength: number }
-  | { kind: "receive" };
-
-export type CrewmateFrame = {
-  id: string;
-  /** Present for the adaptive formation; stable through arrivals/departures. */
-  plane?: number;
-  status: CrewStatus;
-  phase: CrewPhase;
-  leaveMode: LeaveMode | null;
-  /** Px from the Firstmate's center, screen axes (y down). */
-  x: number;
-  y: number;
-  /** 0 = far leg (behind the Firstmate), 1 = near leg (in front). */
-  depth: number;
-  /** Glyph size in px, depth and crowding applied. */
-  size: number;
-  alpha: number;
-  /** 0 = a point, 1 = the whole solid. */
-  unfold: number;
-  /** 0..1 brightness of the travelling spark while spawning. */
-  spark: number;
-  /** Ghost positions trailing the spark, nearest first. */
-  trail: Array<{ x: number; y: number }>;
-  /**
-   * The arc it just swept along its own orbit during the black hole's rush
-   * (./rush.ts), from the crewmate backwards; absent at its normal pace.
-   */
-  streak?: Array<{ x: number; y: number }>;
-  /** 0..1 eased working blend. */
-  work: number;
-  /**
-   * 0..1 eased blend of a background wait (INF-676, INF-1777): working that
-   * rests banked - idle strength and pace - inside the dashed wait ring.
-   * Absent when it is not waiting.
-   */
-  wait?: number;
-  /**
-   * 0..1 eased share of that wait that is local work (posture `job`): its
-   * wires stay ember; a wait on checks turns them ice cyan. Absent at zero.
-   */
-  job?: number;
-  /**
-   * Where the wait ring's travelling arc starts, radians; absent on a
-   * settled (reduced-motion) frame, which draws the ring whole and still.
-   */
-  waitArc?: number;
-  /** The batch gate replaces the dashed ring; only an active batch turns. */
-  batch?: true;
-  batchTurn?: number;
-  /**
-   * 0..1 eased blend of waiting on the captain (INF-1543, the captain's
-   * direction A): the Tasks row's Waiting on you ring, round the solid,
-   * breathing. Absent when it is not waiting.
-   */
-  captain?: number;
-  /**
-   * Where the beacon's breath is, 0 faintest .. 1 brightest; absent on a
-   * settled (reduced-motion) frame, which draws the ring whole and still.
-   */
-  captainBreath?: number;
-  /** Own rotation, radians. */
-  spin: number;
-  /** 0..1 jitter strength of a nudge. */
-  nudge: number;
-  /** 0..1 brightening after a steer lands. */
-  flash: number;
-  /** Token-flicker strength (0 = none): a completed request's usage, wavering out (../flicker). */
-  flicker: number;
-  /** The slot the crewmate is served on, which picks its solid (./crewmate.ts); absent when unknown. */
-  tier?: Slot;
-  seed: number;
-  /**
-   * 0..1 eased blend of a fixed star (./fixedStars.ts): its task is listed
-   * under Pinned, so it holds a place in the sky and wears the glint.
-   * Absent when it is not pinned.
-   */
-  star?: number;
-  /** The glint's twinkle, -0.5..0.5; absent on a settled frame, which holds it steady. */
-  twinkle?: number;
-  /** Present only in a multi-computer scene. */
-  computerId?: string;
-  /** Last-known remote appearance is not evidence of current activity. */
-  activityUnknown?: boolean;
-};
-
-export type PacketFrame = {
-  direction: PacketDirection;
-  x: number;
-  y: number;
-  /** 0..1 progress along the line. */
-  t: number;
-  alpha: number;
-};
-
-/** An arrow from a waiting crewmate or a reviewer to the crewmate it waits on or reviews. */
-export type DependencyLink = { fromId: string; toId: string; kind: "wait" | "review" };
-
-/**
- * A task with parts (./constellation.ts): the program's mark on the first
- * orbit, a node for every running part whose crewmate is drawn there as it
- * circles the mark, the faint rings they circle on, and the gem round the
- * mark. A finished or unstarted part draws nothing (INF-1037). Px from the
- * Firstmate's center, like a crewmate.
- */
-export type ProgramFrame = {
-  id: string;
-  x: number;
-  y: number;
-  depth: number;
-  alpha: number;
-  /** 0..1: a result has just landed on the mark. */
-  lit: number;
-  /** 0..1: the share of its parts finished, as the gem's wires; 0 draws the plain ring. */
-  gem: number;
-  /** The gem's turn, radians. */
-  spin: number;
-  /** Each running part, where its crewmate is drawn. */
-  nodes: Array<{ id: string; x: number; y: number }>;
-  /** Each ring the parts circle on, as a closed line; `near` is its half toward the viewer. */
-  rings: Array<Array<{ x: number; y: number; near: boolean }>>;
-};
-
-export type OrbitFrame = {
-  /** Multi-computer fitted scene; absent on the unchanged single-computer path. */
-  clustered?: boolean;
-  /**
-   * How far that scene reaches from the Firstmate's center, px, clear air
-   * included; the view fits the scene to the window's height from it, and
-   * the width to the room the panels leave (./sceneFrame.ts).
-   */
-  scene?: { halfWidth: number; halfHeight: number };
-  crew: CrewmateFrame[];
-  /**
-   * The occupied orbits: one for each plane a crewmate that is not leaving
-   * travels or is headed for, at the radius it settles at. Empty with nobody out.
-   */
-  orbits: OrbitPath[];
-  packets: PacketFrame[];
-  formation: "ring" | "planes";
-  planeBlend: number;
-  ringRadius: number;
-  ringTilt: number;
-  /** The crew's travel speed this frame, times normal: above 1 only during the black hole's rush. */
-  travel: number;
-  /** Crewmates on the ring or on their way to it. */
-  count: number;
-  working: number;
-  idle: number;
-  /** An arrow for every wait and review on this orbit, circling or on a slot. Empty when there are none. */
-  links: DependencyLink[];
-  /** Every task with parts on this orbit, its parts circling its mark. Empty when there are none. */
-  programs: ProgramFrame[];
-  /** The hairline joining the fixed stars, neighbour to neighbour; absent when there are none. */
-  starJoins?: StarJoin[];
-};
-
-/** One stretch of the hairline between two fixed stars (./fixedStars.ts). */
-export type StarJoin = { fromId: string; toId: string };
-
 type Packet = { direction: PacketDirection; at: number };
 
-/** One occupant's angle on its plane: a crewmate's slot, or a program mark's seat. */
-type PlaneSeat = { slot: number };
-
-const crewSeat = (c: Crewmate): PlaneSeat => ({
+const crewSeat = (c: Crewmate): OrbitSeat => ({
+  key: c.id,
   get slot() {
     return c.planeSlot;
   },
@@ -354,7 +214,8 @@ const crewSeat = (c: Crewmate): PlaneSeat => ({
   },
 });
 
-const markSeat = (program: ProgramState): PlaneSeat => ({
+const markSeat = (program: ProgramState): OrbitSeat => ({
+  key: `mark:${program.id}`,
   get slot() {
     return program.rootSlot;
   },
@@ -362,20 +223,6 @@ const markSeat = (program: ProgramState): PlaneSeat => ({
     program.rootSlot = value;
   },
 });
-
-/** `marks` spread evenly through `crew`, in order: the first a half step in. */
-function interleave<T>(crew: readonly T[], marks: readonly T[]): T[] {
-  const total = crew.length + marks.length;
-  const out: T[] = [];
-  let c = 0;
-  let m = 0;
-  for (let i = 0; i < total; i++) {
-    const due = m < marks.length && i >= Math.floor(((m + 0.5) * total) / marks.length);
-    if ((due || c >= crew.length) && m < marks.length) out.push(marks[m++] as T);
-    else out.push(crew[c++] as T);
-  }
-  return out;
-}
 
 type Crewmate = {
   id: string;
@@ -487,6 +334,8 @@ export class CrewOrbit {
   private last: number;
   private crowded = false;
   private planeBlend = new Spring(0, 0.8, 1);
+  /** The large fleet's galaxy (./largeFleet.ts). */
+  readonly fleet = new FleetLook({ px: PLANES_GLYPH_PX, share: 1 });
   /** Extra travel the black hole's rush and the warps have added to the orbit's clock, ms. */
   private lead = 0;
   /** This frame's warp on the orbits: how far they open face-on, and how much they draw in. */
@@ -524,6 +373,11 @@ export class CrewOrbit {
     return this.roster().map((c) => c.id);
   }
 
+  private removeCrew(id: string): void {
+    this.crew.delete(id);
+    this.fleet.forget(id);
+  }
+
   has(id: string): boolean {
     return this.crew.has(id);
   }
@@ -548,7 +402,7 @@ export class CrewOrbit {
   discard(id: string): void {
     const c = this.crew.get(id);
     if (!c) return;
-    this.crew.delete(id);
+    this.removeCrew(id);
     if (c.phase !== "leaving") {
       this.fillPlaneVacancies();
       this.respacePlanes();
@@ -675,7 +529,7 @@ export class CrewOrbit {
     }
     // Its task is active again while it leaves: the departing body goes and
     // it arrives anew, so an active task is never left off the ring.
-    if (had) this.crew.delete(id);
+    if (had) this.removeCrew(id);
     const spawnAt = settled ? now : Math.max(now, this.lastSpawnAt + this.tuning.staggerMs);
     if (!settled) this.lastSpawnAt = spawnAt;
     const count = this.roster().length + 1;
@@ -949,7 +803,7 @@ export class CrewOrbit {
   }
 
   /** Every occupant of a plane as a seat: its crew, and on the first orbit the marks too. */
-  private planeSeats(plane: number, roster: Crewmate[]): PlaneSeat[] {
+  private planeSeats(plane: number, roster: Crewmate[]): OrbitSeat[] {
     const crew = roster
       .filter((c) => c.plane === plane && !this.offMain.has(c.id) && !this.stars.has(c.id))
       .map(crewSeat);
@@ -1034,7 +888,7 @@ export class CrewOrbit {
    * The slot in scene space, before a remote cluster's scale and a dependency
    * offset, on plane `onPlane` (a crewmate's painted plane, between two while it glides).
    */
-  private scenePoint(onPlane: number, angle: number, orbitRadius: number) {
+  private scenePoint(onPlane: number, angle: number, orbitRadius: number, arm?: ArmSeat) {
     const mix = this.planeBlend.x;
     const radius = orbitRadius * this.warpShrink;
     const flat = this.warpFlat;
@@ -1055,12 +909,18 @@ export class CrewOrbit {
       y: from.y + (to.y - from.y) * between,
       z: from.z + (to.z - from.z) * between,
     };
-    return {
+    const today = {
       x: ring.x + (plane.x - ring.x) * mix,
       y: ring.y + (plane.y - ring.y) * mix,
       z: plane.z * mix,
       depth: ring.depth + (0.5 + plane.z / 512 - ring.depth) * mix,
     };
+    return arm ? this.fleet.blendScene(today, onPlane, radius, arm, flat, mix) : today;
+  }
+
+  private crewScene(c: Crewmate, angle: number, radius: number) {
+    const arm = armOf(c.id, c.plane, angle - c.angle.x);
+    return this.scenePoint(c.planePosition.x, angle, radius, arm);
   }
 
   private projectScene(
@@ -1071,7 +931,7 @@ export class CrewOrbit {
   }
 
   private position(c: Crewmate, angle: number, radius: number) {
-    return this.projectScene(this.scenePoint(c.planePosition.x, angle, radius), radius);
+    return this.projectScene(this.crewScene(c, angle, radius), radius);
   }
 
   /**
@@ -1092,7 +952,11 @@ export class CrewOrbit {
       const radius = ringOut + (planeRadius(plane, counts) - ringOut) * mix;
       const centre = this.projectScene({ x: 0, y: 0, depth: 0.5 }, radius);
       const along = (angle: number) => {
-        const point = this.projectScene(this.scenePoint(plane, angle, radius), radius);
+        const today = this.scenePoint(plane, angle, radius);
+        const point = this.projectScene(
+          this.fleet.rimPoint(today, angle, radius, mix, this.warpFlat),
+          radius,
+        );
         return { x: point.x - centre.x, y: point.y - centre.y };
       };
       return ellipseOf(centre, along(0), along(Math.PI / 2));
@@ -1100,20 +964,20 @@ export class CrewOrbit {
   }
 
   /** Crew on each orbit, those leaving not counted: what sizes the growing ring. */
-  private planeCounts(): number[] {
+  private planeCounts(roster: readonly Crewmate[]): number[] {
     const counts = CROWDED_PLANES.map(() => 0);
-    for (const c of this.roster()) counts[c.plane] = (counts[c.plane] ?? 0) + 1;
+    for (const c of roster) counts[c.plane] = (counts[c.plane] ?? 0) + 1;
     return counts;
   }
 
-  private layout(): { ringR: number; glyphK: number; n: number } {
+  private layout(): { ringR: number; glyphK: number; roster: Crewmate[] } {
     const roster = this.roster();
     const n = roster.length;
     // A task with parts keeps the planes while its next parts are filed.
     const crowded = this.formation === "adaptive" && (n > 0 || this.programs.size > 0);
     if (crowded && !this.crowded) this.spacePlaneSlots(roster);
     this.crowded = crowded;
-    return { ringR: ringRadiusFor(n, this.tuning), glyphK: glyphScaleFor(n), n };
+    return { ringR: ringRadiusFor(n, this.tuning), glyphK: glyphScaleFor(n), roster };
   }
 
   private spacePlaneSlots(roster: Crewmate[]): void {
@@ -1123,7 +987,7 @@ export class CrewOrbit {
         .map(crewSeat);
       // The marks spread evenly among the crew, never bunched together.
       const marks = plane === 0 ? this.seatedRoots().map(markSeat) : [];
-      const members = interleave(crew, marks);
+      const members = interleaveSeats(crew, marks);
       members.forEach((seat, i) => {
         seat.slot = (i / members.length) * TAU + (CROWDED_PLANES[plane]?.phase ?? 0);
       });
@@ -1206,7 +1070,7 @@ export class CrewOrbit {
         this.depart(c, c.leaveAfter, now);
     }
     const tuning = this.tuning;
-    const { ringR, glyphK } = this.layout();
+    const { ringR, glyphK, roster } = this.layout();
     // The rush runs the crew's travel `travel` times faster: the extra is a
     // lead on the orbit's clock, and every angle spring moves with its
     // target, so the crew race on their slots instead of trailing them.
@@ -1226,8 +1090,15 @@ export class CrewOrbit {
     follow(this.planeBlend, targetBlend, dt, settled);
     if (Math.abs(this.planeBlend.x - targetBlend) < 0.00001) snap(this.planeBlend, targetBlend);
     const mix = this.planeBlend.x;
-    const counts = this.planeCounts();
+    const counts = this.planeCounts(roster);
     const slotTime = settled && this.crowded ? 0 : now + this.lead;
+    // The ring formation never takes the large fleet's galaxy.
+    this.fleet.advance(
+      this.formation === "adaptive" ? roster : [],
+      () => CROWDED_PLANES.map((_, plane) => this.planeSeats(plane, roster)),
+      { now, settled, dt, time: slotTime, counts, mix },
+    );
+    const galaxy = this.fleet.blend * mix;
     const coreR = ringR * CORE_FRACTION;
     const crewFrames: CrewmateFrame[] = [];
     const scenes = new Map<string, SceneSlot>();
@@ -1382,7 +1253,7 @@ export class CrewOrbit {
         r = c.radius.x;
       }
 
-      const scene = this.scenePoint(c.planePosition.x, a, r);
+      const scene = this.crewScene(c, a, r);
       scenes.set(c.id, { x: scene.x, y: scene.y, z: scene.z, depth: scene.depth, radius: r });
       const slot = this.projectScene(scene, r);
       const position = screen ? { x: screen.x, y: screen.y, depth: slot.depth } : slot;
@@ -1415,7 +1286,9 @@ export class CrewOrbit {
         depth,
         size:
           (tuning.glyph * glyphK + (PLANES_GLYPH_PX - tuning.glyph * glyphK) * mix) *
-          (0.84 + 0.32 * depth),
+          (0.84 + 0.32 * depth) *
+          this.fleet.glyphShare(c.plane, galaxy),
+        ...this.fleet.crewFrame(c.plane, galaxy),
         alpha: alpha * (0.78 + 0.22 * depth + (-0.1 + 0.1 * depth) * mix),
         unfold,
         spark,
@@ -1452,7 +1325,7 @@ export class CrewOrbit {
           : {}),
         spin: c.spin,
         nudge: nudge * Math.sin(nudge * Math.PI),
-        flash,
+        flash: Math.max(flash, this.fleet.shimmer),
         flicker,
         ...(c.tier ? { tier: c.tier } : {}),
         seed: c.seed,
@@ -1460,7 +1333,7 @@ export class CrewOrbit {
 
       anchors.set(c.id, { c, wobble });
     }
-    for (const id of gone) this.crew.delete(id);
+    for (const id of gone) this.removeCrew(id);
     if (gone.length > 0) this.bump();
     // A mark glides to its seat when the first orbit re-spaces, as a crewmate does.
     for (const program of this.programs.values())
@@ -1476,8 +1349,10 @@ export class CrewOrbit {
             ringR,
             mix,
             counts,
-            (onPlane, angle, radius) => this.scenePoint(onPlane, angle, radius),
+            (onPlane, angle, radius, id) =>
+              this.scenePoint(onPlane, angle, radius, armOf(`mark:${id}`, 0, 0)),
             project,
+            this.fleet.circleShare(0),
           );
     const seats = partSeats(layouts);
     const links = this.applyCompanions(crewFrames, scenes, now, settled, dt, seats);
@@ -1495,6 +1370,7 @@ export class CrewOrbit {
     for (const id of ended) {
       const program = this.programs.get(id);
       this.programs.delete(id);
+      this.fleet.forget(`mark:${id}`);
       if (program?.leaving === "home" && !settled) this.cues.push({ kind: "receive" });
     }
     if (ended.length > 0) this.bump();
@@ -1526,6 +1402,7 @@ export class CrewOrbit {
       links,
       programs,
       ...(starJoins.length > 0 ? { starJoins } : {}),
+      ...this.fleet.frame(galaxy, now, settled, (p) => this.projectScene(p, 0)),
       formation: this.crowded ? "planes" : "ring",
       planeBlend: mix,
       travel,
@@ -1687,6 +1564,7 @@ export class CrewOrbit {
       if (this.stars.has(id) || (cue.mode === "satellite" && this.stars.has(cue.blockerId)))
         fallback.add(id);
     const { wanted, offMain, circleBases, failed } = companionTargets({
+      circle: (plane) => this.fleet.circleShare(plane),
       cues,
       seats,
       scenes,

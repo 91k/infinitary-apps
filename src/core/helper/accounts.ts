@@ -1,36 +1,33 @@
 import { join } from "node:path";
+import type { AllowanceReaderCheck } from "@shared/allowanceReader";
+import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
+import type { CutOff } from "@shared/authFailure";
 import type { CrewSpeed } from "@shared/crewSpeed";
-import { CLAUDE_PROVIDER_ID, type ProviderView } from "@shared/providers";
-import { KEYCHAIN_VALUE_FAILURE_THERE, type QuotaSnapshotView } from "@shared/quota";
-import { CredentialHealthService } from "../accounts/credentialHealthService";
+import type { ProviderView } from "@shared/providers";
+import type { QuotaSnapshotView } from "@shared/quota";
+import type { AntigravityMoved, LimitRefusal } from "@shared/signIns";
+import { createOwnAccounts } from "../accounts/ownAccounts";
 import { providerViewsOf } from "../accounts/providerViews";
+import type { AntigravityHome } from "../antigravity/antigravityHome";
 import { readClaudeBedrockSetup } from "../claude/claudeAccess";
 import { ClaudeAuthBackend } from "../claude/claudeAuth";
-import {
-  claudeCredentialStamp,
-  clearKeychainLock,
-  defaultClaudeConfigDir,
-  readClaudeStore,
-} from "../claude/claudeQuota";
+import type { ClaudeRateLimit } from "../claude/claudeEvents";
+import { defaultClaudeConfigDir } from "../claude/claudeQuota";
 import { servedLists } from "../computers/signInsReport";
 import { absentKeychain, type HostKeychain } from "../host";
-import {
-  type AccountStoreOptions,
-  CATALOG_REFRESH_EVERY_MS,
-  createAccountStore,
-} from "../models/accountStore";
-import { PlanWatch } from "../models/planWatch";
+import { type AccountStoreOptions, CATALOG_REFRESH_EVERY_MS } from "../models/accountStore";
+import { servedStartersFile } from "../models/servedStarters";
+import { appPathsFor } from "../paths";
 import type { AccountVault } from "../pi/accountVault";
 import { PiAccountBackend } from "../pi/piAccountBackend";
 import { PiAuthService } from "../pi/piAuth";
-import { type ManagedAuth, quotaEntryForPiProvider } from "../quota/auth";
-import { managedFromClaudeStore } from "../quota/claudeAuthResolve";
-import { CreditsWatch, stampSnapshot } from "../quota/creditsSwitch";
-import { createQuotaFetcher } from "../quota/fetchQuota";
+import { standInProviders } from "../pi/providerAddress";
+import { quotaEntryForPiProvider } from "../quota/auth";
+import { stampSnapshot } from "../quota/creditsSwitch";
 import { createQuotaHttp, type QuotaHttp } from "../quota/http";
-import { claudeAccessOutcome, type ProviderOutcome } from "../quota/outcome";
+import { PushedQuotaStore, pushedProviderViews } from "../quota/pushedQuota";
 import { mergeStaleProviders } from "../quota/quotaService";
-import { creditsLeft, lowestLeft } from "../quota/spentAllowance";
+import { readStandIns } from "../standIns";
 
 /**
  * A computer that runs work's own sign-ins (docs/helper.md, "Its own
@@ -65,8 +62,13 @@ const MODEL_LISTS_EVERY_MS = 24 * 60 * 60 * 1000;
 
 export type ComputerAccounts = {
   vault: AccountVault;
+  antigravitySessions?: ReturnType<AntigravityHome["sessions"]>;
+  /** What this start's move onto one Antigravity account did (`AntigravityHome.moved`). */
+  antigravityMoved?: () => AntigravityMoved | undefined;
   speedCapabilities?: (accountId: string, id: string) => readonly CrewSpeed[] | undefined;
   speedExpiresAt?: (accountId: string, id: string) => number | undefined;
+  /** Keeps a faster crew reply's served speed for the sign-ins report (`ServedModels.noteServedSpeed`). */
+  noteServedSpeed?: (accountId: string, id: string, speed: CrewSpeed) => void;
   /** What this computer can sign in to, with why it cannot (Claude Code not installed). */
   providers: () => ProviderView[];
   /**
@@ -82,18 +84,51 @@ export type ComputerAccounts = {
    */
   readModels?: (accountId: string) => Promise<void>;
   /**
+   * An account's Keep going on credits switch, saved here
+   * (`OwnAllowance.setKeepGoingOnCredits`) against this computer's latest
+   * reading.
+   */
+  setKeepGoingOnCredits: (accountId: string, on: boolean) => void;
+  /**
+   * Records a typed cut-off a turn here met on its account
+   * (`OwnAllowance.noteCutOff`), against this computer's latest reading.
+   */
+  noteCutOff: (accountId: string, cutOff: CutOff) => void;
+  /** A Claude session's rate-limit event here (`OwnPushedWords.rateLimit`), read again when it moves a window. */
+  recordClaudeRateLimit: (accountId: string, reading: ClaudeRateLimit) => void;
+  /**
+   * A turn here on Claude Code access failed with a 429 and no typed
+   * cut-off: the account's allowance reader here is asked at once
+   * (`OwnAllowance.limitRefused`), and the home hears what it read.
+   */
+  limitRefused?: (accountId: string) => Promise<void>;
+  /** Check now in the allowance reader's sheet, run here (`OwnAllowance.checkReader`). */
+  checkReader?: (command: string) => Promise<AllowanceReaderCheck>;
+  /** Saves or removes an account's allowance reader here, and reads its allowance with it. */
+  setAllowanceReader?: (accountId: string, command: string | undefined) => void;
+  /**
    * The ids an account's own list named at its last successful read here,
    * which the home narrows this computer's list by behind its own rail
    * (`narrowServedThere`); the report keeps it only for a Codex or Grok
    * account (`signInsReport`).
    */
   accountList?: (accountId: string) => readonly string[] | undefined;
+  /** Whether an account's list here is one a departure may read (`listRead`), said in its served row. */
+  listRead?: (accountId: string, providerId: string) => boolean;
+  /**
+   * Each account a turn here was refused for its limit on while this run
+   * lasts (`OwnAllowance.refusedForLimit`), said so the home's allowance line
+   * names it.
+   */
+  refusedForLimit?: () => readonly LimitRefusal[];
   /** Stops the clock that reads the allowance and renews what is expiring. */
   close: () => void;
 };
 
 export type ComputerAccountsOptions = {
   dataDir: string;
+  clientVersion?: string;
+  antigravity?: ConstructorParameters<typeof AntigravityHome>[0];
   onAllowance: (snapshot: QuotaSnapshotView) => void;
   /** The allowance's requests; the providers' own endpoints unless a test stands in its own. */
   http?: QuotaHttp;
@@ -125,6 +160,9 @@ export async function startComputerAccounts(
   const now = options.now ?? Date.now;
   const accountsDir = join(options.dataDir, "accounts");
   const baseDir = join(options.dataDir, "pi-base");
+  const standIns = readStandIns(options.packaged ?? false, process.env);
+  // Before the first Pi runtime here, as the home does (`createServices`).
+  standInProviders(standIns.providerOrigin);
   const base = await PiAuthService.create({
     authDir: baseDir,
     authPath: join(baseDir, "auth.json"),
@@ -137,6 +175,7 @@ export async function startComputerAccounts(
   // silent read as every other.
   const claude = new ClaudeAuthBackend({
     keychain,
+    renewalRecord: appPathsFor(options.dataDir).claudeRenewalRecordPath,
     ...options.claude,
     pasteCode: true,
   });
@@ -146,17 +185,27 @@ export async function startComputerAccounts(
     ...(options.onModels ? { onCatalogRefreshed: options.onModels } : {}),
     bedrockClaudeSetup: () => readClaudeBedrockSetup(),
   });
-  // The model lists are built as the home builds its own (docs/model-lists.md),
-  // so the home's Automatic start routes among what each account here serves
+  // Built as the home builds its own (`createOwnAccounts`). The model lists
+  // let the home's Automatic start route among what each account here serves
   // (docs/helper.md, "Automatic starts"): Claude's client's own list, else
   // its shipped one. Codex's and Grok's own lists are judged at the home,
   // which holds the models the captain kept that the rail protects.
-  const { vault, served, refreshCatalogs } = createAccountStore(
-    { accountsDir },
-    {
+  //
+  // Claude's allowance is read with the account's own login - its folder's,
+  // or the terminal's for an account connected before accounts had folders
+  // here - with one difference: nothing here ever lets macOS ask. A read it
+  // would have to ask about - no permission given here yet, or the saved
+  // passwords locked - is said in the row at the home, in words for a
+  // computer (`KEYCHAIN_VALUE_FAILURE_THERE`), and the next read tries
+  // again: with no Retry here, a refusal is never held.
+  const startersFile = servedStartersFile(join(options.dataDir, "served-starters.json"));
+  const own = createOwnAccounts({
+    paths: { accountsDir },
+    ...(options.clientVersion ? { clientVersion: options.clientVersion } : {}),
+    ...(options.antigravity ? { antigravity: options.antigravity } : {}),
+    store: {
       pi,
       backends: [claude],
-      now,
       packaged: options.packaged ?? false,
       claudeConfigDir: claudeDir,
       ...(options.claudeList ? { claudeList: options.claudeList } : {}),
@@ -166,130 +215,87 @@ export async function startComputerAccounts(
       ...(options.onModels ? { onSettled: options.onModels } : {}),
       ...(options.log ? { log: options.log } : {}),
     },
-  );
-  const providers = () => providerViewsOf(vault, base, [claude]);
-
-  // Claude's allowance is read with the account's own login - its folder's,
-  // or the terminal's for an account connected before accounts had folders
-  // here - as the home reads its own (docs/quota.md), with one difference:
-  // nothing here ever lets macOS ask. A read it would have to ask about - no
-  // permission given here yet, or the saved passwords locked - is said in
-  // the row at the home, in words for a computer
-  // (`KEYCHAIN_VALUE_FAILURE_THERE`), and the next read tries again: with no
-  // Retry here, a refusal is never held.
-  const claudeUnread = new Map<string, ProviderOutcome>();
-  const resolveClaude = async (accountId: string): Promise<ManagedAuth | undefined> => {
-    // Access set up for Claude Code here serves no subscription allowance.
-    const access = await claude.access();
-    if (access) {
-      claudeUnread.set(accountId, claudeAccessOutcome(access.source));
-      return undefined;
-    }
-    const binding = vault.binding(accountId);
-    const dir = binding.via === "own-folder" ? binding.configDir : claudeDir();
-    clearKeychainLock(dir);
-    const read = await readClaudeStore(dir, { keychain, allowPrompt: false, persistLock: false });
-    vault.noteCredentialRead(
-      accountId,
-      claudeCredentialStamp(read),
-      read.state === "present" ? read.identity : undefined,
-    );
-    const mapped = managedFromClaudeStore(read, KEYCHAIN_VALUE_FAILURE_THERE);
-    if (mapped.unresolved) claudeUnread.set(accountId, mapped.unresolved);
-    else claudeUnread.delete(accountId);
-    return mapped.managed;
-  };
-  const isClaude = (accountId: string) =>
-    vault
-      .list()
-      .some((account) => account.id === accountId && account.providerId === CLAUDE_PROVIDER_ID);
-  // Whatever a read is for, it never asks: the fetcher's `allowPrompt` stops here.
-  const resolve = (accountId: string): Promise<ManagedAuth | undefined> =>
-    isClaude(accountId) ? resolveClaude(accountId) : vault.resolveForQuota(accountId);
-
-  const fetch = createQuotaFetcher({
-    auth: {
-      accounts: () =>
-        vault.list().flatMap((account) => {
-          if (!account.enabled) return [];
-          const entry = quotaEntryForPiProvider(account.providerId);
-          if (!entry?.sensed) return [];
-          return [
-            {
-              accountId: account.id,
-              accountLabel: account.label,
-              quotaId: entry.quotaId,
-              piId: entry.piId,
-              providerLabel: entry.label,
-            },
-          ];
-        }),
-      resolve: (accountId) => resolve(accountId),
-      unresolved: (accountId) => claudeUnread.get(accountId),
-      // A rejection is renewed here, by the account's own store, and only here.
-      renew: async (accountId) => {
-        const outcome = await vault.renew(accountId, "vendor_rejected");
-        if (outcome.outcome !== "renewed") return { outcome: outcome.outcome };
-        const auth = await resolve(accountId);
-        return auth ? { outcome: "renewed" as const, auth } : { outcome: "unreadable" as const };
-      },
-    },
-    http: options.http ?? createQuotaHttp(),
-    models: () => [],
-    loginOf: (accountId) => vault.loginSync(accountId),
-    acceptedMark: (accountId) => vault.acceptedMark(accountId),
-    savedWait: {
-      read: (accountId) => vault.quotaWait(accountId),
-      write: (accountId, wait) => vault.setQuotaWait(accountId, wait),
-    },
-    onAccepted: (accountId, windows, plan) => {
-      vault.noteAccepted(accountId);
-      // A plan other than the last reading's can change what the account is
-      // offered: its list is read now, not after the day is out.
-      if (plans.changed(accountId, plan)) void readModels(accountId);
-      // More left than when the allowance was refused: credits were added.
-      const left = lowestLeft(windows);
-      if (left !== undefined) vault.noteReading(accountId, left);
-      // More usage credits than when a credits-only model was refused: it serves again.
-      vault.modelHolds.noteCreditsLeft(accountId, creditsLeft(windows));
+    claude: { access: () => claude.access(), keychain, mayAsk: false },
+    // The served Codex client version reaches this computer's own Codex list
+    // reads as the home's do; the starting levels stay the home's.
+    servedStarters: {
+      store: () => startersFile,
+      url: readStandIns(options.packaged ?? false, process.env).startersUrl,
+      starters: false,
     },
     now,
   });
-  // Each account's own model list is read here when it is first seen, after
-  // a sign-in, at a plan change, and once a day after its last try, whether
-  // that try succeeded or failed; the home reads its own more often
-  // (docs/model-lists.md, "Where served comes from"). A read that could not start while
-  // a session held the login's store is no try, so the next allowance read
-  // starts it again.
-  const listTried = new Map<string, number>();
-  const plans = new PlanWatch();
-  const readModels = (accountId: string): Promise<void> => {
-    listTried.set(accountId, now());
-    return served.refresh(accountId).then((settled) => {
-      if (settled === "deferred") listTried.delete(accountId);
-    });
-  };
+  const {
+    vault,
+    served,
+    refreshCatalogs,
+    readAccount,
+    readStale,
+    health,
+    allowance: sensor,
+    antigravity,
+    servedStarters,
+  } = own;
+  const providers = () => providerViewsOf(vault, base, [claude, antigravity.backend]);
+  const pushed = new PushedQuotaStore();
+  // What sessions here said of each account's windows, laid over every
+  // reading here as the home lays its own (`OwnAllowance.pushedWords`), so
+  // the reading the home hears already holds a refusal, extra usage and
+  // the Keep going switch.
+  const words = sensor.pushedWords(pushed);
+  const fetch = sensor.reading(
+    sensor.sensor({
+      // The stand-in allowance addresses an unpackaged run names, as the
+      // home's own (`startHomeQuota`), for the real transport alone: a test
+      // that stands in its own `http` already holds every request, at the
+      // providers' own addresses.
+      ...(options.http
+        ? { http: options.http }
+        : {
+            http: createQuotaHttp(),
+            ...(standIns.quotaEndpoints ? { endpoints: standIns.quotaEndpoints } : {}),
+          }),
+      overlay: words.overlay,
+      refusalEnded: words.refusalEnded,
+      pushed: (at) =>
+        pushedProviderViews(
+          vault.list(ANTIGRAVITY_PROVIDER_ID).flatMap((account) => {
+            const entry = quotaEntryForPiProvider(account.providerId);
+            return entry
+              ? [
+                  {
+                    accountId: account.id,
+                    accountLabel: account.label,
+                    quotaId: entry.quotaId,
+                    providerLabel: entry.label,
+                  },
+                ]
+              : [];
+          }),
+          (id) => pushed.windowsFor(id),
+          at,
+        ),
+    }),
+  );
   let latest: QuotaSnapshotView | null = null;
   // Keep going on credits (docs/quota.md), saved on this computer's own
   // accounts: laid over each reading as the home lays its own, so the home
   // routes a spent account here on credits while the switch serves.
   const stamped = (): QuotaSnapshotView | null =>
     latest && stampSnapshot(latest, (accountId) => vault.servesOnCredits(accountId));
-  const creditsWatch = new CreditsWatch((accountId) => vault.keepsGoingOnCredits(accountId));
   let reading: Promise<QuotaSnapshotView | null> | undefined;
   const readAllowance = (reason: string): Promise<QuotaSnapshotView | null> => {
-    for (const account of vault.list()) {
-      const tried = listTried.get(account.id);
-      if (account.enabled && (tried === undefined || now() - tried >= MODEL_LISTS_EVERY_MS))
-        void readModels(account.id);
-    }
+    // Each account's own model list is read here when it is first seen and
+    // once a day after its last try, whether that try succeeded or failed;
+    // the home reads its own on its catalog pass (docs/model-lists.md,
+    // "Where served comes from").
+    void readStale(MODEL_LISTS_EVERY_MS);
     reading ??= fetch(reason)
       .then(({ snapshot }) => {
         latest = mergeStaleProviders(snapshot, latest ?? undefined, now());
         // Credits that answer again (a top-up) end a refusal held here; the
         // home says the feed's lines from the rows it hears.
-        for (const accountId of creditsWatch.observe(latest, now()).available)
-          vault.noteCreditsAvailable(accountId);
+        sensor.noteCredits(latest);
         const view = stamped() ?? latest;
         options.onAllowance(view);
         return view;
@@ -304,35 +310,93 @@ export async function startComputerAccounts(
     return reading;
   };
 
-  // Proactive renewal, before a sign-in expires, on this computer alone.
-  const health = new CredentialHealthService({
-    host: {
-      listEnabled: () =>
-        vault.list().flatMap((account) => (account.enabled ? [{ accountId: account.id }] : [])),
-      health: (accountId) => vault.health(accountId, { refresh: true }),
-      renew: (accountId, reason) => vault.renew(accountId, reason),
-    },
-    now,
+  // A custom connection's allowance reader, as the home's own
+  // (docs/custom-api.md, "An allowance reader"): a Save that changes it reads
+  // afresh without the last reader's windows, and a turn its hub refused
+  // with a 429 asks it at once.
+  vault.onAllowanceReaderChange((accountId) => {
+    sensor.forget(accountId);
+    if (latest)
+      latest = {
+        ...latest,
+        providers: latest.providers.filter((row) => row.accountId !== accountId),
+      };
+    void readAllowance("account-changed");
   });
+  vault.onCustomLimitRefused((accountId) => {
+    void sensor.limitRefused(accountId, stamped).then(() => readAllowance("pushed"));
+  });
+
+  const noteCutOff: ComputerAccounts["noteCutOff"] = (id, cutOff) =>
+    sensor.noteCutOff(
+      id,
+      cutOff,
+      stamped(),
+      words.refusal(() => void readAllowance("pushed")),
+    );
+  antigravity.connect(
+    vault,
+    pushed,
+    {
+      latest: () => stamped() ?? undefined,
+      refresh: async (reason) => (await readAllowance(reason)) ?? undefined,
+    },
+    noteCutOff,
+    { served, accountsDir },
+  );
+  // A move is news to the home, which raises its one card about it.
+  void antigravity.settled().then((settled) => {
+    if (settled) options.onModels?.();
+  });
+  const readAntigravity = async (reason: string) => {
+    if (reason !== "pushed") {
+      void antigravity.checkOffers({ staleOnly: true });
+      if (reason === "sign-in" || reason === "demand") await antigravity.press();
+    }
+    return readAllowance(reason);
+  };
   let timers: NodeJS.Timeout[] = [];
   if (options.clock !== false) {
+    void servedStarters.refresh();
     timers = [
-      setInterval(() => void readAllowance("interval"), ALLOWANCE_EVERY_MS),
+      setInterval(() => void readAntigravity("interval"), ALLOWANCE_EVERY_MS),
       setInterval(() => void health.tick().catch(() => undefined), 60_000),
       // As the home's own: a model published since reaches these lists too.
       setInterval(() => void refreshCatalogs(), CATALOG_REFRESH_EVERY_MS),
+      // Hourly, as the home's ticker asks: the reader itself asks the feed once a day.
+      setInterval(() => void servedStarters.refresh(), 60 * 60 * 1000),
     ];
     for (const timer of timers) timer.unref();
   }
   await vault.warm().catch(() => undefined);
-  if (vault.list().length > 0) void readAllowance("startup");
+  if (vault.list().length > 0) void readAntigravity("startup");
   return {
     vault,
-    readModels,
+    antigravitySessions: antigravity.sessions(options.clientVersion ?? "0.0.0", served),
+    antigravityMoved: () => antigravity.moved(),
+    readModels: readAccount,
+    setKeepGoingOnCredits: (accountId, on) =>
+      sensor.setKeepGoingOnCredits(accountId, on, stamped()),
+    noteCutOff,
+    recordClaudeRateLimit: (accountId, reading) =>
+      words.rateLimit(accountId, reading, () => void readAllowance("pushed")),
+    limitRefused: async (accountId) => {
+      await sensor.limitRefused(accountId, stamped);
+      await readAllowance("pushed");
+    },
+    checkReader: (command) => sensor.checkReader(command),
+    refusedForLimit: () => sensor.refusedForLimit(),
+    setAllowanceReader: (accountId, command) => {
+      vault.setAllowanceReader(accountId, command);
+      sensor.forget(accountId);
+      // As the home's: this account's reader runs at once and nothing
+      // prompts; every other reading is taken as on an ordinary tick.
+      void readAllowance("account-changed");
+    },
     ...servedLists(served),
     providers,
     allowance: stamped,
-    readAllowance,
+    readAllowance: readAntigravity,
     close: () => {
       for (const timer of timers) clearInterval(timer);
       timers = [];

@@ -1,36 +1,34 @@
 import { existsSync, renameSync, statSync } from "node:fs";
 import { speaksChangePresentations, speaksKnowledge, speaksSeed } from "@shared/contractFeatures";
-import { COMPUTER, HERE, PLACE_SAID } from "@shared/deviceNames";
-import { awayWord, type ComputerReach, ownPlaceWord } from "@shared/devices";
+import { COMPUTER, PLACE_SAID } from "@shared/deviceNames";
+import { type ComputerReach, type ListedDevice, ownPlaceWord } from "@shared/devices";
 import type { FmEvent } from "@shared/events";
 import { said, saidLine } from "@shared/i18n/said";
 import type { InvokeRequest, InvokeResponse, WorkInvokeChannel } from "@shared/ipc";
+import type { KeptFilesKeep } from "@shared/keptFiles";
 import { type ComputerSignIns, signInPlace } from "@shared/signIns";
 import {
-  type PlacedEventRecord,
   type PlacedRosterTask,
-  type PlacedSpec,
   placedTaskFolders,
   type WorkingCopyBase,
-  type WorkOrderChannel,
   type WorkOrderResponse,
   workOrders,
 } from "@shared/work";
 import type { CheckedOut, Unpushed } from "@shared/workCopies";
-import { DeviceOutOfReachError, type WorkDeviceContact } from "../connection/connection";
+import { ANTIGRAVITY_ON_COMPUTERS } from "../antigravity/placedContract";
+import type { WorkDeviceContact } from "../connection/connection";
 import {
-  ComputerBehindError,
   type ContractChangeName,
   contractChange,
   listsChange,
 } from "../connection/contractChanges";
 import { frameRoom } from "../connection/orderFrame";
+import { saveThereFor } from "../devices/saveThere";
 import type { OutsideDue, PlacedOutsideVisit } from "../integrations";
-import { crewmateResumeToken } from "../orchestrator/crewSession";
+import type { SaveThere } from "../orchestrator/crewUpdates";
 import { type AppPaths, crewmatePlacedDir, crewmateSessionsDir } from "../paths";
 import { errorText } from "../personal/errorText";
-import type { ComputerPool } from "../routing/computerPool";
-import { compactionNow } from "../session/compaction";
+import type { ServedPool } from "../routing/computerPool";
 import type { PersonalVersion } from "../session/personalSet";
 import type {
   ControlProfile,
@@ -40,51 +38,40 @@ import type {
   SessionFactory,
   SessionSpec,
 } from "../session/session";
-import type { SecretUsesElsewhere } from "../session/tools";
 import type { TaskRecord, TaskRetentionFields } from "../storage/taskRecords";
 import { type KeptJobs, keptJobsAt } from "../tasks/keptJobs";
 import { TaskService } from "../tasks/taskService";
+import type { LandingCheck } from "../workspace/landingRehearsal";
 import type { DependencyInstall } from "../workspace/workspaceService";
 import {
   type AnsweredWait,
   type CrewMachines,
-  NeedsNewConversation,
-  NothingOpenedThere,
-  NotOpenThere,
-  OPEN_NOT_OPENED,
   type PlacedBrowserSink,
   type PlacedHost,
   REATTACH_ONLY_OPEN,
 } from "./crewMachines";
 import { type HomePersonal, PersonalSync } from "./personalSync";
 import { accountKey, PlacedAccounts, type PlacedAccountsOptions } from "./placedAccounts";
-import { answerCall, type CallbackReach, NotHeldHere, replayReport } from "./placedCallbacks";
+import type { CallbackReach } from "./placedCallbacks";
 import { PlacedCloses } from "./placedCloses";
-import { PlacedCopies, type PlacedCopy } from "./placedCopies";
-import { PlacedLedger, reportOf } from "./placedLedger";
+import { PlacedCopies, type PlacedCopiesOptions, type PlacedCopy } from "./placedCopies";
+import { PlacedLedger } from "./placedLedger";
+import { PlacedOpens } from "./placedOpens";
 import { deleteOutside, type OutsideReach } from "./placedOutside";
-import { metCutOff, PlacedSession, working } from "./placedSession";
-import {
-  askedSpec,
-  askReopen,
-  confirmedSpec,
-  type HeldSpec,
-  openOutcome,
-  type ReopenProgress,
-  reopenedSpec,
-  sameModel,
-  takesSpeed,
-  withToolsNow,
-} from "./placedSpecs";
+import type { MoveCheckInput } from "./placedRehearsal";
+import { PlacedRequests } from "./placedRequests";
+import { type PlacedSession, working } from "./placedSession";
 import {
   awaitRoster,
   type Device,
   heldSession,
   loadPlaced,
   newDevice,
+  nextMark,
   type Placed,
+  recordedOn,
 } from "./placedState";
-import { NO_PLACED_TASK, type PlacedWork } from "./placedWork";
+import type { PlacedWork } from "./placedWork";
 import { RecordCopy } from "./recordCopy";
 import { sendSourceFile } from "./sourceFiles";
 import type { WorkDevices } from "./workDevices";
@@ -116,12 +103,14 @@ import type { WorkDevices } from "./workDevices";
  *
  * Nothing here reaches a computer before the shell attaches the connection
  * (`WorkDevices`). What the crew reads of it is `CrewMachines`
- * (`crewMachines.ts`); the callbacks are answered in `placedCallbacks.ts`,
- * kept in `placedLedger.ts`, the record copied home in `recordCopy.ts`, and
- * the computer's own accounts read in `placedAccounts.ts`. What it keeps of
- * each computer and task is `placedState.ts`, the spec an open asks there
- * is `placedSpecs.ts`, its close orders go through `placedCloses.ts`, and
- * words from outside are cleared there in `placedOutside.ts`.
+ * (`crewMachines.ts`); the work requests are answered in `placedRequests.ts`,
+ * the callbacks among them in `placedCallbacks.ts`, kept in `placedLedger.ts`,
+ * the record copied home in `recordCopy.ts`, and the computer's own accounts
+ * read in `placedAccounts.ts`. What it keeps of each computer and task is
+ * `placedState.ts`, its opens there are asked in `placedOpens.ts`, the spec
+ * an open asks is `placedSpecs.ts`, its close orders go through
+ * `placedCloses.ts`, and words from outside are cleared there in
+ * `placedOutside.ts`.
  */
 
 /** Uses of this Mac's Secrets whose programs run on that computer (`secret-uses-elsewhere.md`). */
@@ -133,9 +122,8 @@ const SECRET_BRINGS_ELSEWHERE = contractChange("secret-brings-elsewhere");
 
 /** Jobs the captain asked to keep running past a close (`kept-jobs.md`). */
 const KEPT_JOBS = contractChange("kept-jobs");
-const JOINED_CREW_PROMPT = contractChange("joined-crew-prompt");
-/** The idle form of the detach order (`idle-let-go.md`). */
-const IDLE_LET_GO = contractChange("idle-let-go");
+/** A move's rehearsal there (`landing-rehearsal.md`). */
+const LANDING_REHEARSAL = contractChange("landing-rehearsal");
 
 /** How long a computer with work is out of reach before the feed says so. */
 const OUT_OF_REACH_LINE_MS = 60_000;
@@ -166,12 +154,8 @@ export type PlacedSessionsOptions = {
   profiles: { pi: ControlProfile; claude?: ControlProfile; antigravity?: ControlProfile };
   /** A paired computer's name, as Devices lists it. */
   deviceName: (deviceId: string) => string | undefined;
-  /** A paired computer as the list shows it, for its own name and its user (`ownNameOf`, `ownWordOf`). */
-  deviceView?: (
-    deviceId: string,
-  ) =>
-    | { ownName?: string | undefined; user?: string | undefined; onThisMac?: boolean | undefined }
-    | undefined;
+  /** A paired computer as the list shows it (`ownNameOf`, `ownWordOf`, `takesNewWork`). */
+  deviceView?: (deviceId: string) => ListedDevice | undefined;
   /** The computers that run work on the list, by device id; absent, none. */
   computers?: () => readonly string[];
   /** How the home's words place a paired computer (`devicePlace`); absent, by its name alone. */
@@ -189,6 +173,7 @@ export type PlacedSessionsOptions = {
   folderMissing?: (repoId: string, taskId: string) => string;
   /** A project's saved address, cloned from while its folder here is missing (`PlacedCopies`). */
   projectOrigin?: (repoId: string) => string | null | undefined;
+  workingBranch?: PlacedCopiesOptions["workingBranch"];
   /** Every project's id, to find the one a leftover working copy there was cloned from. */
   projects?: () => readonly string[];
   /**
@@ -230,14 +215,26 @@ export type PlacedSessionsOptions = {
    * the switch is on (`PersonalSync`); absent, none is sent.
    */
   personal?: HomePersonal;
-} & Pick<PlacedAccountsOptions, "signIns" | "saidSignIns" | "catalogModels" | "projectSide">;
+  /**
+   * The administrator's policy for work on a computer, the strictest of the
+   * home's and its own (docs/managed-policy.md); absent, nothing is off.
+   */
+  policyOf?: (deviceId: string) => import("@shared/managedPolicy").EffectivePolicy;
+} & Pick<PlacedAccountsOptions, "signIns" | "saidSignIns" | "catalogModels" | "selectors">;
 
 const rosterSchema = workOrders["inf:session:roster"].response;
 
+/** A roster row as the computer's answer (`Placed.said`), `asked` when it found an earlier place. */
+function saidOf(entry: PlacedRosterTask, asked: number | undefined): NonNullable<Placed["said"]> {
+  return {
+    seq: entry.seq,
+    working: working(entry),
+    ...(asked === undefined ? {} : { earlier: { asked } }),
+  };
+}
+
 /** How long a check of whether a computer answers waits for its roster (`answers`). */
 const ROSTER_ANSWER_WAIT = 10_000;
-
-const openAnswerSchema = workOrders["inf:session:open"].response;
 
 export class PlacedSessions implements PlacedWork, CrewMachines {
   /** The tasks' working copies on those computers (docs/helper.md, "Its working copies"). */
@@ -250,13 +247,6 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
   private readonly stopTaskChanges: () => void;
   private readonly stopContacts: () => void;
   private stoppingCopies: Promise<void> | undefined;
-  /**
-   * Each task's Secrets uses on the computer that runs it, as its session
-   * last named them: a program that ends while its task closes is still
-   * heard, and once its conversation there is gone its uses end, so a
-   * program that outlives its task records `unknown`.
-   */
-  private readonly secretUses = new Map<string, SecretUsesElsewhere>();
   private host: PlacedHost | undefined;
   private readonly startedAt: number;
   private readonly log: (line: string) => void;
@@ -272,6 +262,10 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
   private readonly closes: PlacedCloses;
   /** The home's personal set on each computer (docs/personal-resources.md). */
   private readonly personal: PersonalSync | undefined;
+  /** The opens it asks there (`placedOpens.ts`). */
+  private readonly opens: PlacedOpens;
+  /** The work requests it answers (`placedRequests.ts`). */
+  private readonly requests: PlacedRequests;
 
   constructor(private readonly options: PlacedSessionsOptions) {
     this.startedAt = options.now();
@@ -282,6 +276,9 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
       devices: options.devices,
       keptJobs: this.keptJobs,
       listsStops: (deviceId) => this.listsStops(deviceId),
+      leftComputer: (task, deviceId, report, order) =>
+        this.host?.leftComputer?.(task, deviceId, report, order),
+      decideKept: (task) => this.host?.decideKept?.(task),
       log: this.log,
     });
     this.copies = new PlacedCopies({
@@ -289,11 +286,10 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
       devices: options.devices,
       paths: options.paths,
       homeRepo: options.homeRepo ?? (async () => undefined),
-      ...(options.refreshDefaultBranch
-        ? { refreshDefaultBranch: options.refreshDefaultBranch }
-        : {}),
-      ...(options.folderMissing ? { folderMissing: options.folderMissing } : {}),
-      ...(options.projectOrigin ? { projectOrigin: options.projectOrigin } : {}),
+      refreshDefaultBranch: options.refreshDefaultBranch,
+      folderMissing: options.folderMissing,
+      projectOrigin: options.projectOrigin,
+      workingBranch: options.workingBranch,
       projects: options.projects ?? (() => []),
       deviceName: (deviceId) => this.nameOf(deviceId),
       projectName: options.projectName,
@@ -302,16 +298,23 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
       log: this.log,
       closeThere: (deviceId, task, orderId) => this.closes.closeThere(deviceId, task, orderId),
       awayCopyKept: (taskId) => this.host?.awayCopyKept?.(taskId),
+      workHome: (taskId) => this.host?.workHome?.(taskId),
       copyRecordThere: (deviceId, task) => this.copyRecordThere(deviceId, task),
       heldThere: async (deviceId) =>
         (await this.readRoster(deviceId)).tasks.map((entry) => entry.task),
+      copyFolder: (deviceId, task) => this.copyFolder(deviceId, task),
     });
     this.accounts = new PlacedAccounts({
       ...options,
       placeOf: (deviceId) => this.placeOf(deviceId),
     });
     this.personal = options.personal
-      ? new PersonalSync({ devices: options.devices, personal: options.personal, log: this.log })
+      ? new PersonalSync({
+          devices: options.devices,
+          personal: options.personal,
+          log: this.log,
+          ...(options.policyOf ? { policy: options.policyOf } : {}),
+        })
       : undefined;
     options.personal?.onChange(() => void this.bringPersonal());
     this.callbackReach = {
@@ -332,8 +335,32 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
       refuseHeld: (taskId, refused) => this.refuseHeld(taskId, refused),
       host: () => this.host,
       load: (task, deviceId) => this.load(task, deviceId),
-      reopen: (placed, session, deviceId) => this.reopen(placed, session, deviceId),
+      reopen: (placed, session, deviceId) => this.opens.reopen(placed, session, deviceId),
     };
+    this.opens = new PlacedOpens(options, {
+      host: () => this.host,
+      log: this.log,
+      load: (task, deviceId) => this.load(task, deviceId),
+      device: (deviceId) => this.device(deviceId),
+      nameOf: (deviceId) => this.nameOf(deviceId),
+      listsChange: (deviceId, change) => this.listsChange(deviceId, change),
+      refuseHeld: (taskId, refused) => this.refuseHeld(taskId, refused),
+      takes: this,
+      personal: this.personal,
+      copies: this.copies,
+    });
+    this.requests = new PlacedRequests(options, {
+      callbackReach: this.callbackReach,
+      host: () => this.host,
+      log: this.log,
+      load: (task, deviceId) => this.load(task, deviceId),
+      device: (deviceId) => this.device(deviceId),
+      nameOf: (deviceId) => this.nameOf(deviceId),
+      release: (deviceId) => this.release(deviceId),
+      settleSaid: (placed) => this.settleSaid(placed),
+      reopenIfOwed: (placed) => this.reopenIfOwed(placed),
+      recount: (placed, first, wholly) => this.recount(placed, first, wholly),
+    });
     this.stopContacts = options.devices.onWorkDevice((contact) => this.contact(contact));
     // A record that closes closes its conversation there; one that goes - a start that failed,
     // a purge - leaves what it had there to the leftover rule (`PlacedCopies.retireLeftover`).
@@ -370,7 +397,14 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
 
   factories(machine: string): SessionFactories | undefined {
     const claude = this.factory(machine, "claude");
-    return { pi: this.factory(machine, "pi") as SessionFactory, ...(claude ? { claude } : {}) };
+    const antigravity = this.listsChange(machine, ANTIGRAVITY_ON_COMPUTERS)
+      ? this.factory(machine, "antigravity")
+      : undefined;
+    return {
+      pi: this.factory(machine, "pi") as SessionFactory,
+      ...(claude ? { claude } : {}),
+      ...(antigravity ? { antigravity } : {}),
+    };
   }
 
   folders(machine: string, taskId: string): ReturnType<typeof placedTaskFolders> | undefined {
@@ -378,8 +412,22 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     return roster ? placedTaskFolders(roster.tasksDir, taskId, roster.worktreesDir) : undefined;
   }
 
+  /**
+   * A task's working copy there, only where that computer's roster names a
+   * folder for its working copies, which it makes each one in by the task's
+   * id (`WorkingCopies`); a computer that keeps none has no such folder.
+   */
+  copyFolder(machine: string, taskId: string): string | undefined {
+    const roster = this.devices.get(machine)?.roster;
+    return roster?.worktreesDir ? this.folders(machine, taskId)?.work : undefined;
+  }
+
   keepsBrowsers(machine: string): boolean {
-    return this.devices.get(machine)?.roster?.browsers === true;
+    return this.browserCapability(machine) === true;
+  }
+
+  browserCapability(machine: string): boolean | undefined {
+    return this.devices.get(machine)?.roster?.browsers;
   }
 
   takesRepoless(machine: string): boolean {
@@ -429,13 +477,13 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     return version ? speaksKnowledge(version.contract) : false;
   }
 
-  /**
-   * The integrations command rides the computer's task channel, which it has
-   * where its roster says it keeps task browsers, and its calls ride the
-   * work requests included on this contract major.
-   */
+  /** A work computer can keep its task channel without a browser engine. */
+  keepsTaskCommands(machine: string): boolean {
+    return this.devices.get(machine)?.roster?.taskCommands === true;
+  }
+
   takesIntegrations(machine: string): boolean {
-    return this.keepsBrowsers(machine) && this.options.devices.takesCurrentWork(machine);
+    return this.keepsTaskCommands(machine) && this.options.devices.takesCurrentWork(machine);
   }
 
   /**
@@ -451,7 +499,7 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
    * order there runs the stops and answers what it did (docs/leftover-programs.md).
    */
   takesStops(machine: string): boolean {
-    return this.keepsBrowsers(machine) && this.listsStops(machine);
+    return this.keepsTaskCommands(machine) && this.listsStops(machine);
   }
 
   /**
@@ -494,7 +542,7 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
    * metadata-only work request included in this major; no request there asks for a use.
    */
   takesSecrets(machine: string): boolean {
-    return this.keepsBrowsers(machine) && this.options.devices.takesCurrentWork(machine);
+    return this.takesIntegrations(machine);
   }
 
   /**
@@ -599,8 +647,10 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     headSha?: string,
     builtOn?: string,
     batchBases?: readonly string[],
+    freshReading?: boolean,
+    since?: string,
   ): Promise<WorkOrderResponse<"inf:working-copy:revision">> {
-    return this.copies.revision(machine, taskId, headSha, builtOn, batchBases);
+    return this.copies.revision(machine, taskId, headSha, builtOn, batchBases, freshReading, since);
   }
 
   install(machine: string, taskId: string): Promise<DependencyInstall> {
@@ -629,21 +679,35 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     return this.copies.moveIn(machine, taskId, attempt, input);
   }
 
+  rehearseMoveIn(
+    machine: string,
+    taskId: string,
+    input: MoveCheckInput,
+  ): Promise<LandingCheck> | undefined {
+    // A computer on a build without it is moved to as before, finding out at landing.
+    if (!this.listsChange(machine, LANDING_REHEARSAL)) return undefined;
+    return this.copies.rehearseMoveIn(machine, taskId, input);
+  }
+
   removeAwayCopy(machine: string, taskId: string): Promise<void> {
     return this.copies.removeAwayCopy(machine, taskId, this.folders(machine, taskId)?.work);
   }
 
-  retireMoved(machine: string, taskId: string): Promise<void> {
-    return this.copies.retireMoved(machine, taskId);
+  retireMoved(machine: string, taskId: string, stay: number): Promise<void> {
+    return this.copies.retireMoved(machine, taskId, stay);
   }
 
-  forgetExecution(taskId: string): void {
+  forgetExecution(taskId: string): () => void {
     const placed = this.placed.get(taskId);
     if (placed && heldSession(placed))
       throw new Error("The task's conversation there is still held here.");
-    this.placed.delete(taskId);
-    const dir = crewmatePlacedDir(this.options.paths, taskId);
-    if (existsSync(dir)) renameSync(dir, `${dir}-before-${this.options.now()}`);
+    return () => {
+      // Out of memory first: a rename that fails leaves the place on disk, read
+      // back as maybe an earlier conversation's (`earlierPlace`).
+      this.placed.delete(taskId);
+      const dir = crewmatePlacedDir(this.options.paths, taskId);
+      if (existsSync(dir)) renameSync(dir, `${dir}-before-${this.options.now()}`);
+    };
   }
 
   workStatus(taskId: string): Promise<{ dirty: boolean; unlandedCommits: number } | null> {
@@ -662,6 +726,10 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     return this.copies.checkoutThere(taskId);
   }
 
+  adoptBranch(taskId: string, from: string, to: string, restore = false): Promise<void> {
+    return this.copies.adoptBranchThere(taskId, from, to, restore);
+  }
+
   unpushed(taskId: string, pushed: string): Promise<Unpushed | undefined | null> {
     return this.copies.unpushedThere(taskId, pushed);
   }
@@ -670,7 +738,7 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     return this.accounts.signInsOf(machine);
   }
 
-  served(machine: string, fresh = false, taskId?: string): Promise<ComputerPool> {
+  served(machine: string, fresh = false, taskId?: string): Promise<ServedPool> {
     return this.accounts.served(machine, fresh, taskId);
   }
 
@@ -682,13 +750,13 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     return this.ledgerOf(taskId).refused();
   }
 
+  legacyBrowserGrant(taskId: string): PlacedLedger {
+    return this.ledgerOf(taskId);
+  }
+
   private ledgerOf(taskId: string): PlacedLedger {
     const dir = crewmatePlacedDir(this.options.paths, taskId);
     return this.placed.get(taskId)?.ledger ?? new PlacedLedger(dir);
-  }
-
-  servedState(machine: string): string {
-    return this.accounts.servedState(machine);
   }
 
   servingAccount(session: ModelSession): string | undefined {
@@ -697,9 +765,11 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
 
   accountOf(machine: string, taskId: string): string | undefined {
     const placed = this.placed.get(taskId);
-    const listed = this.devices.get(machine)?.roster?.tasks.get(taskId);
+    const roster = this.devices.get(machine)?.roster;
+    const listed = roster?.tasks.get(taskId);
     const accountId =
       (placed && heldSession(placed)?.servingAccount()) ??
+      (roster && placed?.deviceId === machine ? placed.letGoAccount : undefined) ??
       listed?.state?.accountId ??
       listed?.accountId;
     return accountId ? accountKey(machine, accountId) : undefined;
@@ -714,6 +784,14 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     return this.accounts.cutOffOf(account);
   }
 
+  accessOf(account: string): ReturnType<PlacedAccounts["accessOf"]> {
+    return this.accounts.accessOf(account);
+  }
+
+  modelHeldOf(account: string, model: string): ReturnType<PlacedAccounts["modelHeldOf"]> {
+    return this.accounts.modelHeldOf(account, model);
+  }
+
   knows(account: string): boolean {
     return this.accounts.knows(account);
   }
@@ -724,6 +802,10 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
 
   signInWait(machine: string): ReturnType<CrewMachines["signInWait"]> {
     return this.accounts.signInWait(machine);
+  }
+
+  saveThere(machine: string): SaveThere | undefined {
+    return saveThereFor(this.options.devices, machine);
   }
 
   ready(machine: string, taskId: string): boolean {
@@ -779,138 +861,12 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     return Promise.race([read, waited]).finally(() => clearTimeout(timer));
   }
 
-  async answer<C extends WorkInvokeChannel>(
+  answer<C extends WorkInvokeChannel>(
     deviceId: string,
     channel: C,
     request: InvokeRequest<C>[0],
   ): Promise<InvokeResponse<C>> {
-    const asked = request as { task: string; callId?: string };
-    const record = this.options.tasks.get(asked.task);
-    if (record?.deviceId !== deviceId) throw new Error(NO_PLACED_TASK);
-    // A browser that stops as its task closes copies a saved sign-in back
-    // after the close (docs/task-browser.md, "On another computer").
-    const copyBack =
-      channel === "inf:work:browser-event" &&
-      (request as InvokeRequest<"inf:work:browser-event">[0]).event.kind === "sign-in";
-    // A Secrets program started there tells how it ended after the close too.
-    const secretEnded =
-      channel === "inf:work:secret-use" &&
-      (request as InvokeRequest<"inf:work:secret-use">[0]).input.op === "ended";
-    if (TaskService.isClosed(record) && !copyBack && !secretEnded)
-      throw new Error(`That task is closed on ${HERE.this}.`);
-    // A browser's fact and pictures are said once, and the next says it whole.
-    if (channel === "inf:work:browser") {
-      const { fact, unstarted } = request as InvokeRequest<"inf:work:browser">[0];
-      this.options.browsers?.()?.heardFact(deviceId, asked.task, fact, unstarted);
-      return { ok: true } as InvokeResponse<C>;
-    }
-    if (channel === "inf:work:browser-frame") {
-      const { frame } = request as InvokeRequest<"inf:work:browser-frame">[0];
-      this.options.browsers?.()?.heardFrame(asked.task, frame);
-      return { ok: true } as InvokeResponse<C>;
-    }
-    if (channel === "inf:work:browser-sign-in") {
-      const { site } = request as InvokeRequest<"inf:work:browser-sign-in">[0];
-      return {
-        signIn: this.options.browsers?.()?.automaticSignIn?.(asked.task, site),
-      } as InvokeResponse<C>;
-    }
-    // A Secrets use there is decided here; its values go once and are never kept
-    // in the call ledger (docs/secrets.md, "On a computer that runs work").
-    if (channel === "inf:work:secret-use" || channel === "inf:work:secret-take") {
-      const uses = TaskService.isClosed(record)
-        ? this.secretUses.get(asked.task)
-        : (await this.live(this.load(asked.task, deviceId))).callbacks?.secretUses;
-      if (!uses) throw new Error("That tool is not this task's.");
-      this.secretUses.set(asked.task, uses);
-      const computer = { id: deviceId, label: this.nameOf(deviceId) };
-      if (channel === "inf:work:secret-take") {
-        const { request: use } = request as InvokeRequest<"inf:work:secret-take">[0];
-        return (await uses.take(computer, use, asked.callId ?? "")) as InvokeResponse<C>;
-      }
-      const { input } = request as InvokeRequest<"inf:work:secret-use">[0];
-      return (await uses.use(computer, input)) as InvokeResponse<C>;
-    }
-    // An ask to keep a secret there is raised on this Mac's own card; it carries no value.
-    if (channel === "inf:work:secret-ask") {
-      const uses = (await this.live(this.load(asked.task, deviceId))).callbacks?.secretUses;
-      if (!uses?.ask) throw new Error("That tool is not this task's.");
-      this.secretUses.set(asked.task, uses);
-      const { input } = request as InvokeRequest<"inf:work:secret-ask">[0];
-      return (await uses.ask(
-        { id: deviceId, label: this.nameOf(deviceId) },
-        input,
-      )) as InvokeResponse<C>;
-    }
-    // A bring there is raised on this Mac's own card; its delivery carries
-    // values, so it is never kept in the call ledger.
-    if (channel === "inf:work:secret-bring") {
-      const uses = (await this.live(this.load(asked.task, deviceId))).callbacks?.secretUses;
-      if (!uses?.bring) throw new Error("That tool is not this task's.");
-      // Kept so a restart or close there withdraws a waiting bring (`secretUsesGone`).
-      this.secretUses.set(asked.task, uses);
-      const { input } = request as InvokeRequest<"inf:work:secret-bring">[0];
-      return (await uses.bring(
-        { id: deviceId, label: this.nameOf(deviceId) },
-        input,
-      )) as InvokeResponse<C>;
-    }
-    if (channel === "inf:work:private-sites") {
-      return {
-        sites: this.options.browsers?.()?.privateSiteList?.() ?? [],
-      } as InvokeResponse<C>;
-    }
-    const placed = this.load(asked.task, deviceId);
-    if (channel === "inf:work:events") {
-      const { events } = request as InvokeRequest<"inf:work:events">[0];
-      const run = placed.chain.then(() => this.events(placed, events));
-      placed.chain = run.catch(() => undefined);
-      return run as Promise<InvokeResponse<C>>;
-    }
-    const callId = asked.callId as string;
-    const kept = placed.ledger.answered(callId);
-    if (kept) {
-      if (kept.error !== undefined) throw new Error(kept.error);
-      return kept.answer as InvokeResponse<C>;
-    }
-    // Asked again while the first is still being done: one effect, one answer.
-    const running = placed.calling.get(callId);
-    if (running) return running as Promise<InvokeResponse<C>>;
-    const work = answerCall(
-      this.callbackReach,
-      {
-        task: placed.task,
-        deviceId: placed.deviceId,
-        ledger: placed.ledger,
-        live: () => this.live(placed),
-      },
-      channel,
-      request as Record<string, unknown>,
-    );
-    placed.calling.set(callId, work);
-    try {
-      const answer = await work;
-      placed.ledger.keep({
-        callId,
-        channel,
-        after: placed.through,
-        answer,
-        ...reportOf(channel, request),
-      });
-      return answer as InvokeResponse<C>;
-    } catch (caught) {
-      // Not held here yet is asked again; every other refusal is the callback's answer.
-      if (!(caught instanceof NotHeldHere))
-        placed.ledger.keep({
-          callId,
-          channel,
-          after: placed.through,
-          error: caught instanceof Error ? caught.message : String(caught),
-        });
-      throw caught;
-    } finally {
-      placed.calling.delete(callId);
-    }
+    return this.requests.answer(deviceId, channel, request);
   }
 
   /**
@@ -954,134 +910,14 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     };
   }
 
-  private async open(
+  /** Called on this object, so a test may hold an open before it asks there (`placedRestartRecovery.test.ts`). */
+  private open(
     deviceId: string,
     backend: SessionBackend,
     controlProfile: ControlProfile,
     spec: SessionSpec,
   ): Promise<PlacedSession> {
-    refuseUnheld(deviceId, backend, spec);
-    const device = this.device(deviceId);
-    if (!this.options.devices.inReach(deviceId) || !device.roster)
-      throw new DeviceOutOfReachError(
-        `${this.nameOf(deviceId)} is ${awayWord(this.options.reachOf?.(deviceId) === "connecting")}, so the conversation waits`,
-        { deviceId },
-      );
-    if (spec.runbookSkills?.length && !this.options.devices.takesCurrentWork(deviceId))
-      throw new Error(
-        `Update Infinitary on ${this.nameOf(deviceId)} before it can receive this task's runbook skills.`,
-      );
-    const resume = crewmateResumeToken(spec.shape.record.resume);
-    const supportsSpeed = takesSpeed(this.options.devices.version(deviceId)?.contract);
-    if (spec.speed && !supportsSpeed) {
-      const model = spec.model ?? { provider: "openai-codex", id: "This model" };
-      const requested = await spec.speed.requested(model);
-      if (requested !== "standard")
-        spec.speed.record(model, {
-          requested,
-          sent: "standard",
-          reason:
-            "the computer running this task has not confirmed support for crew speed settings",
-        });
-    }
-    const placedSpec = askedSpec(backend, spec, {
-      deviceId,
-      resume,
-      speed: supportsSpeed,
-      roster: device.roster,
-      takes: this,
-    });
-    // The home's set reaches it before a conversation that reads it opens (a failed send keeps it).
-    if (spec.personalResources) await this.personal?.bring(deviceId);
-    const task = spec.owner;
-    const placed = this.load(task, deviceId);
-    const outcome = await this.askOpen(deviceId, task, placedSpec);
-    if ("notOpened" in outcome) throw new NothingOpenedThere(outcome.notOpened);
-    if (!("state" in outcome)) throw new NeedsNewConversation(task);
-    const { state } = outcome;
-    placed.reopening = undefined;
-    const recordDir = spec.shape.record.dir;
-    placed.record.dir = recordDir;
-    // The spec open there; one adopted on another model than asked has none until a reopen confirms one.
-    const { reattach: _reattach, notOpened: _notOpened, fresh: _fresh, ...opened } = placedSpec;
-    if (sameModel(state.model, opened.model)) placed.spec = confirmedSpec(opened, state);
-    placed.reopenOwed = state.streaming;
-    // The conversation as it lives there: a live one kept on another backend
-    // than this asked for resumes and is followed as that backend's.
-    const live =
-      state.backend === backend
-        ? controlProfile
-        : {
-            ...(this.options.profiles[state.backend] ?? state.controlProfile),
-            backgroundWork: "client" as const,
-          };
-    let turnOrigin: string | undefined;
-    const session: PlacedSession = new PlacedSession(
-      {
-        task,
-        backend: state.backend,
-        recordDir,
-        callbacks: spec.callbacks,
-        order: async <C extends WorkOrderChannel>(channel: C, args: unknown) => {
-          // A reopen asks first and routes before it opens: words wait for
-          // that open, and go back to their lane unspent if it did not open.
-          const words = channel === "inf:session:prompt" || channel === "inf:session:steer";
-          if (words && (await placed.reopening) === false) throw new NotOpenThere(task);
-          if (channel === "inf:session:prompt") {
-            if (state.backend === "claude") {
-              if (!this.options.devices.version(deviceId)) throw new DeviceOutOfReachError();
-              if (!this.listsChange(deviceId, JOINED_CREW_PROMPT))
-                throw new ComputerBehindError(
-                  `${this.nameOf(deviceId)} must be updated before it can safely deliver a message to this Claude conversation.`,
-                  deviceId,
-                  JOINED_CREW_PROMPT,
-                );
-            }
-            turnOrigin = await this.copies.followProject(deviceId, task, turnOrigin);
-            // A reopen that began while the project was followed is waited for too.
-            if ((await placed.reopening) === false) throw new NotOpenThere(task);
-          }
-          return this.options.devices.ask(deviceId, channel, args) as Promise<WorkOrderResponse<C>>;
-        },
-        // The home's summary rule as it is now, so a changed Settings
-        // choice reaches the conversation at its next message (`summary-point.md`).
-        compaction: () => compactionNow(spec.compaction),
-        inReach: () => this.options.devices.inReach(deviceId),
-        takesIdleLetGo: () => this.listsChange(deviceId, IDLE_LET_GO),
-        copy: () => placed.record.copy(),
-        interrupted: (retry = true) =>
-          `${this.nameOf(deviceId)} quit before this turn finished${retry ? ", so its messages go again." : "."}`,
-        unheard: () =>
-          `${this.nameOf(deviceId)} no longer runs this turn, and its end never arrived here, so its messages go again.`,
-        released: (released) => {
-          if (placed.session === released) {
-            placed.session = undefined;
-            placed.reopening = undefined;
-            placed.openCalls.clear();
-            placed.endedCalls.clear();
-            placed.record.cancelLive();
-          }
-        },
-      },
-      live,
-      state,
-    );
-    placed.session = session;
-    // Follow a turn from the roster only if it belongs to the conversation the computer just
-    // opened, with the open's state: a replacement resuming the same record keeps its id.
-    const there = device.roster?.tasks.get(task);
-    if (there?.state?.sessionId === state.sessionId)
-      session.adopt({ ...there, state }, there.seq >= placed.through);
-    // A report its turn already gave before this Mac restarted, once its owner listens.
-    const replays = placed.replays.filter((replay) => replay.after <= placed.through);
-    placed.replays = placed.replays.filter((replay) => replay.after > placed.through);
-    if (replays.length > 0)
-      session.onceHeard(() => {
-        placed.replaying = (async () => {
-          for (const line of replays) await replayReport(session, line);
-        })();
-      });
-    return session;
+    return this.opens.open(deviceId, backend, controlProfile, spec);
   }
 
   /**
@@ -1133,6 +969,7 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     // A save there for an update this Mac no longer follows is let go before
     // anything waiting goes to it (`PlacedHost.letGoUpdate`).
     await this.host?.letGoUpdate?.(device.id);
+    const asked = nextMark();
     const roster = await this.readRoster(device.id);
     if (this.stoppingCopies || device.contact !== contact) return;
     device.roster = {
@@ -1140,6 +977,7 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
       ...(roster.worktreesDir ? { worktreesDir: roster.worktreesDir } : {}),
       tasks: new Map(roster.tasks.map((entry) => [entry.task, entry])),
       browsers: roster.browsers === true,
+      taskCommands: roster.taskCommands ?? roster.browsers === true,
     };
     this.personal?.heard(device.id, roster.personal);
     device.rosterRead();
@@ -1150,7 +988,8 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     // Each entry's computer and close, in one read: a computer keeps every
     // task's folder for a while, thousands of them, and composing each
     // held the main thread a third of a second at every contact (INF-3040).
-    const records = this.recordedOn(roster.tasks);
+    const records = recordedOn(this.options.tasks, roster.tasks);
+    const retiring: Promise<{ task: string; outcome: string }>[] = [];
     for (const entry of roster.tasks) {
       const record = records.get(entry.task);
       if (record?.deviceId !== device.id) {
@@ -1167,20 +1006,27 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
         // Closed here: its conversation closes there, then its working copy
         // goes once its work is here.
         if (!entry.closed) this.close(entry.task, device.id);
-        else if (entry.workingCopy) void this.copies.retire(entry.task);
+        else if (entry.workingCopy)
+          retiring.push(
+            this.copies.retire(entry.task).then((outcome) => ({ task: entry.task, outcome })),
+          );
         continue;
       }
       const placed = this.load(entry.task, device.id);
+      const earlier = this.rosterFindsEarlier(placed, entry.seq);
+      if (earlier) this.takeCount(placed, entry.seq, entry.seq);
+      // Its row names the account that computer holds now, newer than one a let-go left here.
+      placed.letGoAccount = undefined;
       const session = heldSession(placed);
       // That computer restarted: the conversation this Mac holds opens there
       // again, and a Secrets program it started there tells nothing more.
       if (session && !entry.open) {
-        this.secretUsesGone(entry.task, device.id);
-        adopting.push(this.reopen(placed, session, device.id));
+        this.requests.secretUsesGone(entry.task, device.id);
+        adopting.push(this.opens.reopen(placed, session, device.id));
       } else if (session) session.adopt(entry, entry.seq >= placed.through);
       // A turn this Mac does not follow: a restart here left it running there.
-      else if (entry.running) adopting.push(this.live(placed).catch(() => undefined));
-      this.heard(placed, entry);
+      else if (entry.running) adopting.push(this.requests.live(placed).catch(() => undefined));
+      this.heard(placed, entry, earlier ? asked : undefined);
     }
     for (const placed of this.placed.values()) {
       const session = heldSession(placed);
@@ -1194,113 +1040,21 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
         })
         .catch(() => undefined);
     }
+    // Copies kept there are named once, as this Mac's own are at boot.
+    void Promise.all(retiring)
+      .then((results) =>
+        this.copies.listKept(
+          device.id,
+          results.filter((result) => result.outcome === "kept").map((result) => result.task),
+        ),
+      )
+      .catch(() => undefined);
     // A closed task whose working copy it no longer holds has nothing left there to bring home.
     if (roster.worktreesDir)
       for (const taskId of this.options.tasks.closedPresentOn(device.id))
         if (!device.roster.tasks.has(taskId)) this.copies.forget(taskId);
     await Promise.all(adopting);
     if (device.contact === contact) this.release(device.id);
-  }
-
-  /**
-   * Opens the conversation there again, from where its record ends, for the
-   * session this Mac still holds; the lane waits until it is open, and until
-   * the supervisor took a conversation that started over there. Tool names
-   * are what that computer allows now, so a version-gated tool arrives
-   * without this Mac restarting.
-   */
-  private reopen(
-    placed: Placed,
-    session: PlacedSession,
-    deviceId: string,
-    owed = false,
-  ): Promise<void> {
-    // Still this computer's, in the session this Mac holds, after each wait.
-    const ours = () => heldSession(placed) === session && placed.deviceId === deviceId;
-    const letGo = () => {
-      if (ours()) this.host?.letGo?.(placed.task);
-      return false;
-    };
-    const opened = placed.spec && withToolsNow(placed.spec, this.host?.toolsNow?.(placed.task));
-    if (opened) placed.spec = opened;
-    // Adopted on another model than it asked, it takes no words: the next turn resumes anew.
-    if (!opened) {
-      placed.reopening = Promise.resolve(false);
-      letGo();
-      return Promise.resolve();
-    }
-    const resume = session.resumeToken();
-    // One that failed leaving nothing new there says so, when it can (`open-not-opened.md`).
-    const notOpened = this.listsChange(deviceId, OPEN_NOT_OPENED) ? { notOpened: true } : {};
-    const ask = (spec: PlacedSpec) =>
-      this.askOpen(deviceId, placed.task, { ...spec, ...(resume ? { resume } : {}), ...notOpened });
-    // One that keeps only what it holds opens nothing before the home routed it (`reattach-only-open.md`).
-    const reattachOnly = this.listsChange(deviceId, REATTACH_ONLY_OPEN);
-    const progress: ReopenProgress = { asked: opened, anew: false };
-    const asking = askReopen(progress, {
-      reattachOnly,
-      held: owed,
-      refused: placed.ledger.refused(),
-      ours,
-      ask,
-      route: (attach) => this.host?.reopenModel?.(placed.task, deviceId, attach),
-      letGo,
-      creating: () => this.refuseHeld(placed.task, true),
-    });
-    // True once the conversation is open there for this session's words.
-    const reopening: Promise<boolean> = asking
-      .then(async (answer) => {
-        if (!answer) return false;
-        // Nothing opened on the routed pick there: the next open routes among the rest.
-        if ("notOpened" in answer && ours()) progress.routed?.passOver();
-        if (!("state" in answer)) return letGo();
-        const { state } = answer;
-        placed.reopenOwed = state.streaming;
-        const spec = await reopenedSpec(progress, state, {
-          ours,
-          letGo,
-          refuse: () => this.refuseHeld(placed.task, true),
-          kept: () => this.host?.modelKept?.(placed.task, deviceId),
-        });
-        if (spec === false || !ours()) return false;
-        if (spec) placed.spec = spec;
-        session.reopened(state);
-        if (!session.letGo) this.host?.reopened(placed.task);
-        return true;
-      })
-      .catch((caught: unknown) => {
-        this.log(`could not open ${placed.task} there again: ${errorText(caught)}`);
-        return letGo();
-      });
-    placed.adoptingSince = this.options.now();
-    // Words wait for that computer to confirm it open, else take none (`NotOpenThere`).
-    const settled: Promise<boolean> = reopening
-      .then((open) => {
-        if (open && placed.reopening === settled) placed.reopening = undefined;
-        return open;
-      })
-      .finally(() => {
-        placed.adopting = undefined;
-        placed.adoptingSince = undefined;
-      });
-    placed.reopening = settled;
-    placed.adopting = settled.then(() => undefined);
-    return placed.adopting;
-  }
-
-  /** Asks that computer to open `spec`, its answer read as one outcome (`openOutcome`). */
-  private async askOpen(deviceId: string, task: string, spec: PlacedSpec) {
-    const placed = this.load(task, deviceId);
-    placed.asking += 1;
-    try {
-      while (placed.cleaning) await placed.cleaning;
-      const answer = await this.options.devices.ask(deviceId, "inf:session:open", [
-        { orderId: `open:${task}:${this.options.now()}`, task, spec },
-      ]);
-      return openOutcome(openAnswerSchema.parse(answer), spec);
-    } finally {
-      placed.asking -= 1;
-    }
   }
 
   /** Lets each of the computer's caught-up tasks go on, and says its work caught up. */
@@ -1326,104 +1080,15 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
         text: `${this.nameOf(deviceId)} is back. Its work on ${this.projectsOf(deviceId)} caught up.`,
       });
     }
-    if (ready.length > 0) this.host?.caughtUp(ready);
+    // A move to or off this computer that its pause held while it was not in
+    // reach (`pauseBlockers`) goes on now, not at the next shared tick: the
+    // sweep `caughtUp` asks drives it.
+    const moving = this.options.tasks.listWithComputerMove().some((record) => {
+      const move = record.shape?.computer_move;
+      return move?.phase === "waiting" && (move.to === deviceId || move.from === deviceId);
+    });
+    if (ready.length > 0 || moving) this.host?.caughtUp(ready);
     this.options.reachMoved?.();
-  }
-
-  /** The task's conversation, open on this Mac: opened by the supervisor when nothing holds it. */
-  private async live(placed: Placed): Promise<PlacedSession> {
-    const held = heldSession(placed);
-    if (held) return held;
-    const host = this.host;
-    if (!host) throw new NotHeldHere(`${HERE.This} is still starting.`);
-    // Asked before its roster was read: where its folders are comes first.
-    const device = this.device(placed.deviceId);
-    while (!device.roster) {
-      if (!this.options.devices.inReach(device.id))
-        throw new NotHeldHere("That computer is out of reach.");
-      await device.rostered;
-    }
-    if (!placed.adopting) {
-      placed.adoptingSince = this.options.now();
-      placed.adopting = host.adopt(placed.task).finally(() => {
-        placed.adopting = undefined;
-        placed.adoptingSince = undefined;
-      });
-    }
-    try {
-      await placed.adopting;
-    } catch (caught) {
-      this.log(`could not open ${placed.task}'s conversation here: ${errorText(caught)}`);
-      throw new NotHeldHere(
-        `Could not open the conversation on ${HERE.this}: ${errorText(caught)}`,
-      );
-    }
-    const session = heldSession(placed);
-    if (!session) throw new NotHeldHere(`That task's conversation is not open on ${HERE.this}.`);
-    return session;
-  }
-
-  private async events(
-    placed: Placed,
-    records: readonly PlacedEventRecord[],
-  ): Promise<{ through: number; kept: number }> {
-    if (!records.some((record) => record.seq > placed.through))
-      return { through: placed.through, kept: placed.kept };
-    const session = await this.live(placed);
-    await placed.replaying;
-    const keptBefore = placed.kept;
-    for (const record of records) {
-      if (record.seq <= placed.through) continue;
-      // A gap: the computer sends on from the number after `through`.
-      if (record.seq !== placed.through + 1) break;
-      // A cut-off the turn met there is that computer's own to record, and it
-      // says so with its sign-ins: heard first, so the turn ends here held.
-      if (metCutOff(record.event))
-        await this.options.refreshSignIns?.(placed.deviceId).catch(() => undefined);
-      const event = record.event;
-      const type = event.type;
-      if (type === "tool_start") placed.openCalls.add(event.callId);
-      else if (type === "tool_end") {
-        placed.openCalls.delete(event.callId);
-        placed.endedCalls.add(event.callId);
-      } else if (
-        type === "turn_end" ||
-        type === "turn_ended" ||
-        type === "turn_failed" ||
-        type === "continuation_ended"
-      ) {
-        placed.openCalls.clear();
-        placed.endedCalls.clear();
-        // A continuation still needs its final tail, even when its client exited.
-        if (type !== "continuation_ended") placed.record.cancelLive();
-      }
-      await session.take(event);
-      placed.through = record.seq;
-      await this.settleSaid(placed);
-      if (type === "turn_ended" || type === "continuation_ended") this.reopenIfOwed(placed);
-      if (
-        type === "request_started" ||
-        type === "tool_start" ||
-        type === "tool_end" ||
-        type === "turn_end" ||
-        type === "continuation_ended"
-      )
-        placed.record.duringTurn();
-      if (type === "turn_end" || type === "turn_ended") {
-        placed.kept = placed.through;
-        if (type === "turn_ended") {
-          placed.ended = placed.through;
-          placed.replays = [];
-        }
-        this.writeKept(placed);
-      }
-      for (const line of placed.replays.filter((replay) => replay.after === placed.through))
-        await replayReport(session, line);
-    }
-    if (!placed.released) this.release(placed.deviceId);
-    // What the computer forgets once told it was kept is in every copy in reach first.
-    if (placed.kept > keptBefore) await this.options.beforeKept?.();
-    return { through: placed.through, kept: placed.kept };
   }
 
   async answerReads(taskId: string): Promise<AnsweredWait[]> {
@@ -1445,24 +1110,107 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     if (!deviceId || !this.options.devices.inReach(deviceId)) return false;
     const device = this.device(deviceId);
     const contact = device.contact;
+    const asked = nextMark();
     const roster = await this.readRoster(deviceId);
     if (device.contact !== contact) return false;
     const entry = roster.tasks.find((each) => each.task === taskId);
     if (!entry) return false;
     const placed = this.load(taskId, deviceId);
-    placed.said = { seq: entry.seq, working: working(entry) };
+    const earlier = this.rosterFindsEarlier(placed, entry.seq);
+    if (earlier) this.takeCount(placed, entry.seq, entry.seq);
+    placed.said = saidOf(entry, earlier ? asked : undefined);
     return this.settleSaid(placed);
   }
 
   /**
    * One roster row, the computer's own answer from its live session: a turn
    * it runs for a prompt, or a session that says it works (INF-2332).
+   * `asked` is when this Mac asked for it, given when the answer found the
+   * place an earlier conversation's.
    */
-  private heard(placed: Placed, entry: PlacedRosterTask): void {
-    placed.said = { seq: entry.seq, working: working(entry) };
+  private heard(placed: Placed, entry: PlacedRosterTask, asked?: number): void {
+    placed.said = saidOf(entry, asked);
     void this.settleSaid(placed).catch((caught: unknown) =>
       this.log(`could not end ${placed.task}'s turn here: ${errorText(caught)}`),
     );
+  }
+
+  /**
+   * A computer's count of a conversation never goes below what its home took
+   * of it (docs/helper.md, "On disk before it is sent"). A count below a
+   * place read from disk, with nothing taken since, says that place is an
+   * earlier conversation's (INF-14979). Once an event is taken, a lower count
+   * is only an answer older than that event.
+   */
+  private earlierPlace(placed: Placed, counted: number): boolean {
+    return placed.placeFrom === "disk" && counted < placed.through;
+  }
+
+  /**
+   * A roster's count says the place is an earlier conversation's
+   * (`earlierPlace`) only while no batch from that computer is here: one
+   * that is takes up the count itself, before its first event (`recount`),
+   * since the roster's count, read meanwhile, passes the events it holds,
+   * and a turn they end would be ended here as never heard.
+   */
+  private rosterFindsEarlier(placed: Placed, counted: number): boolean {
+    return placed.batches === 0 && this.earlierPlace(placed, counted);
+  }
+
+  /**
+   * The place here was an earlier conversation's: it is set aside as a move
+   * sets it aside (`forgetExecution`), and this Mac takes up that computer's
+   * count after `through`, so every later event of the conversation it holds
+   * is heard.
+   */
+  private takeCount(placed: Placed, through: number, counted: number): void {
+    const was = placed.through;
+    const dir = crewmatePlacedDir(this.options.paths, placed.task);
+    // Marked first: a quit before the place below is kept still reads it
+    // as taken up from that computer's count, so nothing it sends is skipped.
+    placed.ledger.keepCounted(true);
+    placed.ledger.setAside(`${dir}-before-${this.options.now()}`);
+    placed.through = through;
+    placed.kept = through;
+    placed.ended = through;
+    placed.placeFrom = "count";
+    // The earlier conversation's reports and open calls are not this one's.
+    placed.replays = [];
+    placed.openCalls.clear();
+    placed.endedCalls.clear();
+    placed.observationsLost = true;
+    placed.ledger.keepObservationsLost(true);
+    placed.ledger.keepPlace(through, through);
+    this.log(
+      // i18n-exempt: a line of this Mac's log, read by developers, never shown in the window
+      `${placed.task}'s place here, ${was}, was an earlier conversation's: ${this.nameOf(placed.deviceId)} has counted ${counted} of the one it holds, so this Mac takes its events after ${through}`,
+    );
+  }
+
+  /**
+   * A batch that does not follow on from the place, with no event taken
+   * since the place was read or taken up. Read from disk, a batch wholly at
+   * or below it asks that computer's count, which says whether the place is
+   * an earlier conversation's. Taken up from that computer's count, every
+   * earlier answer was the earlier place's, so whatever it sends was never
+   * taken here: the place moves to just before the batch.
+   */
+  private async recount(placed: Placed, first: number, wholly: boolean): Promise<void> {
+    if (placed.placeFrom === "disk" && wholly) {
+      this.log(
+        // i18n-exempt: a line of this Mac's log, read by developers, never shown in the window
+        `${this.nameOf(placed.deviceId)} sent ${placed.task}'s events from ${first}, all at or below the place here, ${placed.through}, with none taken since it was read`,
+      );
+      const roster = await this.readRoster(placed.deviceId);
+      const entry = roster.tasks.find((each) => each.task === placed.task);
+      if (entry && this.earlierPlace(placed, entry.seq))
+        this.takeCount(placed, first - 1, entry.seq);
+    }
+    if (placed.placeFrom !== "count" || first === placed.through + 1) return;
+    placed.through = first - 1;
+    placed.kept = Math.min(placed.kept, placed.through);
+    placed.ended = Math.min(placed.ended, placed.through);
+    placed.ledger.keepPlace(placed.kept, placed.ended);
   }
 
   /**
@@ -1481,7 +1229,7 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     const session = heldSession(placed);
     if (!session) return false;
     const following = session.isStreaming();
-    if (following) await session.endedThere();
+    if (following) await session.endedThere(said.earlier?.asked);
     // Nothing runs there with every event in: an open owed goes now.
     this.reopenIfOwed(placed);
     return following && !session.isStreaming();
@@ -1498,7 +1246,7 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     const session = heldSession(placed);
     if (!placed.reopenOwed || !session || session.isStreaming()) return;
     placed.reopenOwed = false;
-    void this.reopen(placed, session, placed.deviceId, true);
+    void this.opens.reopen(placed, session, placed.deviceId, true);
   }
 
   /**
@@ -1513,7 +1261,7 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
       void this.readRoster(device.id)
         .then((roster) => {
           if (this.stoppingCopies) return;
-          const records = this.recordedOn(roster.tasks);
+          const records = recordedOn(this.options.tasks, roster.tasks);
           for (const entry of roster.tasks)
             if (records.get(entry.task)?.deviceId !== device.id)
               void this.copies.retireLeftover(
@@ -1563,15 +1311,17 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
   /** Called only for a closed task whose home-authoritative retention period is over (`PlacedCloses`). */
   removeClosedTaskFiles(
     record: TaskRetentionFields,
+    keep?: KeptFilesKeep,
   ): Promise<WorkOrderResponse<"inf:session:clean-files">> {
-    return this.closes.removeClosedTaskFiles(record);
+    return this.closes.removeClosedTaskFiles(record, keep);
   }
 
   /** Removes only the provisioned temporary folder there (`PlacedCloses`). */
   removeClosedTaskTemp(
     record: TaskRetentionFields,
+    keep?: KeptFilesKeep,
   ): Promise<WorkOrderResponse<"inf:session:clean-temp">> {
-    return this.closes.removeClosedTaskTemp(record);
+    return this.closes.removeClosedTaskTemp(record, keep);
   }
 
   /** The words from outside a task's conversation there holds, once due (`placedOutside.ts`). */
@@ -1581,15 +1331,6 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     files: readonly string[] = [],
   ): Promise<PlacedOutsideVisit> {
     return deleteOutside(this.outsideReach, record, due, files);
-  }
-
-  /**
-   * The task's conversation there closed for good or restarted: its taken
-   * Secrets uses end unknown. Its uses stay named, so a report that arrives
-   * later still finds them and changes nothing.
-   */
-  private secretUsesGone(taskId: string, deviceId: string): void {
-    this.secretUses.get(taskId)?.gone({ id: deviceId, label: this.nameOf(deviceId) });
   }
 
   /**
@@ -1628,6 +1369,32 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     ).copy();
   }
 
+  /**
+   * A closed task's working copy there, retired now for a close that waits
+   * on it: a stronger-model retry waits for its predecessor's save, and the
+   * person's discard removes a copy the rule kept (`PlacedCopies.discard`),
+   * which throws while that computer cannot. Out of reach, the copy is kept
+   * until the next contact retires it.
+   */
+  async retireClosedCopy(
+    taskId: string,
+    options: { discard?: boolean } = {},
+  ): Promise<"removed" | "kept" | "none"> {
+    const record = this.options.tasks.get(taskId);
+    const deviceId = record?.deviceId;
+    if (!record || !deviceId || !TaskService.isClosed(record)) return "none";
+    if (options.discard) {
+      const discarded = await this.copies.discard(taskId);
+      this.load(taskId, deviceId).closed = true;
+      return discarded;
+    }
+    if (!this.options.devices.inReach(deviceId)) return "kept";
+    this.load(taskId, deviceId).closed = true;
+    await this.closes.closeThere(deviceId, taskId);
+    const outcome = await this.copies.retire(taskId, { noteKept: true });
+    return outcome === "waiting" ? "kept" : outcome;
+  }
+
   private closeIfClosed(taskId: string): void {
     const record = this.options.tasks.get(taskId);
     if (!record?.deviceId || !TaskService.isClosed(record)) return;
@@ -1649,9 +1416,9 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     placed.record.cancelLive();
     const closing = this.closes
       .closeThere(deviceId, taskId)
-      .then(() => {
-        this.secretUsesGone(taskId, deviceId);
-        return this.copies.retire(taskId);
+      .then(async () => {
+        this.requests.secretUsesGone(taskId, deviceId);
+        await this.copies.retire(taskId, { noteKept: true });
       })
       .catch((caught: unknown) => {
         placed.closed = false;
@@ -1659,12 +1426,6 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
       });
     this.closing.add(closing);
     void closing.then(() => this.closing.delete(closing));
-  }
-
-  /** Each roster entry's record, by task, read for its computer and close alone. */
-  private recordedOn(entries: readonly { task: string }[]): Map<string, TaskRetentionFields> {
-    const ids = entries.map((entry) => entry.task);
-    return new Map(this.options.tasks.retentionFields(ids).map((record) => [record.id, record]));
   }
 
   /** What the computer holds now, read whole. */
@@ -1697,14 +1458,6 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     return loadPlaced(this.placed, task, deviceId, this.options, this.log);
   }
 
-  private writeKept(placed: Placed): void {
-    try {
-      placed.ledger.keepPlace(placed.kept, placed.ended);
-    } catch (caught) {
-      this.log(`could not keep ${placed.task}'s place: ${errorText(caught)}`);
-    }
-  }
-
   private devicesWithWork(): Set<string> {
     const devices = new Set<string>();
     for (const record of this.options.tasks.listActive())
@@ -1714,6 +1467,10 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
 
   computers(): readonly string[] {
     return this.options.computers?.() ?? [];
+  }
+
+  takesNewWork(deviceId: string): boolean {
+    return this.options.deviceView?.(deviceId)?.abilities?.work.on !== false;
   }
 
   nameOf(deviceId: string): string {
@@ -1749,33 +1506,4 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     if (names.length <= 1) return names[0] ?? "its tasks";
     return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
   }
-}
-
-/**
- * Refuses a session a conversation held on another computer cannot serve:
- * one for another computer or backend, one that is not rolling, and one
- * that is not a crewmate's conversation.
- */
-function refuseUnheld(
-  deviceId: string,
-  backend: SessionBackend,
-  spec: SessionSpec,
-): asserts spec is HeldSpec {
-  const name = backend === "pi" ? "A Pi session" : "A Claude session";
-  if (spec.machine !== deviceId)
-    throw new Error(`${name} held on another computer cannot run on machine ${spec.machine}.`);
-  if (spec.binding.backend !== backend)
-    throw new Error(
-      `${name} held on another computer cannot serve a ${spec.binding.backend} binding.`,
-    );
-  if (spec.shape.turns !== "rolling")
-    throw new Error(
-      `${name} held on another computer serves the coding built-ins on a rolling session only.`,
-    );
-  if (spec.builtins !== "coding")
-    throw new Error(`${name} held on another computer holds a crewmate's conversation only.`);
-  // The other computer's host rebuilds the spec with the whole coding set,
-  // so a fenced session would lose its fence there.
-  if (spec.fenced)
-    throw new Error(`${name} held on another computer cannot hold a fenced session.`);
 }

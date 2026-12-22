@@ -1,10 +1,17 @@
 /**
- * How a release step's GitHub reads wait out GitHub not answering: 30 seconds
- * between tries, for up to 30 minutes a read, the patience of the phone job's
- * reads (scripts/phone-order.ts), since GitHub has answered server errors for
- * over twenty minutes during its own incidents.
+ * How a release or batch step's GitHub reads wait out GitHub not answering:
+ * 30 seconds between tries, for up to 30 minutes a read, the patience of the
+ * phone job's reads (scripts/phone-order.ts), since GitHub has answered server
+ * errors for over twenty minutes during its own incidents.
  */
 const GITHUB_PATIENCE = { pauseMs: 30_000, patienceMs: 30 * 60_000 };
+
+/**
+ * Main's sort's patience (main.yml): 30 seconds between tries, for up to 10
+ * minutes a read. A sort that fails runs main's full check, which ends later
+ * than 10 minutes of waiting would, so the sort waits that long first.
+ */
+export const SORT_PATIENCE = { pauseMs: 30_000, patienceMs: 10 * 60_000 };
 
 /** A server error, a timeout or GitHub asking to slow down: none of them is an answer about what was read. */
 const notAnswering = (status) => status >= 500 || status === 408 || status === 429;

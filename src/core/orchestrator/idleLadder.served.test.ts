@@ -50,9 +50,11 @@ fakeCrewTimersEachTest();
 
 function withConsentLabels(block: string): string {
   const read = JSON.parse(block.slice(block.indexOf("{"), block.lastIndexOf("}") + 1));
-  // A stall's steer, its park in the backlog (INF-3143) and its hold (INF-5145) keep work and need no consent.
+  // A stall's steer, its link to the work it waits on (INF-15889), its park in the backlog
+  // (INF-3143) and its hold (INF-5145) keep work and need no consent.
   const free = (way: { tool: string }) =>
-    read.held === "idle-stall" && (way.tool === "steer_crewmate" || way.tool === "update_task");
+    read.held === "idle-stall" &&
+    (way.tool === "steer_crewmate" || way.tool === "update_task" || way.tool === "link_tasks");
   read.ways = read.ways.map((way: { tool: string }) => ({
     ...way,
     hold: free(way) ? "waits" : "asks-first",
@@ -124,7 +126,7 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
       await threeHours(h);
       expect(h.crewmate.promptCalls).toHaveLength(prompts);
       expect(h.ops).toEqual([
-        `[fm-op] task ${h.taskId} "Job" has waited in the backlog for 3h, and news from the app reached it there; its crewmate hears it only once it starts again. If the news means it can move, start it with update_task start_now; otherwise leave it parked. You are told this once per stay in the backlog. The news: [job] background job j1 finished: "make" exited 0`,
+        `[fm-op] task ${h.taskId} "Job" has waited in the backlog for 3h, and news from the app reached it there; its crewmate hears it only once it starts again. If the news means it can move, start it with update_task start_now; otherwise leave it parked. If it waits on another task's close, link it with link_tasks blocks from that task to ${h.taskId}, so that close reaches you. You are told this once per stay in the backlog. The news: [job] background job j1 finished: "make" exited 0`,
       ]);
 
       expect(h.supervisor.hostOps.runTaskOp(h.taskId, "start-task")).toBeUndefined();
@@ -418,6 +420,36 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
       expect(backWakes(ops)).toHaveLength(1);
     });
 
+    // INF-9997's review: an account serving again answers nothing about a turn
+    // that stopped the app twice (docs/inbox.md, "A turn the app stops under twice").
+    it("keeps a crash-held lane held when its account serves again", async () => {
+      const login = claudeLogin();
+      const harness = await stopped(login.extras, claudeCrewmate());
+      const { supervisor, crewmate, taskId, inbox, ops, sorts } = harness;
+      await supervisor.steer.steerCrewmate(taskId, "use the other library");
+      await settle();
+      await cutOffTurn(crewmate, taskId, { class: "refused" });
+      // The app stops unexpectedly twice under the lane's turn.
+      for (let end = 0; end < 2; end += 1) {
+        inbox.markDelivered(inbox.allFor(taskId).map((row) => row.id));
+        inbox.resetInFlight([], { unexpected: true });
+      }
+      expect(inbox.stuck(taskId)).toMatchObject({ crashes: 2 });
+      const prompts = crewmate.promptCalls.length;
+
+      login.clear();
+      supervisor.reconcileCutOffs();
+      await settle();
+      await tenTicks(supervisor);
+      // The back wake names no held task: its guidance does not go out.
+      expect(backWakes(ops)).toHaveLength(1);
+      expect(backWakes(ops)[0]).not.toContain(taskId);
+      expect(backWakes(ops)[0]).toContain("no crewmate is left waiting on it");
+      expect(sorts.filter((sort) => sort.rule === "provider-back")).toEqual([]);
+      expect(crewmate.promptCalls).toHaveLength(prompts);
+      expect(inbox.stuck(taskId)).toMatchObject({ crashes: 2 });
+    });
+
     // INF-759: the spark flies when the crewmate reads the message, not when it is kept.
     it("a message kept behind the hold sparks when it goes out, not when it is sent", async () => {
       const login = claudeLogin();
@@ -531,6 +563,12 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
     });
 
     it("a spent allowance holds every lane on the account until its reset, then each goes on the first attempt", async () => {
+      clock.now = Date.parse("2026-12-08T19:00:00Z");
+      const resolved = Intl.DateTimeFormat().resolvedOptions();
+      using _zone = vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({
+        ...resolved,
+        timeZone: "America/Los_Angeles",
+      });
       const login = claudeLogin();
       const other = claudeCrewmate();
       const harness = await stopped({ ...login.extras, crewmates: [other] }, claudeCrewmate());
@@ -563,9 +601,7 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
       expect(cutOffWakes(ops)[0]).toContain(
         `paused: task ${taskId} "Job", task ${otherId} "Other".`,
       );
-      expect(cutOffWakes(ops)[0]).toContain(
-        `before it resets at ${new Date(resetsAt).toISOString()};`,
-      );
+      expect(cutOffWakes(ops)[0]).toContain("before it resets at Tue, Dec 8, 1:00 PM PST;");
       expect(turnWakes(ops)).toEqual([]);
 
       clock.now = resetsAt - 1;
@@ -587,8 +623,9 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
     });
 
     // INF-8296's approved plan (crew-too): a task on a spent Claude account
-    // with a same-side account to go to moves by itself, so the first mate is
-    // told it moves, never that it waits for the reset or needs a follow-up.
+    // with an account its project allows to go to moves by itself, so the
+    // first mate is told it moves, never that it waits for the reset or needs
+    // a follow-up.
     it("a spent allowance names a task that moves by itself as moving, and only the rest as paused", async () => {
       const login = claudeLogin();
       const moving = new Set<string>();
@@ -620,7 +657,7 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
       expect(wakes).toHaveLength(1);
       expect(wakes[0]).toContain(`are paused: task ${taskId} "Job". Their guidance is kept`);
       expect(wakes[0]).toContain(
-        `This task moves by itself when its turn ends, with its conversation, to another Claude account on the same side with room, and its timeline names the move: task ${otherId} "Other". Spawn no follow-up for it.`,
+        `This task moves by itself when its turn ends, with its conversation, to another Claude account its project may use, with room, and its timeline names the move: task ${otherId} "Other". Spawn no follow-up for it.`,
       );
       expect(ledgerFacts.at(-1)).toMatchObject({
         kind: "provider-cut-off",
@@ -648,7 +685,7 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
       });
       const wakes = ops.filter((line) => line.includes("[fm-op] Claude has used up"));
       expect(wakes).toEqual([
-        `[fm-op] Claude has used up this plan's allowance. This task moves by itself when its turn ends, with its conversation, to another Claude account on the same side with room, and its timeline names the move: task ${taskId} "Job". Spawn no follow-up for it.`,
+        `[fm-op] Claude has used up this plan's allowance. This task moves by itself when its turn ends, with its conversation, to another Claude account its project may use, with room, and its timeline names the move: task ${taskId} "Job". Spawn no follow-up for it.`,
       ]);
     });
 
@@ -927,6 +964,15 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
       }
     },
     {
+      "label": "Link it to the task whose close it waits on",
+      "tool": "link_tasks",
+      "args": {
+        "from": "<task whose close it waits on>",
+        "to": "${id}",
+        "type": "blocks"
+      }
+    },
+    {
       "label": "Park it in the backlog until something changes",
       "tool": "update_task",
       "args": {
@@ -982,7 +1028,7 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
       }
     },
     {
-      "label": "Try a premium model",
+      "label": "Try an on demand model",
       "tool": "spawn_crewmate",
       "args": {
         "shape": {

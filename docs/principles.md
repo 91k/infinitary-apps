@@ -22,8 +22,12 @@ Settings writes the same `repos` row `app_change project-settings` writes (`inf:
 
 ## Standing product principle (captain, 2026-09-24)
 
-Supported subscriptions are only those that run through Pi; Claude and Antigravity are the two exceptions.
+Supported subscriptions are only those that run through Pi; Claude, Antigravity and Cursor are the three exceptions.
 The captain granted the Antigravity exception on 2026-11-11 (INF-3776): it runs on the person's installed Antigravity program, on the sign-in that program holds (`docs/antigravity-client.md`).
+The exception covers crewmates only: each runs Antigravity's own agent as Google ships it on a whole delegated task, and the first mate never runs on Antigravity, the use Google's reply on its issue tracker allows (https://github.com/google-antigravity/antigravity-cli/issues/2065).
+The captain granted the Cursor exception on 2026-12-11 for pull request #1091: crewmates only, through Grok Build, the program a Cursor plan uses, on the sign-in that program holds.
+The first mate never runs on Cursor.
+Unlike Antigravity, this grant has no written yes from the vendor: Cursor's acceptable use policy still bans automated access with no exception, and the risk sits on each person's Cursor account.
 
 ## Principles (captain, 2026-09-23)
 
@@ -71,7 +75,7 @@ So the host hard-codes only what is closed: a typed fact it holds, consent for a
 Everything else is a verdict: what a person meant, what should happen next, how much is enough.
 A verdict goes to the agent: give it the fact, the primitive and the evidence, say the goal in its instructions, and record what it declared.
 A number, a category or an order the host made up is a verdict, not a fact.
-Where such a limit stays, the agent reads it, a refusal names the fact it rests on, and a way out is typed beside it.
+Where such a limit stays, the agent reads it, a refusal names the fact it rests on ([A refusal carries what passes](#a-refusal-carries-what-passes-captain-2026-12-04)), and a way out is typed beside it.
 Code that compensates for what a model cannot yet do is a ceiling: prefer the fact and the primitive, and remove the compensation when no model needs it.
 When a rule breaks on a case, the fix generalizes the primitive or the goal; it never adds the case.
 Instructions follow the same rule: they say goals and boundaries once, not a list of cases, and they are measured by replay, never enforced by a word list.
@@ -133,31 +137,101 @@ A difference between the home and another computer stands only for one of seven 
 2. **One record**: only the home holds the task record, the cards, the first mate and merges.
 3. **Link**: an order can be lost, late or repeated, a report has an age, and a computer can be out of reach.
 4. **Older**: a computer may lack a contract change.
-5. **Nobody there**: no person sits at that computer to answer a prompt or a browser, so the home draws the step.
+5. **Nobody there**: no person sits at that computer to answer a prompt or a browser, so every window that controls the first mate draws the step.
 6. **Platform**: a service manager, an installer or a lock differs by operating system.
 7. **Captain**: the captain recorded a choice that keeps them apart.
 
 How a feature does this is `docs/helper.md`, "A new feature"; `node scripts/second-copies.ts`, run by `pnpm check`, keeps today's second copies from growing.
+"A new feature works in every setup" (2026-12-07) widens these seven reasons from the home and a computer that runs work to every setup.
 
-## The iOS app adds no feature the desktop app lacks (captain, 2026-10-25)
+## A new feature works in every setup (captain, 2026-12-07)
 
-The iOS app may adapt how things work and where they appear, but anything new needs a deliberate design decision the captain approves first (`docs/ios.md`).
-An approved exception is recorded here with its decision.
+The captain's words: "we should avoid building features that only work in a particular configuration. infinitary can be set up in many ways in terms of machine configuration, and new features need to support ALL permutations unless there's a clear reason why it can't."
+The captain added this rule to INF-10598's approved plan, which grew from an outside request where a secret's lasting yes worked only on the first mate's computer.
+A new feature works in every setup below, and every combination of them:
 
-- **Keeping several computers on one phone (INF-5264's plan, INF-5265).**
-  The captain chose "The phone only, recorded as an approved exception to that rule": the phone keeps every computer it joined and switches between them, which the desktop app does not do, because a person's computers behind separate VPNs cannot see each other and one phone is the device that travels between them (`docs/ios.md`, "Several computers").
+- **Where the first mate lives**: a Mac, a Linux computer with or without a screen, or a Windows PC.
+- **Where work runs**: on no other computer, as another user on the first mate's computer, on another Mac, a Linux computer or a Windows PC, on several of them at once, or on one that runs an older app.
+- **Where the person answers**: in the window on the first mate's computer, in a window on another computer, on an iPhone or iPad, on an Android phone, or with nothing at hand.
+- **What each computer has**: a way to confirm the person or none, a screen or none, its own sign-ins or none, and the kind of install it runs.
+
+A setup may stay out of a feature only for one of the seven reasons of "A rule about what every computer keeps is written once, for every computer", read for every setup:
+
+1. **Owns**: what lives on one computer, such as its sign-ins, secrets and clones, never leaves it.
+2. **One record**: only the first mate's computer holds the task record, the cards, the first mate and merges.
+3. **Link**: an order can be lost, late or repeated, a report has an age, and a computer or a phone can be out of reach.
+4. **Older**: a computer or a phone may lack a contract change.
+5. **Nobody there**: no person sits at that computer or holds that phone to answer a prompt, a browser or a confirmation.
+   The first mate's own computer may be such a computer, so this reason never keeps a captain step there.
+6. **Platform**: an operating system lacks what the feature needs, such as a service manager, an installer, a lock or a way to confirm the person.
+7. **Captain**: the captain recorded a choice that keeps the setup out.
+
+A plan or a change that leaves a setup out names the setup and its reason, and the change's report lists both under Not done (`docs/delivery-rigor.md`).
+
+## A first mate's computer may be one nobody visits (captain, 2026-12-20)
+
+The captain's words: "we should assume the first mate machine may run on a headless machine no one visits. the user should be able to FULLY control the first mate from another machine's infinitary window"
+
+The first mate's computer may have no screen and nobody at it.
+Every captain control - each choice, consent, sign-in, setting, upkeep step and move - works from an Infinitary window on any computer that controls the first mate, the same as from the window on its own computer.
+No captain step is offered only there, and no feature waits on a prompt or dialog on its screen.
+A consent that needs the person confirmed is confirmed on the computer they are at, under its own confirmation and a key the first mate's computer checks.
+A window's own look, keys, voice, frames and files stay its own.
+A control stays on the first mate's computer only for one of the seven reasons in "A new feature works in every setup", or where an organization's policy there asks for the person at that computer, and the change names it under Not done.
+
+## A refusal carries what passes (captain, 2026-12-04)
+
+When the app refuses a call from the first mate or a crewmate, the refusal holds all the app knows that the next call needs.
+One corrected call then passes, with no read in between.
+It names each argument at fault by the tool's own parameter names, and every fault the check found, not only the first.
+Where the fault is a measure, it says what came: the length, count, size or type that was sent.
+It says what passes: the limit, the current value of what moved, or the expected shape with one example.
+For a reference into a list the app holds, it names the values that list allows.
+The way out is typed beside it, as "Build the agent's reach, never its verdicts" already asks.
+It prints only what the caller may already read: never a secret, a file's contents, another project's facts or what a fenced reader may not see.
+A long list prints its count, its first names and the read that lists the rest.
+A limit a model must plan its words around is also in the tool's description; every other limit lives in its refusal alone.
+No validator's raw output reaches an agent: one translator words every schema refusal.
+
+## The phone apps add no feature the desktop app lacks (captain, 2026-10-25; Android, 2026-12-07)
+
+The iOS app and the Android app may adapt how things work and where they appear, but anything new needs a deliberate design decision the captain approves first (`docs/ios.md`, `docs/android.md`).
+The captain's approval of INF-10335's Android plan extended the rule from the iOS app to both phone apps.
+An approved exception is recorded here with its decision, and each holds on both phone apps.
+
 - **Home Screen widget (INF-7404's approved plan, piece 1).**
   The widget shows what is waiting on the captain and what is working ([Home Screen widget](ios.md#the-home-screen-widget)).
+  On Android it is a Jetpack Glance home screen widget ([Approved exceptions](android.md#approved-exceptions)).
 - **Shortcuts (INF-7404's approved plan, piece 2).**
   Three actions let a person message the first mate, check what is waiting, or open a waiting card from Shortcuts, Siri or Spotlight ([Shortcuts](ios.md#shortcuts)).
+  On Android the same three actions are app shortcuts ([Approved exceptions](android.md#approved-exceptions)).
 - **Look around a sample (INF-7401's approved plan, piece 2).**
   The first screen lets a person explore sample cards and tasks without joining a computer ([The sample](ios.md#the-sample)).
+  The Android app shows the same sample ([Approved exceptions](android.md#approved-exceptions)).
+- **Swipe to decide (INF-9611's approved plan).**
+  An opt-in switch under Settings → Appearance turns Home's cards into a deck answered by throwing on iPhone and iPad, with a popover menu for multiple other choices and a 4-second Undo hold ([Cards on the phone](ios.md#cards-on-the-phone)).
+  The Android app has the same switch and deck ([Approved exceptions](android.md#approved-exceptions)).
 
-## VoiceOver and accessibility on the iOS app wait for the captain (captain)
+## Accessibility on the phone apps waits for the captain (captain)
 
-VoiceOver and accessibility work on the Infinitary iOS app is out of scope for now.
+VoiceOver and accessibility work on the Infinitary iOS app is out of scope for now, and so is TalkBack and accessibility work on the Android app (INF-10335's approved plan).
 Agents do not file, start or reopen this work until the captain asks for accessibility improvement.
 
 ## The center crew animation stays the same across platforms (captain)
 
-Any change to the center crew animation updates the desktop app and the iOS app the same way, in the same change.
+Any change to the center crew animation updates the desktop app, the iOS app and the Android app the same way, in the same change.
+
+## The two phone apps stay equal (captain, 2026-12-07)
+
+The captain's answer on INF-10335's Android plan: "Every phone change edits both phone apps in one change".
+A phone change edits both apps together and runs each app's own affected checks.
+If one app needs no edit, the change story names which app and why; an unnecessary edit does not count.
+A new iPhone check adds its Android counterpart in the same change.
+
+## The home computer updates first (captain, 2026-12-11)
+
+The captain's words: "we always let home update first (requires a click), and home then make other machines catch up... don't let each individual machine decide their own update automatically because that would cause a lot of inconsistencies and potential breakage".
+Every app update design lets the home computer update first, and that update starts only on a click.
+Once the home runs the new version, the home makes every other computer, and the app open on it, catch up to that version.
+No computer or app decides or starts its own update.
+Each machine choosing its own update on its own would leave copies on different versions, and those splits break things.

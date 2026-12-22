@@ -116,6 +116,7 @@
   "nowPanelBoardTileActions": "{key} の操作",
   "nowPanelBoardTileFoundOn": "{key} で発見",
   "nowPanelBoardTilePartOf": "{key} のパート",
+  "nowPanelBoardTileVerdict": "一等航海士：{verdict}",
   "nowPanelBoardUnpinDetail": "タスクで再び状態ごとに表示 · すぐに反映",
   "nowPanelBoardUnqueueLabel": "バックログに戻す",
   "nowPanelBoardViewBacklog": "バックログ",
@@ -128,6 +129,7 @@
   "nowPanelCloseSearch": "検索を閉じる",
   "nowPanelFilterLabel": "タスクを絞り込む",
   "nowPanelFilterPlaceholder": "キーまたはタイトル",
+  "nowPanelGroupByPriority": "優先度別",
   "nowPanelGroupByStatus": "状態別",
   "nowPanelGroupByTag": "タグ別",
   "nowPanelGroupEarlier": "以前",
@@ -165,6 +167,10 @@
   "nowPanelSummaryFailed": {
     "plural": "count",
     "other": "{count}件が開始できず"
+  },
+  "nowPanelSummaryIdle": {
+    "plural": "count",
+    "other": "{count}件がアイドル"
   },
   "nowPanelSummaryWaiting": {
     "plural": "count",

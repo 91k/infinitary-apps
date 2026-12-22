@@ -24,12 +24,15 @@ type Waiting = {
 };
 
 /**
- * The windows the first mate asks (docs/view.md, "What the first mate asks
- * of a window"): one ask goes to one computer's window as a live frame, and
- * that window's own answer, by the ask's id, resolves it. The id goes to one
- * connection alone, so only that connection can answer it. A window that is
- * not connected, or is from before, is never asked; one that does not answer
- * in time may or may not have made the change, and the first mate says so.
+ * The windows the home asks (docs/view.md, "What the first mate asks of a
+ * window"): one ask goes to one computer's window as a live frame, and that
+ * window's own answer, by the ask's id, resolves it. The first mate asks look,
+ * layout, update and key reminder channels; the home's Devices also asks the
+ * local built-in Tailscale channels (`inf:devices:local-tailscale:*`). The id
+ * goes to one connection alone, so only that connection can answer it. A
+ * window that is not connected, or is from before, is never asked; one that
+ * does not answer in time may or may not have made the change, and the caller
+ * says so.
  */
 export class ViewWindows {
   private readonly waiting = new Map<string, Waiting>();
@@ -53,6 +56,11 @@ export class ViewWindows {
     channel: WindowChannel,
     args: readonly unknown[],
     changes?: readonly { field: string; was?: unknown }[],
+    /**
+     * `change`, a contract change the window must list beyond `window-asks`;
+     * `waitMs`, a shorter wait for its answer than `WINDOW_ANSWER_WAIT_MS`.
+     */
+    options: { change?: string; waitMs?: number } = {},
   ): Promise<{ result: unknown; before?: unknown }> {
     // The window is asked only what the contract admits, and its answer is
     // used only once the contract admits it too.
@@ -66,14 +74,21 @@ export class ViewWindows {
     const answered = new Promise<WindowAnswer | null>((resolve) => {
       this.waiting.set(asked.id, { deviceId: window.deviceId, resolve });
       (this.options.wait ?? ((ms, then) => setTimeout(then, ms).unref?.()))(
-        WINDOW_ANSWER_WAIT_MS,
+        options.waitMs ?? WINDOW_ANSWER_WAIT_MS,
         () => {
           if (!this.waiting.delete(asked.id)) return;
           resolve(null);
         },
       );
     });
-    if (!this.options.liveToView(window.deviceId, WINDOW_ASK_LIVE, asked, WINDOW_ASKS)) {
+    if (
+      !this.options.liveToView(
+        window.deviceId,
+        WINDOW_ASK_LIVE,
+        asked,
+        options.change ?? WINDOW_ASKS,
+      )
+    ) {
       this.waiting.delete(asked.id);
       throw new Error(WINDOW_ASK_WORDS.noWindow(window.name));
     }
@@ -105,4 +120,20 @@ export class ViewWindows {
     ask.resolve(parsed.data);
     return { ok: true };
   }
+}
+
+/** The home's windows, each ask sent to one connection of the Mac it names (`liveToView`'s `one`). */
+export function homeViewWindows(workDevices: {
+  liveToView: (
+    deviceId: string,
+    channel: string,
+    payload: unknown,
+    change?: string,
+    one?: boolean,
+  ) => boolean;
+}): ViewWindows {
+  return new ViewWindows({
+    liveToView: (deviceId, channel, payload, change) =>
+      workDevices.liveToView(deviceId, channel, payload, change, true),
+  });
 }

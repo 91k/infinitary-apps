@@ -10,6 +10,7 @@ import type { LiveValidation } from "@shared/liveValidation";
 import type { MergeReview } from "@shared/mergeReview";
 import type { CommittedPlacement } from "@shared/placement";
 import type { ProjectFileChange, ProjectSettingChange } from "@shared/projectFiles";
+import type { RoundLines } from "@shared/provenance";
 import type { CaptainAction, RequiredActionOffer } from "@shared/requiredActions";
 import type { ReviewRisk, ReviewVerdict } from "@shared/rigor";
 import type { RiskAssessment } from "@shared/risk";
@@ -25,8 +26,18 @@ export type TaskStatus = "open" | "active" | "done" | "dropped";
 /**
  * A parent's parts: how many, how many closed, and the closed ones' ids in
  * the order they closed, oldest first, for the Tasks panel's parts bar.
+ * `tree` counts every task under it at any depth the same way, on a parent
+ * one of whose parts has parts of its own (`TreeCounts`).
  */
-export type PartCounts = { total: number; closed: number; closedIds?: string[] };
+export type PartCounts = {
+  total: number;
+  closed: number;
+  closedIds?: string[];
+  tree?: TreeCounts;
+};
+
+/** Every task under a parent at any depth: how many, how many closed, and the closed ones' ids. */
+export type TreeCounts = { total: number; closed: number; closedIds: string[] };
 export type TaskActivity = "starting" | "running" | "idle" | "interrupted";
 export type TaskClosedReason =
   | "landed"
@@ -73,7 +84,18 @@ export type TaskGate = {
 
 export type AppUpdateWait = { device: string | null; from?: string; version?: string };
 
+export type DirectionApproval = {
+  cardId: string;
+  id: string;
+  revision: number;
+  words: string;
+  head: string;
+  row: number;
+};
+
 export type PendingSettleIntent = {
+  questionHead?: string;
+  direction?: DirectionApproval;
   mode: "merge-pr" | "land";
   actor: "captain" | "firstmate" | "app";
   /** The merge card declared the task continues after this merge (INF-2744). */
@@ -112,6 +134,10 @@ export type CompletionOffer = {
   shownFor?: number;
   /** Project address as shown; absence cannot authorize a numbered request. */
   destination?: { repoId: string; origin: string; branch: string };
+  /** These offers can only send the draft. They cannot become merge offers after readback. */
+  sendRound?: string;
+  /** A separate offer made after the draft became ready, never the offer that sent it. */
+  afterDraft?: string;
   /** A move retired this offer; a return to that address cannot revive it. */
   retired?: true;
   /** The merge card declared the task continues after this merge (INF-2744). */
@@ -129,6 +155,23 @@ export type CompletionOffer = {
  * captain saw from it. Each click replaces it; it grants nothing by itself.
  */
 export type MergeClick = { cardId: string; offerId: string; at: number };
+
+/** Review history, not authority to merge or to attest another head. */
+export type CarefulApproval = {
+  offerId: string;
+  at: number;
+  target: NonNullable<CompletionOffer["destination"]> & { prNumber?: number; base?: string };
+  head: string;
+  reviewHead: string;
+  proofHead: string;
+  proofRevision: number;
+  scenarioRevision: number;
+  scope: "same-change" | "unchanged-work-only";
+  attestationHead?: string;
+  pendingAssessment?: MergeRepairStep;
+  repair?: Pick<MergeRepairStep, "fromHead" | "toHead" | "impact" | "validation" | "at">;
+  ended?: true;
+};
 
 /**
  * The captain's own click on a merge card of the task's own change
@@ -162,6 +205,12 @@ export type MergeRepairAssessment = {
   taskId: string;
   at: number;
   /**
+   * `taskId` is the Careful review of the repaired version, which settles
+   * the repair too (INF-8988 part 2), not a separate assessment: its
+   * `unstated` hands the repair to one.
+   */
+  review?: true;
+  /**
    * `unstated`: it reported without the impact line; `failed`: it could not
    * start or ended with no report. Rows before INF-493 say `conflict-only` for `none`.
    */
@@ -178,9 +227,9 @@ export type MergeRepairStep = MergeRepairDeclaration & {
    * An unknown repair's paths, read by the host when it was declared: those
    * the approved change touches against its own base and those the repaired
    * one touches against the newer base - what its independent assessment
-   * judges.
+   * judges - and that own base, the version the approved head was built on.
    */
-  paths?: { approved: string[]; repaired: string[] };
+  paths?: { approved: string[]; repaired: string[]; approvedBase?: string };
   /**
    * The repaired head's change reading, stored when the repair is recorded
    * (INF-416 G). Absent when that commit could not be read.
@@ -200,8 +249,6 @@ export type MergeWait =
   | "evidence"
   /** The checks on the candidate head have not all passed. */
   | "checks"
-  /** A round cap on the task holds it until the captain answers. */
-  | "cap"
   /** GitHub holds the merge: a required review or another rule on the branch. */
   | "protected"
   /** The host holds the merge for a person's review: an approval not yet given, or changes asked for. */
@@ -218,6 +265,8 @@ export type MergeWait =
   | "outcome"
   /** Another refusal the crewmate can fix: a title, a missing version, access. */
   | "refused"
+  /** The task's close rules hold it: a task it waits on, or its own parts, is still open. */
+  | "open-work"
   /** The captain's newer guidance waits for its crewmate to declare its impact. */
   | "guidance"
   /** A batched project's batch has not passed this version yet: its batch check is waiting. The saved name stays. */
@@ -246,11 +295,15 @@ export type MergeAuthorization = {
   id: string;
   generation: number;
   /**
-   * Who approved it: the captain's click, or the app from the merge card
-   * on a task whose autonomy is on (INF-2744). An app approval passes the
-   * merge gate again on every run, so turning autonomy off ends it.
+   * A captain click or the app using the task policy or a head-bound standing direction.
+   * An app approval must still pass the current gate at dispatch.
    */
-  issuer: "captain" | "autonomy";
+  issuer: "captain" | "autonomy" | "direction";
+  /** Even a project-policy fallback from the merge question covers only the offered version. */
+  questionHead?: string;
+  direction?: DirectionApproval;
+  /** Only a fresh merge click made after this review-only handoff. */
+  afterDraft?: string;
   /**
    * Kept in the captain's name from the captain's words recorded as passing
    * asking first, never from a click (`SettleService.mergeOnCaptainWords`):
@@ -283,6 +336,10 @@ export type MergeAuthorization = {
   };
   /** The head the captain approved: the one the merge card's checks read. */
   approvedHead: string;
+  /** The admitted parent change at this click; absent on older approvals or an unverified base. */
+  stackBase?: NonNullable<
+    NonNullable<import("@shared/batches").BatchChange["admission"]>["parent"]
+  >;
   /** The reviewed pull request a merge card named; its snapshot survives review-list eviction. */
   review?: MergeReview;
   /**
@@ -305,13 +362,23 @@ export type MergeAuthorization = {
   reason?: string;
   endedAt?: number;
   /**
-   * The end holds the task's merge for the captain: he withdrew it, or the
-   * work changed under it. Project autonomy does not merge past it; a new
-   * click does.
+   * The end holds the task's merge for the captain: he withdrew it, his
+   * newer guidance changed the work, or a repair changed it on a task that
+   * did not merge on its own then. Project autonomy does not merge past it;
+   * a new click does.
    */
   holds?: boolean;
   /** What the newest run stopped on while it stands. */
   waiting?: { on: MergeWait; head?: string; at: number };
+  /**
+   * The newest send-back from the project's batch of a version this approval
+   * covers (`head`, at `at`; docs/forge.md, "A change sent back"). Its
+   * crewmate owes it a repair until a repair is accepted after it or,
+   * when the approval already covered a newer version than the one sent
+   * back, until it declares that newer version answers it (`answered`).
+   * While it is owed the kept merge does not rest (`keptMergeRests`).
+   */
+  sentBack?: { head: string; at: number; answered?: number };
   /**
    * The version the host's own merge queue took under this approval: the
    * host merges or removes it, and no later run sends that version again
@@ -355,11 +422,22 @@ export type MergeAuthorization = {
   retryAt?: number;
   retries?: number;
   /**
-   * Persisted right before the merge request is sent; its answer clears it.
+   * Persisted before dispatch so a missing answer can be read back after restart.
    * `task` is the host's own reference to a merge it took and has not
    * confirmed, which a later read asks how it ended.
+   * `unbound` keeps identity failures read-only even on a host naming a merge version.
+   * `unconfirmed` is a merge the host took and could not confirm (`ForgeMergeUnconfirmed`),
+   * such as GitHub's background merge whose result could not be read: it may still land, so
+   * it is read-only the same way.
    */
-  attempt?: { token: string; head: string; at: number; task?: string };
+  attempt?: {
+    token: string;
+    head: string;
+    at: number;
+    task?: string;
+    unbound?: true;
+    unconfirmed?: true;
+  };
   /**
    * Merges sent under earlier approvals of the task's other pull requests,
    * or of this one, whose outcome was never read back, kept by pull request
@@ -370,8 +448,12 @@ export type MergeAuthorization = {
     target: MergeAuthorization["target"];
     attempt: NonNullable<MergeAuthorization["attempt"]>;
   }[];
-  /** The merge GitHub confirmed. */
-  receipt?: { head: string; sha?: string; at: number };
+  /**
+   * The merge the host confirmed. `from` is where the default branch stood
+   * before a merge that moved it straight to `sha`, as a plain Git host's
+   * push does (`MergeAnswer.from`).
+   */
+  receipt?: { head: string; sha?: string; from?: string; at: number; already?: true };
   /**
    * Approvals of the task's other pull requests, kept while this one
    * stands (INF-2746): a task may ask for many merges, and every merge
@@ -386,6 +468,37 @@ export type MergeAuthorization = {
 };
 
 export type QueueApprovalRemoval = Pick<MergeAuthorization, "target" | "review"> & { head: string };
+
+/**
+ * A plan card's critique (#426, docs/delivery-rigor.md "Critiquing a plan").
+ * `shown` is the plan card up now and its version, a digest of what the
+ * planner wrote on it; `run` is the newest critique and the version it read.
+ */
+export type PlanCritique = {
+  shown?: { cardId: string; version: string };
+  run?: PlanCritiqueRun;
+};
+
+export type PlanCritiqueRun = {
+  cardId: string;
+  version: string;
+  state: "running" | "done" | "not-run";
+  /** The critique task, a review child of the planner; absent when none started. */
+  reviewId?: string;
+  /** The model the critique runs on, by its label. */
+  model?: string;
+  /** Findings by seriousness, once its verdict is in. */
+  counts?: { serious: number; worthRaising: number };
+  /** Why it did not run: no model could take it, it stopped before reporting, the critic could not read the plan, or the start failed. */
+  notRun?: "no-model" | "stopped" | "blocked" | "failed";
+  /** The words for why it did not run: the critic's own when blocked, else the app's English for the record. */
+  why?: string;
+  /** The words the captain sent with the press. */
+  words?: string;
+  at: number;
+  /** When the findings went to the planner, so they go once. */
+  toldAt?: number;
+};
 
 /** Delivery facts, as they become known (check_pr_ci, land, merge-pr, review). */
 export type TaskDelivery = {
@@ -403,6 +516,32 @@ export type TaskDelivery = {
    * review wait of a kept merge, read it.
    */
   pullReview?: import("@shared/pullReview").KeptPullReview;
+  /**
+   * The task's own pull request, opened as a draft because its project's
+   * merges need a review (docs/forge.md, "A project whose merges need a
+   * review"): whether its host last read it a draft, and the one time the
+   * captain's approved merge marked it ready, so the app never marks it
+   * ready again under that approval once a person returns it to a draft.
+   */
+  reviewDraft?: import("@shared/pullReview").ReviewDraft;
+  /** Publication, not a branch lookup, establishes ownership of a review-only handoff. */
+  ownPublishedPull?: { origin: string; branch: string; number: number; head: string; url: string };
+  draftHandoff?: {
+    origin: string;
+    branch: string;
+    number: number;
+    head: string;
+    url: string;
+    draft: boolean;
+    round: string;
+    /** Sent requests whose round was replaced, kept so a later push or re-draft cannot restore autonomy. */
+    earlierSends?: { number: number; url: string; round: string }[];
+    /** A merge card already on offer when a refresh first discovered this draft. */
+    existingOffer?: { cardId: string; offerId: string };
+    asks?: import("@shared/pullReview").PullReviewer[];
+    eligible?: true;
+    attempt?: { offer: string; confirmed: boolean };
+  };
   /**
    * Where the comment reading of the task's pull request stands
    * (docs/forge.md, "Comments on a pull request"): what it last read, so a
@@ -444,6 +583,7 @@ export type TaskDelivery = {
    */
   presentations?: import("@shared/changePresentation").ChangePresentationRecord[];
   liveValidation?: LiveValidation;
+  carefulApprovals?: CarefulApproval[];
   validationAssignment?: {
     head: string;
     revision: number;
@@ -461,6 +601,13 @@ export type TaskDelivery = {
   reviewRoundPairs?: string[];
   requiredActionOffer?: RequiredActionOffer;
   captainAction?: CaptainAction;
+  /**
+   * A plan card's critique (#426, docs/delivery-rigor.md "Critiquing a
+   * plan"): the version of the plan card shown now and the newest critique
+   * the captain's Critique press started. Saved with the change evidence, so
+   * no migration adds it.
+   */
+  planCritique?: PlanCritique;
   /** This row is a first-mate step a merge filed; saved with the change evidence, so no migration adds it. */
   firstmateStep?: import("@shared/afterMerge").FirstmateStepRow;
   /** Policies frozen with the closed outcome, never a routing/dispatch stamp. */
@@ -480,6 +627,19 @@ export type TaskDelivery = {
    * the number group and refreshed by each reading; the change record's base.
    */
   prBase?: string;
+  /**
+   * The task's earlier own branches, oldest first, each with the tip it was
+   * left at, when its builder declared the work rebuilt on another branch
+   * (`check_change` rebuild, docs/forge.md "A rebuild on a new branch").
+   * The move deletes neither branch; this names where the old work stays.
+   */
+  formerBranches?: {
+    branch: string;
+    head?: string;
+    at: number;
+    /** The last commit brought to this repository can differ from what was pushed. */
+    homeCopy?: { repoId: string | null; sha: string };
+  }[];
   /** The PR head the last CI read saw, or the assigned commit on an independent review task. */
   headSha?: string;
   /**
@@ -493,6 +653,16 @@ export type TaskDelivery = {
    */
   unpushed?: { pushed: string; head: string; commits: string[] };
   /**
+   * The commit a local-only task's working copy has checked out, read by
+   * the host after the crewmate's turn (#483): a local change has no
+   * version where the project lives, so this is the version a land would
+   * take. `at` is when it was read, so a reading taken before a merge card
+   * offered its version says nothing about that card. Absent until read,
+   * and on a change that goes where the project lives; a read the
+   * working copy cannot answer keeps the last reading.
+   */
+  localTip?: { head: string; at: number };
+  /**
    * The lines the whole offered change adds and deletes (INF-820), read by
    * the host from git at `head` against its starting commit `base`; the fact
    * strip shows them only while `head` is the offered version. Absent
@@ -501,8 +671,15 @@ export type TaskDelivery = {
   changeLines?: {
     base: string;
     head: string;
+    /** Lines in files the project does not mark generated. */
     added: number;
     deleted: number;
+    /**
+     * Lines in files its `.gitattributes` marks `linguist-generated`, counted
+     * apart and named beside the others; absent when none changed, or read
+     * by an older build, whose `added` and `deleted` hold every file.
+     */
+    generated?: { added: number; deleted: number };
     at: number;
     /** What the change does under `.infinitary/`, read with the lines (docs/project-files.md). */
     projectFiles?: ProjectFileChange[];
@@ -535,7 +712,7 @@ export type TaskDelivery = {
    * cause for the crew's diagnosis and the merge card, never a merge
    * input: the merge boundary does not read it; the merge card's
    * checks hold does, letting the card up at once when that branch fails
-   * every failed check too (`CrewmateCards.pendingCiGate`).
+   * every failed check too (`pendingCiGate` in `crewmateCardChecks.ts`).
    */
   mainChecks?: MainCheckEvidence & { head: string };
   /** The newest watched run's state and host times, kept after its watch ends (INF-594). */
@@ -547,8 +724,39 @@ export type TaskDelivery = {
    * of the same change waits for its own merge.
    */
   landedHead?: string;
-  /** The resulting merge, not the proposed branch head. */
+  /** The resulting merge, not the proposed branch head: for a local land, the commit it left its branch at. */
   mergedSha?: string;
+  /**
+   * The commit the default branch stood at before a local land or a plain
+   * Git push the app sent: it brought in every commit from here to
+   * `mergedSha` (`LocalLanding`, `PrOutcome.receipt.from`).
+   */
+  landedFrom?: string;
+  /**
+   * Set when the captain's own merge card click sent a local land, which
+   * the change receipt names as his (`ChangeReceipt.by`). The app's land
+   * under autonomy or a direction, and the first mate's, leave it out;
+   * project files count each of them as his too (docs/project-files.md,
+   * "Which text runs").
+   */
+  landedBy?: "captain";
+  /**
+   * Set when the app itself sent the merge of a pull request that left the
+   * default branch at `mergedSha`, by any sender, as against a merge it
+   * found already made on the host. Project files count such a merge as the
+   * captain's (docs/project-files.md, "Which text runs").
+   */
+  mergedByApp?: true;
+  /**
+   * The pull request and version a merge the app sent with no kept approval
+   * handed to the host's own merge queue, and when: nothing reads the queue
+   * for it, so a merge found made there at that version is the app's own
+   * (`handedToQueueReceipt`, docs/project-files.md, "Which text runs").
+   * A kept approval keeps its own (`MergeAuthorization.handed`).
+   */
+  handedToQueue?: { number: number; head: string; at: number };
+  /** Receipt of a merge this app sent under a direction. Evidence only; never read by the merge gate. */
+  mergedByDirection?: DirectionApproval;
   /**
    * The independent review's latest verdict on a reviewed task (delivery
    * rigor phase 2), recorded on the BUILDER: the verdict, the head the
@@ -564,6 +772,15 @@ export type TaskDelivery = {
    * be read, including a computer on an older app.
    */
   reviewChange?: string;
+  /**
+   * The change's lines at the version a review read (#411's plan, part
+   * size-each-round): on a REVIEW task, read with its assignment at
+   * `headSha`; on the BUILDER, carried with the verdict at `reviewSha`.
+   * Absent when that version could not be read: an unread change shows no
+   * count, never a zero. Nothing holds, caps, wakes or routes by it. Not a
+   * published field.
+   */
+  reviewLines?: RoundLines;
   /**
    * On a REVIEW task: the version an earlier review of its builder passed,
    * when this review was commissioned for a later one (INF-401). Every
@@ -735,10 +952,12 @@ export type CaptainWait = { at: number; reason: string; cardId?: string };
 export type FirstmateAsk = { at: number; request: string };
 
 /**
- * Why the host refused a merge card: its checks had not passed, the
- * CI cap holds it, its review has not passed, its shape failed the card
- * lint, or anything else the emit refused (its size, id or pictures) -
- * `why` carries the host's own words for each.
+ * Why the host refused a merge card: its checks had not passed, its review
+ * has not passed, its shape failed the card lint, or anything else the emit
+ * refused (its size, id or pictures) - `why` carries the host's own words
+ * for each. `ci-cap` is the retired CI round cap's: no build since gives
+ * it, but a refusal an older build saved may carry it, and the published
+ * contract lists it until its next major (`cardRefusalReasonSchema`).
  */
 export type CardRefusalReason = "checks" | "ci-cap" | "review" | "shape" | "other";
 
@@ -897,13 +1116,13 @@ export type TaskRecord = {
    * while it is not pinned, and on rows written before the column.
    */
   pinnedAt?: number | null;
+  /**
+   * The task's name in at most three words, as its title's author wrote it
+   * (`SHORT_TITLE_MAX`). Null when none was written, and on rows written
+   * before the column; a reader then uses `taskShortTitle`.
+   */
+  shortTitle?: string | null;
 };
-
-/** A task's plan-side facts alone (`TaskStore.ranInProject`): where and on what it ran. */
-export type ProjectRun = Pick<
-  TaskRecord,
-  "id" | "projectId" | "accountId" | "deviceId" | "createdAt" | "startedAt"
->;
 
 /**
  * What the passes over closed tasks' files read of each row

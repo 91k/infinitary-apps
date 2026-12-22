@@ -1,15 +1,18 @@
+import { existsSync, realpathSync } from "node:fs";
 import { BATCH_BRANCH_PREFIX } from "@shared/batches";
-import { git } from "./git";
+import { englishOf, said } from "@shared/i18n/said";
+import { defaultBranchName, isAncestor, resolveCommit } from "./changeReading";
+import { git, withWorktreeFiles } from "./git";
 
 /**
  * A task's branch (docs/architecture.md, "A task's branch"): how a new one
  * is named, and which branches are the app's own task branches.
  *
- * A new task's branch is the name the first mate wrote from the naming
- * runbook's words, or `inf/` and a slug of its title when it wrote none,
- * followed by a short code from the task's id (`nameTaskBranch`). The name
+ * A new task's branch is the exact name the first mate wrote. Only an
+ * unnamed task gets a title slug and a short code (`nameTaskBranch`). The name
  * is chosen once, when the task's working copy is first made, and the
- * record keeps it from then on.
+ * record keeps it until its builder declares the work rebuilt on another
+ * branch (`adoptTaskBranch`, docs/forge.md "A rebuild on a new branch").
  *
  * The repository says which task a branch belongs to with a per-branch git
  * setting, `branch.<name>.infinitaryTask=<task id>`, which git moves with a
@@ -84,39 +87,182 @@ function gitRefusal(name: string): string | undefined {
 }
 
 /**
- * Why a branch name the first mate wrote is refused, in words, or
- * undefined when it is taken as written: a name git refuses, or one under
- * the app's own batch branches. The app never rewrites a name to fit.
+ * Filing checks Git syntax and reserves `fm/task-` names, `infinitary-batch`
+ * and its descendants. Ownership and collisions need the destination at start.
  */
 export function branchNameRefusal(name: string): string | undefined {
   const refused = gitRefusal(name);
   if (refused) return `The branch name "${name}" ${refused}; git takes no such branch name.`;
-  if (name.startsWith(BATCH_BRANCH_PREFIX))
+  if (name.startsWith(TASK_BRANCH_PREFIX))
+    // i18n-exempt: the agent receives this refusal when filing a branch or declaring a rebuild.
+    return `The branch name "${name}" starts with ${TASK_BRANCH_PREFIX}, which the app keeps for existing tasks.`;
+  if (name === BATCH_BRANCH_PREFIX.slice(0, -1) || name.startsWith(BATCH_BRANCH_PREFIX))
     return `The branch name "${name}" starts with ${BATCH_BRANCH_PREFIX}, which the app keeps for its batches.`;
   return undefined;
 }
 
-/** The name a task's branch starts with: the first mate's, or `inf/` and its title's slug, else its key's. */
-export function taskBranchStem(task: {
-  id: string;
-  key: string;
-  title: string;
-  written?: string;
-}): string {
-  const written = task.written?.trim();
-  if (written) return written;
+/** The stem of an unnamed task, from its title or, without slug characters, its key. */
+export function taskBranchStem(task: { id: string; key: string; title: string }): string {
   return `${TITLE_BRANCH_PREFIX}${branchSlug(task.title) || branchSlug(task.key) || task.id}`;
 }
 
 /** What a new task's branch is named from: its stem, and the names other tasks of its project saved. */
-export type TaskBranchStem = {
-  stem: string;
+export type TaskBranchStem = ({ name: string } | { stem: string }) & {
   savedByAnother: (branch: string) => boolean;
 };
 
 /**
- * A new task's branch (docs/architecture.md, "A task's branch"): `stem`
- * and a hyphen, then the first characters of the task's id, one more for
+ * A started task's own branch, arriving where the task moves with its work
+ * at an exact commit (docs/helper.md, "Moving a started task"). The name is
+ * already the task's, so it is never chosen again there; a branch of that
+ * name there is weighed by `takeLeftoverBranch`.
+ */
+export type MovingTaskBranch = { moving: string };
+
+/** A placed working copy receives the home's final name; older orders carry the task ID's branch. */
+function taskBranchRequest(
+  named: string | TaskBranchStem | undefined,
+  taskId: string,
+): TaskBranchStem | undefined {
+  return typeof named !== "string"
+    ? named
+    : named && named !== defaultTaskBranch(taskId)
+      ? { name: named, savedByAnother: () => false }
+      : undefined;
+}
+
+/**
+ * A retry reuses the marked branch; only the task's own legacy name may
+ * predate a mark, and an unmarked branch in the task's own working copy
+ * `copy` that this start would name stands for one (`branchLeftUnmarked`).
+ */
+export async function branchForWorktree(
+  repoDir: string,
+  taskId: string,
+  named: string | TaskBranchStem | MovingTaskBranch | undefined,
+  targets: (string | null | undefined)[],
+  copy?: string,
+) {
+  const owned = await markedTaskBranch(repoDir, taskId);
+  if (owned) return { branch: owned, mayExist: true };
+  const request =
+    typeof named === "object" && "moving" in named ? named : taskBranchRequest(named, taskId);
+  if (!request) return { branch: defaultTaskBranch(taskId), mayExist: true };
+  const exact = "moving" in request ? request.moving : "name" in request ? request.name : null;
+  if (exact && (targets.includes(exact) || exact === (await defaultBranchName(repoDir))))
+    throw new Error(`${exact} is the branch work goes into. Give this task another branch name.`);
+  // A remote-tracking copy of a moving task's branch, as another task's
+  // fetch here leaves one, is that same branch; a branch of its name here is
+  // weighed where the working copy is made (`takeLeftoverBranch`).
+  if ("moving" in request) return { branch: request.moving, mayExist: true };
+  const left = copy ? await branchLeftUnmarked(repoDir, taskId, request, copy) : undefined;
+  if (left) return { branch: left, mayExist: true };
+  return { branch: await unusedTaskBranch({ taskId, repoDir, ...request }), mayExist: false };
+}
+
+/**
+ * The branch checked out in the task's own working copy `copy`, a checkout
+ * of `repoDir`'s repository, when no other task's mark or saved name claims
+ * it and `request` names it - its written name, or one its stem gives this
+ * task: a start marks the task's branch only after git made it in the copy,
+ * so a quit between the two leaves it so. Undefined for any other copy or
+ * branch.
+ */
+async function branchLeftUnmarked(
+  repoDir: string,
+  taskId: string,
+  request: TaskBranchStem,
+  copy: string,
+): Promise<string | undefined> {
+  if (!existsSync(copy)) return undefined;
+  try {
+    const [top, common, head] = (
+      await git(copy, [
+        "rev-parse",
+        "--path-format=absolute",
+        "--show-toplevel",
+        "--git-common-dir",
+        "--symbolic-full-name",
+        "HEAD",
+      ])
+    ).split("\n");
+    const own = await git(repoDir, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+    // `git -C` walks up to an enclosing repository, so only the root of a checkout of this one counts.
+    if (!top || !common || realpathSync(top) !== realpathSync(copy)) return undefined;
+    if (realpathSync(common) !== realpathSync(own) || !head?.startsWith("refs/heads/"))
+      return undefined;
+    const branch = head.slice("refs/heads/".length);
+    const names = "name" in request ? [request.name] : generatedNames(request.stem, taskId);
+    if (!names.includes(branch) || request.savedByAnother(branch)) return undefined;
+    return (await taskOfBranch(repoDir, branch)) === null ? branch : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * What a branch already in `repoDir` under a moving task's own name means
+ * for its move (docs/helper.md, "Moving a started task"), read without
+ * changing it: `takes` its tip when the task may take it at `head`, as it
+ * belongs to no other task, is checked out in no working copy and holds no
+ * commit `head` lacks; `refused` in words saying what lets the move pass;
+ * `unread` its tip while `head` is not in `repoDir` yet, or not known, so
+ * whether it holds a commit the task lacks is for whoever holds `head` to read.
+ */
+export async function leftoverBranchReading(
+  repoDir: string,
+  taskId: string,
+  branch: string,
+  head: string | undefined,
+): Promise<{ takes: string } | { refused: string } | { unread: string }> {
+  const ref = `refs/heads/${branch}`;
+  const owner = await taskOfBranch(repoDir, branch);
+  if (owner && owner !== taskId)
+    return {
+      refused: englishOf(said("crewmateMoveRefusedBranchOtherTask", { branch })),
+    };
+  const copies = await git(repoDir, ["worktree", "list", "--porcelain"]);
+  // i18n-exempt: Git’s porcelain output uses the literal field name branch in every locale.
+  if (copies.split("\n").includes(`branch ${ref}`))
+    return {
+      refused: englishOf(said("crewmateMoveRefusedBranchCheckedOut", { branch })),
+    };
+  const old = await git(repoDir, ["rev-parse", "--verify", `${ref}^{commit}`]);
+  if (old === head) return { takes: old };
+  if (!head || !(await resolveCommit(repoDir, head))) return { unread: old };
+  if (!(await isAncestor(repoDir, old, head))) return { refused: leftoverHoldsMore(branch) };
+  return { takes: old };
+}
+
+/** A moving task's branch name there holds a commit the task lacks. */
+export function leftoverHoldsMore(branch: string): string {
+  return englishOf(said("crewmateMoveRefusedBranchHoldsMore", { branch }));
+}
+
+/**
+ * Makes `branch`, already in `repoDir` under a moving task's own name, the
+ * task's at `head`, the commit its work arrives at, when
+ * `leftoverBranchReading` says it takes it, so moving it loses nothing.
+ * Otherwise throws in words and leaves it as it was.
+ */
+export async function takeLeftoverBranch(
+  repoDir: string,
+  taskId: string,
+  branch: string,
+  head: string,
+): Promise<void> {
+  const reading = await leftoverBranchReading(repoDir, taskId, branch, head);
+  if ("refused" in reading) throw new Error(reading.refused);
+  // Its work's commits arrive before its working copy is made: a head still missing holds nothing the branch has.
+  if ("unread" in reading) throw new Error(leftoverHoldsMore(branch));
+  if (reading.takes === head) return;
+  // The old value makes git refuse a branch that changed since it was read.
+  await git(repoDir, ["update-ref", `refs/heads/${branch}`, head, reading.takes]);
+}
+
+/**
+ * A written name is final. Only a generated name extends its stem with
+ * a hyphen and the first characters of the task's id, one more for
  * as long as that name is taken - among the project's branches and
  * remote-tracking branches in `repoDir`, or as another task's saved branch
  * (`savedByAnother`). A branch the repository already marks as this
@@ -126,13 +272,22 @@ export type TaskBranchStem = {
 export async function nameTaskBranch(
   input: { taskId: string; repoDir: string | undefined } & TaskBranchStem,
 ): Promise<string> {
-  const { taskId, stem, repoDir } = input;
+  const { taskId, repoDir } = input;
   const mine = repoDir ? await markedTaskBranch(repoDir, taskId) : undefined;
-  if (mine) return mine;
+  return mine ?? unusedTaskBranch(input);
+}
+
+async function unusedTaskBranch(
+  input: { taskId: string; repoDir: string | undefined } & TaskBranchStem,
+): Promise<string> {
+  const { taskId, repoDir } = input;
   const refs = repoDir
-    ? await git(repoDir, ["for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes"])
-        .then((out) => out.split("\n"))
-        .catch(() => [])
+    ? await git(repoDir, [
+        "for-each-ref",
+        "--format=%(refname)",
+        "refs/heads",
+        "refs/remotes",
+      ]).then((out) => out.split("\n"))
     : [];
   const names = new Set<string>();
   for (const ref of refs) {
@@ -141,23 +296,37 @@ export async function nameTaskBranch(
     const remote = /^refs\/remotes\/[^/]+\/(.+)$/.exec(ref);
     if (remote?.[1]) names.add(remote[1]);
   }
-  for (let length = CODE_START; length <= Math.max(CODE_START, taskId.length); length++) {
-    const name = `${stem}-${taskId.slice(0, length)}`;
-    // Git keeps no branch beside branches under a folder of its name.
+  const available = (name: string) => {
     const blocker = [...names].find((other) => name.startsWith(`${other}/`));
     if (blocker)
       throw new Error(
         `The branch ${blocker} blocks ${name}, because git cannot keep a branch and branches under it of one name. Rename ${blocker}, or give this task another branch name.`,
       );
-    const taken =
-      names.has(name) ||
-      [...names].some((other) => other.startsWith(`${name}/`)) ||
-      input.savedByAnother(name);
-    if (!taken) return name;
+    return (
+      !names.has(name) &&
+      ![...names].some((other) => other.startsWith(`${name}/`)) &&
+      !input.savedByAnother(name)
+    );
+  };
+  if ("name" in input) {
+    const refused = branchNameRefusal(input.name);
+    if (refused) throw new Error(refused);
+    if (!available(input.name))
+      throw new Error(`The branch ${input.name} is taken. Give this task another branch name.`);
+    return input.name;
   }
+  for (const name of generatedNames(input.stem, taskId)) if (available(name)) return name;
   throw new Error(
-    `Every branch name from ${stem} for this task is taken in this project. Give this task another branch name.`,
+    `Every branch name from ${input.stem} for this task is taken in this project. Give this task another branch name.`,
   );
+}
+
+/** Every name a stem gives a task, in the order a start tries them: its code one character longer each time. */
+function generatedNames(stem: string, taskId: string): string[] {
+  const names: string[] = [];
+  for (let length = CODE_START; length <= Math.max(CODE_START, taskId.length); length++)
+    names.push(`${stem}-${taskId.slice(0, length)}`);
+  return names;
 }
 
 /**
@@ -177,7 +346,17 @@ export async function markTaskBranch(
   branch: string,
   taskId: string,
 ): Promise<void> {
-  await git(repoDir, ["config", `branch.${branch}.${MARK}`, taskId]);
+  // Several tasks arriving at one home at once mark their branches together (#1587).
+  await withWorktreeFiles(repoDir, () =>
+    git(repoDir, ["config", `branch.${branch}.${MARK}`, taskId]),
+  );
+}
+
+/** Takes the task's mark off `branch`, which stays as an ordinary branch (`adoptTaskBranch`). */
+export async function unmarkTaskBranch(repoDir: string, branch: string): Promise<void> {
+  await withWorktreeFiles(repoDir, () =>
+    git(repoDir, ["config", "--unset-all", `branch.${branch}.${MARK}`]),
+  );
 }
 
 /**
@@ -185,11 +364,19 @@ export async function markTaskBranch(
  * each marked branch, and each `fm/task-<id>` branch by its name. A mark
  * whose branch is gone is not one. Empty when the folder is no repository.
  */
-export async function taskBranches(repoDir: string): Promise<{ branch: string; taskId: string }[]> {
+export async function taskBranches(
+  repoDir: string,
+  signal?: AbortSignal,
+): Promise<{ branch: string; taskId: string }[]> {
   let heads: string;
   try {
-    heads = await git(repoDir, ["for-each-ref", "--format=%(refname)", "refs/heads"]);
-  } catch {
+    heads = await git(
+      repoDir,
+      ["for-each-ref", "--format=%(refname)", "refs/heads"],
+      signal ? { signal } : {},
+    );
+  } catch (error) {
+    if (signal) throw error;
     return [];
   }
   const found = new Map<string, string>();
@@ -201,7 +388,7 @@ export async function taskBranches(repoDir: string): Promise<{ branch: string; t
     if (branch.startsWith(TASK_BRANCH_PREFIX))
       found.set(branch, branch.slice(TASK_BRANCH_PREFIX.length));
   }
-  for (const [branch, taskId] of await marks(repoDir))
+  for (const [branch, taskId] of await marks(repoDir, signal))
     if (existing.has(branch)) found.set(branch, taskId);
   return [...found].map(([branch, taskId]) => ({ branch, taskId }));
 }
@@ -216,17 +403,24 @@ export async function taskOfBranch(repoDir: string, branch: string): Promise<str
 }
 
 /** The branch the repository holds for a task: its marked branch, or `fm/task-<id>`. */
-export async function branchOfTask(repoDir: string, taskId: string): Promise<string> {
-  const found = (await taskBranches(repoDir)).find((entry) => entry.taskId === taskId);
+export async function branchOfTask(
+  repoDir: string,
+  taskId: string,
+  signal?: AbortSignal,
+): Promise<string> {
+  const found = (await taskBranches(repoDir, signal)).find((entry) => entry.taskId === taskId);
   return found?.branch ?? defaultTaskBranch(taskId);
 }
 
-async function marks(repoDir: string): Promise<Map<string, string>> {
+async function marks(repoDir: string, signal?: AbortSignal): Promise<Map<string, string>> {
   const out = await git(
     repoDir,
     ["config", "--null", "--get-regexp", `^branch\\..*\\.${MARK.toLowerCase()}$`],
-    { trim: false },
-  ).catch(() => "");
+    { trim: false, ...(signal ? { signal } : {}) },
+  ).catch((error: unknown) => {
+    if (signal && (error as { code?: number }).code !== 1) throw error;
+    return "";
+  });
   const found = new Map<string, string>();
   const suffix = `.${MARK.toLowerCase()}`;
   for (const entry of out.split("\0")) {

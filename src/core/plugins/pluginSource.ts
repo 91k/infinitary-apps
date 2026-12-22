@@ -56,6 +56,13 @@ export type PluginFetchRequest = {
   spec: string;
   /** A fresh directory the fetch may fill; the caller removes it. */
   workDir: string;
+  /**
+   * The registry an npm pack must name, which an administrator's install
+   * sources chose: given on the command line for the package's scope and
+   * for every other, so the person's own npm settings cannot send it
+   * elsewhere. Absent, npm's own settings choose, as with no policy.
+   */
+  registry?: string;
 };
 
 export type PluginFetcher = (request: PluginFetchRequest) => Promise<FetchedPlugin>;
@@ -74,7 +81,7 @@ export const fetchPluginSource: PluginFetcher = async (request) => {
     case "git":
       return fetchGit(spec, request.workDir, dest);
     case "npm":
-      return fetchNpm(spec, request.workDir, dest);
+      return fetchNpm(spec, request.workDir, dest, request.registry);
   }
 };
 
@@ -108,6 +115,15 @@ async function fetchFolder(spec: string, dest: string): Promise<FetchedPlugin> {
   if (!info?.isDirectory()) throw new PluginSourceError(`There is no folder at ${folder}.`);
   const pinned = await copyPlainTree(folder, dest);
   return { dir: dest, pinned, suggestedId: basename(folder), identity: folder };
+}
+
+/**
+ * The address git would fetch for `address` once the person's own git
+ * settings rewrite it (`url.<base>.insteadOf`): read without reaching the
+ * network, so an install source is judged by where it really goes too.
+ */
+export async function gitFetchAddress(address: string, cwd: string): Promise<string> {
+  return (await git(cwd, ["ls-remote", "--get-url", "--", address])).trim();
 }
 
 async function fetchGit(spec: string, workDir: string, dest: string): Promise<FetchedPlugin> {
@@ -154,8 +170,17 @@ async function fetchGit(spec: string, workDir: string, dest: string): Promise<Fe
   };
 }
 
-async function fetchNpm(spec: string, workDir: string, dest: string): Promise<FetchedPlugin> {
+async function fetchNpm(
+  spec: string,
+  workDir: string,
+  dest: string,
+  registry?: string,
+): Promise<FetchedPlugin> {
   const packed = join(workDir, "packed");
+  const scope = /^(@[^/]+)\//.exec(spec)?.[1];
+  const named = registry
+    ? [`--registry=${registry}`, ...(scope ? [`--${scope}:registry=${registry}`] : [])]
+    : [];
   await mkdir(packed, { recursive: true });
   let stdout: string;
   try {
@@ -172,24 +197,21 @@ async function fetchNpm(spec: string, workDir: string, dest: string): Promise<Fe
         packed,
         "--cache",
         join(workDir, "npm-cache"),
+        ...named,
       ],
       workDir,
     );
   } catch (error) {
     throw new PluginSourceError(`Could not fetch ${spec}: ${firstLine(error)}`);
   }
-  const json = stdout.slice(stdout.indexOf("["));
-  let entry:
-    | { name?: unknown; version?: unknown; filename?: unknown; integrity?: unknown }
-    | undefined;
-  try {
-    [entry] = JSON.parse(json) as NonNullable<typeof entry>[];
-  } catch {
-    throw new PluginSourceError(`Could not read what npm fetched for ${spec}.`);
-  }
-  const { name, version, filename, integrity } = entry ?? {};
+  const { name, version, filename, integrity } = packedEntry(stdout) ?? {};
   if (typeof name !== "string" || typeof version !== "string" || typeof filename !== "string") {
     throw new PluginSourceError(`Could not read what npm fetched for ${spec}.`);
+  }
+  // Under a policy the spec named one registry package: npm packing any other is refused.
+  const at = spec.indexOf("@", 1);
+  if (registry && name !== (at > 0 ? spec.slice(0, at) : spec)) {
+    throw new PluginSourceError(`npm fetched ${name} for ${spec}, which is not the package named.`);
   }
   const unpacked = join(workDir, "unpacked");
   await mkdir(unpacked, { recursive: true });
@@ -205,6 +227,38 @@ async function fetchNpm(spec: string, workDir: string, dest: string): Promise<Fe
     suggestedId: name.replace(/^@[^/]+\//, ""),
     identity: name,
   };
+}
+
+export type PackedEntry = {
+  name?: unknown;
+  version?: unknown;
+  filename?: unknown;
+  integrity?: unknown;
+};
+
+/**
+ * The package `npm pack --json` printed, or undefined when its output is not
+ * JSON. npm 11 and earlier print an array of what they packed; npm 12 prints
+ * an object keyed by package name, whose entries hold arrays of their own, so
+ * the JSON starts at whichever bracket comes first. Anything npm logs before
+ * it is skipped.
+ */
+export function packedEntry(stdout: string): PackedEntry | undefined {
+  const starts = [stdout.indexOf("["), stdout.indexOf("{")].filter((at) => at >= 0);
+  if (starts.length === 0) return undefined;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(stdout.slice(Math.min(...starts)));
+  } catch {
+    return undefined;
+  }
+  const entries: unknown[] = Array.isArray(parsed)
+    ? parsed
+    : parsed !== null && typeof parsed === "object"
+      ? Object.values(parsed)
+      : [];
+  const [entry] = entries;
+  return entry !== null && typeof entry === "object" ? (entry as PackedEntry) : undefined;
 }
 
 async function run(file: string, args: string[], cwd: string): Promise<string> {

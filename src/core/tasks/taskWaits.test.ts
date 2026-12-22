@@ -168,6 +168,37 @@ describe("approved desktop task wait projection", () => {
   });
 });
 
+// The captain's ask to rename the premium level to on demand: the gate keeps its saved ref,
+// bucket:premium, and the record's wait names the level on demand.
+it("names a level gate's wait by the level's word, never its saved value", () => {
+  const db = openInMemoryDatabase();
+  try {
+    const tasks = new TaskService({ db, strict: true });
+    seedTask(tasks, {
+      id: "map",
+      title: "Redraw the harbour map",
+      status: "queued",
+      shape: { kind: "implement", premium_ask: true },
+      gate: { kind: "quota-reset", ref: "bucket:premium" },
+    });
+    const label = () =>
+      taskWaitsOf({ record: mustTask(tasks, "map"), holding: [], since: {}, decision: false }).find(
+        (wait) => wait.kind === "allowance",
+      )?.label;
+    expect(label()).toBe("on demand model allowance");
+    tasks.placement.setGate("map", {
+      kind: "quota-reset",
+      ref: "bucket:premium",
+      cause: "pictures",
+    });
+    expect(label()).toBe("on demand model that reads pictures");
+    tasks.placement.setGate("map", { kind: "quota-reset", ref: "bucket:high", cause: "empty" });
+    expect(label()).toBe("hard model");
+  } finally {
+    db.close();
+  }
+});
+
 // INF-2186 is the approved shared-read seam: adding waits must not introduce per-row reads.
 it("publishes fresh dependency waits from the cached graph and retains untouched row identities", () => {
   const db = openInMemoryDatabase();
@@ -211,8 +242,110 @@ it("publishes fresh dependency waits from the cached graph and retains untouched
   }
 });
 
+// A task header read "Background work" with no time while background work ran: the host
+// knew when it started, and the wait dropped it.
+describe("a job wait with no check-back", () => {
+  it("carries when the work started, and a check-back that owns the wait keeps its own time", () => {
+    const db = openInMemoryDatabase();
+    try {
+      const tasks = new TaskService({ db, strict: true, now: () => 1_000_000 });
+      seedTask(tasks, { id: "work", title: "Build", status: "running" });
+      const record = mustTask(tasks, "work");
+      const started = Date.parse("2026-11-28T00:51:15Z");
+      const waits = taskWaitsOf({
+        record,
+        holding: [],
+        since: {},
+        decision: false,
+        facts: { job: true, timerOwned: false, jobSince: started },
+      });
+      expect(waits.find((wait) => wait.kind === "job")).toEqual({
+        id: "job",
+        kind: "job",
+        label: "Background work",
+        since: started,
+      });
+      const none = taskWaitsOf({
+        record,
+        holding: [],
+        since: {},
+        decision: false,
+        facts: { job: true, timerOwned: false },
+      });
+      expect(none.find((wait) => wait.kind === "job")).not.toHaveProperty("since");
+    } finally {
+      db.close();
+    }
+  });
+  it("keeps an owning check-back's own time over a different job start", () => {
+    const db = openInMemoryDatabase();
+    try {
+      const tasks = new TaskService({ db, strict: true, now: () => 1_000_000 });
+      seedTask(tasks, { id: "work", title: "Publish the website", status: "completed" });
+      tasks.turns.recordReport("work", {
+        text: "Waiting for the website build.",
+        declared: { checkBack: { minutes: 5, waitingFor: "Website build" } },
+      });
+      const waits = taskWaitsOf({
+        record: mustTask(tasks, "work"),
+        holding: [],
+        since: {},
+        decision: false,
+        facts: { job: true, timerOwned: true, jobSince: 123_000 },
+      });
+      const job = waits.find((wait) => wait.kind === "job");
+      expect(job).toMatchObject({
+        label: "Website build",
+        next: { kind: "check-back", at: 1_300_000 },
+      });
+      expect(job?.since).toBe(1_000_000);
+    } finally {
+      db.close();
+    }
+  });
+});
+
 function mustTask(tasks: TaskService, id: string) {
   const record = tasks.get(id);
   if (!record) throw new Error(`Missing task ${id}`);
   return record;
 }
+
+// #357: a stop the crew declared keeps started work in the backlog, and the board's
+// tile, which shows the backlog wait's label, names who stopped it and why.
+it("names a crew stop on the backlog wait the board's tile shows", () => {
+  const db = openInMemoryDatabase();
+  const tasks = new TaskService({ db, strict: true, now: () => 1_000_000 });
+  const protocol = new TaskProtocol({
+    tasks,
+    repos: { get: () => undefined },
+    cards: { listOpen: () => [], snapshot: () => [] },
+    broadcastEvent: () => {},
+    emit: () => {},
+    waitFacts: () => ({ job: false, timerOwned: false }),
+    workPosture: () => ({ state: "idle", reason: "turn" }),
+  });
+  try {
+    seedTask(tasks, { id: "work", title: "Pin the release workflow's runner", status: "idle" });
+    seedTask(tasks, { id: "plain", title: "Read release notes", status: "idle" });
+    const why = "CONTRIBUTING.md says a release workflow change waits for a maintainer";
+    tasks.starts.setQueued("work", "unqueue-task", {
+      actor: "crewmate",
+      reason: why,
+      stop: { by: "crewmate", why, until: "a maintainer replies" },
+    });
+    tasks.starts.setQueued("plain", "unqueue-task", { actor: "captain" });
+    const backlog = (id: string) =>
+      protocol
+        .board()
+        .tasks.find((row) => row.id === id)
+        ?.waits?.find((wait) => wait.kind === "backlog")?.label;
+    expect(backlog("work")).toBe(
+      "Stopped by its crewmate · CONTRIBUTING.md says a release workflow change waits for a maintainer",
+    );
+    expect(backlog("plain")).toBe("Waiting for Start");
+  } finally {
+    protocol.dispose();
+    db.close();
+  }
+});

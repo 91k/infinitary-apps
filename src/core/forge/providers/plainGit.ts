@@ -1,13 +1,20 @@
+import { resolvedWorkBranch } from "@shared/workingBranch";
 import { git } from "../../workspace/git";
-import { type Forge, type ForgeChange, ForgeError, type ForgeLocation } from "../forge";
+import {
+  type Forge,
+  type ForgeChange,
+  ForgeError,
+  type ForgeLocation,
+  type MergeAnswer,
+} from "../forge";
 
 /**
  * A plain Git host (`git`) (the captain's Q4 and Q5, 2026-09-24): a proposed change is the
  * working copy SENT UP as its own branch. It has no number, no page and no
  * checks - the local gate is the evidence - so it reads green with zero
- * checks, and putting it in fast-forwards the default branch onto the
- * checked head and sends that up. The push is never forced: a default
- * branch that moved on since is refused by the host, and the work has to be
+ * checks, and putting it in fast-forwards the branch work goes into onto
+ * the checked head and sends that up. The push is never forced: a branch
+ * that moved on since is refused by the host, and the work has to be
  * brought up to date first.
  *
  * Every call is git against the repository's own `origin`, with prompts
@@ -25,6 +32,7 @@ export class PlainGitForge implements Forge {
   constructor(
     readonly location: ForgeLocation & { place: string | null },
     private readonly approvedOrigin?: string | null,
+    private readonly workingBranch?: string | null,
   ) {
     this.kind = location.kind;
     this.host = location.host;
@@ -78,7 +86,7 @@ export class PlainGitForge implements Forge {
     return { items: [] };
   }
 
-  async putIn(change: ForgeChange, headSha: string): Promise<undefined> {
+  async putIn(change: ForgeChange, headSha: string): Promise<MergeAnswer> {
     const current = await this.changeFor(change.branch);
     if (!current) {
       throw new ForgeError("not-found", `${change.branch} is no longer where the project lives`);
@@ -89,10 +97,15 @@ export class PlainGitForge implements Forge {
         `${change.branch} moved to ${current.headSha} after the checks read ${headSha}`,
       );
     }
-    const target = await this.defaultBranch();
+    const target = await resolvedWorkBranch(this.workingBranch, () => this.defaultBranch());
+    // Read before the push, which is never forced: it lands only as a
+    // fast-forward from what the host holds then, so every commit from
+    // here to the head is one the checked head carries. A push someone
+    // made in between that the head already holds is in that range too.
+    const before = (await this.changeFor(target))?.headSha;
     await this.assertWriteRoute();
     await this.run(["push", "origin", `${headSha}:refs/heads/${target}`]);
-    return undefined;
+    return { sha: headSha, ...(before ? { from: before } : {}) };
   }
 
   async close(change: ForgeChange): Promise<void> {

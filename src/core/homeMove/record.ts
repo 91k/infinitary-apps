@@ -20,10 +20,20 @@ import { encodeClaudeProjectDir } from "../claude/claudeTranscript";
 export const HOME_MOVING = "home-moving";
 
 /**
+ * The folder in the work folder where a move's files wait until it arrives,
+ * and its arrival is kept after; a removal takes it (`cleanUp`).
+ */
+export const HOME_ARRIVING_DIR = "home-arriving";
+
+/** The record in a move's folder of `HOME_ARRIVING_DIR`, laid out as the data folder it came from. */
+export const ARRIVING_FILES = "files";
+
+/**
  * The record a home move carries (docs/devices.md, "Moving the first
  * mate"): the first mate's own data - its database and knowledge, the
  * crew's conversations, cards, evidence and kept answers, integrations'
- * settings, plugins, the personal workspace, the first mate's and the
+ * settings, plugins, the personal workspace and the files its panels kept
+ * (a panel's store names them), the first mate's and the
  * supervision's conversations, attachments - and the home's identity and
  * device list, so every device trusts the new home with no new link.
  *
@@ -43,7 +53,9 @@ export const RECORD_ROOTS = [
   "integrations",
   "private-sites.json",
   "plugins",
+  "hooks",
   "fleet/personal",
+  "panel-files",
   "firstmate",
   "supervision",
   "overflow",
@@ -56,10 +68,14 @@ export const RECORD_ROOTS = [
   "devices/removing.json",
   "devices/removed.json",
   "devices/systems.json",
+  "devices/android.json",
   "devices/names.json",
+  "devices/abilities.json",
   "devices/pushes.json",
+  "devices/push-fcm.json",
   "devices/push-withdrawals.json",
   "devices/push-letters.json",
+  "devices/push-home.json",
   "devices/standbys.json",
   "devices/standby-locks.json",
   "devices/standby-secrets.json",
@@ -102,7 +118,7 @@ export const CLAUDE_FOLDERS = [
 export const CLAUDE_PREFIX = "claude";
 
 /** A task's own folders that are this computer's only: its temporary files and a move's packs. */
-const SKIPPED_IN_TASK = new Set(["temp", "move"]);
+export const SKIPPED_IN_TASK = new Set(["temp", "move"]);
 
 /** What SQLite keeps beside a database, which a database's own backup already holds. */
 export const DATABASE_SIDECARS = ["-wal", "-shm", "-journal"] as const;
@@ -161,7 +177,10 @@ export function listRecord(
 export const WALK_SLICE_MS = 8;
 
 /** How the walk is paced: `sliceMs` is `WALK_SLICE_MS` unless a test stands in a shorter one. */
-export type WalkOptions = { kinds?: boolean; sliceMs?: number };
+export type WalkOptions = {
+  kinds?: boolean;
+  sliceMs?: number;
+};
 
 /**
  * The same walk as `listRecord`, handing each file to `each` and giving the
@@ -175,14 +194,16 @@ export async function walkRecordInTurns(
   each: (entry: RecordEntry) => void,
   { sliceMs = WALK_SLICE_MS, ...options }: WalkOptions = {},
 ): Promise<void> {
-  let since = performance.now();
-  for (const entry of recordEntries(userData, claudeDir, options)) {
-    each(entry);
-    if (performance.now() - since >= sliceMs) {
-      await new Promise((resolve) => setImmediate(resolve));
-      since = performance.now();
+  const entries = recordEntries(userData, claudeDir, options);
+  const turn = (): boolean => {
+    const since = performance.now();
+    for (let next = entries.next(); !next.done; next = entries.next()) {
+      each(next.value);
+      if (performance.now() - since >= sliceMs) return true;
     }
-  }
+    return false;
+  };
+  while (turn()) await new Promise((resolve) => setImmediate(resolve));
 }
 
 /** Every file of the record, as `listRecord` answers it, read by `walkRecordInTurns`. */

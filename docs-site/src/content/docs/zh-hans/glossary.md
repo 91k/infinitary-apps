@@ -1,5 +1,145 @@
 ---
-source: 7e9417b77cb76760
+source:
+  start:
+    "9049a0f0cef107e9"
+  "#a":
+    "b26f416c8da4462a"
+  "#activity":
+    "017caf22c8952697"
+  "#allowance":
+    "714d4bbd5bb2cfd0"
+  "#ask-before-merging":
+    "838723287bf71ba1"
+  "#automation":
+    "9eebe2d9a6562b50"
+  "#b":
+    "2dbc72f49fb0f3cb"
+  "#backlog":
+    "6f7a45c843430897"
+  "#batch":
+    "8aa16ce99fa6c2d7"
+  "#branch":
+    "e80865a3e3b5f55c"
+  "#c":
+    "81e5853c57094bca"
+  "#card":
+    "7bd89480b1d24838"
+  "#checks":
+    "e542e50d6aa8029f"
+  "#command-search":
+    "001dfbc63854a9cf"
+  "#computer-that-runs-work":
+    "82b7a5cbc6db7522"
+  "#computer-where-your-first-mate-lives":
+    "83a7f690d4e71aa8"
+  "#controlling":
+    "25ff0e7c86001454"
+  "#copy-of-your-first-mate":
+    "be61dea015d1c5e3"
+  "#crews-browser":
+    "0349846d2bc43163"
+  "#crewmate":
+    "39b92f4bb1bc4e9f"
+  "#d":
+    "ebc0a774ae62ad58"
+  "#decision":
+    "f7746dafcb680bde"
+  "#diagnostics":
+    "022a8fd60e082aaf"
+  "#f":
+    "ee8f8ab2a8017f06"
+  "#first-mate":
+    "1842816336fe15b9"
+  "#focus":
+    "40779bbd8e3a0ab7"
+  "#h":
+    "3e359f99e0b16e95"
+  "#home":
+    "d1c1bbcc980f76e1"
+  "#i":
+    "fb682d58afe0a6c2"
+  "#integration":
+    "31f6db3de6fc08fd"
+  "#k":
+    "958a3a35ab8b7aa2"
+  "#knowledge":
+    "efcd496b51396b92"
+  "#m":
+    "9f282abb56c3ed1e"
+  "#merge":
+    "cdd90e372cb4bc6f"
+  "#merge-card":
+    "55808c5e7e4d49cb"
+  "#message-box":
+    "fc074243970381c4"
+  "#n":
+    "3ba9355babb0a33f"
+  "#note":
+    "f40a336f3f0f8a4f"
+  "#o":
+    "3a90b48b16f0c6f5"
+  "#out-of-reach":
+    "bc6e8109702271f6"
+  "#p":
+    "6c66242a52eda500"
+  "#panel":
+    "e32ad6a4ac671a03"
+  "#personal-context":
+    "8bc5b214ad3cdcbd"
+  "#plan":
+    "0dc05d8fac256c31"
+  "#private-sites":
+    "d242df58a8ef70b9"
+  "#project":
+    "7b6ff2df7e14b465"
+  "#project-files":
+    "fbd3d089994fe8b8"
+  "#pull-request":
+    "72007872944e1c2d"
+  "#put-aside":
+    "d0cc4adbe5198d91"
+  "#q":
+    "c78e4bb9b92646c0"
+  "#queued":
+    "b214c89724953d29"
+  "#r":
+    "b2aa9c0b80cddc08"
+  "#record":
+    "cff062b569e3b3e3"
+  "#repository":
+    "b513a36b4fa0a72a"
+  "#rigor":
+    "e8c3ba9e26d8286d"
+  "#runbook":
+    "abf91c2cb196e25d"
+  "#s":
+    "d29b2c95197d1c92"
+  "#secret":
+    "ed678cca56a51457"
+  "#signed-in-sites":
+    "2351c3627608cfc8"
+  "#standing-direction":
+    "d15c59cf2426df2f"
+  "#subscription":
+    "d90a3416b6a35fd7"
+  "#t":
+    "4f2b8dac8632a07d"
+  "#tag":
+    "4a071ee377be71e9"
+  "#take-over":
+    "15b808858a363fc6"
+  "#task":
+    "bc882632075774be"
+  "#task-board":
+    "b4b120a22e0f5ee7"
+  "#thread":
+    "8c87d9a34ac8bb94"
+  "#w":
+    "e30e2ccdd1a9824d"
+  "#waiting-on-you":
+    "4ad8ca4404e95956"
+  "#working-copy":
+    "bea8f1f732cf43c1"
 title: 术语表
 description: Infinitary 中带有特定含义的词，每个词用一两句话说明，并附上解释它的页面链接。
 ---
@@ -86,12 +226,12 @@ description: Infinitary 中带有特定含义的词，每个词用一两句话�
 ### 控制中（Controlling） {#controlling}
 
 你添加的另一台电脑在那里打开 Infinitary 时所做的事：它显示大副所在电脑上的大副。
-它窗口顶部会显示“控制大副：”和那台电脑的名称。
+它窗口顶部会在一个圆点后显示那台电脑的名称；把指针停在圆点上，或用 Tab 移到它上面，就能看到“正在控制”和那个名称。
 请参阅[你的其他电脑](/zh-hans/your-other-computers/#control-your-first-mate-from-another-computer)。
 
 ### 大副的副本（Copy of your first mate） {#copy-of-your-first-mate}
 
-由一台运行工作的电脑保存的、你的大副记录的实时副本，使那台电脑可以[接手](#take-over)。
+由一台打开了 **可以运行你的大副** 的电脑保存的、你的大副记录的实时副本，使那台电脑可以[接手](#take-over)。
 请参阅[你的其他电脑](/zh-hans/your-other-computers/#keep-a-copy-on-another-computer)。
 
 ### 船员的浏览器（Crew's browser） {#crews-browser}
@@ -222,6 +362,12 @@ description: Infinitary 中带有特定含义的词，每个词用一两句话�
 每个任务都属于一个项目。
 请参阅[项目](/zh-hans/projects/)。
 
+### 项目文件（Project files） {#project-files}
+
+仓库顶层的 `.infinitary` 文件夹，里面是参与这个仓库的每个人共用的设置和自动化。
+Infinitary 从默认分支读取它，其中的新自动化会等你把它打开。
+请参阅[项目文件](/zh-hans/project-files/)。
+
 ### 拉取请求（Pull request） {#pull-request}
 
 在你的项目托管处（例如 GitHub 或 GitLab）提出的、请求合并的改动，它的检查在那里运行。
@@ -284,7 +430,9 @@ Infinitary 不会再次显示它的值，你的大副和你的船员也都拿不
 ### 长期指引（Standing direction） {#standing-direction}
 
 用你自己的话说明从现在起你希望工作怎样进行，由你的大副保存并遵循。
-它适用于所有地方，或只适用于一个项目。
+适用于一个项目的指引，由大副和该项目任务上的每个船员阅读。
+**仅限大副** 的指引只由大副阅读。
+**所有地方** 的指引由大副和每个项目的每位船员阅读。
 请参阅[知识](/zh-hans/knowledge/#give-a-standing-direction)。
 
 ### 订阅（Subscription） {#subscription}
@@ -303,7 +451,7 @@ Infinitary 不会再次显示它的值，你的大副和你的船员也都拿不
 
 ### 接手（Take over） {#take-over}
 
-在大副所在的电脑无法联系时，在保存着它副本的电脑上启动你的大副。
+在运行你的大副的电脑无法联系时，在一台可以运行它的电脑上，从它保存的副本启动你的大副。
 只有你的点击才会启动它。
 请参阅[你的其他电脑](/zh-hans/your-other-computers/#take-over)。
 

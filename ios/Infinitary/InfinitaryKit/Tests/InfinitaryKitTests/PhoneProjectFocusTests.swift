@@ -11,6 +11,7 @@ struct PhoneProjectFocusTests {
         let one: PhoneBoard
         let lines: [Line]
         let pills: Pills
+        let lights: [Lit]
         let shown: Bool
         let oneShown: Bool
         let held: [Held]
@@ -20,8 +21,9 @@ struct PhoneProjectFocusTests {
         let holds: [Holds]
     }
     private struct Line: Decodable { let kind: String; let taskKey: String?; let text: String; let at: Double }
-    private struct Pills: Decodable { let projects: [Pill]; let waiting: Int; let working: Int }
-    private struct Pill: Decodable { let id: String; let key: String; let name: String; let waiting: Int; let working: Int }
+    private struct Pills: Decodable { let projects: [Pill]; let waiting: Int; let working: Int; let idle: Int }
+    private struct Pill: Decodable { let id: String; let key: String; let name: String; let waiting: Int; let working: Int; let idle: Int }
+    private struct Lit: Decodable { let id: String; let light: String? }
     private struct Held: Decodable { let saved: String?; let held: String?; let oneHeld: String? }
     private struct Elsewhere: Decodable { let focus: String?; let waiting: Int }
     private struct Kept: Decodable { let focus: String?; let lines: [String] }
@@ -36,12 +38,25 @@ struct PhoneProjectFocusTests {
         let mac = try fixture()
         let pills = PhoneProjectFocus.pills(mac.board)
         #expect(pills.projects == mac.pills.projects.map {
-            PhoneProjectFocus.Pill(id: $0.id, key: $0.key, name: $0.name, waiting: $0.waiting, working: $0.working)
+            PhoneProjectFocus.Pill(id: $0.id, key: $0.key, name: $0.name, waiting: $0.waiting, working: $0.working, idle: $0.idle)
         })
         #expect(pills.waiting == mac.pills.waiting)
         #expect(pills.working == mac.pills.working)
+        #expect(pills.idle == mac.pills.idle)
         #expect(pills.shown == mac.shown)
         #expect(PhoneProjectFocus.pills(mac.one).shown == mac.oneShown)
+    }
+
+    /// INF-9261, the captain's "Split by color: ember counts crew working now, cyan the rest": each task reads working
+    /// now, idle or neither as the Mac's `workingLightOf` reads it.
+    @Test func eachTaskCountsByItsRowMarkAsTheMacsDoes() throws {
+        let mac = try fixture()
+        let tasks = Dictionary(uniqueKeysWithValues: mac.board.tasks.map { ($0.id, $0) })
+        for reading in mac.lights {
+            let task = try #require(tasks[reading.id])
+            let light = PhoneProjectFocus.light(task).map { $0 == .now ? "now" : "idle" }
+            #expect(light == reading.light, "\(reading.id)")
+        }
     }
 
     @Test func aSavedFocusHoldsAsTheMacsDoes() throws {
@@ -80,6 +95,18 @@ struct PhoneProjectFocusTests {
             let before = mac.cards.filter { PhoneProjectFocus.holdsBack($0, focus: reading.focus, board: nil) }.map(\.id)
             #expect(before == reading.beforeBoard, "\(reading.focus ?? "none") before the board is read")
         }
+    }
+
+    /// The captain's ask that a project focus scope the pending decisions (docs/project-focus.md): the Conversation's
+    /// Waiting on you leaves out the cards the focus holds off Home.
+    @Test func waitingOnYouLeavesOutTheCardsTheFocusHoldsBack() throws {
+        let mac = try fixture()
+        let every = PhoneConversation.waiting(mac.cards).map(\.id)
+        for reading in mac.holds {
+            let waiting = PhoneConversation.waiting(mac.cards, focus: reading.focus, board: mac.board).map(\.id)
+            #expect(waiting == every.filter { !reading.held.contains($0) }, "\(reading.focus ?? "none")")
+        }
+        #expect(mac.holds.contains { !$0.held.isEmpty && $0.held.contains(where: every.contains) })
     }
 
     /// INF-2820 piece 3: Home keeps the stack's order less the held cards; a card pointed at comes forward under the focus

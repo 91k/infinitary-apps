@@ -45,12 +45,14 @@ export type FirstmateWakeKind =
   | "freeze-recorded"
   | "panel-update-asked"
   | "move-space-asked"
+  | "computer-move-unfinished"
   | "panel-reads-failing"
   | "panel-reads-asked"
   | "team-queue-left"
   | "automation-looks-failing"
   | "project-files-faulty"
   | "validation-question-stale"
+  | "validation-gaps-decided"
   | "idle-stall"
   | "backlog-news"
   | "next-move"
@@ -60,6 +62,7 @@ export type FirstmateWakeKind =
   | "outage-still-down"
   | "outage-recovered"
   | "provider-stuck"
+  | "crash-held"
   | "provider-cut-off"
   | "provider-back"
   | "job-bound"
@@ -86,11 +89,17 @@ export type FirstmateWakeKind =
   | "queued-started"
   | "queued-start-failed"
   | "asked-start-waits"
+  | "spent-start"
   | "captain-start"
+  | "ready-start"
   | "firstmate-task-handed"
   | "event-watch-gone"
+  | "steps-moment-unsaid"
+  | "moments-unsaid"
   | "dead-gate"
+  | "captain-hold-ended"
   | "nothing-merged"
+  | "tag-projects"
   | "plan-unfiled"
   | "plan-parts-wait"
   | "reasoning-wait"
@@ -98,7 +107,9 @@ export type FirstmateWakeKind =
   | "named-model-wait"
   | "computer-left-out"
   | "project-setup"
+  | "forge-sign-in"
   | "device-add"
+  | "terminal-step"
   | "project-change"
   | "scheduled"
   | "welcome"
@@ -107,7 +118,8 @@ export type FirstmateWakeKind =
   | "model-unasked"
   | "seat-moved"
   | "taken-back"
-  | "directions-to-confirm";
+  | "directions-to-confirm"
+  | "direction-until-unmet";
 
 /**
  * The first mate's kinds each wake family words, read from the family's own
@@ -151,16 +163,21 @@ export type CorrectionWakeKind =
   | "kept-project-direction";
 
 /**
- * Batches of your own have their own byte-exact cases: the hold the first
- * mate hears, a crewmate's send-back, the steer that its approved change
- * waits in a line (the batch line or the host's merge queue), and the notices
+ * Batches of your own have their own byte-exact cases: the hold, the stuck batch, the batch no
+ * check started on and the batch whose checks passed that has not merged that the first mate
+ * hears, a crewmate's send-back, the steer that its
+ * approved change waits in a line (the batch line or the host's merge queue), and the notices
  * that an ended approval took a change out of that line.
  */
 export type OwnBatchWakeKind =
   | "batch-held"
+  | "batch-stalled"
+  | "batch-no-checks"
+  | "batch-unmerged"
   | "batch-sent-back"
   | "batch-rebuild"
   | "batch-trial-failed"
+  | "batch-trial-not-started"
   | "approval-left-line"
   | "batch-clash-merged"
   | "merge-line";
@@ -225,12 +242,16 @@ export type WordsCases<Kinds extends WakeKind> = {
 const UNKNOWN_WAKE = "a wake this version cannot word";
 
 /** One test per case: its words are the pinned bytes, and never the unknown wake. */
-export function pinWakeWords<Kinds extends WakeKind>(title: string, cases: WordsCases<Kinds>) {
+export function pinWakeWords<Kinds extends WakeKind>(
+  title: string,
+  cases: WordsCases<Kinds>,
+  timeZone?: string,
+) {
   describe(title, () => {
     for (const [kind, each] of Object.entries(cases) as [string, WordsCase<Kinds>[]][]) {
       for (const one of each) {
         it(`${kind}: ${one.name}`, () => {
-          const words = renderWake(one.wake);
+          const words = timeZone ? renderWake(one.wake, { timeZone }) : renderWake(one.wake);
           expect(words).not.toContain(UNKNOWN_WAKE);
           expect(words).toBe(one.words);
         });

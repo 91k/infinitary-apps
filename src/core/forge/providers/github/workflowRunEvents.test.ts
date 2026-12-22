@@ -3,6 +3,10 @@ import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import type { FmEvent } from "@shared/events";
 import { afterEach, describe, expect, it } from "vitest";
+import {
+  SECONDARY_BODY,
+  SECONDARY_HEADERS,
+} from "../../../../../tests/helpers/githubRateLimitAnswers";
 import { scratchDir } from "../../../../../tests/helpers/scratchDirs";
 import {
   githubIntegration,
@@ -191,13 +195,16 @@ async function setup() {
   /**
    * What GitHub holds now, newest first as it lists runs. `moved` answers
    * the old address with GitHub's redirect to the repository by its number;
-   * `gone` answers every read of the repository's runs with GitHub's 404.
+   * `gone` answers every read of the repository's runs with GitHub's 404;
+   * `limited` answers every read of a repository with GitHub's recorded
+   * refusal for its secondary rate limit.
    */
   const github = {
     runs: [BEFORE, PASSING] as StandInRun[],
     jobs: new Map<number, unknown[]>(),
     moved: false,
     gone: false,
+    limited: false,
   };
   const sent: string[] = [];
   const server = createServer(async (req, res) => {
@@ -219,6 +226,11 @@ async function setup() {
         .slice(0, Number(query.get("per_page") ?? 30));
       json({ total_count: workflow_runs.length, workflow_runs });
     };
+    if (github.limited && url.pathname.startsWith("/repos/")) {
+      res.writeHead(403, SECONDARY_HEADERS);
+      res.end(SECONDARY_BODY);
+      return;
+    }
     if (github.moved && url.pathname.startsWith(`/repos/${OLD_REPO}/`)) {
       const rest = url.pathname.slice(`/repos/${OLD_REPO}`.length);
       res.writeHead(301, {
@@ -354,7 +366,7 @@ async function setup() {
 const MAIN_VERIFY = { repository: REPO, workflow: "verify.yml", branch: "main" };
 
 describe("GitHub's workflow run events (INF-2146)", () => {
-  it("lists both events with the repository, workflow and branch as filters", async () => {
+  it("lists each run event with the repository, workflow and branch as filters", async () => {
     const { integrations } = await setup();
     const listened = integrations.listenable("github", "workflow_run_failed");
     expect(listened).toMatchObject({ label: "A workflow run fails", every: 2 });
@@ -365,6 +377,9 @@ describe("GitHub's workflow run events (INF-2146)", () => {
     ]);
     expect(integrations.listenable("github", "workflow_run_finished")?.label).toBe(
       "A workflow run finishes",
+    );
+    expect(integrations.listenable("github", "workflow_run_succeeded")?.label).toBe(
+      "A workflow run succeeds",
     );
   });
 
@@ -464,6 +479,43 @@ describe("GitHub's workflow run events (INF-2146)", () => {
     );
   });
 
+  // Issue #1353: a step that must wait for a workflow to succeed had only
+  // "finishes", which brought its card back after a failed run too.
+  it("tells a run that succeeds once it ends, and never one that ends failed", async () => {
+    const { github, tick, served, rule } = await setup();
+    rule("workflow_run_succeeded", { repository: REPO, workflow: "verify", branch: "main" });
+    await tick();
+    github.runs.unshift(red(false));
+    github.jobs.set(RED_ID, RED_JOBS_RUNNING);
+    await tick();
+    github.runs[0] = red(true);
+    github.jobs.set(RED_ID, RED_JOBS_ENDED);
+    await tick();
+    expect(served()).toEqual([]);
+    github.runs.unshift(
+      run(40900000002, {
+        head_sha: "f".repeat(40),
+        created_at: "2026-10-31T16:40:00Z",
+        status: "in_progress",
+        conclusion: null,
+      }),
+    );
+    await tick();
+    expect(served()).toEqual([]);
+    github.runs[0] = run(40900000002, {
+      head_sha: "f".repeat(40),
+      created_at: "2026-10-31T16:40:00Z",
+      conclusion: "success",
+    });
+    await tick();
+    await tick();
+    expect(served()).toHaveLength(1);
+    expect(served()[0]).toContain(
+      `Run 40900000002 of workflow "verify" (.github/workflows/verify.yml) in ${REPO} on branch main, from workflow_dispatch: ended success, attempt 1, at version ${"f".repeat(40)}.`,
+    );
+    expect(served()[0]).not.toContain(String(RED_ID));
+  });
+
   it("follows a repository that moved, telling its red run under its new name", async () => {
     const { github, tick, served, rule, scheduler } = await setup();
     github.moved = true;
@@ -508,6 +560,33 @@ describe("GitHub's workflow run events (INF-2146)", () => {
     github.gone = false;
     await tick();
     expect(again.lookingFails(again.rule(record.id))).toBeUndefined();
+  });
+
+  // INF-16087: GitHub asks a caller its secondary rate limit refused to
+  // wait at least a minute, longer while it keeps refusing.
+  it("waits out GitHub's secondary rate limit for every rule on the sign-in, twice as long each time it repeats, then tells the red run", async () => {
+    const { github, sent, tick, served, rule } = await setup();
+    rule("workflow_run_failed", MAIN_VERIFY);
+    rule("workflow_run_finished", { repository: REPO });
+    await tick();
+    github.runs.unshift(red(true));
+    github.jobs.set(RED_ID, RED_JOBS_ENDED);
+    github.limited = true;
+    // The minutes, from the first refusal's tick, at which the app read GitHub.
+    const read: number[] = [];
+    for (let minute = 0; minute <= 14; minute += 2) {
+      const before = sent.length;
+      await tick();
+      if (sent.length > before) read.push(minute);
+    }
+    // Each wait doubles from one minute, and a look goes on the rules' next
+    // two-minute tick after it: refused at 0, 2, 4 and 8, held until 16.
+    expect(read).toEqual([0, 2, 4, 8]);
+    expect(served()).toEqual([]);
+    github.limited = false;
+    await tick();
+    expect(served()).toHaveLength(2);
+    for (const told of served()) expect(told).toContain(`Run ${RED_ID} of workflow "verify"`);
   });
 
   it("refuses a rule that names no repository", async () => {

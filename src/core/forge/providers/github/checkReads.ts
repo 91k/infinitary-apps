@@ -9,6 +9,7 @@ import {
   isSignInForgeFailure,
   isTransientForgeFailure,
 } from "../../forge";
+import { readBranchCheckRules } from "./branchRules";
 
 type CheckRunJson = {
   id?: number;
@@ -22,8 +23,7 @@ type CheckRunJson = {
   completed_at?: string | null;
 };
 
-/** A commit status: posted at `created_at`, last changed at `updated_at`. */
-type MacRecoveryJob = {
+type ActionsJob = {
   id: number;
   name: string;
   run_id: number;
@@ -33,8 +33,18 @@ type MacRecoveryJob = {
   runner_id?: number | null;
   runner_name?: string | null;
   steps?: unknown[];
-  labels?: string[];
 };
+
+/** A job GitHub cancelled before a runner took it: no runner and no steps. */
+function neverStarted(job: ActionsJob) {
+  return (
+    job.status === "completed" &&
+    job.conclusion === "cancelled" &&
+    !job.runner_id &&
+    !job.runner_name &&
+    job.steps?.length === 0
+  );
+}
 
 type StatusJson = {
   id?: number;
@@ -67,12 +77,25 @@ type SuiteRunJson = {
 /** The events whose runs are a change's own checks: a push to its branch, or its pull request. */
 const CANCELLED_EVENTS = new Set(["push", "pull_request", "pull_request_target"]);
 
+// i18n-exempt: generic GitHub Actions same-attempt allocation-recovery protocol
+const ALLOCATION_RECOVERY_MARKER = "[infinitary-recovery]";
+// i18n-exempt: generic GitHub Actions same-attempt allocation-recovery annotation format
+const ALLOCATION_RECOVERY_NOTICE =
+  /^infinitary-recovered:\s*([0-9]+->[0-9]+(?:\s*,\s*[0-9]+->[0-9]+)*)$/;
+// i18n-exempt: matches GitHub's own annotation for an unplaced hosted runner, never drawn
+const HOSTED_RUNNER_NOT_ACQUIRED = "The job was not acquired by Runner of type hosted";
+
 type RunRepository = { id?: number; full_name?: string };
 
 type BranchRequest = {
   number: number;
   head: { ref: string; sha?: string; repo?: RunRepository | null };
+  state?: string;
+  merged_at?: string | null;
 };
+
+/** The events whose runs are a pull request's own checks (INF-1891). */
+const REQUEST_EVENTS = new Set(["pull_request", "pull_request_target"]);
 
 function repositoryMatch(
   run: RunRepository | null | undefined,
@@ -142,24 +165,22 @@ export class GitHubChecks {
     const workflows = workflowRuns?.workflow_runs ?? [];
     const listedSuites = new Set(workflows.map((run) => run.check_suite_id));
     const scopedSuites = new Set(scoped.map((run) => run.check_suite_id));
-    const jobs =
-      change.number === undefined
-        ? runs.items
-        : runs.items.filter((job) => {
-            if (job.check_suite && listedSuites.has(job.check_suite.id))
-              return scopedSuites.has(job.check_suite.id);
-            if (job.pull_requests?.length)
-              return job.pull_requests.some((pull) => pull.number === change.number);
-            if (job.app?.slug !== "github-actions") return true;
-            problem ??= unattributed;
-            return false;
-          });
+    const jobs = runs.items.filter((job) => {
+      if (job.check_suite && listedSuites.has(job.check_suite.id))
+        return scopedSuites.has(job.check_suite.id);
+      if (change.number === undefined) return true;
+      if (job.pull_requests?.length)
+        return job.pull_requests.some((pull) => pull.number === change.number);
+      if (job.app?.slug !== "github-actions") return true;
+      problem ??= unattributed;
+      return false;
+    });
     const recovered =
       change.branch.startsWith(BATCH_BRANCH_PREFIX) && change.number !== undefined
-        ? await this.readMacRecovery(jobs, scoped)
+        ? await this.readAllocationRecovery(jobs, scoped)
         : new Map<number, ForgeCheckState>();
     const read: ForgeCheck[] = [
-      ...this.withoutSupersededRuns(jobs, scoped, recovered),
+      ...(await this.withoutSupersededRuns(jobs, scoped, recovered)),
       ...statuses.items.map((status) => {
         const state = STATUS_STATES[status.state] ?? ("pending" as const);
         // A status starts when it was first posted; a settled one finished at its last change.
@@ -172,14 +193,28 @@ export class GitHubChecks {
         };
       }),
     ];
+    read.push(...jobless(scoped, runs.items));
+    if (change.number !== undefined && change.base)
+      read.push(
+        ...(await this.unreported(change.number, change.base, [
+          ...runs.items.map((run) => run.name),
+          ...statuses.items.map((status) => status.context),
+        ])),
+      );
     for (const run of scoped) {
-      if (run.status !== "completed") {
+      // A later run that passed decides an unfinished one, as it sets aside a
+      // job that never started: GitHub can leave a run it created during an
+      // outage queued with no job for good, refusing to cancel or delete it
+      // (INF-16066). Only a pass stands behind the drop: a later run cancelled
+      // before any job holds no check that would hold the version in its place.
+      if (run.status !== "completed" && !laterRuns(run, scoped).some(passed)) {
         read.push({
           name: `${run.name ?? "workflow"} (run ${run.run_number})`,
           state: "pending",
           summary: true,
           run: run.id,
           workflow: run.workflow_id,
+          ...(run.name ? { workflowName: run.name } : {}),
           event: run.event,
           ...checkTimes(run.run_started_at, null),
         });
@@ -195,6 +230,50 @@ export class GitHubChecks {
         workflowRuns !== null &&
         (workflowRuns.total_count ?? workflows.length) <= workflows.length,
     };
+  }
+
+  /**
+   * What the base branch's rules wait for that has not reported at this
+   * version (#1939), each held without a watch (`ForgeCheck.expected`): a
+   * check a `required_status_checks` rule names with no check run or status
+   * of that name, and a tool a `code_scanning` rule waits on with no check
+   * run of its name while GitHub reads the pull request blocked, since a
+   * passing scan leaves its check and a scan's merge protection shows only in
+   * that state. GitHub's page shows the first as expected and waiting for
+   * its status, as when Actions is off and its workflow never runs.
+   */
+  private async unreported(number: number, base: string, reported: string[]) {
+    const rules = await readBranchCheckRules(this.options.repoPath, base, this.options.pages);
+    const seen = new Set(reported);
+    const held: ForgeCheck[] = [];
+    for (const context of rules.required)
+      if (!seen.has(context)) {
+        seen.add(context);
+        held.push({
+          name: context,
+          state: "neutral",
+          manual: true,
+          expected: true,
+          // i18n-exempt: served to the crew in a check reading
+          detail: `A rule on ${base} requires this check, and no check run or status of this name has reported at this version.`,
+        });
+      }
+    const scans = rules.codeScanning.filter((tool) => !seen.has(tool));
+    if (scans.length === 0) return held;
+    const pull = (await this.options.read(`${this.options.repoPath}/pulls/${number}`)) as {
+      mergeable_state?: string;
+    } | null;
+    if (pull?.mergeable_state !== "blocked") return held;
+    for (const tool of scans)
+      held.push({
+        name: tool,
+        state: "neutral",
+        manual: true,
+        expected: true,
+        // i18n-exempt: served to the crew in a check reading
+        detail: `A code scanning rule on ${base} waits for ${tool}'s results, ${this.options.place} reads the pull request blocked, and no check run of this name has reported at this version.`,
+      });
+    return held;
   }
 
   /**
@@ -240,11 +319,13 @@ export class GitHubChecks {
    * tool started on the branch by hand, or a schedule. A batch's branch is one
    * the app itself pushed, so the run its push started counts as much as its
    * request's (docs/forge.md, "Batches of your own"). A branch's own checks,
-   * read with no number, keep every run at its version. GitHub can omit the PR
-   * links even for same-repository Actions runs.
+   * read with no number, keep every run at its version but a closed, unmerged
+   * pull request's (`withoutClosedRequests`). GitHub can omit the PR links
+   * even for same-repository Actions runs.
    */
   private async scopeWorkflows(change: ForgeChange, head: string, runs: SuiteRunJson[]) {
-    if (change.number === undefined) return { runs, ambiguous: false };
+    if (change.number === undefined)
+      return { runs: await this.withoutClosedRequests(head, runs), ambiguous: false };
     const { source } = this.options;
     const sameSource = (repo: string | undefined) => repo?.toLowerCase() === source.toLowerCase();
     const [owner] = source.split("/");
@@ -322,104 +403,155 @@ export class GitHubChecks {
     return { runs: matched, ambiguous };
   }
 
-  private async readMacRecovery(jobs: CheckRunJson[], workflows: SuiteRunJson[]) {
+  /**
+   * A branch's own checks leave out the runs a pull request closed without a
+   * merge started at this version (INF-11140): a crewmate's mistaken pull
+   * request, once closed, must not hold its batched branch red after the
+   * branch's own push run passed. GitHub links a run only to its open pull
+   * requests, so a request run with no link is looked up by its source
+   * branch, and drops only when every request from that source at this
+   * version reads closed with no merge. An open or merged one, none at this
+   * version, or a list GitHub refuses or cuts short keeps the run as read; a
+   * passing hiccup or a refused sign-in fails the reading instead.
+   */
+  private async withoutClosedRequests(head: string, runs: SuiteRunJson[]) {
+    const [owner] = this.options.source.split("/");
+    const sourceOf = (run: SuiteRunJson) =>
+      `${run.head_repository?.full_name?.split("/")[0] ?? owner}:${run.head_branch}`;
+    const unlinked = runs.filter(
+      (run) => REQUEST_EVENTS.has(run.event) && run.head_branch && !run.pull_requests?.length,
+    );
+    const requests = new Map<string, BranchRequest[] | undefined>();
+    for (const source of new Set(unlinked.map(sourceOf)))
+      requests.set(source, await this.requestsFrom(source));
+    const closed = new Set(
+      unlinked.filter((run) => {
+        const atHead = (requests.get(sourceOf(run)) ?? []).filter(
+          (pull) =>
+            pull.head.ref === run.head_branch &&
+            pull.head.sha === head &&
+            repositoryMatch(run.head_repository, pull.head.repo) !== false,
+        );
+        return (
+          atHead.length > 0 &&
+          atHead.every((pull) => pull.state === "closed" && pull.merged_at === null)
+        );
+      }),
+    );
+    return closed.size ? runs.filter((run) => !closed.has(run)) : runs;
+  }
+
+  /** Every pull request from `owner:branch`, whatever its state; undefined when unproven. */
+  private async requestsFrom(source: string): Promise<BranchRequest[] | undefined> {
+    let listed: unknown;
+    try {
+      listed = await this.options.read(
+        `${this.options.repoPath}/pulls?head=${encodeURIComponent(source)}&state=all&per_page=100`,
+      );
+    } catch (caught) {
+      if (
+        isSignInForgeFailure(caught) ||
+        isTransientForgeFailure(caught) ||
+        allowanceResetOf(caught) !== undefined
+      )
+        throw caught;
+      return undefined;
+    }
+    return Array.isArray(listed) && listed.length < 100 ? (listed as BranchRequest[]) : undefined;
+  }
+
+  /**
+   * Same-attempt hosted-runner allocation recovery (docs/forge.md, "A held batch").
+   * Any project's same-repository batch pull request workflow can retry an unplaced
+   * hosted job in the same attempt and declare each replacement from a passing job
+   * whose name contains `[infinitary-recovery]` via an annotation
+   * `infinitary-recovered: <originalId>-><replacementId>[,...]`.
+   */
+  private async readAllocationRecovery(jobs: CheckRunJson[], workflows: SuiteRunJson[]) {
     const states = new Map<number, ForgeCheckState>();
-    // i18n-exempt: exact GitHub Actions job-name protocol
-    const batch = "Merge batch · Batch checks / Merge batch · ";
-    // i18n-exempt: exact GitHub Actions job-name protocol
-    const sweep = `${batch}Desktop checks / Merge batch · `;
-    // i18n-exempt: exact GitHub Actions job-name protocol
-    const retry = `${batch}Hosted Mac allocation retry / Merge batch · `;
+    const repo = this.options.repoPath.slice("/repos/".length).toLowerCase();
     for (const run of workflows) {
       if (
-        run.path !== ".github/workflows/batch-pull-request.yml" ||
         run.event !== "pull_request" ||
         !run.id ||
         !run.run_attempt ||
-        run.head_repository?.full_name?.toLowerCase() !==
-          this.options.repoPath.slice("/repos/".length).toLowerCase()
+        run.head_repository?.full_name?.toLowerCase() !== repo
       )
         continue;
       const suite = jobs.filter(
         (job) => job.check_suite?.id === run.check_suite_id && job.app?.slug === "github-actions",
       );
-      const cancelled = suite.filter(
-        (job) =>
-          job.id &&
-          job.conclusion === "cancelled" &&
-          job.name.startsWith(sweep) &&
-          /^(?:Native tests, replay and package \(Mac\)|Parallel journeys \(Mac; group [1-4]\/4\))$/.test(
-            job.name.slice(sweep.length),
-          ),
-      );
-      if (
-        !cancelled.length ||
-        !suite.some(
-          (job) =>
-            // i18n-exempt: exact GitHub Actions job name
-            job.name === `${batch}Read the batch for Mac allocation recovery` &&
-            job.conclusion === "success",
-        )
-      )
-        continue;
-      const attempt = await this.options.pages<MacRecoveryJob>(
+      const cancelled = suite.filter((job) => job.id && job.conclusion === "cancelled");
+      if (!cancelled.length) continue;
+      const completed = run.status === "completed";
+      if (completed && run.conclusion !== "success" && run.conclusion !== "failure") continue;
+      const proofChecks = completed
+        ? suite.filter(
+            (job) =>
+              job.id &&
+              job.status === "completed" &&
+              job.conclusion === "success" &&
+              job.name.includes(ALLOCATION_RECOVERY_MARKER),
+          )
+        : [];
+      if (completed && !proofChecks.length) continue;
+      const attempt = await this.options.pages<ActionsJob>(
         `${this.options.repoPath}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs`,
-        (page) => (page as { jobs?: MacRecoveryJob[] }).jobs ?? [],
+        (page) => (page as { jobs?: ActionsJob[] }).jobs ?? [],
       );
       if (!attempt.complete) continue;
       const current = attempt.items.filter(
         (job) => job.run_id === run.id && job.run_attempt === run.run_attempt,
       );
-      const verdict = current.find(
-        (job) =>
-          job.conclusion === "success" &&
-          job.status === "completed" &&
-          // i18n-exempt: exact GitHub Actions job-name protocol
-          job.name.startsWith(`${batch}Batch passed (`),
-      );
-      const proof = current.find(
-        (job) =>
-          job.status === "completed" &&
-          job.conclusion === "success" &&
-          // i18n-exempt: exact GitHub Actions job-name protocol
-          job.name.startsWith(`${batch}Hosted Mac allocation recovered `),
-      );
-      const ids =
-        / recovered \[([0-9]+(?:,[0-9]+)*)\]$/.exec(proof?.name ?? "")?.[1]?.split(",") ?? [];
+      const byId = new Map(current.map((job) => [job.id, job]));
+      const replacements = new Map<number, number>();
+      if (completed) {
+        for (const proofCheck of proofChecks) {
+          const proof = proofCheck.id === undefined ? undefined : byId.get(proofCheck.id);
+          if (
+            proof?.status !== "completed" ||
+            proof.conclusion !== "success" ||
+            !proof.name.includes(ALLOCATION_RECOVERY_MARKER)
+          )
+            continue;
+          const notices = await this.options.pages<{ message?: string }>(
+            `${this.options.repoPath}/check-runs/${proof.id}/annotations`,
+            (page) => (Array.isArray(page) ? page : []),
+          );
+          if (!notices.complete) continue;
+          for (const { message } of notices.items) {
+            const match = ALLOCATION_RECOVERY_NOTICE.exec(message?.trim() ?? "");
+            if (!match?.[1]) continue;
+            for (const pair of match[1].split(",")) {
+              const [origRaw, repRaw] = pair.trim().split("->");
+              const originalId = Number(origRaw);
+              const replacementId = Number(repRaw);
+              const replacement = byId.get(replacementId);
+              if (
+                replacement &&
+                replacement.id !== originalId &&
+                replacement.id !== proof.id &&
+                !replacement.name.includes(ALLOCATION_RECOVERY_MARKER) &&
+                replacement.status === "completed" &&
+                replacement.conclusion === "success"
+              )
+                replacements.set(originalId, replacement.id);
+            }
+          }
+        }
+      }
       for (const candidate of cancelled) {
-        const original = current.find(
-          (job) => job.id === candidate.id && job.name === candidate.name,
-        );
-        if (
-          original?.status !== "completed" ||
-          original.conclusion !== "cancelled" ||
-          original.runner_id ||
-          original.runner_name ||
-          original.steps?.length !== 0 ||
-          !original.labels?.some((label) => label.startsWith("macos-"))
-        )
-          continue;
-        const replacement = current.find(
-          (job) => job.name === `${retry}${original.name.slice(sweep.length)}`,
-        );
-        const passed =
-          run.status === "completed" &&
-          (run.conclusion === "success" || run.conclusion === "failure") &&
-          verdict !== undefined &&
-          ids.includes(String(original.id)) &&
-          replacement?.status === "completed" &&
-          replacement.conclusion === "success";
-        if (!passed && run.status === "completed") continue;
+        const original = candidate.id === undefined ? undefined : byId.get(candidate.id);
+        if (original?.name !== candidate.name || !neverStarted(original)) continue;
+        const passed = completed && replacements.has(original.id);
+        if (completed && !passed) continue;
         const annotations = await this.options.pages<{ message?: string }>(
           `${this.options.repoPath}/check-runs/${original.id}/annotations`,
           (page) => (Array.isArray(page) ? page : []),
         );
         if (
           annotations.complete &&
-          annotations.items.some(({ message }) =>
-            // i18n-exempt: matches the provider’s annotation, never drawn
-            message?.startsWith("The job was not acquired by Runner of type hosted"),
-          )
+          annotations.items.some(({ message }) => message?.startsWith(HOSTED_RUNNER_NOT_ACQUIRED))
         )
           states.set(original.id, passed ? "success" : "pending");
       }
@@ -434,14 +566,18 @@ export class GitHubChecks {
    * (captain F26), or a failed request retried by a new one (INF-4584), as a
    * rerun's newest attempt decides inside one run. While the later run has
    * not created that check it reads pending; finished without one, the
-   * earlier check counts as it reads. A check the app cannot place in a
-   * workflow run counts as it reads, facts preserved.
+   * earlier check counts as it reads, except a cancelled job that never
+   * started once a later run passed: GitHub names a matrix job it cancelled
+   * before expanding by its unexpanded template, which no later run makes
+   * (INF-12323). A job cancelled after it started, such as one past its
+   * timeout-minutes, which GitHub reads cancelled, still holds. A check the
+   * app cannot place in a workflow run counts as it reads, facts preserved.
    */
-  private withoutSupersededRuns(
+  private async withoutSupersededRuns(
     runs: CheckRunJson[],
     workflowRuns: SuiteRunJson[],
     recovered: Map<number, ForgeCheckState>,
-  ): ForgeCheck[] {
+  ): Promise<ForgeCheck[]> {
     const read = runs.map((run) => {
       const workflow = workflowRuns.find((item) => item.check_suite_id === run.check_suite?.id);
       return {
@@ -453,7 +589,12 @@ export class GitHubChecks {
           conclusion: run.conclusion,
           ...checkTimes(run.started_at, run.completed_at),
           ...(workflow
-            ? { run: workflow.id, workflow: workflow.workflow_id, event: workflow.event }
+            ? {
+                run: workflow.id,
+                workflow: workflow.workflow_id,
+                ...(workflow.name ? { workflowName: workflow.name } : {}),
+                event: workflow.event,
+              }
             : {}),
         },
       };
@@ -461,28 +602,118 @@ export class GitHubChecks {
     const bySuite = new Map(workflowRuns.map((run) => [run.check_suite_id, run]));
     const origin = (run: CheckRunJson) =>
       run.check_suite ? bySuite.get(run.check_suite.id) : undefined;
-    return read.flatMap(({ run, check }): ForgeCheck[] => {
-      const from = origin(run);
-      if (!from) return [check];
-      const later = workflowRuns.filter(
-        (next) =>
-          next.workflow_id === from.workflow_id &&
-          next.event === from.event &&
-          next.run_number > from.run_number,
-      );
-      if (later.length === 0) return [check];
-      const decided = runs.some((other) => {
-        const next = origin(other);
-        return other.name === run.name && next !== undefined && later.includes(next);
-      });
-      if (decided) return [];
-      // The later run holds no check of this name yet: pending until it
-      // does, and as it read if the later run finished without one.
-      return later.some((next) => next.status !== "completed")
-        ? [{ name: check.name, state: "pending" }]
-        : [check];
-    });
+    const unstarted = new Map<number, Promise<Set<number>>>();
+    const kept = await Promise.all(
+      read.map(async ({ run, check }): Promise<ForgeCheck[]> => {
+        const from = origin(run);
+        if (!from) return [check];
+        const later = laterRuns(from, workflowRuns);
+        if (later.length === 0) return [check];
+        const decided = runs.some((other) => {
+          const next = origin(other);
+          return other.name === run.name && next !== undefined && later.includes(next);
+        });
+        if (decided) return [];
+        // The later run holds no check of this name yet: pending until it
+        // does, and as it read if the later run finished without one. A run
+        // that passed must stand behind the drop: a later run cancelled before
+        // any job holds no check that would read red in its place.
+        if (later.some((next) => next.status !== "completed"))
+          return [{ name: check.name, state: "pending" }];
+        if (
+          check.state === "cancelled" &&
+          run.id !== undefined &&
+          from.id !== undefined &&
+          later.some(passed)
+        ) {
+          let jobs = unstarted.get(from.id);
+          if (!jobs) {
+            jobs = this.unstartedJobs(from.id);
+            unstarted.set(from.id, jobs);
+          }
+          if ((await jobs).has(run.id)) return [];
+        }
+        return [check];
+      }),
+    );
+    return kept.flat();
   }
+
+  /**
+   * The jobs of a workflow run's latest attempt that GitHub cancelled before
+   * a runner took them, as allocation recovery reads them. A job's id is its
+   * check's id. A list GitHub refuses or cuts short proves no job unstarted,
+   * so the checks count as they read; a passing hiccup or a refused sign-in
+   * fails the reading instead.
+   */
+  private async unstartedJobs(run: number): Promise<Set<number>> {
+    let listed: { items: ActionsJob[]; complete: boolean };
+    try {
+      listed = await this.options.pages<ActionsJob>(
+        `${this.options.repoPath}/actions/runs/${run}/jobs`,
+        (page) => (page as { jobs?: ActionsJob[] }).jobs ?? [],
+      );
+    } catch (caught) {
+      if (
+        isSignInForgeFailure(caught) ||
+        isTransientForgeFailure(caught) ||
+        allowanceResetOf(caught) !== undefined
+      )
+        throw caught;
+      return new Set();
+    }
+    if (!listed.complete) return new Set();
+    return new Set(
+      listed.items.filter((job) => job.run_id === run && neverStarted(job)).map((job) => job.id),
+    );
+  }
+}
+
+/**
+ * A workflow run that ended before any job of its own, so no check run
+ * carries it (#1939): one that failed to start, such as a workflow file
+ * GitHub cannot run, or one waiting for a maintainer to approve it, as a
+ * first-time contributor's fork run does. Each reads as its run with that
+ * conclusion, unless a later run of the same workflow and event at this
+ * version decides it, as `withoutSupersededRuns` lets a later run decide
+ * its checks. Any other jobless finish is left as before: a run cancelled
+ * or skipped before a job holds nothing GitHub shows as failed.
+ */
+function jobless(scoped: SuiteRunJson[], checks: CheckRunJson[]): ForgeCheck[] {
+  const withJobs = new Set(checks.flatMap((check) => check.check_suite?.id ?? []));
+  return scoped.flatMap((run): ForgeCheck[] => {
+    if (run.status !== "completed" || withJobs.has(run.check_suite_id)) return [];
+    if (run.conclusion !== "startup_failure" && run.conclusion !== "action_required") return [];
+    if (laterRuns(run, scoped).length > 0) return [];
+    return [
+      {
+        name: `${run.name ?? "workflow"} (run ${run.run_number})`,
+        state: run.conclusion,
+        summary: true,
+        status: run.status,
+        conclusion: run.conclusion,
+        ...(run.id !== undefined ? { run: run.id } : {}),
+        workflow: run.workflow_id,
+        ...(run.name ? { workflowName: run.name } : {}),
+        event: run.event,
+        ...checkTimes(run.run_started_at, null),
+      },
+    ];
+  });
+}
+
+/** The runs of `run`'s workflow that the same event started after it at this version. */
+function laterRuns(run: SuiteRunJson, runs: SuiteRunJson[]): SuiteRunJson[] {
+  return runs.filter(
+    (next) =>
+      next.workflow_id === run.workflow_id &&
+      next.event === run.event &&
+      next.run_number > run.run_number,
+  );
+}
+
+function passed(run: SuiteRunJson): boolean {
+  return run.status === "completed" && run.conclusion === "success";
 }
 
 function runState(run: { status: string; conclusion: string | null }): ForgeCheckState {

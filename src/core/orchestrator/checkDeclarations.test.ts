@@ -30,8 +30,8 @@ describe("evidence-backed check declarations", () => {
     const standing = standingOverride({ override }, headSha);
     expect(standing?.words).toBe(override.words);
     expect(overridePasses({ override }, "checks", headSha)).toBe(false);
-    expect(standingOverrideWords(standing!)).toContain(override.words);
-    expect(standingOverrideWords(standing!)).toContain("count holds are retired");
+    expect(standingOverrideWords(standing!, "github_write")).toContain(override.words);
+    expect(standingOverrideWords(standing!, "github_write")).toContain("count holds are retired");
   });
 
   // Captain INF-1555 F12: an offer expresses readiness; old inputs cannot record a second verdict.
@@ -99,6 +99,25 @@ describe("evidence-backed check declarations", () => {
       verdict: "settled",
       evidence,
     });
+  });
+
+  // INF-12362: a repair recorded at the literal head "HEAD_PLACEHOLDER" could never be settled,
+  // and its open entry was taken for what held an approved change out of its batch.
+  it("refuses a repair whose head is not a full commit id, and records nothing", () => {
+    const tasks = fixture();
+    for (const notACommit of ["HEAD_PLACEHOLDER", "800210e", "HEAD", ` ${headSha}`]) {
+      const repair = {
+        id: "project-filter-notice",
+        sourceHead: "108b8111148",
+        headSha: notACommit,
+        check: "Android journeys (emulator; job 4/4)",
+        evidence,
+      };
+      const result = declareCheckAction(tasks, "checks", { repair }, 10);
+      expect(result.read).toBe(false);
+      expect(result.text).toContain(`"${notACommit}", is not a full commit id`);
+    }
+    expect(tasks.get("checks")?.delivery?.ciRepair).toBeUndefined();
   });
 
   it("projects the latest diagnosis without losing the declaration history", () => {

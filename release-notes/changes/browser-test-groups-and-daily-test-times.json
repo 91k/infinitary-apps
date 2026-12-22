@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "browser-test-groups-and-daily-test-times",
+      "reason": "CI only: the branch check runs its browser tests in three groups, and a daily workflow rebuilds the measured test times the test groups are balanced by. Nothing in the app changes."
+    }
+  ]
+}

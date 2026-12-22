@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { existsSync, type FSWatcher, realpathSync, watch } from "node:fs";
-import { readdir, readFile, rename, rm, stat } from "node:fs/promises";
+import { type FSWatcher, realpathSync, watch } from "node:fs";
+import { readdir, readFile, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { isPanelChange } from "@shared/panelChanges";
 import type {
@@ -32,9 +32,15 @@ import {
   personalManifestSchema,
   presenceSatisfied,
 } from "@shared/personal/manifest";
+import {
+  type OffPanel,
+  type RemovablePanelSource,
+  sameOffPanel,
+} from "@shared/personal/panelRemoval";
 import { type PluginCapabilities, unservableGrants } from "@shared/plugins/manifest";
 import { panelCardsProblem, withoutPanelCards } from "@shared/plugins/panelCards";
 import { isPublishedView, sqlQuerySchema, sqlRefusal } from "@shared/sql";
+import { zodRefusal } from "@shared/zodRefusal";
 import type { PanelCaller } from "../integrations";
 import {
   NO_PANEL_INTEGRATIONS,
@@ -42,35 +48,31 @@ import {
   PanelStoppedError,
   stoppedLine,
 } from "../panels/panelRuntimes";
-import type { PanelRuntimeKind, PanelStop } from "../panels/panelStops";
-import { lintPanelSources, type PanelLintFinding } from "../plugins/pluginLint";
+import type { PanelStop } from "../panels/panelStops";
 import { APP_GIT_IDENTITY, git, isGitRepo } from "../workspace/git";
-import { composedName } from "../workspace/naming";
 import {
   type CompiledModule,
   compilePersonalModule,
   PERSONAL_ENTRY_FILES,
   PersonalCompileError,
 } from "./compiler";
+import { draftSlice, draftSliceOwner, runtimeOf } from "./draftSlices";
 import { errorText } from "./errorText";
 import {
   checkFramed,
+  type FramedGrants,
   type InstalledPluginEntry,
   type RunbookPanelEntry,
   runbookRefusal,
 } from "./framedPanels";
+import { committedTrees, isPanelFolder } from "./liveWorkspace";
 import {
-  changedExtensionIds,
-  committedTrees,
-  commitWorkspace,
-  extensionSources,
-  isPanelFolder,
-  panelHolder,
-  readStamp,
-  stampOrigin,
-  workingTree,
-  writeCommittedTree,
-} from "./liveWorkspace";
+  findOffPanel,
+  hasOwnPanelFolder,
+  listBlockedPanels,
+  listOffPanels,
+  listProjectOffPanels,
+} from "./offPanelInventory";
 import {
   PanelBuildTools,
   type PanelCaptureImage,
@@ -80,6 +82,7 @@ import {
   type PlacedPanel,
 } from "./panelBuildTools";
 import { PanelEvents, type PanelListening } from "./panelEvents";
+import { type LiveTurnCommit, PanelLiveBuilds } from "./panelLiveBuilds";
 import { PanelReadCounting } from "./panelReadCounting";
 import type { PersonalExtensionsOptions } from "./personalExtensionsOptions";
 import { retiredViewsLine } from "./retiredViews";
@@ -98,10 +101,14 @@ import { seedPersonalWorkspace } from "./workspace";
  *   edited server module is disposed and loaded again, a removed
  *   directory is unmounted, a refused import is recorded against the
  *   extension with the offending path named and its panel stays absent.
- *   The watcher is `fs.watch` plus a short poll of extension source
- *   mtimes, because a recursive watch can drop an event under load and a
- *   missed save would leave the old panel drawing. A rescan that did not
- *   change the snapshot is silent - the renderer already has it;
+ *   The watcher is `fs.watch`. macOS can lose its event: libuv restarts
+ *   the process's one FSEvents stream whenever any folder watch opens or
+ *   closes, and ignores the kernel's dropped-event flags. A missed save
+ *   would leave the old panel drawing, so for a few seconds after each
+ *   sign of activity (the watch opening, a folder event, a crewmate's
+ *   write) the source mtimes are read again on a short clock, and once
+ *   more when a window comes to the front. At rest no clock runs. A rescan
+ *   that did not change the snapshot is silent - the renderer already has it;
  * - the renderer mounts from ONE snapshot (`inf:plugins:personal`): every
  *   extension with its title, placement, the compiled panel URL and
  *   version, what its server exports (after clamping), whether its
@@ -117,9 +124,9 @@ import { seedPersonalWorkspace } from "./workspace";
  * The host-owned switch (Step 5) is the one thing above all of that:
  * `setEnabled(false)` disposes every server module, forgets every compiled
  * panel and pushes ONE empty snapshot, which is what unmounts every panel
- * in the renderer - and while it is off the service seeds nothing, scans
- * nothing, compiles nothing and watches nothing, so no code the captain's
- * crewmate wrote runs anywhere. `setEnabled(true)` seeds and scans again,
+ * in the renderer - and while it is off the service seeds nothing, compiles
+ * nothing and stops its runtime watcher. General only reads metadata, so
+ * no code a panel contains runs. `setEnabled(true)` seeds and scans again,
  * which is the only way back. The switch lives in the core's preferences
  * (`panels` in src/shared/preferences.ts) because turning the panels off
  * has to stop the server modules too, not just hide the rails.
@@ -164,19 +171,20 @@ export const SERVED_PANEL_APIS: readonly number[] = [2];
  * What `remove` did: removed, or not, with the task whose live turn is
  * building the panel when that is why (`building`).
  */
-export type PersonalRemoval = { removed: boolean; committed: boolean; building?: string };
-
-/** What a live turn's commit did, for the task's timeline. */
-export type LiveTurnCommit = {
+export type PersonalRemoval = {
+  removed: boolean;
   committed: boolean;
-  sha?: string;
-  /** The extensions the turn touched (uncommitted before the commit). */
-  touched: string[];
-  /** The lint over the touched extensions, findings only. */
-  findings: PanelLintFinding[];
+  building?: string;
+  keptSharedState?: boolean;
 };
 
-export type { PanelCaptureImage, PanelCaptureResult, PanelPlaceResult, PlacedPanel };
+export type {
+  LiveTurnCommit,
+  PanelCaptureImage,
+  PanelCaptureResult,
+  PanelPlaceResult,
+  PlacedPanel,
+};
 export { PLACE_WAIT_MS };
 
 type Loaded = {
@@ -186,6 +194,10 @@ type Loaded = {
   by: string | null;
   /** The runbook it comes with (docs/runbooks.md, "Panels"); null for every other panel. */
   runbook: string | null;
+  /** The project whose repository's own folder brings it (docs/project-files.md, "Panels"). */
+  project?: { id: string; name: string };
+  /** A newer version of it asks for more than agreed; its status mark offers Allow. */
+  asksMore?: true;
   /** What it is served: its manifest's for the captain's own, the consent for an added one. */
   granted: PluginCapabilities;
   /** An added plugin's compiled panel version, for the frame realm. */
@@ -212,17 +224,8 @@ type Loaded = {
 
 const DEBOUNCE_MS = 150;
 const POLL_MS = 500;
-/** Where the last commit of an extension being built is copied: under the cache, one directory per tree. */
-const COMMITTED_CACHE = ".committed";
-/** The scratch index `workingTree` stages through, under the cache, one per call. */
-const PLACE_INDEX = ".place-index";
-/** A draft's store slice is its extension's id and this; `#` is outside every extension id. */
-const DRAFT_SLICE_SUFFIX = "#draft";
-
-function runtimeOf(slice: string): PanelRuntimeKind {
-  return slice.endsWith(DRAFT_SLICE_SUFFIX) ? "draft" : "live";
-}
-
+/** How long the workspace is read again after the last sign of activity. */
+const SETTLE_MS = 5_000;
 /** Why a `server.ts` written for the store that answered at once does not run. */
 export function olderServerApiLine(id: string): string {
   return (
@@ -232,17 +235,9 @@ export function olderServerApiLine(id: string): string {
   );
 }
 
-/** A panel's key to the integrations, so a draft shares its panel's asks; a runbook panel's is its data's owner. */
-function panelKey(entry: Pick<Loaded, "source" | "id" | "runbook" | "slice">): string {
-  return `${entry.source}:${entry.runbook ? entry.slice : entry.id}`;
-}
-
-function draftSlice(id: string): string {
-  return `${id}${DRAFT_SLICE_SUFFIX}`;
-}
-
-function draftSliceOwner(slice: string): string | null {
-  return slice.endsWith(DRAFT_SLICE_SUFFIX) ? slice.slice(0, -DRAFT_SLICE_SUFFIX.length) : null;
+/** A panel's key to the integrations, so a draft shares its panel's asks; a runbook's or project's panel's is its data's owner. */
+function panelKey(entry: Pick<Loaded, "source" | "id" | "runbook" | "project" | "slice">): string {
+  return `${entry.source}:${entry.runbook || entry.project ? entry.slice : entry.id}`;
 }
 
 export class PersonalExtensions {
@@ -262,6 +257,8 @@ export class PersonalExtensions {
   private watcher: FSWatcher | null = null;
   private debounce: ReturnType<typeof setTimeout> | null = null;
   private poll: ReturnType<typeof setInterval> | null = null;
+  private settle: ReturnType<typeof setInterval> | null = null;
+  private settleUntil = 0;
   private lastFingerprint = "";
   /** Bumped on every enable/disable so an in-flight reconcile cannot push over the switch. */
   private generation = 0;
@@ -277,8 +274,6 @@ export class PersonalExtensions {
   private readonly log: (message: string) => void;
   /** The live tasks whose edits a reconcile stamps (Step 4, `holder`); usually one. */
   private readonly liveTasks = new Set<string>();
-  /** Tasks whose turn commit is called, not done: the supervisor marks the turn idle first. */
-  private readonly committing: string[] = [];
   /**
    * The working trees a crewmate put on the rails with `place_panel`
    * ("Placed on the rail"), by extension: the rails take each from here
@@ -286,17 +281,31 @@ export class PersonalExtensions {
    * or its removal.
    */
   private readonly placed = new Map<string, { tree: string; taskId: string }>();
-  private placeIndexes = 0;
   /** The host-owned switch (Step 5); off means nothing personal runs at all. */
   private enabled: boolean;
 
   private readonly buildTools: PanelBuildTools;
+  /** The live build loop: holders, stamps, a turn's commit, and the copies the rails take apart. */
+  private readonly liveBuilds: PanelLiveBuilds;
   /** Whose reads count toward "Reads that keep failing" (docs/personal-panels.md), and what they tell. */
   private readonly reads: PanelReadCounting;
 
   private constructor(private readonly options: PersonalExtensionsOptions) {
     this.log = options.log ?? (() => {});
     this.enabled = options.enabled !== false;
+    const self = this;
+    this.liveBuilds = new PanelLiveBuilds({
+      options,
+      log: (message) => this.log(message),
+      liveTasks: this.liveTasks,
+      placed: this.placed,
+      loaded: this.loaded,
+      get enabled() {
+        return self.enabled;
+      },
+      serialWrite: (write) => this.serialWrite(write),
+      refresh: () => this.refresh(),
+    });
     this.buildTools = new PanelBuildTools({
       options,
       enabled: () => this.enabled,
@@ -310,7 +319,7 @@ export class PersonalExtensions {
         return entry ? (entry.panel?.hash ?? entry.frameVersion ?? null) : undefined;
       },
       titleOf: (id) => this.loaded.get(id)?.manifest.title,
-      placeIndex: () => this.placeIndex(),
+      placeIndex: () => this.liveBuilds.placeIndex(),
       hold: (id, tree, taskId) => {
         this.placed.set(id, { tree, taskId });
       },
@@ -367,7 +376,6 @@ export class PersonalExtensions {
           ...(this.options.skillsSourceDir !== undefined
             ? { skillsSourceDir: this.options.skillsSourceDir }
             : {}),
-          ...(this.options.namingRule ? { namingRule: this.options.namingRule } : {}),
           log: this.log,
           commitLater: (commit) => void this.serialWrite(commit),
         }),
@@ -384,7 +392,9 @@ export class PersonalExtensions {
     for (const slice of this.options.store.slices()) {
       if (draftSliceOwner(slice) !== null) this.options.store.clearExtension(slice);
     }
+    await this.options.keptFiles?.clearWhere((slice) => draftSliceOwner(slice) !== null);
     await this.refresh();
+    this.options.savedPanels?.([...this.loaded.values()].map((entry) => this.panelCaller(entry)));
     if (this.options.watch !== false) this.startWatching();
   }
 
@@ -413,6 +423,35 @@ export class PersonalExtensions {
       return;
     }
     await this.activate();
+  }
+
+  /**
+   * The panels Settings lists for removal while none is mounted: every one
+   * while the switch has your panels off, and, whatever the switch says,
+   * the added panels the policy keeps from serving (`listBlockedPanels`).
+   */
+  async offPanels(): Promise<OffPanel[]> {
+    if (this.disposed) return [];
+    const off = !this.enabled;
+    const panels = off
+      ? [
+          ...(await listOffPanels(this.options.workspaceDir, this.options.installed)),
+          ...(await listProjectOffPanels(this.options.installed)),
+        ]
+      : await listBlockedPanels(this.options.workspaceDir, this.options.installed);
+    if (this.disposed) return [];
+    return off === !this.enabled ? panels : panels.filter((panel) => panel.blocked);
+  }
+
+  async offPanel(id: string, source: RemovablePanelSource): Promise<OffPanel | null> {
+    if (this.disposed) return null;
+    const panel = await findOffPanel(this.options.workspaceDir, this.options.installed, id, source);
+    if (this.disposed) return null;
+    return !this.enabled || panel?.blocked ? panel : null;
+  }
+
+  hasOwnFolder(id: string): Promise<boolean> {
+    return hasOwnPanelFolder(this.options.workspaceDir, id);
   }
 
   snapshot(): PersonalSnapshot {
@@ -455,113 +494,37 @@ export class PersonalExtensions {
    * ("Built apart"): one more pass says so.
    */
   endLiveTask(taskId: string): void {
-    const unplaced = this.unplace(taskId);
+    this.liveBuilds.forget(taskId);
+    const unplaced = this.liveBuilds.unplace(taskId);
     if (!this.liveTasks.delete(taskId) && !unplaced) return;
     void this.refresh();
   }
 
-  private unplace(taskId: string): boolean {
-    let any = false;
-    for (const [id, placed] of this.placed) {
-      if (placed.taskId !== taskId) continue;
-      this.placed.delete(id);
-      any = true;
-    }
-    return any;
-  }
-
   touched(): Promise<string[]> {
-    return changedExtensionIds(this.options.workspaceDir).catch(() => []);
+    return this.liveBuilds.touched();
   }
 
-  /** The live task a panel with uncommitted changes belongs to (`panelHolder`). */
-  private async holder(id: string, ending: string | null): Promise<string | null> {
-    const stamped = await readStamp(this.options.workspaceDir, id);
-    return panelHolder(stamped, [...this.liveTasks], ending, (taskId) => this.underway(taskId));
-  }
-
-  /** A live task whose turn is running now, or whose turn's commit is. */
-  private underway(taskId: string): boolean {
-    if (this.committing.includes(taskId)) return true;
-    const activity = this.options.tasks.get(taskId)?.activity;
-    return activity === "running" || activity === "starting";
+  commitTurn(taskId: string, message: string): Promise<LiveTurnCommit> {
+    return this.liveBuilds.commitTurn(taskId, message);
   }
 
   /**
-   * The task building a panel right now, which refuses its removal
-   * (outside issue #318): the panel's own task (its builder, else the task
-   * its manifest names) while that task is live and its turn underway,
-   * saved yet or not, since the crewmate would write into a deleted folder;
-   * or, for a panel with uncommitted changes, the live task whose underway
-   * turn's commit would take them - the one holding them (`panelHolder`),
-   * else any. A task idle between turns, waiting on the captain, or done,
-   * dropped or not started builds nothing, since every turn ends in a
-   * commit. Stamps first, as a reconcile does, so a save that landed since
-   * the last pass already names its task.
+   * A live task's own write or edit tool is writing `path`, relative to the
+   * workspace: the folder it names is that task's to commit
+   * (docs/personal-panels.md, "Build, live").
    */
-  async buildingTask(id: string): Promise<string | null> {
-    const entry = this.loaded.get(id);
-    const own =
-      entry?.source === "yours" ? (entry.builder ?? entry.manifest.origin?.taskId) : undefined;
-    if (own && this.liveTasks.has(own) && this.underway(own)) return own;
-    const touched =
-      this.liveTasks.size === 0 ? await this.touched() : await this.serialWrite(() => this.stamp());
-    if (!touched.includes(id)) return null;
-    const holder = await this.holder(id, null);
-    if (holder && this.underway(holder)) return holder;
-    return [...this.liveTasks].find((taskId) => this.underway(taskId)) ?? null;
-  }
-
-  /** Stamps each uncommitted panel with its holder, if it has one; answers the panels. */
-  private async stamp(): Promise<string[]> {
-    const touched = await this.touched();
-    for (const id of touched) {
-      const holder = await this.holder(id, null);
-      if (holder) await stampOrigin(this.options.workspaceDir, id, holder).catch(() => false);
-    }
-    return touched;
+  wrote(taskId: string, path: string): void {
+    this.liveBuilds.wrote(taskId, path);
+    this.lookAgain();
   }
 
   /**
-   * The end of a live crewmate turn: stamp the task onto what it touched,
-   * lint those extensions, commit the workspace with the report as the
-   * message, and reload. A panel the task does not hold (`holder`) stays out
-   * of the commit and out of `touched`, even one saved after the read. A
-   * workspace that did not change commits nothing.
-   * Two turns can end together - a captain's choice queued behind a turn
-   * starts the next one while the last one's commit runs - so the commit
-   * waits for any git write still going (`serialWrite`).
+   * A window of the app came to the front: a save whose folder event was
+   * lost while the workspace was at rest, such as a hand edit, shows now.
    */
-  async commitTurn(taskId: string, message: string): Promise<LiveTurnCommit> {
-    this.committing.push(taskId);
-    const { touched, findings, commit } = await this.serialWrite(async () => {
-      const touched: string[] = [];
-      for (const id of await this.touched()) {
-        if ((await this.holder(id, taskId)) === taskId) touched.push(id);
-      }
-      for (const id of touched) {
-        await stampOrigin(this.options.workspaceDir, id, taskId).catch(() => false);
-      }
-      const findings: PanelLintFinding[] = [];
-      for (const id of touched) {
-        findings.push(...(await this.lintFindings(id)));
-      }
-      const commit = await commitWorkspace(this.options.workspaceDir, message, {
-        panels: touched,
-        namingRule: this.options.namingRule?.() ?? null,
-      });
-      return { touched, findings, commit };
-    }).finally(() => this.committing.splice(this.committing.indexOf(taskId), 1));
-    // The last commit holds the working files now, placed or newer: the
-    // rails take it from there.
-    this.unplace(taskId);
-    await this.refresh();
-    return {
-      committed: commit.committed,
-      ...(commit.sha ? { sha: commit.sha } : {}),
-      touched,
-      findings,
-    };
+  windowFocused(): void {
+    if (!this.watcher) return;
+    void this.pollWorkspace();
   }
 
   lint(id?: string): Promise<string> {
@@ -574,11 +537,6 @@ export class PersonalExtensions {
 
   place(taskId: string, id?: string): Promise<PanelPlaceResult> {
     return this.buildTools.place(taskId, id);
-  }
-
-  private async lintFindings(id: string): Promise<PanelLintFinding[]> {
-    const sources = await extensionSources(this.options.workspaceDir, id);
-    return sources.length > 0 ? lintPanelSources(sources) : [];
   }
 
   async invoke(
@@ -802,11 +760,14 @@ export class PersonalExtensions {
   }
 
   /**
-   * Rescans the workspace and reconciles what is loaded. Serialized: a
-   * change arriving mid-refresh queues exactly one more pass.
+   * Rescans and reconciles runtime entries, or just invalidates the recovery
+   * list while off. A change mid-reconcile queues one more pass.
    */
   refresh(): Promise<void> {
-    if (!this.enabled) return Promise.resolve();
+    if (!this.enabled) {
+      if (!this.disposed) this.options.emit("inf:plugins:personal", this.lastSnapshot);
+      return Promise.resolve();
+    }
     if (this.refreshing) {
       this.refreshAgain = true;
       return this.refreshing;
@@ -841,26 +802,59 @@ export class PersonalExtensions {
   }
 
   /**
+   * Clears the saved data and kept files of every slice `which` names, as
+   * when a repository whose own folder brought panels leaves the app
+   * (docs/project-files.md, "Panels"). The panels themselves leave with the
+   * next refresh, since their source no longer lists them.
+   */
+  async clearSlices(which: (slice: string) => boolean): Promise<void> {
+    for (const slice of this.options.store.slices())
+      if (which(slice)) this.options.store.clearExtension(slice);
+    await this.options.keptFiles?.clearWhere(which);
+  }
+
+  /**
    * "Get rid of it" (talk-to-personalize Step 1, plan section 5.3 step 6):
    * the extension's directory leaves the workspace in one commit under the
    * app's identity - git keeps the history, so the removal is as reversible
    * as any other change a crewmate made - its store slice is cleared, its
    * server disposed, and the snapshot no longer carries it, which is what
-   * unregisters the panel from the rail. Only an extension the service has
-   * loaded can be removed: a bare id never reaches the filesystem.
+   * unregisters the panel from the rail. While off, the same workspace
+   * discovery used by the inventory takes the place of the loaded entries.
    */
-  async remove(id: string): Promise<PersonalRemoval> {
-    // A panel the captain added leaves through the installer, never the workspace.
-    if (this.loaded.get(id)?.source !== "yours") return { removed: false, committed: false };
-    // A live turn is building it (Step 4): the crewmate would be writing
-    // into a hole. Nothing is removed; the answer names that task.
-    const building = await this.buildingTask(id);
-    if (building) return { removed: false, committed: false, building };
-    // Read again past the wait: a reconcile may have loaded it anew, or let it go.
-    const entry = this.loaded.get(id);
-    if (entry?.source !== "yours") return { removed: false, committed: false };
-    const dir = join(this.options.workspaceDir, id);
-    entry.server?.dispose();
+  async remove(id: string, confirmed?: OffPanel): Promise<PersonalRemoval> {
+    const result = await this.serialWrite(async (): Promise<PersonalRemoval> => {
+      if (!(await this.canRemoveOwn(id))) return { removed: false, committed: false };
+      const building = await this.liveBuilds.buildingTaskInQueue(id);
+      if (building) return { removed: false, committed: false, building };
+      if (!(await this.canRemoveOwn(id))) return { removed: false, committed: false };
+      let keptSharedState: boolean | undefined;
+      if (confirmed) {
+        const current = await this.offPanel(id, "yours");
+        if (!current || !sameOffPanel(current, confirmed))
+          return { removed: false, committed: false };
+        keptSharedState = current.sharedData === true;
+      }
+      this.stopRemovedOwn(id);
+      const committed = await this.deleteOwnFolder(id, join(this.options.workspaceDir, id));
+      keptSharedState ??= this.options.installed?.list().some((panel) => panel.id === id);
+      if (!keptSharedState) this.options.store.clearExtension(id);
+      await this.options.keptFiles?.clear(id);
+      return { removed: true, committed, ...(keptSharedState ? { keptSharedState } : {}) };
+    });
+    if (result.removed) await this.refresh();
+    return result;
+  }
+
+  private async canRemoveOwn(id: string): Promise<boolean> {
+    if (this.disposed || !personalIdSchema.safeParse(id).success) return false;
+    if (this.enabled) return this.loaded.get(id)?.source === "yours";
+    const found = await this.hasOwnFolder(id);
+    return !this.disposed && (this.enabled ? this.loaded.get(id)?.source === "yours" : found);
+  }
+
+  private stopRemovedOwn(id: string): void {
+    this.loaded.get(id)?.server?.dispose();
     for (const runtime of ["live", "draft"] as const) {
       this.options.runtimes?.clear({ source: "yours", id, runtime });
     }
@@ -868,53 +862,52 @@ export class PersonalExtensions {
     this.reads.drop(id);
     this.placed.delete(id);
     this.dropDraft(id);
-    const committed = await this.serialWrite(async () => {
-      if (!(await isGitRepo(this.options.workspaceDir))) {
-        await rm(dir, { recursive: true, force: true });
-        return false;
-      }
-      try {
-        // Tracked files leave the index and the tree together; what was
-        // never committed goes with the directory below. Forced: an edit no
-        // turn committed goes with its panel, where git would keep the file.
-        await git(this.options.workspaceDir, [
-          "rm",
-          "-r",
-          "-q",
-          "-f",
-          "--ignore-unmatch",
-          "--",
-          id,
-        ]);
-        await rm(dir, { recursive: true, force: true });
-        await git(this.options.workspaceDir, [
-          ...APP_GIT_IDENTITY,
-          "commit",
-          "-q",
-          "-m",
-          composedName(`remove ${id} on the captain's word`, this.options.namingRule?.() ?? null),
-          "--only",
-          "--",
-          id,
-        ]);
-        return true;
-      } catch (error) {
-        // Nothing staged (an untracked extension), or a repo state the commit
-        // cannot pass: the directory is gone either way.
-        await rm(dir, { recursive: true, force: true });
-        this.log(`personal: removed ${id} without a commit: ${errorText(error)}`);
-        return false;
-      }
-    });
-    this.options.store.clearExtension(id);
-    await this.refresh();
-    return { removed: true, committed };
+  }
+
+  private async deleteOwnFolder(id: string, dir: string): Promise<boolean> {
+    if (!(await isGitRepo(this.options.workspaceDir))) {
+      await rm(dir, { recursive: true, force: true });
+      return false;
+    }
+    try {
+      // Tracked files leave the index and the tree together; what was
+      // never committed goes with the directory below. Forced: an edit no
+      // turn committed goes with its panel, where git would keep the file.
+      await git(this.options.workspaceDir, ["rm", "-r", "-q", "-f", "--ignore-unmatch", "--", id]);
+      await rm(dir, { recursive: true, force: true });
+      await git(this.options.workspaceDir, [
+        ...APP_GIT_IDENTITY,
+        "commit",
+        "-q",
+        "-m",
+        `remove ${id} on the captain's word`,
+        "--only",
+        "--",
+        id,
+      ]);
+      return true;
+    } catch (error) {
+      // Nothing staged (an untracked extension), or a repo state the commit
+      // cannot pass: the directory is gone either way.
+      await rm(dir, { recursive: true, force: true });
+      this.log(`personal: removed ${id} without a commit: ${errorText(error)}`);
+      return false;
+    }
+  }
+
+  /** A piece of a file one of the captain's own panels kept (`inf:plugins:kept-file`), from its own alone. */
+  async keptFilePiece(id: string, fileId: string, offset: number) {
+    const entry = this.loaded.get(id);
+    if (!this.enabled || !this.options.keptFiles || entry?.source !== "yours")
+      throw new Error("That file is not one this panel kept.");
+    return this.options.keptFiles.piece(entry.slice, fileId, offset);
   }
 
   /** The D-13 purge: every store slice and every compiled module; the workspace itself stays. */
   async purge(): Promise<void> {
     this.unloadAll();
     this.options.store.clear();
+    await this.options.keptFiles?.purge();
     await rm(this.options.cacheRoot, { recursive: true, force: true });
     if (this.options.installed) {
       await rm(this.options.installed.cacheRoot, { recursive: true, force: true });
@@ -950,6 +943,7 @@ export class PersonalExtensions {
     draft.server?.dispose();
     this.drafts.delete(id);
     this.options.store.clearExtension(draftSlice(id));
+    void this.options.keptFiles?.clear(draftSlice(id));
   }
 
   private stopWatching(): void {
@@ -959,6 +953,8 @@ export class PersonalExtensions {
     this.debounce = null;
     if (this.poll) clearInterval(this.poll);
     this.poll = null;
+    if (this.settle) clearInterval(this.settle);
+    this.settle = null;
   }
 
   private startWatching(): void {
@@ -972,20 +968,50 @@ export class PersonalExtensions {
       this.watcher = watch(dir, { recursive: true }, (_event, name) => {
         if (typeof name === "string" && name.split(/[\\/]/)[0] === ".git") return;
         this.scheduleRefresh();
+        this.lookAgain();
       });
       this.watcher.on("error", (error) => {
         this.log(`personal workspace: watcher stopped: ${errorText(error)}`);
+        this.pollWithoutWatch();
       });
+      // A save just after the watch opens is not reported.
+      this.lookAgain();
     } catch (error) {
       this.log(
         `personal workspace: cannot watch ${this.options.workspaceDir}: ${errorText(error)}`,
       );
+      this.pollWithoutWatch();
     }
+  }
+
+  // A workspace at rest costs nothing while its watch holds: the clock runs only without one.
+  private pollWithoutWatch(): void {
+    this.watcher?.close();
+    this.watcher = null;
     const pollMs = this.options.pollMs ?? POLL_MS;
-    if (pollMs > 0) {
-      this.poll = setInterval(() => void this.pollWorkspace(), pollMs);
-      this.poll.unref?.();
-    }
+    if (this.settle) clearInterval(this.settle);
+    this.settle = null;
+    if (this.poll || pollMs <= 0 || this.disposed) return;
+    this.poll = setInterval(() => void this.pollWorkspace(), pollMs);
+    this.poll.unref?.();
+  }
+
+  // The clock that backs the watch up runs only until SETTLE_MS after the
+  // last sign of activity, so a workspace at rest wakes nothing.
+  private lookAgain(): void {
+    const pollMs = this.options.pollMs ?? POLL_MS;
+    if (!this.watcher || this.poll || pollMs <= 0 || this.disposed) return;
+    this.settleUntil = Date.now() + (this.options.settleMs ?? SETTLE_MS);
+    if (this.settle) return;
+    this.settle = setInterval(() => {
+      if (Date.now() < this.settleUntil) {
+        void this.pollWorkspace();
+        return;
+      }
+      if (this.settle) clearInterval(this.settle);
+      this.settle = null;
+    }, pollMs);
+    this.settle.unref?.();
   }
 
   private scheduleRefresh(): void {
@@ -1001,6 +1027,7 @@ export class PersonalExtensions {
     if (!this.enabled || this.disposed) return;
     const fingerprint = await this.workspaceFingerprint();
     if (fingerprint === this.lastFingerprint) return;
+    this.lookAgain();
     void this.refresh();
   }
 
@@ -1024,14 +1051,16 @@ export class PersonalExtensions {
     // was on disk. With none live there is nothing to stamp, and the start's
     // first pass never waits behind the seed's heal commit.
     const touched =
-      this.liveTasks.size === 0 ? await this.touched() : await this.serialWrite(() => this.stamp());
+      this.liveTasks.size === 0
+        ? await this.touched()
+        : await this.serialWrite(() => this.liveBuilds.stamp());
     if (!this.enabled || generation !== this.generation) return;
     const ids = await this.discover();
     // Built apart: what a crewmate is building, the rails take from its
     // last commit, or not at all until it has one. While a crewmate's
     // session is live they take every panel from there, so a save landing
     // mid-scan can never reach them.
-    const building = await this.building(touched);
+    const building = await this.liveBuilds.building(touched);
     const apart = this.liveTasks.size > 0 || building.size > 0 || this.placed.size > 0;
     const trees = apart ? await committedTrees(this.options.workspaceDir) : new Map();
     // Placed on the rail: the tree a crewmate put there stands in for the
@@ -1048,7 +1077,7 @@ export class PersonalExtensions {
     for (const [id, tree] of trees) {
       if (live.has(id)) continue;
       if (this.liveTasks.size === 0 && !building.has(id) && !this.placed.has(id)) continue;
-      const dir = await this.committedCopy(id, tree);
+      const dir = await this.liveBuilds.committedCopy(id, tree);
       if (dir && (await isPanelFolder(id, dir))) live.set(id, dir);
     }
     // A draft runs while a crewmate's session does: its capture is the
@@ -1057,7 +1086,7 @@ export class PersonalExtensions {
     const drafted: string[] = [];
     if (this.liveTasks.size > 0) {
       for (const id of ids) {
-        if (building.has(id) && !(await this.placedAsIs(id))) drafted.push(id);
+        if (building.has(id) && !(await this.liveBuilds.placedAsIs(id))) drafted.push(id);
       }
     }
     if (!this.enabled || generation !== this.generation) return;
@@ -1137,7 +1166,9 @@ export class PersonalExtensions {
           slice: panel.slice,
           dir: panel.dir,
           by: panel.runbook.name,
-          runbook: panel.runbook.id,
+          runbook: panel.project ? null : panel.runbook.id,
+          ...(panel.project ? { project: panel.project } : {}),
+          ...(panel.asksMore ? { asksMore: true as const } : {}),
         },
         panel.grants,
         generation,
@@ -1164,64 +1195,6 @@ export class PersonalExtensions {
       }
     }
     return ids.sort();
-  }
-
-  /**
-   * The extensions a crewmate is building now, each with the task that is
-   * ("Built apart"). While a live task is on, every extension with
-   * uncommitted changes - its saves are stamped as they land, and a
-   * directory it deleted has no manifest left to stamp. Otherwise one whose
-   * uncommitted manifest names a task that has not finished: the app
-   * restarted mid-build, or the build stopped before its report. The
-   * report's commit leaves nothing uncommitted, which is the end of it.
-   */
-  private async building(touched: readonly string[]): Promise<Map<string, string>> {
-    const building = new Map<string, string>();
-    const live = [...this.liveTasks];
-    for (const id of touched) {
-      const stamped = await readStamp(this.options.workspaceDir, id);
-      if (live.length > 0) {
-        building.set(id, stamped && live.includes(stamped) ? stamped : (live[0] as string));
-        continue;
-      }
-      const task = stamped ? this.options.tasks.get(stamped) : undefined;
-      if (stamped && task && task.status !== "done") building.set(id, stamped);
-    }
-    return building;
-  }
-
-  /**
-   * The extension as its last commit holds it, copied once per tree under
-   * the cache; null when it cannot be copied. The copy compiles to the same
-   * version as the same files in place, so a build starting changes nothing
-   * on the rail.
-   */
-  private async committedCopy(id: string, tree: string): Promise<string | null> {
-    const dir = join(this.options.cacheRoot, COMMITTED_CACHE, id, tree);
-    if (existsSync(dir)) return dir;
-    const partial = `${dir}.${process.pid}-${Date.now()}.partial`;
-    try {
-      await writeCommittedTree(this.options.workspaceDir, tree, partial);
-      await rename(partial, dir);
-    } catch (error) {
-      await rm(partial, { recursive: true, force: true });
-      if (!existsSync(dir)) {
-        this.log(`personal: could not copy ${id} from its last commit: ${errorText(error)}`);
-        return null;
-      }
-    }
-    return dir;
-  }
-
-  private async placedAsIs(id: string): Promise<boolean> {
-    const placed = this.placed.get(id);
-    if (!placed) return false;
-    return (await workingTree(this.options.workspaceDir, id, this.placeIndex())) === placed.tree;
-  }
-
-  private placeIndex(): string {
-    this.placeIndexes += 1;
-    return join(this.options.cacheRoot, `${PLACE_INDEX}-${process.pid}-${this.placeIndexes}`);
   }
 
   /** The panel on the rails: the working files, or the last commit of one being built. */
@@ -1425,8 +1398,16 @@ export class PersonalExtensions {
    * nothing.
    */
   private async loadFramed(
-    panel: { id: string; slice?: string; dir: string; by: string; runbook: string | null },
-    grants: PluginCapabilities | "own" | "unasked",
+    panel: {
+      id: string;
+      slice?: string;
+      dir: string;
+      by: string;
+      runbook: string | null;
+      project?: { id: string; name: string };
+      asksMore?: true;
+    },
+    grants: FramedGrants,
     generation: number,
   ): Promise<void> {
     const installed = this.options.installed;
@@ -1436,6 +1417,8 @@ export class PersonalExtensions {
       source: "installed",
       by: panel.by.slice(0, 40),
       runbook: panel.runbook,
+      ...(panel.project ? { project: panel.project } : {}),
+      ...(panel.asksMore ? { asksMore: true as const } : {}),
       granted: {},
       frameVersion: null,
       views: [],
@@ -1449,7 +1432,14 @@ export class PersonalExtensions {
       slice: panel.slice ?? panel.id,
       builder: null,
     };
-    Object.assign(next, await checkFramed(panel, grants, installed.cacheRoot));
+    Object.assign(
+      next,
+      await checkFramed(
+        { id: panel.id, dir: panel.dir, runbook: panel.runbook, project: Boolean(panel.project) },
+        grants,
+        installed.cacheRoot,
+      ),
+    );
     if (!this.enabled || this.disposed || generation !== this.generation) return;
     this.loaded.set(panel.id, next);
   }
@@ -1469,7 +1459,7 @@ export class PersonalExtensions {
     const runtimes = this.options.runtimes;
     if (!runtimes)
       return Promise.reject(new Error("this app cannot run a panel's background work"));
-    const store = this.options.store;
+    const { store, keptFiles: kept } = this.options;
     return runtimes.start({ source: "yours", id, runtime: runtimeOf(slice), version }, entryPath, {
       store: {
         get: (key) => store.get(slice, key),
@@ -1480,6 +1470,7 @@ export class PersonalExtensions {
       sql: (text, params) => this.querySql(slice, text, params),
       log: (message) => this.log(`personal ${id}: ${message}`),
       ran: this.reads.ran(id, slice),
+      ...(kept ? { files: { keep: (path, name) => kept.keep(slice, path, name) } } : {}),
       // Read at each call, so a manifest that names another action reaches it
       // without its background code restarting.
       integrations: {
@@ -1519,13 +1510,14 @@ export class PersonalExtensions {
    * without a reload), answered once.
    */
   private async querySql(slice: string, text: string, params?: SqlParam[]): Promise<SqlAnswer> {
-    const parsed = sqlQuerySchema.safeParse({ sql: text, ...(params ? { params } : {}) });
+    const queryInput = { sql: text, ...(params ? { params } : {}) };
+    const parsed = sqlQuerySchema.safeParse(queryInput);
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
       const tooLarge = issue?.code === "too_big" || /at most/.test(issue?.message ?? "");
       return sqlRefusal(
         tooLarge ? "sql_too_large" : "sql_invalid",
-        issue?.message ?? "invalid query",
+        zodRefusal(parsed.error, { input: queryInput }),
       );
     }
     if (!this.options.sql) throw new Error("this app has no query process");
@@ -1585,12 +1577,10 @@ export class PersonalExtensions {
       }
       return { manifest: parsed.data, granted };
     }
-    const issue = parsed.error.issues[0];
-    const where = issue && issue.path.length > 0 ? ` at ${issue.path.join(".")}` : "";
     return {
       error: {
         stage: "manifest",
-        message: `${id}/manifest.json${where}: ${issue?.message ?? "invalid"}`,
+        message: `${id}/manifest.json: ${zodRefusal(parsed.error, { input: raw, root: `${id}/manifest.json` })}`,
       },
     };
   }
@@ -1607,7 +1597,13 @@ export class PersonalExtensions {
       id: entry.id,
       source: entry.source,
       by: entry.by,
+      ...(entry.source === "yours" &&
+      this.options.installed?.list().some((panel) => panel.id === entry.id)
+        ? { sharedData: true }
+        : {}),
       ...(entry.runbook ? { runbook: entry.runbook } : {}),
+      ...(entry.project ? { project: entry.project } : {}),
+      ...(entry.asksMore ? { asksMore: true as const } : {}),
       title: entry.manifest.title ?? entry.id,
       placement: entry.manifest.placement ?? { ...DEFAULT_PERSONAL_PLACEMENT },
       order: entry.manifest.order ?? DEFAULT_PERSONAL_ORDER,

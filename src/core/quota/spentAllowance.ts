@@ -1,3 +1,4 @@
+import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import type { CutOff } from "@shared/authFailure";
 import type { QuotaSnapshotView, QuotaWindowView } from "@shared/quota";
 import { boundsNothing, classifyProviderWindows } from "@shared/quotaSignals";
@@ -82,8 +83,9 @@ export function roomOf(windows: readonly QuotaWindowView[]): SensedRoom {
 }
 
 /**
- * The reading a Pi provider's spent-allowance refusal is held against, for a
- * cut-off that names no reset. Only xAI's 402 reports that shape; Claude's
+ * The reading a provider's spent-allowance refusal is held against, for a
+ * cut-off that names no reset. xAI's 402 and the protocol's `refusal` stop,
+ * which the Antigravity program does not send, report that shape; Claude's
  * refusal without a reset stays unheld, as it is.
  */
 export function heldAgainst(
@@ -94,7 +96,7 @@ export function heldAgainst(
   now: number,
 ): SpentAllowance | undefined {
   if (cutOff.class !== "no_headroom" || cutOff.resetsAt !== undefined) return undefined;
-  if (providerId !== "xai") return undefined;
+  if (providerId !== "xai" && providerId !== ANTIGRAVITY_PROVIDER_ID) return undefined;
   return spentAllowanceOf(snapshot, accountId, now);
 }
 
@@ -136,23 +138,6 @@ export function spentAllowanceHold(
   return { cutOff };
 }
 
-export function sensedLeftOf(
-  snapshot: QuotaSnapshotView | null | undefined,
-  accountId: string,
-): number | undefined {
-  const view = snapshot?.providers.find((entry) => entry.accountId === accountId);
-  return view?.status === "ok" ? lowestLeft(view.windows) : undefined;
-}
-
-/** The account's room in its latest reading (`roomOf`); undefined before one. */
-export function sensedRoomOf(
-  snapshot: QuotaSnapshotView | null | undefined,
-  accountId: string,
-): SensedRoom | undefined {
-  const view = snapshot?.providers.find((entry) => entry.accountId === accountId);
-  return view?.status === "ok" ? roomOf(view.windows) : undefined;
-}
-
 /** What recording a cut-off on this Mac reaches (the vault, the pushed readings, the quota clock). */
 export type SpentAllowanceSeams = {
   providerOf(accountId: string): string | undefined;
@@ -176,12 +161,12 @@ export type SpentAllowanceSeams = {
 
 /**
  * Record a typed cut-off a session observed. A spent allowance that names no
- * reset (xAI's 402) is held until the reset of the limiting window of the
- * account's latest reading, and that window reads 0% left until then, the
- * way a Claude refusal is laid over its meter - otherwise the hold alone
- * would not keep this Mac's routing away. With no reset to hold against
- * the vault keeps it an ordinary failed turn. Either hold keeps what the
- * reading showed (`spentAllowanceHold`).
+ * reset (xAI's 402 or an Antigravity `refusal` stop) is held until the reset of the
+ * limiting window of the account's latest reading, and that window reads 0%
+ * left until then, the way a Claude refusal is laid over its meter - otherwise
+ * the hold alone would not keep this Mac's routing away. With no reset to hold
+ * against the vault keeps it an ordinary failed turn. Either hold keeps what
+ * the reading showed (`spentAllowanceHold`).
  */
 export function recordCutOff(
   seams: SpentAllowanceSeams,
@@ -189,6 +174,13 @@ export function recordCutOff(
   cutOff: CutOff,
   now: number,
 ): void {
+  if (cutOff.class === "no_headroom" && cutOff.model && cutOff.limit !== undefined) {
+    // A spent model-group limit (Antigravity's usage report, read when the
+    // turn failed) holds that model alone, whatever room the account's other
+    // groups have: no account-wide window bounds it.
+    if (cutOff.resetsAt !== undefined) seams.hold(accountId, cutOff);
+    return;
+  }
   const spent = heldAgainst(cutOff, seams.providerOf(accountId), seams.latest(), accountId, now);
   const held = spentAllowanceHold(
     cutOff,
@@ -201,4 +193,29 @@ export function recordCutOff(
     seams.refuse(accountId, { windowId: spent.window.id, resetsAt: spent.resetsAt, at: now });
     seams.refresh();
   }
+}
+
+/**
+ * Whether an allowance reader's reading holds an account after a 429 its
+ * hub sent (docs/quota.md, "An allowance reader"): only a reading the
+ * reader took at or after the refusal, that read, with a window that
+ * bounds the whole account at 0% left (a model's own weekly bounds only
+ * that model, as `roomOf` reads it) and its reset still ahead. The hold runs
+ * to the latest such reset, since the account serves again only once each
+ * spent window has. A reader that failed, timed out or printed no reading
+ * never holds: unknown is never zero.
+ */
+export function readerHold(
+  read: { at: number; check: { ok: true; windows: readonly QuotaWindowView[] } | { ok: false } },
+  refusedAt: number,
+  now: number,
+): { resetsAt: number } | undefined {
+  if (read.at < refusedAt || !read.check.ok) return undefined;
+  let resetsAt: number | undefined;
+  for (const window of classifyProviderWindows("claude", [...read.check.windows]).bounding) {
+    if (window.percentRemaining !== 0) continue;
+    if (window.resetsAtMs === undefined || window.resetsAtMs <= now) continue;
+    resetsAt = Math.max(resetsAt ?? 0, window.resetsAtMs);
+  }
+  return resetsAt === undefined ? undefined : { resetsAt };
 }

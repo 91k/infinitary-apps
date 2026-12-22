@@ -1,4 +1,4 @@
-import type { CardMutation } from "@shared/cards";
+import type { CardMessage, CardMutation } from "@shared/cards";
 import type { OwnCardWrite } from "./cardEmit";
 
 /**
@@ -48,12 +48,32 @@ export function cardMutationText(mutation: CardMutation): string {
       return tail([
         repeated,
         `Wrote on the thread of card ${card} as ${mutation.contributor.label}.`,
-        lineWords(mutation),
+        lineWords(mutation) + heldLineWords(mutation),
         mutation.unchanged?.length
           ? `The card itself is unchanged (${mutation.unchanged.join(", ")}).`
           : "",
       ]);
   }
+}
+
+/**
+ * Who wrote a thread line, as the crewmate or first mate reading a receipt
+ * or refusal about it is told: its contributor's label, or, for a line its
+ * card's own answerer wrote, which carries none, the first mate or the
+ * card's author.
+ */
+export function lineWriterWords(line: CardMessage): string {
+  // i18n-exempt: served only to the agent reading the receipt or refusal
+  return (
+    line.contributor?.label ?? (line.who === "firstmate" ? "your first mate" : "the card's author")
+  );
+}
+
+export function heldLineWords(mutation: CardMutation): string {
+  // i18n-exempt: a receipt served only to the agent that wrote the line
+  return mutation.display === "held"
+    ? " The captain cannot see your line until the card shows on their stack."
+    : "";
 }
 
 /**

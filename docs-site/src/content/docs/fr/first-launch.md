@@ -1,5 +1,27 @@
 ---
-source: 439edc08b24b7b0a
+source:
+  start:
+    "58f760ea0cb8cda0"
+  "#what-the-window-shows":
+    "a42188c82c0713ad"
+  "#connect-a-subscription":
+    "4bd296e5db7148ca"
+  "#set-it-up-on-another-computer":
+    "7d5b8745b4e7e204"
+  "#with-commands":
+    "854ccbe3edcaf9a2"
+  "#if-your-first-mate-already-lives-on-another-computer":
+    "d8878be2e3628b82"
+  "#the-diagnostics-notice":
+    "1391c90b9f61dd6d"
+  "#what-greets-you-after-sign-in":
+    "b46ed796cb1e9b44"
+  "#your-first-crewmate":
+    "fcdc6b0e84fb759e"
+  "#add-your-first-project":
+    "c9e6ee30d7a4c9d6"
+  "#later-launches":
+    "929dc9f5544022f1"
 title: Premier lancement
 description: Ce qu’Infinitary affiche la première fois que vous l’ouvrez, comment choisir où vit votre second, comment connecter un abonnement et comment ajouter votre premier projet.
 ---
@@ -22,7 +44,7 @@ Puis votre second vous demande où il doit vivre :
 
 Suivent trois choix, chacun disant ce qu’il fait :
 
-- **Cet ordinateur** : vous vous connectez ici à un abonnement, et votre second vit et travaille sur cet ordinateur.
+- **Cet ordinateur** : vous vous connectez à un abonnement sur l’ordinateur que vous utilisez, et votre second y vit et y travaille.
 - **Un autre ordinateur** : votre second tourne sur un autre ordinateur, et vous le contrôlez depuis celui-ci.
 - **Un qui tourne déjà** : vous vous connectez à un second qui tourne déjà sur un autre ordinateur, et vous le pilotez d’ici.
 
@@ -39,7 +61,7 @@ Rien d’autre ne fonctionne tant qu’aucun abonnement ne peut répondre à vot
 
 ## Connecter un abonnement {#connect-a-subscription}
 
-Choisissez **Cet ordinateur** pour garder votre second ici.
+Choisissez **Cet ordinateur** pour garder votre second sur l’ordinateur que vous utilisez.
 Un bouton apparaît pour chaque fournisseur que votre second peut utiliser : Codex, Grok, Claude, Kimi Code, Copilot, OpenCode Go, OpenRouter, Amazon Bedrock et API personnalisée.
 
 1. Choisissez le bouton de votre fournisseur.
@@ -48,12 +70,12 @@ Un bouton apparaît pour chaque fournisseur que votre second peut utiliser : Co
    Copilot et Kimi Code affichent un code : appuyez sur **Copier le code**, puis saisissez-le sur le site du fournisseur.
    OpenRouter demande une clé API que vous collez.
    OpenCode Go demande la clé que vous collez depuis la OpenCode Console.
-   Avec Amazon Bedrock, choisissez une région et utilisez un profil AWS de cet ordinateur, ou collez une clé API Bedrock.
+   Avec Amazon Bedrock, choisissez une région et utilisez un profil AWS de l’ordinateur que vous utilisez, ou collez une clé API Bedrock.
    Un fournisseur qui propose les deux vous demande s’il faut **Se connecter avec votre navigateur** ou coller une **Clé API**.
 3. Patientez pendant que la fenêtre indique la connexion en cours.
    Quand l’abonnement peut répondre, l’écran de bienvenue s’efface et la zone de message s’ouvre.
 
-Si vous utilisez Claude, Infinitary utilise le Claude Code que vous avez installé sur cet ordinateur.
+Si vous utilisez Claude, Infinitary utilise le Claude Code que vous avez installé sur l’ordinateur où vit votre second.
 Sans lui, le bouton Claude vous invite à installer d’abord Claude Code.
 
 Si un abonnement est connecté mais ne peut toujours pas répondre, la fenêtre affiche **Configurez votre second sur cet ordinateur**, s’ouvre sur Cet ordinateur et indique ce qui manque encore.
@@ -98,7 +120,7 @@ Elle indique **Connectez un abonnement pour commencer** : choisissez un fournis
    infinitary start-at-boot
    ```
 
-3. Créez là-bas un lien pour cet ordinateur :
+3. Créez là-bas un lien pour l’ordinateur que vous utilisez :
 
    ```sh
    infinitary link
@@ -115,8 +137,8 @@ Voir [Un ordinateur sans écran](/fr/a-computer-with-no-screen/) pour un serveur
 Choisissez **Un qui tourne déjà**.
 Un groupe indique « Votre second est sur un autre ordinateur » et propose ces façons d’y accéder :
 
-- **Configurer depuis l’ordinateur de votre second**, sur un Mac ou un ordinateur Linux x64, vient en premier.
-  Il affiche l’adresse de cet ordinateur, à taper sur l’ordinateur où vit votre second.
+- **Configurer depuis l’ordinateur de votre second**, sur un Mac ou un ordinateur Linux x64 ou ARM64, vient en premier.
+  Il affiche l’adresse de l’ordinateur que vous utilisez, à taper sur l’ordinateur où vit votre second.
   Une fois que cet ordinateur a ajouté celui-ci, cette fenêtre ouvre votre second d’elle-même, tant que rien n’y a encore été configuré, comme une connexion ou un projet.
 - **Coller son lien** : collez un lien créé sur l’ordinateur où vit votre second, dans Réglages → Appareils ou en le demandant à votre second, puis appuyez sur **Continuer**.
 - **Rejoindre par son adresse** : tapez l’adresse avec laquelle vous vous connectez à cet ordinateur par SSH.
@@ -127,7 +149,7 @@ Infinitary demande une fois s’il faut piloter votre second depuis cet ordinate
 Une fenêtre où vous avez déjà configuré quelque chose garde son propre second : utilisez plutôt **Coller son lien** ou **Rejoindre par son adresse** pour piloter ce second d’ici.
 Si Infinitary était fermé quand cet ordinateur a ajouté celui-ci, il ouvre votre second au prochain lancement, quoi qu’on y ait configuré.
 Une fenêtre à côté d’un Infinitary que vous avez lancé vous-même depuis Terminal garde le second de celui-ci et ne propose aucune de ces deux façons ; arrêtez d’abord cet Infinitary pour les utiliser.
-Un PC Windows et un ordinateur Linux Arm n’affichent que **Coller son lien** et **Rejoindre par son adresse**.
+Un PC Windows n’affiche que **Coller son lien** et **Rejoindre par son adresse**.
 Voir [Vos autres ordinateurs](/fr/your-other-computers/).
 
 ## L’avis sur les diagnostics {#the-diagnostics-notice}
@@ -138,30 +160,26 @@ Choisissez **OK** pour le laisser activé, ou **Désactiver**.
 Vous pourrez changer ce choix plus tard dans les [Réglages](/fr/settings/#general).
 Voir [Ce qui quitte votre ordinateur](/fr/what-leaves-your-computer/).
 
-## La carte de bienvenue {#the-welcome-card}
+## Ce qui vous accueille après la connexion {#what-greets-you-after-sign-in}
 
-Dès que votre second peut répondre, une carte intitulée **Notre façon de travailler** apparaît.
+Dès que votre second peut répondre, la scène vide demande **Sur quoi travaillons-nous en premier ?** sous votre second, avec **Dites-le-moi dans la zone de message.** en dessous.
 
-<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="La carte Notre façon de travailler : une petite image de la fenêtre avec le second au-dessus de la zone de message, cinq points avec Retour et Suivant en dessous, les trois amorces, et Compris." width="930" height="523" />
-<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="La carte Notre façon de travailler : une petite image de la fenêtre avec le second au-dessus de la zone de message, cinq points avec Retour et Suivant en dessous, les trois amorces, et Compris." width="930" height="523" />
+<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="La scène vide après la connexion : le second au-dessus de Sur quoi travaillons-nous en premier ?, Dites-le-moi dans la zone de message., Ou commencez par l’une de celles-ci :, quatre amorces et la ligne plus discrète Migrer mes projets pour kunchenguid/firstmate au-dessus de la zone de message." width="930" height="523" />
+<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="La scène vide après la connexion : le second au-dessus de Sur quoi travaillons-nous en premier ?, Dites-le-moi dans la zone de message., Ou commencez par l’une de celles-ci :, quatre amorces et la ligne plus discrète Migrer mes projets pour kunchenguid/firstmate au-dessus de la zone de message." width="930" height="523" />
 
-C’est une petite image de la fenêtre qui en montre une partie à la fois.
-Appuyez sur **Suivant** et **Retour** pour voir la zone de message, une carte, Activité à gauche, où les équipiers font leur rapport, et Tâches à droite, où chaque demande a sa fiche.
+Sous **Ou commencez par l’une de celles-ci :** figurent quatre amorces :
 
-Sous l’image s’affiche « Pour commencer, appuyez sur l’une d’elles et terminez la phrase : », avec trois amorces :
-
-- **Cloner un projet** place « Cloner le projet à l’adresse » dans la zone de message.
-- **Démarrer un nouveau projet** place « Démarrer un nouveau projet nommé » dans la zone de message.
-- **Travailler dans un dossier de mon ordinateur** ouvre le sélecteur de dossier de votre ordinateur.
-  Le dossier que vous choisissez devient un projet, et une ligne sous le titre de la carte le nomme.
-  Dans un dossier qui n’est pas encore un projet git, git est initialisé avec un premier commit vide.
+- **Créer quelque chose de nouveau** place « Crée-moi  » dans la zone de message.
+- **Travailler dans un dossier de mon ordinateur** ouvre le sélecteur de dossier de votre ordinateur, ajoute le dossier choisi comme projet (en initialisant git avec un premier commit vide s’il ne l’est pas encore) et place « Dans `<project>`,  » dans la zone de message.
+- **Cloner un projet** place « Cloner le projet à l’adresse  » dans la zone de message.
+- **Se renseigner sur quelque chose** place « Renseigne-toi sur  » dans la zone de message.
 
 Terminez la phrase et envoyez-la.
 Une amorce n’envoie rien d’elle-même.
-Sur un ordinateur qui pilote un second situé sur un autre ordinateur, **Travailler dans un dossier de mon ordinateur** place plutôt « Travailler dans le dossier » dans la zone de message, puisque le sélecteur de dossier montrerait les dossiers de cet ordinateur-ci.
+Sur un ordinateur qui pilote un second situé sur un autre ordinateur, ou sur iPhone et iPad, **Travailler dans un dossier de mon ordinateur** place plutôt « Travailler dans le dossier  » dans la zone de message, puisque le sélecteur de dossier montrerait les dossiers du mauvais ordinateur.
+Sous les quatre amorces figure une option plus discrète pour les personnes venant de `kunchenguid/firstmate` : **Migrer mes projets** ouvre le sélecteur de dossier de votre ordinateur et prépare la demande de migration avec le chemin de ce dossier dans la zone de message (ou prépare seulement le texte depuis un autre ordinateur ou votre téléphone) ; voir [Migrer depuis kunchenguid/firstmate](/fr/from-firstmate/).
 
-La carte de bienvenue n’a pas de champ de réponse : c’est dans la zone de message en dessous que vous tapez.
-Appuyez sur **Compris** pour la ranger quand vous voulez.
+L’accueil disparaît dès que vous envoyez votre premier message, de sorte que la première carte affichée est la réponse à votre propre demande.
 
 ## Votre premier équipier {#your-first-crewmate}
 
@@ -174,7 +192,7 @@ Elle indique que l’équipier travaille en arrière-plan, ce qui peut prendre u
 Quand l’équipier a une réponse, ou a besoin que vous choisissiez, cela vous revient sous forme de carte.
 Seules les cartes ont besoin de vous.
 
-Si la carte Notre façon de travailler est encore ouverte, cette carte prend sa place.
+Si la première carte de cet équipier arrive pendant que celle-ci est encore affichée, elle s’efface pour laisser la réponse prendre le devant, sauf si vous êtes en train d’y taper une réponse.
 Elle ne s’affiche qu’une fois.
 Appuyez sur **Compris** ; le travail continue, et vous pouvez demander autre chose en attendant.
 Voir [Votre première tâche](/fr/your-first-task/).
@@ -182,7 +200,7 @@ Voir [Votre première tâche](/fr/your-first-task/).
 ## Ajouter votre premier projet {#add-your-first-project}
 
 Votre second a besoin d’un projet dans lequel travailler.
-Le plus simple est une amorce de la carte de bienvenue, ou les mêmes mots dans votre propre message.
+Le plus simple est une amorce de l’écran d’accueil, ou les mêmes mots dans votre propre message.
 
 **Travailler dans un dossier de mon ordinateur** ajoute tout de suite le dossier que vous choisissez.
 Pour les autres amorces, votre second affiche une carte qui nomme le projet et la façon dont il sera configuré.

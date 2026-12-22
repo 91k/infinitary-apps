@@ -9,26 +9,46 @@ Card authoring is `docs/card-authoring.md`; threads are `docs/card-threads.md`.
 Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
 
 - Contract revisions live in `src/core/prompts/contract-revisions/`, one file each; `FIRSTMATE_CONTRACT_VERSION` counts them, and that folder's README keeps the ledger through 4.72.
-  The first mate persona's pin lists 23 typed tools (`FIRSTMATE_TOOLS` in `src/core/session/tools.ts`, which `scripts/generate-self-source.mjs` reads and its test holds to the live tools), and the seat also serves `emote`, so a seat serves 24 - no bash, no read/ls/grep/find.
-  The tools come from the one tool spec (`src/core/session/tools.ts`, runtime-neutral): each factory returns a bound tool (name, label, description, parameters, `run`), `buildFirstmateTools` (`src/core/orchestrator/firstmateTools.ts`) binds them to the host, and each runtime generates its own tool from that one list - `piToolOf` (`src/core/pi/toolSpec.ts`) at the Pi session factory's boundary, `claudeToolsOf` (`src/core/claude/claudeTaskTools.ts`) for a Claude seat - so a new first mate tool is one entry both seats and the pin pick up.
+  The first mate persona's pin lists its typed tools (`FIRSTMATE_TOOLS` in `src/core/session/tools.ts`, which `scripts/generate-self-source.mjs` reads and its test holds to the live tools), and a seat serves exactly those - no bash, no read/ls/grep/find, and no read of a project's folder, which only its commands hold.
+  While its runtime's switch is on, the seat serves them as commands through one tool instead, and the prompt, the tools' words, wakes and refusals name those commands (`docs/axi-commands.md`, "The first mate's commands"); write served text with the tool's name, through `seatTool` or `seatWords` where it is built as it is sent.
+  The tools come from the one tool spec (`src/core/session/tools.ts`, runtime-neutral): each factory returns a bound tool (name, label, description, parameters, `run`, and optional `refusalHints`: words by top-level parameter that the shared argument check, `validateToolArgs`, adds when it refuses that parameter, so they cost the served schema nothing), `buildFirstmateTools` (`src/core/orchestrator/firstmateTools.ts`) binds them to the host, and each runtime generates its own tool from that one list - `piToolOf` (`src/core/pi/toolSpec.ts`) at the Pi session factory's boundary, `claudeToolsOf` (`src/core/claude/claudeTaskTools.ts`) for a Claude seat - so a new first mate tool is one entry both seats and the pin pick up.
   The offline readers keep their own lists of those tools, which the same change updates (`docs/dispatch-extractor.md` "Tests", `docs/replay-harness.md` "What it replays").
-  The self-source test reads the live agent's list (`tests/helpers/firstmateTools.ts`) and holds both runtimes' generated names to the pin plus `emote`, and the stamp's `toolsSha` fingerprints every tool's name, description and schema (`firstmateAgent.provenance.test.ts` holds that each moves it), so a change to the tool words always shows in the record.
+  The self-source test reads the live agent's list (`tests/helpers/firstmateTools.ts`) and holds both runtimes' generated names to the pin, and the stamp's `toolsSha` fingerprints every tool's name, description and schema (`firstmateAgent.provenance.test.ts` holds that each moves it), so a change to the tool words always shows in the record.
   A first mate tool rule lives in a tool description or a top-level parameter's, never only a nested one, because no app tool describes a nested parameter (`docs/claude-client.md`).
   The seat itself is backend-neutral (`src/core/orchestrator/seat.ts`, `docs/architecture.md` §2 "The seat seam"): the spec carries the binding, the spec tools and a per-backend resume, and a seat speaks `FmEvent`s plus `turn_closed`, so nothing in `src/core/orchestrator/` reads a Pi event.
   The answer move is answer-with-default: an answer that implies a next step is ONE `decision` whose proposed step is its `default` action; a pure fact is a `note`; an active crewmate shows what the captain must see or decide on its own card, and the first mate acts on its report rather than relaying it; there is no seventh move, no propose tool, no recommendation kind.
-  Reading is a crewmate's job: anything needing code, files, logs, git history, builds or reproduction is an investigation spawn (the standing rule in the prompt).
-  On a task whose crewmate has a card open, the first mate's new `emit_card` is refused with "write on that card instead of a second one beside it", and every emitter writes on an overlapping open card in place, its own or someone else's (`docs/card-threads.md`, "Shared cards"; no one-card-per-topic cap).
+  While its runtime's switch is on, the first mate also reads a project's folder itself, through two read-only verbs, `infinitary-project-axi read` and `search`, which it holds as commands alone, never as typed tools (`src/core/pi/projectReadTools.ts`; `docs/axi-commands.md`, "The first mate's reads").
+  When it reads rather than hands the ask on is its judgment, said once in the read verb's description: an ask that names its files, or that a few reads settle, it answers itself; a wider survey, anything that changes a file and anything that needs a program run is an investigation or a build spawn.
+  With the switch off it holds no read, and anything needing code, files, logs, git history, builds or reproduction is an investigation spawn (the standing rule in the prompt).
+  On a task whose crewmate has a card open, the first mate's new `emit_card` is refused with "write on that card instead of a second one beside it", unless it is declared `answering` in a turn that read a message the captain typed in the main message box, and every emitter writes on an overlapping open card in place, its own or someone else's (`docs/card-threads.md`, "Shared cards"; no one-card-per-topic cap).
   Thinking is medium for a captain turn, low for an `[fm-op]` drain (`FIRSTMATE_CAPTAIN_THINKING_LEVEL`).
-  `emote` is visual only and motion only: it takes no words (INF-772).
+  A home sets another level for its captain turns in its settings file, `settings.json` in its data folder, which the person writes and the app only reads, as it starts: `{ "firstmateEffort": "high" }` takes `low`, `medium`, `high`, `xhigh` or `max`, each backend maps it onto its own effort knob, and an `[fm-op]` drain stays low (`readFirstmateEffort`, `src/core/orchestrator/firstmateEffort.ts`).
+  The app has no control for it; a file it cannot use keeps medium and says why in the app's log.
+  An emote is visual only and motion only: it takes no words (INF-772), and it is a mark in the first mate's words, never a tool call, so it costs no model request of its own; the host plays each mark as it streams and strips every mark from the words the captain reads (`src/core/orchestrator/emoteMarks.ts`).
   A turn ends with one plain sentence of about 40 characters saying what took effect, never the answer; on a captain turn it is the reply line beside the captain's message, and the typed line fills in when it is empty (`docs/composer.md` "The last turn").
   The first mate has no CI tool: `ChangeChecks` (`orchestrator/changeChecks.ts`) computes the PR-8 green rule in code and records per-task readings (the crewmate's `check_change`, the check watch and the merge card's gate take them), the host's settle-facts line renders them, and the first mate reads the latest in `crew_status`'s `ci` and at the end of a crewmate's report wake (`orchestrator/ciFact.ts`); a merge rechecks fresh whoever asks, and the first mate authors no merge card; `locate_project` (`workspace/projectLocator.ts`) replaces bash lookups.
   `spawn_crewmate` carries a structured intent (goal, verbatim user_words, typed constraints, delivery_note), with its work-shape facts in `shape` and its waits in `start_after`; the HOST renders the fixed brief template (`orchestrator/intentBrief.ts`) and the crewmate self-briefs on turn 1.
   Builder and reviewer briefs put the captain's verbatim words before the goal so their precedence over every elaboration below includes the goal.
+  A check the project requires before a push holds the push, never the reviewer's code clearance: a code round names it owed and the read before the push confirms it at that exact head (`docs/delivery-rigor.md`, "The review").
   `user_words` holds only the captain's words for that task or the ask it is a step of: a step the first mate started on its own omits it, and its brief opens with the plain fact that the captain gave no words for it and its goal stands in (`NO_WORDS_FOR_THIS_TASK`), never with another task's words (INF-1939 friction 5).
+  A brief with the captain's words also says when its task was filed, in the captain's time zone (`renderFiledAtLine`), since a resumed crewmate's wakes carry no times and a card resuming the captain's ask names when it was made.
   A program's parts carry no words either: each part's own goal is its ask.
-  The served prompt is `FIRSTMATE_PROMPT_CORE` plus `FIRSTMATE_CARD_AUTHORING` plus `CARD_REPLY` plus `FIRSTMATE_HANDOFF`, with the captain's sequences as Pi's appended section after it (`docs/sequences.md`) (the core stays byte-stable, six-way classify-first, no interpolation; the authoring constant is appended by `buildFirstmateSystemPrompt` exactly as `crewmateBackendNote` is on the crewmate side; the style appendix was folded away at v2.0, its one kept rule - a settle effect is run by the host, which reports the outcome - now lives in the first mate's emit_card addendum); a redline is a contract revision: add a file to `src/core/prompts/contract-revisions/`, and the session records the served prompt's sha itself (`recordContract`).
+  The served prompt is `FIRSTMATE_PROMPT_CORE` plus `FIRSTMATE_CARD_AUTHORING` plus `CARD_REPLY` plus `FIRSTMATE_HANDOFF`, with the runbook guide index as Pi's appended section after it (`docs/runbooks.md`, "Serving and switches"; the captain's sequences are its Common workflows guide, `docs/sequences.md`) (the core stays byte-stable, six-way classify-first, no interpolation; the authoring constant is appended by `buildFirstmateSystemPrompt` exactly as `crewmateBackendNote` is on the crewmate side; the style appendix was folded away at v2.0, its one kept rule - a settle effect is run by the host, which reports the outcome - now lives in the first mate's emit_card addendum); a redline is a contract revision: add a file to `src/core/prompts/contract-revisions/`, and the session records the served prompt's sha itself (`recordContract`).
   The card lint (`src/core/pi/cardLint.ts`, `docs/card-authoring.md` "The shape lint") asks for SHAPE through htmlparser2, never for the absence of words - never bring back a progress-phrase ban list: `lintCardShape` (each rule a typed fact, consent for an effect, a physical limit or a product fact: a card with actions is a decision with 2 or 3 actions and exactly one default, figure text at 11px or more, an entity-escaped body - `&lt;p&gt;` with no real element - is refused as such, an action whose id or label reads like merge/land carries a `settle` effect, no `host` effect from an agent, and a required question arrives unpicked with a Something else row; the wording, length, lead, headings, voice and button labels are the author's since INF-484 move 5) runs at BOTH boundaries (crewmate cards in `CrewmateCards.addCrewmateCard`, any backend); the settle-needs-task rule, attach-first, the closed-task choice refusal, and the carded-task refusal are first-mate-only, and G-1 and the PR-link rule are gone.
   Supervision persona, brief close, output cap, watchdog, and inbox mechanics are unchanged.
+
+## Guides read when their moment comes
+
+A passage only some turns need is a guide the first mate reads when its moment comes, never text every request carries (INF-10098, part firstmate-instructions of INF-10069's plan, which the captain approved).
+Its prompt keeps one line naming each guide and its moment, and every rule a turn always needs; the guide's text moved out word for word.
+It reads one whole with `app_state`'s named read `firstmate.guide`, by name, the way it reads anything else on demand: the captain's answer on that plan was that the first mate's reads go through commands as much as possible, so a guide adds no typed tool, and once the first mate's commands are on, the same read is a command's.
+A summary of its conversation drops what it read, so the prompt tells it to read a guide again after one.
+
+- **Its own guides** (`src/core/prompts/firstmateGuides.ts`): `plans`, the hand-over's parts for a plan's choice, a saved build and authorized work to file or start (`FIRSTMATE_PLANS_GUIDE`, the `plans` reader of `HANDOFF_PARTS`); `escalation`, how a rejected result or a stronger-model click is answered and offered; `follow-ups`, a crewmate's filings, takeovers, `Continue: …` filings and covered work; `tradeoffs`, the tradeoff chart (`FIRSTMATE_TRADEOFFS_GUIDE`, the `tradeoffs` reader of `CARD_AUTHORING_PARTS`); `questions`, a question's fields, and `figures`, how a figure is drawn (the readers of the same names); `delivery`, holds (including `update_task`'s `hold` fields and wake rules), reviews (including `spawn_crewmate`'s `review_of` fields), waits between tasks and the rules of `into`, a branch the captain names for one piece of work, beyond the core's checks, merge and rigor rules (`DELIVERY_GUIDE`); `outside-actions`, an outside action that waits on work finishing (including `create_task`'s `side_effect` and `moment` rules), a side-effect task whose waits closed with nothing merged, a tag wait and whether merged work shipped (the `outside-actions` reader); `start-plan`, what `update_task`'s `start_plan` files and the shape of its `changes` field; `task-settings`, a model the captain names for work or a switch to another (`override_model_id`), what `update_task`'s `crew_speed`, `decision_cards` and `cost_limit` take, when a model override takes effect or clears, the `runs_on` automatic placement order, how `update_task` moves a task to another repository in its project, and what `move_task` waits for and keeps; `required-actions`, what only declaring a required action needs beyond the field names `emit_card`'s `required_actions` keeps: the `terminal` and `site` fields, a step's wait and its own card (`src/core/prompts/requiredActionWords.ts`, which a crewmate's `required_actions` serves whole).
+  HANDOFF keeps the consent lines every turn needs: what acceptance authorizes, the latest answers, whom to steer and that nothing grants merge permission.
+- **Its runbooks' guides**: every enabled runbook's first-mate section, Common workflows included, under one index line each (`docs/runbooks.md`, "Serving and switches").
+
+`src/core/prompts/firstmateGuides.test.ts` holds that each guide the prompt and the index name is answered whole, and `tests/firstmate-fixed-context.test.ts` holds each moved ledger sentence in its guide, while every protected sentence stays where it was.
 
 ## Diagnosed check failures
 
@@ -44,7 +64,7 @@ Model changes still require the captain.
 ## App action catalog (4.54, pieces 1–4)
 
 `app_state` reads the shared catalog in `src/shared/actions.ts`: area, strict value schema, current value, tier, and consistent static `captainAllowed` / `firstmateAllowed` flags, plus `allowedNow` for the current code-stamped wake.
-`app_state` with `area: "reads"` lists the named reads with their args, and with `read` it answers one of them on demand (`APP_READS` in `src/core/pi/appReads.ts`): what Settings shows beyond the lines' current values - usage, an automation's runs and next dates, kept jobs, the update, the computers' readings, one of the person's own ambient styles or color themes whole, the keyboard keys, copies and moves, and a runbook's crew part (`docs/runbooks.md`, "Reading a runbook's crew part").
+`app_state` with `area: "reads"` lists the named reads with their args, and with `read` it answers one of them on demand (`APP_READS` in `src/core/pi/appReads.ts`): what Settings shows beyond the lines' current values - usage, an automation's runs and next dates, kept jobs, the update, the computers' readings, one of the person's own ambient styles or color themes whole, the keyboard keys, copies and moves, a runbook's crew part (`docs/runbooks.md`, "Reading a runbook's crew part"), a guide the first mate reads when its moment comes (`firstmate.guide`, "Guides read when their moment comes"), and the offered models in no level, which the model list only counts (`docs/model-lists.md`, "What the first mate knows of models in no level").
 A read the window's read catalog names runs through that entry's own args and request; nothing a read answers joins the context a turn builds.
 `app_change` takes a top-level action enum, value, and evidence.
 The dispatcher enforces actor permissions independently.
@@ -59,6 +79,7 @@ A message typed on a paired view is a captain message (the captain's pick on FI3
 `judgment` is the first mate's at any wake too, on its own judgment: its evidence is its reason, which the change keeps, never the captain's ask.
 `direction` (INF-638, `judgment`) adds, revises and retires one of the captain's standing directions through `inf:knowledge:direction:set`, and lists them as its current value from `inf:knowledge:directions`.
 The captain's ruling made it the first mate's judgment rather than a tier of the captain's words: "why not just give first mate a tool to freely read and write standing directions, and then rely on the agent's judgment on when/how to do it?"
+Its line names the three scopes and who reads each: everywhere (Everywhere, the first mate and every crewmate, for how work is done), captain (First mate only, for how the first mate runs the work, such as routing, merges and starts) and a project; a revise may move a direction's scope, and widening one to everywhere needs the captain's words cited with `from` (`docs/knowledge.md`, "Collections and who reads them").
 A direction is a setting like the rest, not a second store of its own: each change leaves the same feed line and operation, and `record_knowledge` refuses one (`docs/knowledge.md`, "Directions are the first mate's to keep").
 Sharing switches and purge stay the captain's.
 Panels and plugins gain no change ability.
@@ -67,20 +88,22 @@ The first mate reads its id from `tasks` by key; it has no action to minimize ca
 The existing `inf:cards:show-past` read-only closed-card door remains compatible.
 It is no tool of its own, raises no card and runs no effect; see `docs/card-evidence.md` "The past card".
 `show-whats-new` (FI3-932, `asked`) takes the What's new door, `inf:release-notes:show`: with no value the newest release note that listed changes, or the one for a `version` its current value lists, an open note to the front of the stack and a closed one read-only; it needs no card id (`docs/release-notes.md` "Reading a note again").
+`allowance-reader-offer` (INF-8894's part 3, `judgment`) keeps the first mate's offer to have a crewmate write an account's allowance reader as offered, started or declined, and its line is the one home of the card and what the crewmate is asked; the `quota` section lists each account on Claude Code access or enabled custom connection with a token command and no reader beside that offer and says when to offer, and `show-settings` opens the reader sheet or custom connection Edit dialog with the item `reader:<account id>` (`docs/quota.md`, "Offering a reader").
 `device-invite` and `device-remove` (FI3-679 at 4.72, `hands` since FI3-683) make a pairing link and remove a paired device, and `device-address` still answers and no longer chooses an address.
 They stay the captain's own on the home Mac's window: words typed on a paired view reach the first mate as the captain's, and a link never enters a conversation (`docs/devices.md`).
 Asked for one, `app_change` files a card the host writes from typed facts - "Connect your MacBook Air" with Make a link, or "Remove Mac mini?" with a danger Remove Mac mini - whose click opens Settings -> Devices and acts there.
-`project-setup` (FI3-1532, `hands`) proposes: any wake may call it, it changes nothing, and the host puts up its own setup card, whose Add project alone adds the project with the settings chosen there; the first mate hears the answer once as a `project-setup` wake (`docs/fleet.md` "Asking the first mate to add a project").
+`project-setup` (FI3-1532, INF-9448, `hands`) proposes: any wake may call it for one project or a batch of 2 to 24 projects (`kind: "batch"`), it changes nothing, and the host puts up its own setup card, whose Add project (or Add projects on a batch card) alone adds each ticked project with the settings chosen there; the first mate hears the answer as a `project-setup` wake (and a follow-up `project-setup` wake if a clone failed with not-signed-in and later resumed once that host's sign-in became ready; `docs/fleet.md` "Asking the first mate to add a project").
 Settings → Automation's changes are four lines over `inf:automation:list` (INF-752, `docs/automation.md` "One owner"): `automation-edit` (`asked`) edits a rule by id and turns a draft or a paused rule on with `enable`, and `automation-state`, `automation-pause-all` and `automation-delete` (`judgment`) pause, resume, pause all and delete, as making a schedule is the first mate's judgment (captain decision Q4).
 `cancel_schedule` is `automation-delete`; `schedule_prompt` stays the one way the first mate makes a rule.
 
-Piece 1 covers projects folder (own-words), notifications, window wash, crew model names and panel collapse (asked).
+Piece 1 covers projects folder (own-words), notifications, window wash, crew labels and panel collapse (asked).
 Folder paths expand `~`; existing projects never move and missing folders are refused, not created.
 Each applied catalog change leaves a feed line and an operation attributed to whoever acted, never a card: one per change the first mate makes, and one per run of the captain's own steps on one setting ("Settled runs" below); unchanged values and refusals leave no success trail (usage refresh records each successful refresh even when unchanged).
 A captain choice can request asked settings, but is not own words for the projects folder.
-Scheduled authority is persisted when a captain turn creates the schedule and travels as a typed wake fact.
-A turn a captain-set schedule began is stamped `scheduled`, and one an autonomous or legacy schedule began is stamped `other`; neither refuses an asked change, and the first mate never quotes a schedule it set itself as the captain's ask.
-A recurring schedule made outside a captain's own turn is saved as a draft that runs only once the captain turns it on, and `schedule_prompt`'s `draft` keeps an underspecified ask for the captain to finish (`docs/automation.md`, "Drafts").
+Scheduled authority is persisted when an action naming the captain's authority creates the schedule and travels as a typed wake fact.
+An action on a captain-set schedule's run is stamped `scheduled`, and one on an autonomous or legacy schedule's run is stamped `other`; neither refuses an asked change, and the first mate never quotes a schedule it set itself as the captain's ask.
+The stamp is each action's, from the source it names (`docs/task-capture.md`, "Mechanics"): a turn that holds a run beside the captain's message stamps the action naming the message `captain` and the one naming the run `scheduled`.
+A recurring schedule made by an action that names no message of the captain's is saved as a draft that runs only once the captain turns it on, and `schedule_prompt`'s `draft` keeps an underspecified ask for the captain to finish (`docs/automation.md`, "Drafts").
 Catalog writes are ordered so overlapping Settings calls cannot duplicate a change or attribute the next value to the previous call.
 Before piece 3, other changing channels remained named in the shrinking parity inventory.
 Piece 2 removes ten channels, bringing the ceiling to 18; its initial ceiling was 28 after the new dictation setter joined main before piece 1 shipped; dictation migration remains in piece 3.
@@ -126,7 +149,7 @@ New acts run Settings' own buttons when asked: `update-channel`, `update-check`,
 Every changing request, the window's own included, is a line or an excuse with a ground from a closed set, and every field of a claimed request is claimed or excused.
 A window's own setting (its look, layout, update and key reminder, `window: true` in `app_state`) is changed at the window `app_change`'s `computer` names, a Mac that controls this one, or this computer's when it is omitted (docs/view.md, "What the first mate asks of a window").
 
-`window-size` (FI3-524, `asked`) claims the appearance row's size: 100, 110, 125 or 150 percent.
+`window-size` (FI3-524, `asked`) claims the appearance's size: 80, 90, 100, 110, 125 or 150 percent.
 The Size picker, the size keys, the View menu and command search make the same change as the captain, so a run of them leaves one attributed feed line and operation, and the first mate makes it when asked.
 
 `own-theme` (`asked`) saves, changes and removes the person's own color themes, as `ambient-own-style` does for ambient styles (docs/themes.md, "Your own themes").
@@ -137,7 +160,7 @@ A theme with a fault is refused in words and nothing changes; the `theme` line w
 
 A run of the captain's own steps on one setting is one feed line and one operation, written where the trail writes them (`settle` in `src/core/dispatcher/actionTrail.ts`; the captain's answers on FI3-1330).
 One drag of the window wash slider, a held size key or a panel folded and opened again would otherwise write a line and file a task number for every step.
-A setting is one catalog action and its target: a panel by surface, an account by id, a provider's preferred account, a crew slot by offering and slot, or the action alone.
+A setting is one catalog action and its target: a panel by surface, an account by id, a provider's preferred account, a crew slot by offering and slot, an integration's action by integration and action, a computer's switch by computer and switch (`settlesAs` on the catalog line), or the action alone, at one computer: a step pressed in a panel in another computer's window runs at that computer, and its line names it.
 The run's first step writes its line and files its operation, and each later step rewrites both in place: the same row and the same task key, with the step's words and time.
 A scale setting's line says where the run started and where it settled (`settled` on the catalog line: `window wash 48% → 76%`, `window size 100% → 125%`); every other line says the setting's settled state in its usual words, and a panel's says what changed since the run's first step.
 A run ends when `SETTLE_MS` (10 seconds) pass with no further step, when any other line enters Activity, or when the captain changes another setting; the next step starts a new run with a new line.
@@ -164,8 +187,10 @@ A rule that the core, a tool description and a parameter each stated is said onc
   How a call works is the tool's own text: what a spawn's intent carries and what queues it, each `shape` fact's rule, the notes policy (`remember`), revise-in-place and what an effect is (`emit_card`), and that only a card's author withdraws it (`close_card`).
   A tool's text drops what the core already says: that crew_status outranks memory, that a red check is diagnosed first, where theme and panel changes go.
   A rule the host enforces is said once, as its refusal's text, and neither the core nor a tool's text repeats it: a note with no task, a second card beside a crewmate's, a merge card the crewmate owes, a merge with autonomy off.
-  A rule a wake carries leaves the core: what the captain's Start asks, and what a capped task holds until the steer.
+  A rule a wake carries leaves the core: what the captain's Start asks, what a queued task's first start asks (`ready-start`), and what a capped task holds until the steer.
   A sentence kept to compensate for today's model stays and is marked as a ceiling in a comment beside it (`docs/principles.md`, "Build the agent's reach, never its verdicts").
+- **A seat is not served a field it can never use.**
+  The first mate's `required_actions` leaves out a plan card's step fields and a crewmate's `now: true` (`requiredActionsDescription`, `src/core/pi/cardTool.ts`), since its cards declare no plan parts and the host takes neither there.
 - **A fixed choice is one string with an enum** (`stringEnum`, `src/core/session/tools.ts`), not a union of literals.
   The values and the validation are the same on both runtimes; `claudeTaskTools.ts` reads the form.
 - **A shape a zod schema owns is one `zodParameter`** (`src/core/session/tools.ts`), never a spread of `z.toJSONSchema`.
@@ -175,20 +200,21 @@ A rule that the core, a tool description and a parameter each stated is said onc
 - **emit_card describes only its top-level parameters.**
   A Claude seat was served no nested description until INF-744, so each nested rule rides its top-level parameter's description, such as `actions` or `asks_again`, or `CARD_MECHANICS`; `claudeToolSurface.test.ts` holds that no app tool describes a nested parameter.
 
-The first mate's budget is derived and then raised: the 65,536-token floor, minus the 12,288 reserve, minus a promised 33,476-token conversation, is 19,772, and the captain raised that by half to 29,658 when the first trim found its always-needed rules over it, which leaves the conversation 23,590.
-A crewmate's budget, for each runtime and kind of work, is derived from the same floor and reserve: the conversation is promised at least as much room as the fixed part takes, so the budget is half of what the floor leaves after the reserve, 26,624.
+The first mate's budget is derived: the 65,536-token floor, minus the 12,288 reserve, minus a promised 31,428-token conversation, is 21,820: the 19,772 its situational guides' move behind a read reached, raised by 2,048 until the AXI change brings the prompt back down.
+A crewmate's budget, for each runtime and kind of work, is derived from the same floor and reserve: the conversation is promised at least as much room as the fixed part takes, so the budget is half of what the floor leaves after the reserve, 26,624, and the captain raised that by 4,096 to 30,720 after per-task notes were counted and by a further 3,072 to 33,792 when the next trim stopped short of 90%, which leaves the conversation 19,456.
+The budget measures the typed tools, the larger of the two ways the first mate is served.
 `tests/helpers/promptBudget.ts` is the one measurement both read.
 Each budget has two lines (`docs/testing.md`, "The prompt budget's two lines").
-`tests/firstmate-fixed-context.test.ts` and `tests/crewmate-fixed-context.test.ts` fail a change only past the hard line: a quarter over the first mate's raised budget, 37,072, and one and a half times a crewmate's, 39,936.
+`tests/firstmate-fixed-context.test.ts` and `tests/crewmate-fixed-context.test.ts` fail a change only past the hard line: a quarter over the first mate's budget, 24,715, and one and a half times a crewmate's raised budget, 50,688.
 The prompt-budget check on main fails past the budget itself, and a red run files one trim task, which works as "How a trim works" says.
 A change that would cross the budget trims first where it can.
 A revision never raises a budget on its own.
-A room-restoring trim measures the same served prompt and tool schemas at both ends of the preceding fourteen days, including the sequences seed for the first mate and the largest backend/procedure case for a crewmate.
+A room-restoring trim measures the same served prompt and tool schemas at both ends of the preceding fourteen days, including the runbook guide index for the first mate and the largest backend/procedure case for a crewmate.
 When that window crosses the fresh-history rename, read the earlier tree in the archive named by the root commit rather than shortening the window.
 Report net growth, the chosen growth horizon, the restored room and the forecast's limits with the change's verification; these are measurements, not a second failing ceiling that makes the restored room unusable.
 Only the captain raises a budget, when a trim finds that what every task needs no longer fits; an overrun below the hard line spends promised conversation room only until its trim merges.
 Each revision file says what its words cost, and names the one home of each rule it adds.
-The test's ledger names, for every rule taken out of one text, the text that still says it: the core, a tool, a wake, or the refusal that answers the call breaking it.
+The test's ledger names, for every rule taken out of one text, the text that still says it: the core, a tool, a command's help, a wake, or the refusal that answers the call breaking it.
 A sentence that decides consent, what reaches the captain, merges, tests, private data or deleted files is protected word for word, and only the captain's approval changes one (`docs/testing.md`, "The protected sentences").
 The crewmate prompt follows the same homes: its tools say how `check_change`, `read_workflow`, `github_write` and `report` work, their refusals hold the repair, rerun and baseline limits, and the prompt keeps which move comes when.
 `file_followup` owns filing eligibility, duplicate searches, dependencies and continuations; `note_progress` owns the plan format, `report` owns waiting and finished declarations, and `emit_card` owns completion-card shapes.
@@ -204,7 +230,7 @@ It runs at the Careful level on the strongest model, so a second crewmate review
      A passage moves to a page read when needed, such as a runbook skill or a tool the agent opens for that work, only when it is conditionally useful, never because it is long.
      It leaves one sentence in the always-served text saying when to open its page.
      A refusal the agent meets only after the mistake is never the new home of a rule.
-     The first mate reads no skills: its pages read when needed are the wakes that bring the work, and a test holds most of their words, so a move into one is a change of its own.
+     The first mate reads no skills: its pages read when needed are its guides ("Guides read when their moment comes") and the wakes that bring the work, and a test holds most of their words, so a move into one is a change of its own.
   2. Remove true repeats, quoting the copy that stays.
   3. Shorten a sentence only when its meaning is unchanged.
 - **Its target.**
@@ -214,7 +240,8 @@ It runs at the Careful level on the strongest model, so a second crewmate review
   When only text every task needs is left and it still does not fit, the trim stops.
   It reports each reading's measured size and how much of it every task needs, and asks the captain about the budget on a card.
 - **The list and its marks.**
-  `node scripts/served-sentences.ts` lists every served sentence a change removed or altered, before and after, for both instruction sets, from the text the budget tests count (`SERVED_TEXT_OUT` in `tests/helpers/promptBudget.ts`).
+  `node scripts/served-sentences.ts` lists every served sentence a change removed or altered, before and after, for both instruction sets, from the text the budget tests count (`SERVED_TEXT_OUT` in `tests/helpers/promptBudget.ts`), including bridged task-command help (`commandHelp`).
+  `tests/crewmate-fixed-context.test.ts` also counts the bridged command lines and each command's help, and `tests/app-tool-command-help.test.ts` checks per command that each verb's `--help --full` carries every sentence of its tools' descriptions and field descriptions.
   It compares the working copy with where it left `origin/main`, or any two versions with `--base` and `--head`.
   The script only lists.
   The trimmer marks each listed sentence kept, with its meaning unchanged; moved, quoting its new place; or dropped.
@@ -235,7 +262,7 @@ Each input the first mate is served opens with one context, and a context carrie
 `ContextDelivery` (`src/core/orchestrator/contextDelivery.ts`) keeps what one model conversation has read, by section and by row.
 
 - **Complete, then changes.**
-  The first context of a conversation is complete: every saved section whole, with `delivery` saying so.
+  The first context of a conversation is complete: every saved section whole, with `delivery` saying so and saying once how a later context reads, so a later context's `delivery` is the one word `changes`.
   Each later context carries only the sections and rows that changed since the model read them: a row section lists `changed` rows, which replace the row with the same id, and `removed` ids; a whole section is sent whole when any of it changed; `removed_sections` names a section now empty.
   An ordinary wake with nothing saved changed carries none of them.
 - **The read witness moves the view.**
@@ -254,17 +281,20 @@ Each input the first mate is served opens with one context, and a context carrie
   `computers` is served only while another computer runs work, and `computer_versions` names each computer's running version.
   A computer added by its address carries `ssh` there, its address and this computer's connection to it, and while any does, `computers` adds the rule for using that reach (`docs/devices.md`, "What the first mate knows of SSH").
 - **The facts of one input.**
-  `as_of`, `captain_resolutions`, `thread_activity`, `visible_card_hint`, `about`, `project_filter` and `recovery` belong to the input they ride and are sent whenever they apply.
+  `as_of`, `captain_resolutions`, `thread_activity`, `visible_card_hint`, `about`, `project_filter`, `captain_at` and `recovery` belong to the input they ride and are sent whenever they apply.
 - **The crew lists started work.**
   `crew` lists every active task: running, idle, paused, held, and work on a computer that cannot be reached.
   Unstarted work is the `backlog` section's count per project; the `tasks` query reads it, a page at a time: a list that stops short names the `next` that alone reads its later pages from the one cut its first page took, under that page's filters, and a `next` whose cut is no longer kept, or was taken by an earlier session's tool, is refused.
   A list that stops short keeps the one cut its owner took in the same read as the first page - every matching task id, in order - and its later pages read those ids, so work started or updated between pages neither drops nor repeats a row; a page with no kept first page reads the live list.
+  A list row is the task's key, status, title, waiting line and closing reason; everything else, its goal and policies among them, is a by-key read away, so the default page of 30 rows stays short enough that no runtime cuts its middle (INF-9156); a page of 100 may not.
+  `side_effect` true lists only side-effect tasks, such as the ones waiting to act when work ends, and false leaves them out, so finding every waiting task needs no text search over long goals.
 - **Tasks assigned to the first mate stay listed.**
   `firstmate_tasks` lists each live task assigned to the first mate (`docs/task-graph.md`, "A task assigned to the first mate"), such as an after-merge step a merge left to it: its key, title, goal, where it stands - waiting for its blockers, due at the next sweep, unstarted, or handed to the first mate - what it waits for, for a step its origin's key and why, since when it stood and how it closes.
   It goes whole in each new conversation and after a fold, then as a row joins, changes or closes, and the `backlog` count leaves those tasks out.
 - **A fold reads open work back.**
   After a fold, the next context carries `recovery` (`FOLD_RECOVERY`): before going on, the first mate reads `open_work` with `index`, one short row for every message of the captain's not yet ended and every open card as the app holds them now, and reads a row whole by `ask` or `card` before acting on it.
   A bare `open_work` reads the full overview: each message's first 400 characters and the tasks it lists, and each card's choices and the captain's words it still owes an answer to.
+  A card the stack does not draw carries its `place` in the index, the overview and `open_cards`, and a card read always does (`docs/card-threads.md`, "Where a card is").
   The messages include those still in a turn or waiting to be read, which the answer check judges only once their turn closes; `open_asks` lists them too.
   A message read whole carries its pictures as the pictures themselves, each checked against its saved copy, and a thread carries the settings the captain sent with each reply.
   A read longer than one part comes in parts of one version: each part names the next, bound to a digest of the whole, and a part of a version that changed since is refused rather than stitched to an older one.
@@ -273,8 +303,12 @@ Each input the first mate is served opens with one context, and a context carrie
   A fold after the turn's last request steers nothing, since a steer would start a model request of its own; the next input carries the recovery.
   The recovery stays on each input until one carrying it is read, and its steer is never redelivered as the captain's words.
   `src/core/orchestrator/openWork.ts` reads the owners' saved records and changes nothing.
+- **The first mate on Claude writes its own fold summary.**
+  Its fold keeps what the complete context, the open-work read and the task record cannot give back: the captain's live asks quoted whole, its promises and waiting steps, its work in flight and the captain's rulings, in up to 6,000 tokens (`FIRSTMATE_SUMMARY_INSTRUCTIONS`; `docs/claude-client.md`, "The first mate's summary").
 - **A crewmate's fold sends it back to its record.**
   After a crewmate's conversation folds, its next turn's input says so ahead of the words that came after the fold, and tells it to read its brief, the captain's replies under its cards and its open cards from its task record with `tasks` before going on, naming where its whole conversation is saved (`crewFolds.ts`, `CrewSessions.foldToTell`).
+  A task with a saved Progress list hears that list whole on the same line, since a summary may not keep it (`docs/task-record.md`, "The plan a crewmate reports").
+  A fold the host heard also serves the task's Already allowed list as it stands now, or that nothing is allowed now, after the line (`docs/delivery-rigor.md`, "What the captain already allowed").
   The line stays on each turn until one carrying it is read, as the directions a fold drops do (`primitives/standing-directions.md`).
   A fold during a turn that goes on, or one whose backend cannot say, is steered into that running turn at once, ahead of the steers still queued, as the first mate's recovery is (`CrewSteer.steerFold`); a backend that takes guidance only between turns, a review, or a turn held for its computer hears it on the next turn instead.
   Only the steered line's own read tells the fold, since a request can begin before a steer is taken, so a steered line the turn ended without is told on the next turn, never handed back as guidance.
@@ -297,7 +331,7 @@ Whether a sentence would read true in a project that is not this one is judged i
 
 ## An outside action that waits on work
 
-When the captain's or a task's words make an outside action wait on work finishing, HANDOFF has the first mate file the action as its own side-effect task, blocked by every task doing the work, and `create_task`'s `side_effect` says what the host holds for it (`docs/task-graph.md`, "A side-effect task").
+When the captain's or a task's words make an outside action wait on work finishing, the first mate's outside-actions guide has it file the action as its own side-effect task, blocked by every task doing the work, and the outside-actions guide says what the host holds for it (`docs/task-graph.md`, "A side-effect task").
 The host keeps only typed facts: the mark, its moment (tag or merge, which the first mate picks) and a tag moment's optional name expression, its waits, that each needs the merge, how each closed, and for a tag moment whether one matching tag holds every merged wait or a finished wait's merged part, which it reads with git (`docs/task-record.md`, "A tag wait").
 Its crewmate's rule rides that task's own brief, so no other crewmate reads it.
 The app writes no closing words of its own where a change is published (`docs/forge.md`, "A change that answers an issue").
@@ -317,6 +351,17 @@ The report may never have reached the first mate while its planner's decision ca
 The context's recent choice line is a summary, not the full offer; the keyed task read remains the durable source.
 Reading these typed records and filing their already-accepted work belongs to the first mate, not a retrieval crewmate.
 HANDOFF still decides what the choice authorizes, and the pieces guide still decides how to reuse successors and link real prerequisites.
+
+## An agreed conditional follow-up
+
+A choice can keep one task parked while accepting a check that establishes when it may move.
+The first mate reads the plans guide on that choice, or on a report that hands on an agreed step, and checks the source decision and existing owners.
+An existing task that will do the check, after-merge step, first-mate assignment or event watch needs no second owner.
+If none exists, the first mate arranges the agreed work in that turn and verifies its owner and trigger on the record.
+A check that must run on merged main waits for the merge, not just approval of the repair's version.
+A missing allowance or scope decision goes to the captain once; an unaccepted recommendation is not authority.
+The first mate reads the check's verdict before applying the ordinary start rules to the parked work.
+Nothing parses a choice's prose, records a promise on every report, or makes a task closing count as a passing result.
 
 ## An approved plan's chain
 

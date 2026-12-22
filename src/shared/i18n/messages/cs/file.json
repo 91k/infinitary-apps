@@ -11,5 +11,6 @@
   },
   "filePreparing": "Připravuje se",
   "fileReady": "Připraveno",
-  "fileReadyAnnounce": "Soubor {name} je připraven"
+  "fileReadyAnnounce": "Soubor {name} je připraven",
+  "fileStaysOnComputer": "Zůstává na tomto počítači"
 }

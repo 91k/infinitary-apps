@@ -3,6 +3,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "n
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { requestJobs } from "../scripts/affected-phone";
+import { DESKTOP_GROUPS, PARALLEL_GROUPS } from "../scripts/check-lanes.mjs";
 import { legacyJobName } from "../scripts/ci-job-names.mjs";
 import { PHONE_PART_TIMES, PHONE_PARTS } from "../scripts/phone-test-plan";
 import { hostEnv } from "../src/core/hostEnv";
@@ -44,11 +45,8 @@ describe("budgeted pull-request journey workflow (INF-658)", () => {
   // INF-1417: split fresh-state checks four ways.
   // INF-2340 (captain's route "alone-at-author"): the full suite on main and
   // in an alpha adds no fresh-state jobs; only a request for them does.
-  // INF-2987 (captain: "Group journeys by measured time, add Linux groups"):
-  // the full suite runs the parallel lanes in six groups and the serial lane
-  // in three, nine jobs, so the swept batch stays within GitHub's twenty
-  // hosted jobs at once.
-  it("splits the full suite nine ways, a requested fresh-state pass four and affected files by lane", () => {
+  // INF-9124: split the one-worker lane without removing journeys or changing fresh-state checks.
+  it("splits each full lane by the catalog's groups, a requested fresh-state pass four and affected files by lane", () => {
     type Group = { lane: string; shard: number; groups: number };
     // Which groups keep LINUX_RUNNER (farLinux) is release-workflows-runners.test.ts's.
     const groups = (suite: string, lane = "parallel") =>
@@ -59,7 +57,8 @@ describe("budgeted pull-request journey workflow (INF-658)", () => {
       Array.from({ length: count }, (_, at) => ({ lane, shard: at + 1, groups: count }));
     // INF-7512's fix 3 (captain's pick): the serial groups, the longest, are
     // listed first, so they start before the shorter parallel ones.
-    expect(groups("full")).toEqual([...of("desktop", 3), ...of("parallel", 6)]);
+    // INF-10880: the serial lane, about twice the parallel lanes' time, in ten.
+    expect(groups("full")).toEqual([...of("desktop", 10), ...of("parallel", 6)]);
     expect(groups("alone")).toEqual(of("alone", 4));
     expect(groups("affected", "desktop")).toEqual(of("desktop", 1));
     // A release's stable promotion reads every Linux journeys job by name,
@@ -76,9 +75,9 @@ describe("budgeted pull-request journey workflow (INF-658)", () => {
       (group) => group.lane === "desktop" && group.shard === 2,
     );
     expect(name("full", serial as Group)).toBe(
-      "Main push · App journeys (Linux; serial group 2/3)",
+      "Main push · App journeys (Linux; serial group 2/10)",
     );
-    expect(legacyJobName(name("full", serial as Group))).toBe("journeys (desktop 2/3)");
+    expect(legacyJobName(name("full", serial as Group))).toBe("journeys (desktop 2/10)");
     const [sixth] = groups("full").filter(
       (group) => group.lane === "parallel" && group.shard === 6,
     );
@@ -105,7 +104,7 @@ describe("budgeted pull-request journey workflow (INF-658)", () => {
         step.name?.startsWith("Run the journeys with"),
       )?.run;
       expect(command).toBeDefined();
-      const count = lane === "desktop" ? 3 : 6;
+      const count = 6;
       for (const { suite, shard } of [
         { suite: "affected", shard: 1 },
         ...Array.from({ length: count }, (_, at) => ({ suite: "full", shard: at + 1 })),
@@ -121,6 +120,7 @@ describe("budgeted pull-request journey workflow (INF-658)", () => {
             PATH: `${bin}:${hostEnv().PATH}`,
             COMMAND_LOG: log,
             GITHUB_ENV: join(dir, `${suite}-env`),
+            RUNNER_TEMP: dir,
             REPEAT_BASE: "origin/main",
             RUNNER_OS: "Linux",
             SUITE: suite,
@@ -180,6 +180,7 @@ describe("budgeted pull-request journey workflow (INF-658)", () => {
           PATH: `${bin}:${hostEnv().PATH}`,
           COMMAND_LOG: log,
           GITHUB_ENV: join(dir, "github-env"),
+          RUNNER_TEMP: dir,
           RUNNER_OS: "Linux",
           SUITE: suite,
           LANE: "alone",
@@ -532,6 +533,7 @@ describe("explicit manual verification scope (INF-2374)", () => {
         ...hostEnv(),
         PATH: `${bin}:${hostEnv().PATH}`,
         GITHUB_ENV: join(dir, "env"),
+        RUNNER_TEMP: dir,
         RUNNER_OS: "Linux",
         SUITE: "full",
         LANE: "parallel",
@@ -570,7 +572,7 @@ describe("explicit manual verification scope (INF-2374)", () => {
   // ran every Linux job beside the three Mac ones. A Mac-only request is held
   // to the same exact source, task and reason, and past the request check it
   // runs the three Mac jobs alone, each with the steps a full request gives it.
-  it("runs only the three Mac jobs for an explained Mac-only request", () => {
+  it("runs only the Mac lanes for an explained Mac-only request", () => {
     const macOnly = {
       mac_only: true,
       ref: head,
@@ -602,13 +604,20 @@ describe("explicit manual verification scope (INF-2374)", () => {
       "lane",
       "linux-tests",
     ]);
-    expect(lanes(full)).toEqual(["linux-checks", "mac", "parallel", "desktop-1", "desktop-2"]);
+    expect(lanes(full)).toEqual([
+      "linux-checks",
+      "mac",
+      "mac-unit",
+      "parallel",
+      "desktop-1",
+      "desktop-2",
+    ]);
     expect(Object.keys(verify.jobs).filter((id) => runs(id, mac))).toEqual(["request", "lane"]);
-    expect(lanes(mac)).toEqual(["mac", "parallel", "desktop-1", "desktop-2"]);
-    // On GitHub's Macs the parallel journeys are four jobs.
-    const hosted = ["parallel-1", "parallel-2", "parallel-3", "parallel-4"];
-    expect(lanes(full, {})).toEqual(["linux-checks", "mac", ...hosted, "desktop-1", "desktop-2"]);
-    expect(lanes(mac, {})).toEqual(["mac", ...hosted, "desktop-1", "desktop-2"]);
+    expect(lanes(mac)).toEqual(["mac", "mac-unit", "parallel", "desktop-1", "desktop-2"]);
+    // On GitHub's Macs the parallel and desktop journeys are the catalog's groups.
+    const hosted = [...PARALLEL_GROUPS, ...DESKTOP_GROUPS];
+    expect(lanes(full, {})).toEqual(["linux-checks", "mac", "mac-unit", ...hosted]);
+    expect(lanes(mac, {})).toEqual(["mac", "mac-unit", ...hosted]);
 
     const ran = (lane: string, inputs: Record<string, unknown>) => {
       const outcomes: Record<string, { outcome: string }> = {};
@@ -636,7 +645,9 @@ describe("explicit manual verification scope (INF-2374)", () => {
           lane,
         ).toBe(machine);
         expect(ran(lane, mac), lane).toEqual(ran(lane, full));
-        expect(ran(lane, mac), lane).toContain(lane === "mac" ? "dev-signing" : "e2e");
+        expect(ran(lane, mac), lane).toContain(
+          lane === "mac" ? "dev-signing" : lane === "mac-unit" ? "unit" : "e2e",
+        );
       }
   });
   // INF-5097's plan, piece 2, the captain's pick: "Every Linux test and journey the batch

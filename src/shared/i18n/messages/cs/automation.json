@@ -1,9 +1,16 @@
 {
+  "automationDaysEveryDay": "Každý den",
+  "automationDaysFridays": "Každý pátek",
+  "automationDaysMondays": "Každé pondělí",
+  "automationDaysSaturdays": "Každou sobotu",
+  "automationDaysSundays": "Každou neděli",
+  "automationDaysThursdays": "Každý čtvrtek",
+  "automationDaysTuesdays": "Každé úterý",
+  "automationDaysWednesdays": "Každou středu",
+  "automationDaysWeekdays": "Ve všední dny",
+  "automationDaysWeekends": "O víkendech",
   "automationEventsSkipped": "Přeskočené události",
-  "automationKeptPlanLater": "Automatizace teď zařazuje krok plánování u každého nápadu do backlogu, bez karty – {rule}",
-  "automationKeptPlanStart": "Automatizace teď spouští krok plánování u každého nápadu, bez karty – {rule}",
-  "automationKeptReproduceLater": "Automatizace teď zařazuje krok reprodukce u každé chyby do backlogu, bez karty – {rule}",
-  "automationKeptReproduceStart": "Automatizace teď spouští krok reprodukce u každé chyby, bez karty – {rule}",
+  "automationKeptOffer": "Automatizace teď na „{offer}“ odpovídá „{choice}“, bez karty – {rule}",
   "automationLooksFailing": "Od {since} selhává každé hledání nových událostí, takže se k vašemu prvnímu důstojníkovi nedostane nic nového. Jakmile hledání uspěje, automatizace se znovu rozběhne sama.",
   "automationLooksFailingAnswer": "Poslední odpověď: {reason}",
   "automationNotesCarried": "Poznámky automatizace „{rule}“ se změnily poté, co je tento úkol dostal; řádky, které úkol přidal a které novější poznámky nemají, přejdou na další úkol, který pro ni pracuje",
@@ -32,6 +39,7 @@
     "many": "{count} pozastavené",
     "other": "{count} pozastavených"
   },
+  "automationPanelUnreadable": "Vaše automatizace teď nelze přečíst.",
   "automationPanelUnreadableSummary": "nelze přečíst",
   "automationRunAlsoSkipped": "přeskočeno: {count}",
   "automationRunFound": "Nalezeno: {words}",
@@ -44,8 +52,33 @@
   },
   "automationRunSkippedState": "Přeskočeno",
   "automationScreenedNote": "Neodesláno vašemu prvnímu důstojníkovi: model pro rozhodování vyhodnotil, že tyto události zjevně nesplňují podmínku „Jen pokud“ této automatizace.",
+  "automationStartedTask": "Spuštěno při vyřizování automatizace „{name}“",
+  "automationStartedTaskUnnamed": "Spuštěno při vyřizování automatizace",
+  "automationStateCompleted": "Hotovo",
+  "automationStateDraft": "Koncept",
+  "automationStateEnabled": "Běží",
   "automationStateFailing": "Selhává",
+  "automationStatePaused": "Pozastaveno",
   "automationWaitsFor": "Jen pokud",
   "automationWaitsForNote": "Váš první důstojník reaguje jen na události, které tuto podmínku splňují. Dokud je v Nastavení zapnutý filtr událostí, událost, která ji zjevně nesplňuje, se k prvnímu důstojníkovi nedostane, ale v historii této automatizace zůstane uvedená.",
-  "automationWaitsForPlaceholder": "Každá událost"
+  "automationWaitsForPlaceholder": "Každá událost",
+  "automationWhenDaily": "Každý den v {times}",
+  "automationWhenEventUnknown": "Když se něco stane v integraci, která teď není připojená",
+  "automationWhenEveryHour": "Každou hodinu",
+  "automationWhenEveryHours": {
+    "plural": "count",
+    "one": "Každou {count} hodinu",
+    "few": "Každé {count} hodiny",
+    "many": "Každých {count} hodiny",
+    "other": "Každých {count} hodin"
+  },
+  "automationWhenEveryMinutes": {
+    "plural": "count",
+    "one": "Každou minutu",
+    "few": "Každé {count} minuty",
+    "many": "Každých {count} minuty",
+    "other": "Každých {count} minut"
+  },
+  "automationWhenOnce": "Jednou, {date}",
+  "automationWhenWeekly": "{days} v {times}"
 }

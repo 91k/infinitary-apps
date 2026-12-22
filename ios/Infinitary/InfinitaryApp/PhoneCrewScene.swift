@@ -12,6 +12,8 @@ struct PhoneCrewScene: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var phase
     @Environment(\.phoneRecordInPlace) private var recordInPlace
+    /// This device's own Group crew animation (`PhoneCrewGrouping`).
+    @Environment(PhoneAppearance.self) private var appearance: PhoneAppearance?
     /// INF-2566: the scene's motion and drawing live on their own render thread; this view only hands it inputs.
     @State private var renderer = PhoneSceneRenderer()
     @State private var rosters = PhoneSceneRoster.Cache()
@@ -21,38 +23,54 @@ struct PhoneCrewScene: View {
     @State private var previewComputer: String?
     @State private var record: PhoneTask?
     @State private var position = ScrollPosition()
+    @State private var scale: CGFloat = 1
+    @State private var pinch: (PhoneSceneViewport, CGPoint)?
+    @GestureState private var pinching = false
     @State private var browsing = false
     @State private var selectedCrew: String?
 
     var body: some View {
         let roster = rosters.read(board: session.board, presence: session.computers, homeName: session.mac.name,
                                   inReach: session.contact == "in-reach", generation: session.sceneGeneration, revision: session.workRevision,
-                                  grouping: session.crewGrouping, focus: session.projectFocus)
+                                  grouping: PhoneCrewGrouping.drawn(saved: appearance?.crewGrouping, heard: session.crewGrouping,
+                                                                    homeGroupsCrew: session.homeGroupsCrew),
+                                  focus: session.projectFocus)
         let still = reduceMotion || phase != .active || !messageContext.cardsVisible || !visible || record != nil
         GeometryReader { geometry in
             let viewport = PhoneSceneViewport(scene: CGSize(width: roster.width, height: roster.height),
                                               home: CGPoint(x: roster.homeX, y: roster.height / 2),
-                                              size: geometry.size, generation: roster.generation)
-            ScrollView(geometry.size.height < roster.height ? [.horizontal, .vertical] : [.horizontal]) {
-                PhoneSceneControls(roster: roster, crew: renderer.crew, state: session.firstmateBusy ? .working : .idle, observed: session.firstmateObserved,
-                                   offset: viewport.offset, preview: $preview, computerPreview: $computerPreview, previewComputer: $previewComputer, selection: selectedCrew)
+                                              size: geometry.size, generation: roster.generation, scale: scale)
+            ScrollView([.horizontal, .vertical]) {
+                PhoneSceneControls(roster: roster, crew: renderer.crew, state: .of(onCall: session.call.on, busy: session.firstmateBusy), observed: session.firstmateObserved,
+                                   offset: viewport.offset, scale: viewport.scale, preview: $preview, computerPreview: $computerPreview,
+                                   previewComputer: $previewComputer, selection: selectedCrew, magnifying: pinching)
                     .frame(width: viewport.content.width, height: viewport.content.height)
             }
+            .simultaneousGesture(MagnifyGesture()
+                .updating($pinching) { _, active, _ in active = true }
+                .onChanged { value in
+                    if pinch == nil { pinch = (viewport, pan.point) }
+                    guard let (start, point) = pinch else { return }
+                    let anchor = CGPoint(x: value.startAnchor.x * start.size.width, y: value.startAnchor.y * start.size.height)
+                    let (next, offset) = start.zooming(value.magnification, point: point, at: anchor)
+                    setZoom(next, at: offset)
+                })
+            .onChange(of: pinching) { _, active in if !active { pinch = nil } }
             .scrollPosition($position).defaultScrollAnchor(.topLeading)
             // The captain pans the scene by touch; scroll bars at its edges say nothing (INF-1328).
             .scrollIndicators(.hidden)
             .onScrollGeometryChange(for: CGPoint.self) { $0.contentOffset } action: { old, point in
                 // A fresh scroller reports its zero once as it appears, before the scene's opening placement; that is no
                 // place the captain left, so only a move is read (INF-7472).
-                guard point != old else { return }
+                guard point != old, pan.viewport?.scale == viewport.scale else { return }
                 pan.point = point; pan.viewport = viewport; renderer.pan(to: point)
             }
             // INF-3462, the captain's "never clipped": the scroller takes touch in the middle space only, and Home draws
             // the scene under everything else across its whole window (`PhoneSceneBackdrop`), lined up with this frame.
             .anchorPreference(key: PhoneSceneBackdrop.Key.self, value: .bounds) { stage in
-                PhoneSceneBackdrop(stage: stage, renderer: renderer, roster: roster, state: session.firstmateBusy ? .working : .idle,
+                PhoneSceneBackdrop(stage: stage, renderer: renderer, roster: roster, state: .of(onCall: session.call.on, busy: session.firstmateBusy),
                                    fold: CharacterFold(folding: session.firstmateFolding, starts: session.firstmateFoldStarts), still: still,
-                                   running: !still && preview == nil, offset: viewport.offset, selection: selectedCrew,
+                                   running: !still && preview == nil, offset: viewport.offset, scale: viewport.scale, selection: selectedCrew,
                                    bracketed: preview.map { ($0.id, previewComputer ?? roster.groupID($0)) },
                                    lit: PhoneFocusLight.project(held: session.projectFocus, rested: rested(roster)
                                        .map { roster.byProject ? PhoneSceneRoster.computerID($0) : $0.projectId }),
@@ -73,9 +91,9 @@ struct PhoneCrewScene: View {
             // from the place the scene last read or asked for and its own viewport, never from the new scroller's zero (INF-7472).
             .onChange(of: viewport) { old, new in
                 let next = new.placing(pan.point, readIn: pan.viewport)
-                if next != pan.point { position.scrollTo(point: next) }
-                pan.point = next; pan.viewport = new
-                if old.generation != new.generation { preview = nil; computerPreview = nil; previewComputer = nil; stopBrowsing() }
+                if next != pan.point || old.scale != new.scale { position.scrollTo(point: next) }
+                pan.point = next; pan.viewport = new; renderer.pan(to: next)
+                if old.generation != new.generation { scale = 1; pinch = nil; preview = nil; computerPreview = nil; previewComputer = nil; stopBrowsing() }
             }
             .onChange(of: roster.sequence) { _, _ in
                 if let selectedCrew, !keyboardTargets(roster: roster).contains(where: { $0.id == selectedCrew }) { self.selectedCrew = nil }
@@ -133,6 +151,13 @@ struct PhoneCrewScene: View {
         position.scrollTo(point: point); pan.point = point; pan.viewport = viewport
     }
 
+    private func setZoom(_ viewport: PhoneSceneViewport, at point: CGPoint) {
+        guard viewport.scale != pan.viewport?.scale || point != pan.point else { return }
+        scale = viewport.scale
+        place(point, in: viewport)
+        renderer.pan(to: point)
+    }
+
     private enum Sheet: Identifiable {
         /// One summary sheet whichever task it shows, so a running part or a blocker replaces the words in place. It carries
         /// its task, so the sheet keeps its words while it slides away after the preview has closed.
@@ -151,11 +176,24 @@ struct PhoneCrewScene: View {
     }
     @ViewBuilder private func keyboardCommands(roster: PhoneSceneRoster, viewport: PhoneSceneViewport) -> some View {
         if visible && messageContext.cardsVisible && phase == .active && record == nil && preview == nil && computerPreview == nil {
-            Button(PhoneMessages.phoneSceneBrowse()) { dismissPhoneKeyboard(); browsing = true; selectedCrew = nil }
-                .keyboardShortcut("c", modifiers: [.command, .shift]).hidden()
+            Button(PhoneMessages.phoneSceneBrowse()) {
+                // Dismissing an already active scene responder leaves browsing on without its priority keys.
+                if !browsing { dismissPhoneKeyboard() }
+                browsing = true
+                selectedCrew = nil
+            }
+            .keyboardShortcut("c", modifiers: [.command, .shift]).hidden()
             // Unmodified keys reach the app only as priority commands of the current first responder.
             // The scene holds that ownership only while browsing and releases it with every stop.
-            PhoneBrowsingKeys(active: browsing) { key in
+            PhoneBrowsingKeys(active: browsing, onZoom: { key in
+                switch key {
+                case .zoomIn: zoom(1.25, viewport: viewport)
+                case .zoomOut: zoom(0.8, viewport: viewport)
+                case .reset:
+                    let (full, _) = viewport.zooming(1 / viewport.scale, point: pan.point, at: .zero)
+                    setZoom(full, at: full.centered)
+                }
+            }) { key in
                 switch key {
                 case .left: panBy(x: -44, y: 0, viewport: viewport)
                 case .right: panBy(x: 44, y: 0, viewport: viewport)
@@ -166,6 +204,8 @@ struct PhoneCrewScene: View {
                 case .stop: stopBrowsing()
                 }
             }.frame(width: 0, height: 0).accessibilityHidden(true)
+            .onChange(of: browsing, initial: true) { _, on in messageContext.crewBrowsing = on }
+            .onDisappear { messageContext.crewBrowsing = false }
         }
     }
     // INF-1066 / INF-1147: app-owned browsing, never UIKit's unreliable scene focus.
@@ -187,6 +227,11 @@ struct PhoneCrewScene: View {
             return left == right ? $0.id < $1.id : left < right
         }
     }
+    private func zoom(_ factor: CGFloat, viewport: PhoneSceneViewport) {
+        let middle = CGPoint(x: viewport.size.width / 2, y: viewport.size.height / 2)
+        let (next, offset) = viewport.zooming(factor, point: pan.point, at: middle)
+        setZoom(next, at: offset)
+    }
     private func panBy(x: CGFloat, y: CGFloat, viewport: PhoneSceneViewport) {
         position.scrollTo(point: viewport.clamped(CGPoint(x: pan.point.x + x, y: pan.point.y + y)))
     }
@@ -196,8 +241,8 @@ struct PhoneCrewScene: View {
         let index = selectedCrew.flatMap { selected in targets.firstIndex { $0.id == selected } }
         let target = targets[((index ?? -1) + 1) % targets.count]
         selectedCrew = target.id
-        position.scrollTo(point: viewport.clamped(CGPoint(x: target.point.x + viewport.offset.width - viewport.size.width / 2,
-                                                         y: target.point.y + viewport.offset.height - viewport.size.height / 2)))
+        position.scrollTo(point: viewport.clamped(CGPoint(x: target.point.x * viewport.scale + viewport.offset.width - viewport.size.width / 2,
+                                                         y: target.point.y * viewport.scale + viewport.offset.height - viewport.size.height / 2)))
     }
     private func openSelected(roster: PhoneSceneRoster) {
         guard let target = keyboardTargets(roster: roster).first(where: { $0.id == selectedCrew }) else { return }
@@ -245,30 +290,38 @@ struct PhoneSceneControls: View {
     let state: PhoneCharacter.State
     let observed: Bool
     let offset: CGSize
+    let scale: CGFloat
     @Binding var preview: PhoneTask?
     @Binding var computerPreview: String?
     @Binding var previewComputer: String?
     var selection: String? = nil
+    var magnifying = false
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            PhoneSceneTouches(crew: crew, roster: roster, offset: offset, selection: selection) { task, computer in
+            PhoneSceneTouches(crew: crew, roster: roster, offset: offset, scale: scale, selection: selection) { task, computer in
                 preview = task; previewComputer = computer; computerPreview = nil
             }
-            Color.clear.frame(width: 280, height: 280)
+            Color.clear.frame(width: 280 * scale, height: 280 * scale)
                 .accessibilityElement(children: .ignore).accessibilityLabel(PhoneMessages.phoneCharacterFirstMate())
                 .accessibilityValue(observed ? state.rawValue : PhoneMessages.phoneSceneActivityUnknown()).accessibilityIdentifier("phone-character")
-                .position(x: roster.homeX + offset.width, y: roster.height / 2 + offset.height)
+                .position(x: roster.homeX * scale + offset.width, y: roster.height / 2 * scale + offset.height)
                 .allowsHitTesting(false)
             if roster.computers.count > 1 {
                 // An unnamed group, the first mate's ring with no project of its own, shows no name to press.
                 ForEach(roster.computers.filter { !$0.name.isEmpty }) { computer in
                     VStack(spacing: 2) {
-                        Button(computer.name) { preview = nil; computerPreview = computer.id }
-                            .font(PhoneFont.caption).foregroundStyle(PhoneTheme.secondary).frame(minWidth: 44, minHeight: 44)
-                            .accessibilityIdentifier("crew-computer-" + computer.id)
+                        Button { preview = nil; computerPreview = computer.id } label: {
+                            // A gap between letters must not pass the tap to the crew touch layer behind the name.
+                            Text(computer.name).font(PhoneFont.caption).foregroundStyle(PhoneTheme.secondary)
+                                .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        // A finger can land on this button before the stage recognizes a two-finger pinch.
+                        .disabled(magnifying)
+                        .accessibilityIdentifier("crew-computer-" + computer.id)
                         if !computer.reachable { Text(PhoneMessages.phoneSceneActivityUnknown()).font(PhoneFont.caption).foregroundStyle(PhoneTheme.muted) }
-                    }.position(x: computer.x + offset.width, y: roster.height / 2 + computer.radius + 24 + offset.height)
+                    }.position(x: computer.x * scale + offset.width, y: (roster.height / 2 + computer.radius + 24) * scale + offset.height)
                 }
             }
         }
@@ -313,14 +366,21 @@ struct PhoneTouchCell: Shape {
 /// it resigns as soon as browsing stops, so previews, records, editing, leaving and backgrounding get the keys back.
 struct PhoneBrowsingKeys: UIViewRepresentable {
     enum Key: CaseIterable { case left, right, up, down, next, open, stop }
+    enum ZoomKey: String, CaseIterable { case zoomIn = "+", zoomOut = "-", reset = "0" }
     let active: Bool
     /// A section list opens with Return too; scene browsing keeps its existing Space-only activation.
     var returnOpens = false
     var keys = Key.allCases
+    /// Steps aside for what is presented above the owner's own screen, so an owner inside a sheet keeps its keys there.
     var yieldsToPresentations = false
+    var yieldsToTextInput = false
+    /// For an owner the person started and can leave for any field: something else took the keys while it was active, and
+    /// it takes them back only once it was inactive in between.
+    var onLost: (() -> Void)?
     /// Return alone, for a list where Space and Return do different things, as a bring card's tick rows do; in place of
     /// `returnOpens`.
     var onReturn: (() -> Void)?
+    var onZoom: ((ZoomKey) -> Void)?
     let handle: (Key) -> Void
 
     func makeUIView(context: Context) -> Responder { Responder() }
@@ -328,8 +388,11 @@ struct PhoneBrowsingKeys: UIViewRepresentable {
         view.handle = handle
         view.returnOpens = returnOpens
         view.onReturn = onReturn
+        view.onZoom = onZoom
         view.keys = keys
         view.yieldsToPresentations = yieldsToPresentations
+        view.yieldsToTextInput = yieldsToTextInput
+        view.onLost = onLost
         view.active = active
         view.sync()
     }
@@ -340,16 +403,33 @@ struct PhoneBrowsingKeys: UIViewRepresentable {
 
     final class Responder: UIView {
         var handle: (Key) -> Void = { _ in }
-        var active = false
+        var active = false { didSet { if !active { lost = false } } }
+        private var lost = false
+        var onLost: (() -> Void)?
         var returnOpens = false
         var onReturn: (() -> Void)?
+        var onZoom: ((ZoomKey) -> Void)?
         var keys = Key.allCases
         var yieldsToPresentations = false
+        var yieldsToTextInput = false
         private var takesKeys: Bool {
-            guard active else { return false }
+            guard active, !lost else { return false }
+            if yieldsToTextInput, let window, Self.hasTextFirstResponder(window) { return false }
             guard yieldsToPresentations else { return true }
-            guard let window, window.isKeyWindow, let root = window.rootViewController else { return false }
-            return !Self.hasPresentation(root)
+            guard let window, window.isKeyWindow, let screen else { return false }
+            return !Self.hasPresentation(screen)
+        }
+        /// The window's root, or the root of the sheet or cover this view is in.
+        private var screen: UIViewController? {
+            var next: UIResponder? = self
+            while let at = next, !(at is UIViewController) { next = at.next }
+            var controller = next as? UIViewController
+            while let parent = controller?.parent { controller = parent }
+            return controller
+        }
+        private static func hasTextFirstResponder(_ view: UIView) -> Bool {
+            if view.isFirstResponder, view is UITextInput { return true }
+            return view.subviews.contains { hasTextFirstResponder($0) }
         }
         // A card or sidebar can present from a child controller, not just the window root.
         private static func hasPresentation(_ controller: UIViewController) -> Bool {
@@ -358,6 +438,26 @@ struct PhoneBrowsingKeys: UIViewRepresentable {
         // UIKit can restore the active responder after a sheet; sync still never claims it behind one.
         override var canBecomeFirstResponder: Bool { active }
         override func didMoveToWindow() { super.didMoveToWindow(); sync() }
+        private static weak var holder: Responder?
+        override func becomeFirstResponder() -> Bool {
+            let holds = super.becomeFirstResponder()
+            if holds { Self.holder = self }
+            return holds
+        }
+        override func resignFirstResponder() -> Bool {
+            let left = super.resignFirstResponder()
+            if left, active, let onLost {
+                lost = true
+                // A field can take the keys inside a SwiftUI update, which may not change state. When another of these owners
+                // has them instead, it is this one drawn anew elsewhere or a sheet's, after which this one takes them back;
+                // an owner on the same screen, such as crew browsing, must turn this one inactive itself.
+                DispatchQueue.main.async { [weak self] in
+                    guard let self else { return }
+                    if window != nil, Self.holder?.isFirstResponder != true { onLost() } else { lost = false }
+                }
+            }
+            return left
+        }
         func sync() {
             if takesKeys, window != nil, !isFirstResponder { becomeFirstResponder() }
             else if !active, isFirstResponder { resignFirstResponder() }
@@ -379,6 +479,16 @@ struct PhoneBrowsingKeys: UIViewRepresentable {
                 command.wantsPriorityOverSystemBehavior = true
                 return command
             }
+            if onZoom != nil {
+                for key in ZoomKey.allCases {
+                    let command = UIKeyCommand(input: key.rawValue, modifierFlags: [], action: #selector(press(_:)))
+                    command.wantsPriorityOverSystemBehavior = true
+                    commands.append(command)
+                }
+                let shiftedPlus = UIKeyCommand(input: "=", modifierFlags: .shift, action: #selector(press(_:)))
+                shiftedPlus.wantsPriorityOverSystemBehavior = true
+                commands.append(shiftedPlus)
+            }
             if returnOpens || onReturn != nil {
                 let command = UIKeyCommand(input: "\r", modifierFlags: [], action: #selector(press(_:)))
                 command.wantsPriorityOverSystemBehavior = true
@@ -390,6 +500,9 @@ struct PhoneBrowsingKeys: UIViewRepresentable {
             // A previously registered command can arrive after a sheet takes the window.
             guard takesKeys else { return }
             if command.input == "\r", let onReturn { onReturn(); return }
+            if let input = command.input, let onZoom, let key = ZoomKey(rawValue: input == "=" ? "+" : input) {
+                onZoom(key); return
+            }
             let key: Key?
             switch command.input {
             case UIKeyCommand.inputLeftArrow: key = .left

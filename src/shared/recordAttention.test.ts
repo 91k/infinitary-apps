@@ -102,6 +102,25 @@ describe("the record's attention sentence", () => {
     ).toBeNull();
   });
 
+  // INF-9988 part 6: a lane the app stopped under twice reads that it stopped
+  // unexpectedly twice during its turn, never a bare interruption.
+  it("says the app stopped twice under a held turn, though that stop left it interrupted", () => {
+    expect(
+      say(
+        task({
+          activity: "interrupted",
+          workPosture: { state: "idle", reason: "inactive", crashHeld: true },
+        }),
+      ),
+    ).toEqual({
+      title: "The app stopped unexpectedly twice during its turn",
+      guidance:
+        "Its turn may be what brought the app down, so the app stopped running it and keeps its message. Your first mate is choosing whether to steer it, restart it in a new conversation or move it to another model.",
+      urgent: true,
+      danger: false,
+    });
+  });
+
   it("says what was dropped and whom to ask when a blocked task has no live blocker", () => {
     expect(
       say(
@@ -225,6 +244,37 @@ describe("the record's attention sentence", () => {
       { ...parent, startPolicy: "when-ready" as const },
     ])
       expect(say(task({ ...runs, ...parts }))?.title).toBe("Its 2 parts do the work");
+  });
+
+  // INF-13436's review, the captain's answer "Count the work under finished parts in the sentence
+  // too": the sentence names the work the status word reads, a build under an answered plan included.
+  it("counts the open work under a parent's finished parts beside its open parts", () => {
+    const parent = { status: "open", activity: null, startPolicy: "on-request" } as const;
+    const plan = task({ key: "DEMO-43", status: "done", activity: null, closedReason: "answered" });
+    const backlog = task({ key: "DEMO-44", ...parent });
+    const build = task({ key: "DEMO-47" });
+    const review = task({ key: "DEMO-48", activity: "idle", waitingCardId: "card" });
+    const queued = task({ key: "DEMO-49", status: "open", activity: null });
+    const of = (parts: TaskDetail[], partsUnderFinished: TaskDetail[]) =>
+      say(
+        task({
+          ...parent,
+          children: { total: parts.length, closed: 1 },
+          parts,
+          partsUnderFinished,
+        }),
+      );
+    expect(of([plan, backlog], [build, review, queued])).toMatchObject({
+      title: "Waiting for 1 of its 2 parts",
+      guidance:
+        "1 in your backlog. Under its finished parts: 1 waiting on you, 1 working and 1 queued. This task closes by itself once its parts close.",
+    });
+    expect(of([plan], [build])).toMatchObject({
+      title: "Waiting for the work under its finished parts",
+      guidance: "Under its finished parts: 1 working.",
+    });
+    // An older home sends no work under finished parts: the open part alone speaks, as before.
+    expect(of([plan, backlog], [])?.title).toBe("Its last part waits for your Start");
   });
 
   // INF-6805's plan, piece 2: "The order is Waiting on you, Interrupted, Working, Starting, Idle,
@@ -380,8 +430,38 @@ describe("the record's attention sentence", () => {
     expect(waiting?.title).toContain("start time was due");
   });
 
+  // INF-13309's finding 3: the bar's Could not start notice says a failed start's reason, and that it
+  // starts again by itself, so the attention sentence says neither its wait line nor Waiting for Start.
+  it("leaves a failed start's wait line and Waiting for Start to the bar's notice", () => {
+    const queueWait = {
+      line: "Could not start. No crewmate could start · since Sep 16, 7:00 AM",
+      since: now - 60_000,
+    };
+    const waits: NonNullable<TaskDetail["waits"]> = [
+      { id: "backlog", kind: "backlog", label: "Waiting for Start", since: now - 60_000 },
+    ];
+    expect(
+      say(
+        task({
+          status: "open",
+          startPolicy: "on-request",
+          startNotice: { reason: "No crewmate could start", retries: true },
+          queueWait,
+          waits,
+        }),
+      ),
+    ).toBeNull();
+    expect(say(task({ status: "open", startPolicy: "on-request", queueWait }))?.title).toBe(
+      queueWait.line,
+    );
+    expect(say(task({ status: "open", startPolicy: "on-request", waits }))?.title).toContain(
+      "Waiting for Start",
+    );
+  });
+
   // INF-5578 finding 4: the tile named where a line of waits stops while the
   // record named only the task waited on; the record says the same as the tile.
+
   it("names where a lone task wait's line stops, keeping when the wait was recorded", () => {
     const waits: NonNullable<TaskDetail["waits"]> = [
       {

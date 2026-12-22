@@ -135,8 +135,23 @@ export function stopsAxi(
     description: DESCRIPTION,
     version,
     connect,
+    // i18n-exempt: served to the crew in English
+    bare: "this task's stops and keeps, with their ids",
     home: async (connection) => output(await connection.call("stops", "stops.list", {})),
     commands: {
+      list: {
+        usage: "list",
+        // i18n-exempt: served to the crew in English
+        description: "List this task's stops and keeps with their ids, as the bare command does.",
+        run: async (args, connection) => {
+          if (args.positional.length > 0)
+            // i18n-exempt: served to the crew in English
+            throw new AxiError("list takes no arguments.", "VALIDATION_ERROR", [
+              `Run \`${STOPS_COMMAND}\` alone for the same list`,
+            ]);
+          return output(await connection.call("list", "stops.list", {}));
+        },
+      },
       add: {
         usage: `add --label "<what it stops>" '<command that stops it>'`,
         description:
@@ -152,8 +167,7 @@ export function stopsAxi(
       },
       keep: {
         usage: `keep --label "<the job>" --check '<command that checks it runs>' '<command that removes it>'`,
-        description:
-          "Record a job the captain asked to keep running after the task closes, and get a kept folder for its files outside your task's folders. A merge or an answer leaves it running; a discard, cancel or failure runs its remove once, after the stops.",
+        description: `Record a job the captain asked to keep running after the task closes, and get a kept folder for its files outside your task's folders. A merge or an answer leaves it running; a discard, cancel or failure runs its remove once, after the stops. A job the captain's words ask to keep running after the task, such as a scheduled backup, is theirs, not scaffolding: register no stop for it. Set it up with the system's own scheduler as the account your shell runs as - a systemd user unit or timer on Linux, a launchd agent on a Mac, where cron cannot read protected folders such as Documents - never as a plain background program. Before you set it up, record a keep with \`${STOPS_COMMAND} keep --label "<the job>" --check '<command that checks it runs>' '<command that removes it>'\`; it answers a kept folder outside your working copy and temporary folder, which no close removes, so keep the job's script and files there and point the job at them. A merge or an answer leaves the job running; a discard, cancel or failure runs its remove once. Keep a job only when the captain's words asked for it to keep running; otherwise ask on a card first. Your outcome card names the job, the computer it runs on, when it runs, how to check it and how to remove it. A step that needs an administrator, such as a system-wide unit or letting a job run while the captain is logged out, is one required action naming its one command, never a password asked for.`,
         flags: { "--label": "value", "--check": "value" },
         run: async (args, connection) => {
           const label = args.flags["--label"];

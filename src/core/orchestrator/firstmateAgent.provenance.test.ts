@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import type { AttachmentRef } from "@shared/attachments";
 import { type DecisionRecord, decisionRecordSchema } from "@shared/provenance";
-import { parseServedInput } from "@shared/servedFrame";
+import { parseServedInput, typedWords } from "@shared/servedFrame";
 import { describe, expect, it, vi } from "vitest";
 import {
   crewCard,
@@ -72,7 +72,9 @@ describe("FirstmateAgent provenance (R2)", () => {
       callId: "call-1",
       toolName: "interrupt_crewmate",
     });
-    await interrupt?.execute("call-1", { task_id: "t2", mode: "interrupt" });
+    // The wake shares the turn, so the action names the message it answers (INF-11307).
+    const asked = tasks.capture.listAsks()[0]?.id;
+    await interrupt?.execute("call-1", { task_id: "t2", mode: "interrupt", ask_id: asked });
     session.emit({
       type: "tool_end",
       taskId: "firstmate",
@@ -107,7 +109,9 @@ describe("FirstmateAgent provenance (R2)", () => {
     expect(record.contract.promptSha).toBe(firstmatePromptSha());
     expect(record.contract.toolsSha).toMatch(/^[0-9a-f]{64}$/);
     expect(record.served?.prompt.textSha256).toBe(
-      createHash("sha256").update(served).digest("hex"),
+      createHash("sha256")
+        .update(session.givenPrompts[0] as string)
+        .digest("hex"),
     );
     expect(record.served?.prompt.frame).toBe("v1");
     expect(record.served?.prompt.segments).toEqual([
@@ -119,7 +123,11 @@ describe("FirstmateAgent provenance (R2)", () => {
         inboxId: wakeRow?.id,
         ref: "t1",
       },
-      { kind: "user", origin: "captain", length: "[user]\nstop the flaky-test work".length },
+      {
+        kind: "user",
+        origin: "captain",
+        length: `[user]\n${typedWords("stop the flaky-test work")}`.length,
+      },
     ]);
     expect(record.disposition).toMatchObject({
       outcome: "clean",
@@ -262,7 +270,10 @@ describe("FirstmateAgent provenance (R2)", () => {
     ]);
     // The picture rides as a message-owned copy the row names, not a note
     // that it is gone.
-    expect(rows.map(renderWake)).toEqual(["[user]\nlook at quota", "[user]\nand this"]);
+    expect(rows.map(renderWake)).toEqual([
+      `[user]\n${typedWords("look at quota")}`,
+      `[user]\n${typedWords("and this")}`,
+    ]);
     expect(rows[1]?.facts).toMatchObject({
       kind: "captain-turn",
       imagesDropped: false,

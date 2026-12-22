@@ -4,6 +4,7 @@ import { basename, dirname, join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { hostEnv } from "../../src/core/hostEnv";
 import { RESET_MARK_SUFFIX, RESETTING_SUFFIX } from "../../src/core/reset/mark";
+import { KEPT_JOBS_FILE, KeptJobs } from "../../src/core/tasks/keptJobs";
 import * as m from "../../src/shared/i18n/messages.generated";
 import { scratchDir } from "../helpers/scratchDirs";
 import { launchApp } from "./launch";
@@ -86,41 +87,38 @@ test("Reset Infinitary keeps everything until the person confirms, then opens fr
   const repo = ownProject();
   const git = gitIn(repo);
   const ownCommits = git("rev-parse", "main", "my-notes");
-  // The system's own confirmation is a stand-in here, never a real prompt.
-  const launched = await launchSecrets({ withMockProvider: true });
-  const { app, page, userDataDir, homeDir } = launched;
-  const mark = `${userDataDir}${RESET_MARK_SUFFIX}`;
-  // e2e-fixture: mutation -- prove the reset deletes what the folder held.
-  writeFileSync(join(userDataDir, SENTINEL), "saved work\n");
+  const userDataDir = scratchDir("infinitary-e2e-");
   // A job a task kept running past its close: the reset runs its own remove
   // before quitting, which shows the first mate's side undid its work first.
+  // It is recorded before the app starts, through the record's one writer:
+  // the app reads the record once and answers from memory after that.
   const outside = scratchDir("reset-kept-");
   const keptFolder = join(outside, "job");
   const removed = join(outside, "removed");
   mkdirSync(keptFolder);
-  mkdirSync(join(userDataDir, "kept"), { recursive: true });
-  // e2e-fixture: mutation -- prove the reset runs a kept job's remove before it quits.
-  writeFileSync(
-    join(userDataDir, "kept", "jobs.json"),
-    JSON.stringify({
-      jobs: [
-        {
-          computer: null,
-          account: "",
-          label: "nightly backup",
-          check: "true",
-          remove: `touch '${removed}'`,
-          folder: keptFolder,
-          task: "t-kept",
-          key: "INF-1",
-          at: 1,
-        },
-      ],
-    }),
+  new KeptJobs(join(userDataDir, "kept", KEPT_JOBS_FILE)).record(
+    [
+      {
+        id: "s1",
+        label: "nightly backup",
+        check: "true",
+        remove: `touch '${removed}'`,
+        folder: keptFolder,
+        account: "",
+      },
+    ],
+    { computer: null, task: "t-kept", key: "INF-1" },
   );
+  // The system's own confirmation is a stand-in here, never a real prompt.
+  const launched = await launchSecrets({ withMockProvider: true, userDataDir });
+  const { app, page, homeDir } = launched;
+  const mark = `${userDataDir}${RESET_MARK_SUFFIX}`;
+  // e2e-fixture: mutation -- prove the reset deletes what the folder held.
+  writeFileSync(join(userDataDir, SENTINEL), "saved work\n");
   const homeBefore = listing(homeDir);
   let relaunched: Awaited<ReturnType<typeof launchApp>> | undefined;
   let taskWork = "";
+  let taskCopy = "";
   try {
     await test.step("an open task works in a project from the person's own folder", async () => {
       await page.evaluate((path) => window.infinitary.repos.setup({ kind: "adopt", path }), repo);
@@ -132,10 +130,14 @@ test("Reset Infinitary keeps everything until the person confirms, then opens fr
       await expect(startedLine(page, await taskKey(page, title))).toBeVisible({
         timeout: 30_000,
       });
-      const [copy] = infinitarySettings(repo, userDataDir).copies;
+      // On a Mac the data folder also holds the clean checkout copies are cloned from.
+      const copy = infinitarySettings(repo, userDataDir).copies.find((line) =>
+        line.includes(join(userDataDir, "worktrees")),
+      );
       expect(copy).toBeDefined();
+      taskCopy = copy as string;
       // The task's own unmerged work: the reset must keep it in the project.
-      const copyDir = (copy as string).slice("worktree ".length);
+      const copyDir = taskCopy.slice("worktree ".length);
       const inCopy = gitIn(copyDir);
       writeFileSync(join(copyDir, "tidy.md"), "tidied\n");
       inCopy("add", "-A");
@@ -188,7 +190,7 @@ test("Reset Infinitary keeps everything until the person confirms, then opens fr
       await expect(resetButton()).toBeFocused();
       expect(await confirmations()).toBe(before + 1);
       untouched();
-      expect(infinitarySettings(repo, userDataDir).copies.length).toBeGreaterThan(0);
+      expect(infinitarySettings(repo, userDataDir).copies).toContain(taskCopy);
     });
 
     await test.step("a confirmed reset quits the app and asks its next start to wipe the folder", async () => {

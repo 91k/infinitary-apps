@@ -310,24 +310,4 @@ describe("ClaudeAuthBackend on this computer: each account's own folder", () => 
     const own = ownFolderAccount(terminal, "unsigned");
     expect(await backend.health(own.ref)).toEqual({ state: "unsigned", claudeLogin: "own-folder" });
   });
-
-  it("gives health a work side for team and enterprise and a personal side for max and pro", async () => {
-    const sides: Record<string, string | undefined> = {};
-    for (const plan of ["team", "enterprise", "max", "pro"]) {
-      const backend = new ClaudeAuthBackend({
-        run: unspawnableClient,
-        available: () => true,
-        readStore: async () => ({
-          state: "present",
-          auth: { accessToken: "fixture-token", subscriptionType: plan },
-          identity: {},
-        }),
-        configDir: () => accountDir(`side-${plan}`),
-      });
-      sides[plan] = (
-        await backend.health(accountRef(accountDir(`side-${plan}-vault`)))
-      ).identity?.side;
-    }
-    expect(sides).toEqual({ team: "work", enterprise: "work", max: "personal", pro: "personal" });
-  });
 });

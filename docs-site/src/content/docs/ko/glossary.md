@@ -1,5 +1,145 @@
 ---
-source: 7e9417b77cb76760
+source:
+  start:
+    "9049a0f0cef107e9"
+  "#a":
+    "b26f416c8da4462a"
+  "#activity":
+    "017caf22c8952697"
+  "#allowance":
+    "714d4bbd5bb2cfd0"
+  "#ask-before-merging":
+    "838723287bf71ba1"
+  "#automation":
+    "9eebe2d9a6562b50"
+  "#b":
+    "2dbc72f49fb0f3cb"
+  "#backlog":
+    "6f7a45c843430897"
+  "#batch":
+    "8aa16ce99fa6c2d7"
+  "#branch":
+    "e80865a3e3b5f55c"
+  "#c":
+    "81e5853c57094bca"
+  "#card":
+    "7bd89480b1d24838"
+  "#checks":
+    "e542e50d6aa8029f"
+  "#command-search":
+    "001dfbc63854a9cf"
+  "#computer-that-runs-work":
+    "82b7a5cbc6db7522"
+  "#computer-where-your-first-mate-lives":
+    "83a7f690d4e71aa8"
+  "#controlling":
+    "25ff0e7c86001454"
+  "#copy-of-your-first-mate":
+    "be61dea015d1c5e3"
+  "#crews-browser":
+    "0349846d2bc43163"
+  "#crewmate":
+    "39b92f4bb1bc4e9f"
+  "#d":
+    "ebc0a774ae62ad58"
+  "#decision":
+    "f7746dafcb680bde"
+  "#diagnostics":
+    "022a8fd60e082aaf"
+  "#f":
+    "ee8f8ab2a8017f06"
+  "#first-mate":
+    "1842816336fe15b9"
+  "#focus":
+    "40779bbd8e3a0ab7"
+  "#h":
+    "3e359f99e0b16e95"
+  "#home":
+    "d1c1bbcc980f76e1"
+  "#i":
+    "fb682d58afe0a6c2"
+  "#integration":
+    "31f6db3de6fc08fd"
+  "#k":
+    "958a3a35ab8b7aa2"
+  "#knowledge":
+    "efcd496b51396b92"
+  "#m":
+    "9f282abb56c3ed1e"
+  "#merge":
+    "cdd90e372cb4bc6f"
+  "#merge-card":
+    "55808c5e7e4d49cb"
+  "#message-box":
+    "fc074243970381c4"
+  "#n":
+    "3ba9355babb0a33f"
+  "#note":
+    "f40a336f3f0f8a4f"
+  "#o":
+    "3a90b48b16f0c6f5"
+  "#out-of-reach":
+    "bc6e8109702271f6"
+  "#p":
+    "6c66242a52eda500"
+  "#panel":
+    "e32ad6a4ac671a03"
+  "#personal-context":
+    "8bc5b214ad3cdcbd"
+  "#plan":
+    "0dc05d8fac256c31"
+  "#private-sites":
+    "d242df58a8ef70b9"
+  "#project":
+    "7b6ff2df7e14b465"
+  "#project-files":
+    "fbd3d089994fe8b8"
+  "#pull-request":
+    "72007872944e1c2d"
+  "#put-aside":
+    "d0cc4adbe5198d91"
+  "#q":
+    "c78e4bb9b92646c0"
+  "#queued":
+    "b214c89724953d29"
+  "#r":
+    "b2aa9c0b80cddc08"
+  "#record":
+    "cff062b569e3b3e3"
+  "#repository":
+    "b513a36b4fa0a72a"
+  "#rigor":
+    "e8c3ba9e26d8286d"
+  "#runbook":
+    "abf91c2cb196e25d"
+  "#s":
+    "d29b2c95197d1c92"
+  "#secret":
+    "ed678cca56a51457"
+  "#signed-in-sites":
+    "2351c3627608cfc8"
+  "#standing-direction":
+    "d15c59cf2426df2f"
+  "#subscription":
+    "d90a3416b6a35fd7"
+  "#t":
+    "4f2b8dac8632a07d"
+  "#tag":
+    "4a071ee377be71e9"
+  "#take-over":
+    "15b808858a363fc6"
+  "#task":
+    "bc882632075774be"
+  "#task-board":
+    "b4b120a22e0f5ee7"
+  "#thread":
+    "8c87d9a34ac8bb94"
+  "#w":
+    "e30e2ccdd1a9824d"
+  "#waiting-on-you":
+    "4ad8ca4404e95956"
+  "#working-copy":
+    "bea8f1f732cf43c1"
 title: 용어집
 description: Infinitary가 고유한 뜻으로 쓰는 말을 한두 문장으로 풀고, 자세히 설명하는 페이지로 연결해요.
 ---
@@ -86,12 +226,12 @@ Mac에서는 ⌘K, Linux와 Windows에서는 Ctrl+K를 누르세요.
 ### 제어 중 {#controlling}
 
 추가한 다른 컴퓨터에서 Infinitary가 열려 있는 동안 하는 일로, 일등항해사가 있는 컴퓨터의 일등항해사를 보여 줘요.
-그 창 맨 위에 "일등항해사 제어 중:"과 그 컴퓨터의 이름이 보여요.
+그 창 맨 위에 점 뒤로 그 컴퓨터의 이름이 보여요. 점 위에 포인터를 올려 두거나 Tab으로 점에 가면 그 이름과 "제어 중"이 보여요.
 [다른 컴퓨터](/ko/your-other-computers/#control-your-first-mate-from-another-computer)를 보세요.
 
 ### 일등항해사의 사본 {#copy-of-your-first-mate}
 
-일을 실행하는 컴퓨터가 보관하는 일등항해사 기록의 실시간 사본으로, 그 컴퓨터가 [이어받을](#take-over) 수 있게 해요.
+**일등항해사를 실행할 수 있음**이 켜진 컴퓨터가 보관하는 일등항해사 기록의 실시간 사본으로, 그 컴퓨터가 [이어받을](#take-over) 수 있게 해요.
 [다른 컴퓨터](/ko/your-other-computers/#keep-a-copy-on-another-computer)를 보세요.
 
 ### 선원들의 브라우저 {#crews-browser}
@@ -222,6 +362,12 @@ GitHub, Gmail, MCP 서버처럼 프로젝트 밖에 있는 것과의 연결로, 
 모든 작업은 프로젝트에 속해요.
 [프로젝트](/ko/projects/)를 보세요.
 
+### 프로젝트 파일 {#project-files}
+
+저장소 맨 위의 `.infinitary` 폴더로, 그 저장소에서 일하는 모두가 함께 쓰는 설정과 자동화가 들어 있어요.
+Infinitary는 이 폴더를 기본 브랜치에서 읽고, 여기서 온 새 자동화는 여러분이 켤 때까지 기다려요.
+[프로젝트 파일](/ko/project-files/)을 보세요.
+
 ### 끌어오기 요청 {#pull-request}
 
 GitHub나 GitLab처럼 프로젝트가 있는 곳에서 병합을 위해 제안한 변경으로, 그곳에서 검사가 실행돼요.
@@ -284,7 +430,9 @@ Infinitary는 그 값을 다시 보여 주지 않고, 일등항해사도 선원�
 ### 지침 {#standing-direction}
 
 앞으로 일을 어떻게 했으면 하는지 선장님의 말로 남긴 것으로, 일등항해사가 보관하고 따라요.
-모든 곳에, 또는 프로젝트 하나에 적용돼요.
+프로젝트 하나의 지침은 일등항해사와 그 프로젝트의 작업을 맡은 모든 선원이 읽어요.
+**일등항해사만** 지침은 일등항해사만 읽어요.
+**모든 곳** 지침은 일등항해사와 모든 프로젝트의 모든 선원이 읽어요.
 [지식](/ko/knowledge/#give-a-standing-direction)을 보세요.
 
 ### 구독 {#subscription}
@@ -303,7 +451,7 @@ Codex나 Claude처럼 선장님이 이미 가진 AI 플랜으로, 일등항해�
 
 ### 이어받기 {#take-over}
 
-일등항해사가 있는 컴퓨터에 연락이 닿지 않는 동안, 일등항해사의 사본을 둔 컴퓨터에서 일등항해사를 시작하는 것이에요.
+일등항해사를 실행하는 컴퓨터에 연락이 닿지 않는 동안, 일등항해사를 실행할 수 있는 컴퓨터에서 그곳에 둔 사본으로 일등항해사를 시작하는 것이에요.
 선장님의 클릭만이 시작해요.
 [다른 컴퓨터](/ko/your-other-computers/#take-over)를 보세요.
 

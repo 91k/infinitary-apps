@@ -1,8 +1,9 @@
-import { readlink, realpath } from "node:fs/promises";
+import { realpath } from "node:fs/promises";
 import { sep } from "node:path";
-import { RESOURCE_READ_TIMEOUT_MS } from "@shared/resources";
+import { RESOURCE_READ_TIMEOUT_MS } from "@shared/resourceReadTimeout";
 import { hostPlatform } from "../platform";
 import { readLsof } from "./openFiles";
+import { readProcessPass } from "./processResources";
 import { readWindowsPlaces } from "./windowsProcesses";
 
 /**
@@ -29,9 +30,14 @@ export async function prefixesOf(folders: readonly string[]): Promise<string[]> 
   return [...prefixes];
 }
 
-/** The path is one of the folders or inside one; Windows' paths compare without case, as it names them. */
+/** How paths compare under `separator`: Windows' without case, as it names them. */
+export function pathFold(separator: string): (text: string) => string {
+  return separator === "\\" ? (text) => text.toLowerCase() : (text) => text;
+}
+
+/** The path is one of the folders or inside one. */
 export function under(path: string, prefixes: readonly string[], separator: string = sep): boolean {
-  const fold = separator === "\\" ? (text: string) => text.toLowerCase() : (text: string) => text;
+  const fold = pathFold(separator);
   const folded = fold(path);
   return prefixes.some((prefix) => {
     const at = fold(prefix);
@@ -76,13 +82,11 @@ export async function readWorkingFolders(
     );
   }
   if (platform !== "linux") return null;
-  const folders = new Map<number, string>();
-  // Serial, like the processor read, so a large table cannot exhaust file descriptors.
-  for (const pid of pids) {
-    const cwd = await readlink(`/proc/${pid}/cwd`).catch(() => undefined);
-    if (cwd) folders.set(pid, cwd.replace(/ \(deleted\)$/, ""));
-  }
-  return folders;
+  // Linux reads every program's folder in the process table's own pass (`readProcessPass`).
+  const { rows, folders } = await readProcessPass();
+  if (!rows || !folders) return null;
+  const wanted = new Set(pids);
+  return new Map([...folders].filter(([pid]) => wanted.has(pid)));
 }
 
 /** Which task's folders hold each program's working folder; a program in none is left out. */

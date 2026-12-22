@@ -1,5 +1,33 @@
 ---
-source: 1296d75ba324bd9f
+source:
+  start:
+    "d3d868fc33767f98"
+  "#a-subscription-needs-you-to-sign-in-again":
+    "f42f9260cfecf48f"
+  "#your-plans-allowance-ran-out":
+    "80737f491e714212"
+  "#your-first-mate-is-not-answering":
+    "5387c94a2c8542df"
+  "#a-crewmate-is-waiting":
+    "cc82fce1890bbc60"
+  "#the-checks-failed-on-a-pull-request":
+    "573940ba47c96c3d"
+  "#another-computer-is-out-of-reach":
+    "d9438a4e80f53599"
+  "#a-computer-is-listed-twice":
+    "289823aac24ea8ee"
+  "#the-window-stops-answering":
+    "a961dd55a956a04f"
+  "#infinitary-could-not-start":
+    "82b30c6b83923d17"
+  "#reset-from-a-terminal":
+    "196f96bf9df428dd"
+  "#macos-asks-about-other-apps-data":
+    "200e1559573a7d1b"
+  "#claude-code-is-missing":
+    "c6c5482eb9430d5e"
+  "#still-stuck":
+    "0226f3408ff7aff0"
 title: 疑難排解
 description: Infinitary 的常見問題、程式為每個問題顯示的字詞，以及該怎麼做。
 ---
@@ -28,7 +56,7 @@ description: Infinitary 的常見問題、程式為每個問題顯示的字詞�
 - 如果你在供應商那邊改了什麼，按 **重新檢查額度**。
 - 如果重新檢查沒有發現變化，卡片也會提供再試一次供應商的選項，例如 **Try Claude again**：你的話會送出一次，如果額度仍然用完，大副會再次暫停。
 - 卡片提供其他供應商時，按 **移至** 另一個供應商。
-- 請大副把工作移到另一個模型。
+- 請大副把工作移到另一個模型，或自己[切換任務的模型](/zh-hant/tasks-and-crewmates/#switch-a-tasks-model)。
 
 設定 → **智慧等級** 會顯示每個方案還剩多少額度，以及何時重設。
 對於 Claude 和 Codex，**用點數繼續** 可以讓帳號用你在供應商那裡設定好的點數繼續工作。
@@ -61,6 +89,7 @@ description: Infinitary 的常見問題、程式為每個問題顯示的字詞�
 這時合併卡片會提供 **修正錯誤後合併**。
 如果你按下它，你的合併會被保留：「你的合併正在等待修正：檢查未通過。」
 修正的檢查通過後就會合併；如果修正改變了內容，船員會用新卡片再問你一次。
+在自行合併的任務中，或你的某條長期指示適用於該修正時，改變了內容的修正在檢查通過後就會合併，不會再問你。
 
 ## 另一台電腦連絡不上 {#another-computer-is-out-of-reach}
 
@@ -105,7 +134,7 @@ description: Infinitary 的常見問題、程式為每個問題顯示的字詞�
 - **再試一次** 會再啟動一次 Infinitary。
 - **重設 Infinitary** 會像剛安裝時一樣重新開始。
   它會先問你，按 **全部保留** 可以返回，接著你的電腦會確認是你本人。
-  它會刪除 Infinitary 在這台電腦上保存的一切，而你自己資料夾中的專案會保留所有檔案和提交。
+  它會刪除 Infinitary 在你正在使用的電腦上保存的一切，而你自己資料夾中的專案會保留所有檔案和提交。
 - **結束** 會關閉這個畫面，下次啟動 Infinitary 時它會再次出現。
 
 Infinitary 在無法開啟你保存的工作時顯示的畫面，也提供 **重設 Infinitary**。
@@ -121,7 +150,7 @@ infinitary reset
 
 在 Mac 上，請輸入 `/Applications/Infinitary.app/Contents/MacOS/Infinitary` 來取代 `infinitary`；如果是 AppImage，請輸入該檔案的路徑。
 你的電腦確認是你本人後，指令會回答：「Infinitary 已重設。下次開啟時會顯示歡迎畫面。」
-如果 Infinitary 正在這台電腦上開著，或你沒有確認，指令會說明沒有重設任何內容。
+如果 Infinitary 正在那台電腦上開著，或你沒有確認，指令會說明沒有重設任何內容。
 
 ## macOS 詢問其他 App 的資料 {#macos-asks-about-other-apps-data}
 

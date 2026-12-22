@@ -1,5 +1,27 @@
 ---
-source: 914b793804943b0b
+source:
+  start:
+    "78e6646d23bafc62"
+  "#when-a-new-version-is-out":
+    "d311cf916f598c83"
+  "#a-mac-copy-from-the-downloads-page":
+    "fd5b2b314d8b1410"
+  "#a-mac-copy-from-homebrew":
+    "c6ad36d0920072a7"
+  "#linux":
+    "e0ce30057f1435ea"
+  "#windows":
+    "87eab9a58ad7fddf"
+  "#stable-or-alpha":
+    "0f0cd436ad84740e"
+  "#your-other-computers-and-your-phone":
+    "e3ab4e6eccfaba41"
+  "#remove-infinitary":
+    "6659f0c5d2ba7679"
+  "#what-deletes-your-saved-work":
+    "349e8a9a01aed78c"
+  "#reset-infinitary":
+    "bf371e77913486ab"
 title: Actualizar y quitar Infinitary
 description: Cómo recibe cada tipo de instalación una nueva versión estable, y cómo quitar Infinitary conservando tu trabajo guardado.
 ---
@@ -33,8 +55,8 @@ Lo que hay que hacer a continuación depende de cómo instalaste Infinitary.
 Mientras espera al trabajo en curso, **Actualizar más tarde** deja la actualización para cuando vuelvas a elegirla.
 Tu trabajo sigue adelante.
 
-Si después de 30 minutos sigue habiendo trabajo en curso, Infinitary deja pasar la actualización por sí solo y dice qué trabajo seguía en curso.
-**Actualizar ahora** actualiza entonces sin esperar: el trabajo en curso se detiene donde está y continúa después del reinicio.
+Si después de 2 minutos sigue habiendo trabajo en curso, Infinitary lo detiene donde está y actualiza.
+Ese trabajo continúa después del reinicio.
 
 Si Infinitary no pudo terminar de reiniciarse, el botón dice **Reiniciar**.
 Vuelve a presionarlo cuando se detenga tu trabajo en curso.
@@ -56,8 +78,12 @@ Homebrew cierra Infinitary mientras lo reemplaza, así que vuelve a abrir Infini
 
 ## Linux {#linux}
 
-- **Ubuntu, Debian y Fedora**, desde el paquete .deb o .rpm: presiona **Instalar**.
+- **Ubuntu, Debian, Fedora y openSUSE**, desde el paquete .deb o .rpm: presiona **Instalar**.
   Infinitary descarga la nueva versión, la comprueba, guarda el trabajo de tu tripulación y te pide la contraseña, y luego vuelve a iniciarse.
+  Para que deje de pedirte la contraseña, marca una vez **Desde ahora, instalar las actualizaciones sin contraseña** junto a **Instalar**.
+  La contraseña se te pide esa única vez, y las actualizaciones siguientes se instalan sin contraseña, también desde otra computadora y en una computadora que agregaste.
+  En una computadora sin pantalla, ejecuta una vez en una terminal ahí la línea que Configuración → **General** muestra en **Versión**, con **Copiar línea**.
+  **Desactivar** en **Versión** vuelve a pedir la contraseña desde la próxima actualización, y quitar Infinitary quita el permiso.
 - **Una AppImage**: presiona **Instalar**.
   Infinitary reemplaza el archivo AppImage por la nueva versión y vuelve a iniciarse, sin contraseña.
   Necesita poder cambiar la carpeta en la que está la AppImage.
@@ -77,7 +103,7 @@ Si la instalación no puede terminar, no cambia nada y el trabajo de tu tripulac
 
 ## Estable o alfa {#stable-or-alpha}
 
-Configuración → **General** tiene una fila **Canal de actualización** en **Versión** en una copia de Mac de la página de descargas, en Windows y en Linux desde el paquete .deb o .rpm o una AppImage.
+Configuración → **General** tiene una fila **Canal de actualizaciones** en **Versión** en una copia de Mac de la página de descargas, en Windows y en Linux desde el paquete .deb o .rpm o una AppImage.
 **Estable** sigue las versiones publicadas, y **Alfa** incluye versiones tempranas.
 Cambiar de canal nunca instala una versión más antigua: en una alfa más nueva que la última estable, **Estable** espera a la siguiente estable.
 Una copia de Homebrew, Arch, Omarchy o NixOS sigue el canal que instaló su paquete.
@@ -88,27 +114,35 @@ Una computadora que agregaste se actualiza desde la computadora donde vive tu pr
 Cuando se conecta con una versión anterior, recibe la versión de esa computadora por sí sola.
 Su trabajo en curso se guarda primero y continúa después.
 Cuando no puede actualizarse por sí sola, por ejemplo porque la actualización pide una contraseña ahí, una tarjeta te lo pregunta.
+Una computadora Ubuntu o Fedora cuyas actualizaciones se instalan sin contraseña, como en Linux más arriba, se actualiza por sí sola.
+Hasta que se actualice, una tarea que necesita ahí la versión más nueva espera: sigue abierta, Actividad dice una vez que espera la actualización de esa computadora y continúa por sí sola cuando se actualiza.
 En Configuración → **Dispositivos**, una computadora con otra versión muestra **Igualar** en su fila.
-Presiónalo para llevar esa computadora a la versión de esta, sea esa versión más nueva o más antigua.
+Presiónalo para llevar esa computadora a la versión de la computadora donde vive tu primer oficial, sea esa versión más nueva o más antigua.
 
 La app abierta en una computadora que controla a tu primer oficial sigue la misma versión.
 Cuando es anterior, obtiene esa versión por sí sola y se reinicia con ella cuando nadie la usa ahí.
 Su fila en Configuración → **Dispositivos** dice cuánto lleva, y **Actualizar app** obtiene la versión de inmediato.
 Las palabras escritas ahí y aún no enviadas detienen el reinicio hasta que se envían o se borran.
-Cuando esa app no puede actualizarse por sí sola, como una copia de Homebrew, su fila y una tarjeta dicen qué hacer ahí.
+Una copia de Homebrew ejecuta su actualización de Homebrew en cuanto Homebrew ofrece esa versión, y un AppImage reemplaza su archivo.
+En un PC con Windows, el trabajo guarda su propia copia de Infinitary, aparte de la app instalada, desde su primera actualización; después, la app de ese PC ejecuta su instalador y ese trabajo sigue en marcha.
+Cuando esa app no puede actualizarse por sí sola, como una copia de un paquete .deb o .rpm, que pide una contraseña, su fila y una tarjeta dicen qué hacer ahí.
 
-Desde una computadora que controla a tu primer oficial, también puedes actualizar la computadora donde vive tu primer oficial.
-Configuración → **General** tiene una fila para Infinitary en esa computadora.
-Cuando esa computadora tiene una actualización lista, presiona **Actualizar** seguido de su nombre.
-Infinitary pregunta primero: nombra el trabajo en curso que termina antes del reinicio, y dice que alguien tiene que estar en esa computadora si la nueva versión no se inicia.
+En una computadora que controla a tu primer oficial, las actualizaciones empiezan en la computadora donde vive tu primer oficial, ya que todas las demás computadoras siguen luego su versión.
+Al final de Configuración → **General**, el área de actualizaciones empieza con la fila de esa computadora, etiquetada **Primer oficial**: su versión, en qué punto está su actualización y cuándo buscó por última vez.
+**Buscar actualizaciones** a su lado busca ahora para esa computadora, igual que **Buscar actualizaciones** en la búsqueda de comandos, **Buscar actualizaciones…** en el menú Infinitary y el botón redondo arriba a la derecha.
+Cuando tiene una actualización lista, presiona **Actualizar** seguido de su nombre.
+Infinitary vuelve a mirar y luego pregunta primero: nombra la versión, las computadoras que la siguen, el trabajo en curso que termina antes del reinicio, y dice que alguien tiene que estar en esa computadora si la nueva versión no se inicia.
 Mientras se guarda ese trabajo, **Actualizar más tarde** deja la actualización para después.
-Tu teléfono también puede iniciar esa actualización, después de preguntarte primero.
+Debajo, una fila por cada una de tus otras computadoras muestra su versión y cuánto ha avanzado en seguirla; la computadora en la que estás lleva la etiqueta **Esta computadora**, y una computadora que necesita que estés ahí ofrece **Abrir Dispositivos**.
+En la computadora en la que estás, **Canal de actualizaciones** fija el canal de la computadora donde vive tu primer oficial, que todas las demás computadoras siguen.
+La computadora en la que estás nunca ofrece ni instala una versión más nueva que la de la computadora donde vive tu primer oficial.
+Tu teléfono también puede buscar esa actualización e iniciarla, después de preguntarte primero.
 Consulta [Tus otras computadoras](/es/your-other-computers/) y [iPhone y iPad](/es/iphone-and-ipad/).
 
 ## Quitar Infinitary {#remove-infinitary}
 
 Quitar la app deja tu trabajo guardado en su lugar, así que al volver a instalar Infinitary sigues donde lo dejaste.
-Si esta computadora hace trabajo para otra, presiona primero **Salir** en Configuración → **Dispositivos**.
+Si la computadora de la que lo quitas hace trabajo para otra, presiona primero **Salir** en Configuración → **Dispositivos**.
 
 - **Una copia para Mac de la página de descargas**: cierra Infinitary y muévelo de Aplicaciones a la Papelera.
 - **Una copia para Mac de Homebrew**: ejecuta `brew uninstall --cask infinitary` en Terminal.
@@ -134,8 +168,8 @@ Consulta [Una computadora aparece dos veces](/es/troubleshooting/#a-computer-is-
 
 ## Restablecer Infinitary {#reset-infinitary}
 
-**Restablecer Infinitary**, una fila de Configuración → **General**, devuelve Infinitary en esta computadora al estado en que quedó al instalarlo, y conserva la app.
-Elimina todo lo que Infinitary guarda en esta computadora, incluidas las tareas, los inicios de sesión, los Secretos, la configuración y los dispositivos vinculados.
+**Restablecer Infinitary**, una fila de Configuración → **General**, devuelve Infinitary en la computadora que estás usando al estado en que quedó al instalarlo, y conserva la app.
+Elimina todo lo que Infinitary guarda en esa computadora, incluidas las tareas, los inicios de sesión, los Secretos, la configuración y los dispositivos vinculados.
 Los proyectos en tus propias carpetas conservan todos sus archivos y commits.
 Para borrar solo las tareas, usa **Eliminar los datos de las tareas**, la fila de arriba.
 

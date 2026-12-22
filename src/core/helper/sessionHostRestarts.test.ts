@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { scriptedClaudeWorld } from "../../../tests/helpers/scriptedClaudeContract";
 import {
+  api,
   MODEL,
   model,
   PROVIDER,
@@ -73,6 +74,61 @@ describe("a conversation held on a computer that runs work", () => {
     ]);
   });
 
+  // The captain's account Use on ask (docs/subscriptions-tab.md, "Use on"): a task never runs on
+  // an account whose Use on leaves out its project. Changed on the computer before its home heard,
+  // a conversation held there takes no turn on that account, and opened again it binds afresh.
+  it("takes no turn on an account whose Use on there now leaves the project out, and opens again afresh", async () => {
+    let allowed = true;
+    const at = await placed({
+      accounts: {
+        of: () => "acct_e4845125",
+        noteCutOff: () => {},
+        allows: async (_accountId, project) => allowed || project !== "proj-acme",
+      },
+    });
+    at.spec.binding = { ...at.spec.binding, project: "proj-acme" };
+    await at.open();
+    allowed = false;
+    model([{ text: "Never said." }]);
+    const asked = api.requests.length;
+    await at.order("inf:session:prompt", [{ orderId: "rows:5", task: TASK, text: "Go." }]);
+    await at.ended(1);
+    expect(
+      at.home.events.find((record) => record.event.type === "turn_ended")?.event,
+    ).toMatchObject({ turn: 1, outcome: "failed", unstarted: true, leftOut: true });
+    expect(api.requests.length).toBe(asked);
+    const opened = at.opened.length;
+    await at.open();
+    expect(at.opened.length).toBe(opened + 1);
+  });
+
+  // The same ask, for a conversation first opened by a home too old to send its project: the
+  // project a newer home sends when it opens the conversation again stays on it.
+  it("keeps the project a later open sends on a conversation already open, and takes no turn once it is left out", async () => {
+    let allowed = true;
+    const at = await placed({
+      accounts: {
+        of: () => "acct_e4845125",
+        noteCutOff: () => {},
+        allows: async (_accountId, project) => allowed || project !== "proj-acme",
+      },
+    });
+    await at.open();
+    const opened = at.opened.length;
+    at.spec.binding = { ...at.spec.binding, project: "proj-acme" };
+    await at.open();
+    expect(at.opened.length).toBe(opened);
+    allowed = false;
+    model([{ text: "Never said." }]);
+    const asked = api.requests.length;
+    await at.order("inf:session:prompt", [{ orderId: "rows:5", task: TASK, text: "Go." }]);
+    await at.ended(1);
+    expect(
+      at.home.events.find((record) => record.event.type === "turn_ended")?.event,
+    ).toMatchObject({ turn: 1, outcome: "failed", unstarted: true, leftOut: true });
+    expect(api.requests.length).toBe(asked);
+  });
+
   // Finding 1: a shutdown or crash must not turn a known provider failure into a generic interruption.
   it.each(["capable welcome", "upgrade before delivery"])(
     "recovers the failed order before welcome (%s)",
@@ -124,6 +180,8 @@ describe("a conversation held on a computer that runs work", () => {
         log: () => {},
       });
       try {
+        // The start's interrupted end is written on the outbox's own thread (#740).
+        await tasks.outboxWritten(TASK);
         expect(tasks.outbox(TASK, 3)).toMatchObject([
           {
             seq: 4,
@@ -261,16 +319,17 @@ describe("a conversation held on a computer that runs work", () => {
       }
       return home.dispatch(channel, args);
     };
-    const host = () =>
+    const host = (placed = new PlacedTasks(dir)) =>
       new SessionHost({
-        tasks: new PlacedTasks(dir),
+        tasks: placed,
         ask,
         factories: { pi: createPiSessionFactory({ agentDir: join(dir, "pi-agent") }) },
         bind: async () => ({ backend: "pi", runtime }),
         log: () => {},
       });
     const tasks = new PlacedTasks(dir);
-    const first = host();
+    const firstTasks = new PlacedTasks(dir);
+    const first = host(firstTasks);
     let next: SessionHost | undefined;
     // The home holds the turn's first events, so the rest wait here until it has closed.
     const gate = home.hold("inf:work:events");
@@ -290,6 +349,8 @@ describe("a conversation held on a computer that runs work", () => {
       gate.open();
       // The refusal is answered in the same pass as its request, before this poll's next look.
       await expect.poll(() => refused.length).toBe(1);
+      // Its letting go is written on the outbox's own thread (#740).
+      await firstTasks.outboxWritten(TASK);
       expect(home.types()).not.toContain("turn_ended");
       expect(refused[0]).toContain(tasks.state(TASK).seq);
 
@@ -298,6 +359,9 @@ describe("a conversation held on a computer that runs work", () => {
       first.reached();
       expect(refused).toHaveLength(1);
       expect(tasks.outbox(TASK, tasks.state(TASK).kept)).toEqual([]);
+      // Nor does a save before an update wait on them (INF-11578).
+      expect(await saveAnswer(first)).toEqual({ stopped: [] });
+      await first.answer("inf:session:release-update", []);
 
       // Nor does the run that starts next from the same folder.
       await first.close();
@@ -305,6 +369,8 @@ describe("a conversation held on a computer that runs work", () => {
       next.reached();
       expect(refused).toHaveLength(1);
       expect(tasks.state(TASK).closed).toBe(true);
+      expect(await saveAnswer(next)).toEqual({ stopped: [] });
+      await next.answer("inf:session:release-update", []);
     } finally {
       gate.open();
       await first.close();
@@ -585,3 +651,13 @@ describe("a conversation held on a computer that runs work", () => {
     expect(existsSync(folder)).toBe(false);
   });
 });
+
+/** The save before an update's answer, or undefined when it has none within a few seconds. */
+async function saveAnswer(host: SessionHost): Promise<unknown> {
+  let answer: unknown;
+  void host.answer("inf:session:save-for-update", []).then((answered) => {
+    answer = answered;
+  });
+  await expect.poll(() => answer, { timeout: 5_000 }).toBeDefined();
+  return answer;
+}

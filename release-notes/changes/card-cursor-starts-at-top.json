@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "card-cursor-starts-at-top",
+      "kind": "fix",
+      "area": "cards",
+      "title": "The card cursor starts at the top of what you see",
+      "body": "With Vim or Tmux keys, the first move key on a card now shows the cursor on the first words in view, and selecting words with v starts there too. Before, on most cards the cursor appeared several lines down, in the middle of the card.",
+      "picture": {
+        "dark": "card-cursor-starts-at-top-dark.webp",
+        "light": "card-cursor-starts-at-top-light.webp",
+        "alt": "A card with the keyboard cursor on the second word of its first line, after one press of w"
+      },
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

@@ -1,6 +1,6 @@
 {
   "name": "Infinitary",
-  "about": "A desktop AI studio: a first mate and a crew of agents working on the person's own computer and subscriptions.",
+  "about": "A desktop AI studio: a first mate and a crew of agents working on the person's own computer and subscriptions. A link stands for a value import or a use its why names, so a part that imports only another part's types may have no link to it, even when it calls an object of those types handed in at start.",
   "groups": [
     {
       "name": "Desktop app",
@@ -13,6 +13,10 @@
     {
       "name": "Bundled files",
       "why": "Ships with the app for the crew and a crewmate's shell to read or run"
+    },
+    {
+      "name": "Web",
+      "why": "Runs in the browser of anyone with a shared card's link"
     }
   ],
   "parts": [
@@ -51,6 +55,18 @@
       "path": "src/shared",
       "about": "Shapes, channels and words every side reads",
       "group": "Desktop app"
+    },
+    {
+      "name": "tailscale helper",
+      "path": "tailscale-helper",
+      "about": "Small Go tsnet program that joins Tailscale as this computer's own device and forwards raw streams",
+      "group": "Desktop app"
+    },
+    {
+      "name": "share page",
+      "path": "src/share-page",
+      "about": "The page a shared card's link opens: unseals the card, frames it, and carries votes and notes",
+      "group": "Web"
     },
     {
       "name": "ios",
@@ -129,6 +145,26 @@
     {
       "name": "usage collectors",
       "about": "The OpenTelemetry collectors a company or a person points the usage report at"
+    },
+    {
+      "name": "Tailscale",
+      "about": "Tailscale's coordination server, relays and certificate authority, reached only while built-in Tailscale is on"
+    },
+    {
+      "name": "policy addresses",
+      "about": "The HTTPS address an organization's administrator serves its signed policy from"
+    },
+    {
+      "name": "Exa Free",
+      "about": "Exa's free public web search, which needs no account"
+    },
+    {
+      "name": "search services you add",
+      "about": "Brave Search and Exa, reached with the person's own API key once they add them to Web search"
+    },
+    {
+      "name": "share service",
+      "about": "The service that keeps sealed shared cards and relays their votes and notes"
     }
   ],
   "links": [
@@ -185,7 +221,7 @@
     {
       "from": "main",
       "to": "the system",
-      "why": "keeps secrets, notifies and starts at login"
+      "why": "keeps secrets, notifies, starts at login and keeps a working computer from idle sleep"
     },
     {
       "from": "main",
@@ -210,7 +246,7 @@
     {
       "from": "core",
       "to": "runbooks",
-      "why": "reads and serves their guidance"
+      "why": "serves their guidance and lets controlling windows read their files"
     },
     {
       "from": "core",
@@ -240,7 +276,7 @@
     {
       "from": "core",
       "to": "GitHub, GitLab and Bitbucket",
-      "why": "opens changes, reads checks, merges and files /feedback reports"
+      "why": "opens changes, reads checks, merges, passes git with the sign-in added and files /feedback reports"
     },
     {
       "from": "core",
@@ -278,6 +314,11 @@
       "why": "lists their manifests"
     },
     {
+      "from": "shared",
+      "to": "runbooks",
+      "why": "lists the batches panel's manifest"
+    },
+    {
       "from": "personal workspace",
       "to": "renderer",
       "why": "the lesson panel draws with the design library"
@@ -295,7 +336,7 @@
     {
       "from": "ios",
       "to": "core",
-      "why": "reads a paired Mac over the connection, and asks a computer that keeps a copy to take over"
+      "why": "reads a paired Mac over the connection, calls its first mate, and asks a computer that keeps a copy to take over"
     },
     {
       "from": "ios",
@@ -306,6 +347,11 @@
       "from": "ios",
       "to": "push relay",
       "why": "asks for a grant so its computer's cards reach this phone"
+    },
+    {
+      "from": "ios",
+      "to": "Tailscale",
+      "why": "joins the person's Tailscale network when Tailscale in this app is turned on"
     },
     {
       "from": "core",
@@ -321,6 +367,51 @@
       "from": "main",
       "to": "Installed browsers",
       "why": "opens task browsers with a private pipe and isolated profiles"
+    },
+    {
+      "from": "core",
+      "to": "tailscale helper",
+      "why": "starts built-in Tailscale, forwards incoming streams, dials out and fetches HTTPS certificates only while policy allows phones or work on other computers"
+    },
+    {
+      "from": "tailscale helper",
+      "to": "Tailscale",
+      "why": "joins the person's Tailscale network and routes peer connections while enabled"
+    },
+    {
+      "from": "core",
+      "to": "policy addresses",
+      "why": "reads the signed policy an administrator's policy names, with no cookie or identity"
+    },
+    {
+      "from": "core",
+      "to": "Exa Free",
+      "why": "sends a crewmate's search query while Exa Free is allowed"
+    },
+    {
+      "from": "core",
+      "to": "search services you add",
+      "why": "sends a crewmate's search query with the person's key while that service is added and allowed"
+    },
+    {
+      "from": "runbooks",
+      "to": "renderer",
+      "why": "the batches panel draws with the design library"
+    },
+    {
+      "from": "share page",
+      "to": "shared",
+      "why": "seals and unseals, builds the card's frame, reads words and the reply field's Enter keys"
+    },
+    {
+      "from": "share page",
+      "to": "share service",
+      "why": "reads the sealed card, live votes and notes, reports"
+    },
+    {
+      "from": "core",
+      "to": "share service",
+      "why": "sends a card the person shares as a link, sealed, reads its votes and notes as the owner, and ends its link"
     }
   ]
 }

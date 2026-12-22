@@ -8,7 +8,7 @@ import { answerCall, type CallbackReach, type CallingTask } from "../placed/plac
 import type { CrewmateToolDelegate } from "./tools";
 
 const TASK = "task-crossing";
-const EVERY_CHANGE = ["followup-build-rows", "report-waits-on", "tasks-tag"];
+const EVERY_CHANGE = ["followup-build-rows", "report-waits-on", "tasks-tag", "tasks-side-effect"];
 
 /**
  * A computer that runs work, asking a home over the wire: each request is
@@ -30,7 +30,8 @@ function crossing(home: Partial<CrewmateToolDelegate>, homeChanges: readonly str
       const [request] = workRequests[channel as keyof typeof workRequests].request.parse([
         { task: TASK, ...fields },
       ]);
-      return answerCall({} as CallbackReach, placed, channel, request as Record<string, unknown>);
+      const home = { host: () => undefined } as unknown as CallbackReach;
+      return answerCall(home, placed, channel, request as Record<string, unknown>);
     },
     withDeadline: (_channel, run, toolSignal) => run(toolSignal ?? new AbortController().signal),
     log: () => {},
@@ -66,6 +67,42 @@ describe("a crewmate tool on a computer that runs work", () => {
 
     expect(await computer.onFollowup?.(followup)).toBe("Filed INF-9120.");
     expect(heard).toEqual([followup]);
+  });
+
+  // INF-13224's plan, part task-short-title: a follow-up or program filed on a
+  // computer that runs work keeps the short title its crewmate wrote.
+  it("brings a follow-up's and a program's short title to the home", async () => {
+    const heard: unknown[] = [];
+    const { computer } = crossing(
+      {
+        onFollowup: (input) => {
+          heard.push(input);
+          return "Filed INF-9121.";
+        },
+        onStartProgram: (input) => {
+          heard.push(input);
+          return "Started program INF-9122.";
+        },
+      },
+      EVERY_CHANGE,
+    );
+    const followup = {
+      title: "Name the meter's unit in its label",
+      shortTitle: "Meter unit",
+      goal: "The meter's label names its unit.",
+      why: "The label shows a bare number.",
+    };
+    const program = {
+      title: "Cap each renderer",
+      shortTitle: "Renderer caps",
+      goal: "Cap the result each renderer draws at 4 KiB.",
+      script: 'return await task("Cap the meter.");',
+      bound: 1,
+    };
+
+    expect(await computer.onFollowup?.(followup)).toBe("Filed INF-9121.");
+    expect(await computer.onStartProgram?.(program)).toBe("Started program INF-9122.");
+    expect(heard).toEqual([followup, program]);
   });
 
   // The coverage check (`PlacedToolFieldCoverage`) found report's waits_on
@@ -110,6 +147,23 @@ describe("a crewmate tool on a computer that runs work", () => {
       total: 0,
     });
     expect(heard).toEqual([{ key: "INF-8730", tag: "^desktop-v" }]);
+  });
+
+  // INF-9156: the side_effect filter crosses whole, so the home lists only waiting tasks.
+  it("brings a tasks query's side_effect filter to the home's tasks", async () => {
+    const heard: unknown[] = [];
+    const { computer } = crossing(
+      {
+        onQueryTasks: (input) => {
+          heard.push(input);
+          return { rows: [], total: 0 };
+        },
+      },
+      EVERY_CHANGE,
+    );
+
+    await computer.onQueryTasks?.({ status: "open", side_effect: true });
+    expect(heard).toEqual([{ status: "open", side_effect: true }]);
   });
 
   // docs/helper.md, "A crewmate tool there": a binding's members cross by
@@ -169,7 +223,58 @@ describe("a crewmate tool on a computer that runs work", () => {
     expect(heard).toEqual([{ cardId: "card-3f2a", reason: "The release shipped." }]);
   });
 
-  // followup-build-rows.md, report-waits-on.md, tasks-tag.md: a home without
+  // fenced-reader.md: an unsafe data reader held on a computer that runs work
+  // is served integrations, use_integration and web_read there, each asked of
+  // the home, which answers under the reader's own rules.
+  it("brings a reader's integrations, use_integration and web_read to the home's answers", async () => {
+    const heard: [string, unknown][] = [];
+    const { computer, asked } = crossing(
+      {
+        onIntegrations: async (input) => {
+          heard.push(["integrations", input]);
+          return "linear: list_issues (Asks you), get_issue (Always allowed)";
+        },
+        onUseIntegration: async (input) => {
+          heard.push(["use_integration", input]);
+          return "ENG-412 Sign-in loop on Safari 18: open, assigned to nobody.";
+        },
+        onWebRead: async (input) => {
+          heard.push(["web_read", input]);
+          return "Part 2 of 3: Safari 18 blocks third-party cookies by default.";
+        },
+      },
+      EVERY_CHANGE,
+    );
+    const use = {
+      name: "linear",
+      action: "get_issue",
+      input: { id: "ENG-412" },
+      reason: "Read the issue the reader was asked about",
+    };
+    const page = { url: "https://webkit.org/blog/cookies", part: 2 };
+
+    expect(await computer.onIntegrations?.({ name: "linear" })).toBe(
+      "linear: list_issues (Asks you), get_issue (Always allowed)",
+    );
+    expect(await computer.onUseIntegration?.(use)).toBe(
+      "ENG-412 Sign-in loop on Safari 18: open, assigned to nobody.",
+    );
+    expect(await computer.onWebRead?.(page)).toBe(
+      "Part 2 of 3: Safari 18 blocks third-party cookies by default.",
+    );
+    expect(asked).toEqual([
+      "inf:work:reader-integrations",
+      "inf:work:reader-use-integration",
+      "inf:work:web-read",
+    ]);
+    expect(heard).toEqual([
+      ["integrations", { name: "linear" }],
+      ["use_integration", use],
+      ["web_read", page],
+    ]);
+  });
+
+  // followup-build-rows.md, followup-offer.md, report-waits-on.md, tasks-tag.md, tasks-side-effect.md: a home without
   // the change would drop the field and act as if it were never given.
   it("refuses each newly carried field to an older home without asking it", async () => {
     const { computer, asked } = crossing(
@@ -184,7 +289,12 @@ describe("a crewmate tool on a computer that runs work", () => {
     expect(
       await computer.onFollowup?.({ title: "Reproduce", goal: "Done", why: "Issue", issue: 412 }),
     ).toBe(
-      "Refused: the computer where your first mate lives runs an older Infinitary that does not take a follow-up's issue or start_as. Nothing was filed.",
+      "Refused: the computer where your first mate lives runs an older Infinitary that does not take this follow-up's issue or offer. Nothing was filed.",
+    );
+    expect(
+      await computer.onFollowup?.({ title: "Plan", goal: "Done", why: "Issue", offer: "plan" }),
+    ).toBe(
+      "Refused: the computer where your first mate lives runs an older Infinitary that does not take this follow-up's issue or offer. Nothing was filed.",
     );
     expect(await computer.onReport?.("Blocked.", undefined, { waitsOn: ["INF-8802"] })).toBe(
       "Refused: the computer where your first mate lives runs an older Infinitary that cannot keep a report's waits_on. Nothing was reported; report again without waits_on and name the tasks in your text.",
@@ -193,6 +303,11 @@ describe("a crewmate tool on a computer that runs work", () => {
       Promise.resolve().then(() => computer.onQueryTasks?.({ key: "INF-8730", tag: "^desktop-v" })),
     ).rejects.toThrow(
       "the computer where your first mate lives runs an older Infinitary that cannot filter first_tag by tag.",
+    );
+    await expect(
+      Promise.resolve().then(() => computer.onQueryTasks?.({ status: "open", side_effect: true })),
+    ).rejects.toThrow(
+      "the computer where your first mate lives runs an older Infinitary that cannot list tasks by side_effect.",
     );
     expect(asked).toEqual([]);
 

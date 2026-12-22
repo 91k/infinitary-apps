@@ -7,11 +7,12 @@ import {
   openSync,
   readdirSync,
   readSync,
-  writeSync,
 } from "node:fs";
-import { mkdir, readFile, realpath, rename, rm, stat } from "node:fs/promises";
-import { isAbsolute, join, relative } from "node:path";
+import { mkdir, readdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
+import { dirname, isAbsolute, join, relative } from "node:path";
 import { forgeOf, type KnownForgeHost } from "@shared/forge";
+import { englishOf, said } from "@shared/i18n/said";
+import { cutText } from "@shared/textCut";
 import {
   PLACED_COPY_CHUNK_BYTES,
   placedTaskIdSchema,
@@ -21,10 +22,17 @@ import {
   worktreesDirOf,
 } from "@shared/work";
 import type { BundledRef, ReadableRef } from "@shared/workCopies";
-import { refuseUnkeptWork } from "../computers/copies";
+import type { LANDING_REFUSED_THERE } from "@shared/workCopyOrders";
+import { z } from "zod";
+import { checkKeptFile, refuseUnkeptWork } from "../computers/copies";
+import { writePiece } from "../files/pieces";
+import { isRepository } from "../forge/gitEndpoint/openGitRoute";
+import { KeyedTurns } from "../keyedTurns";
+import { adoptTaskBranch } from "../workspace/adoptTaskBranch";
 import { writeArtifact } from "../workspace/artifacts";
 import { bundleRef, commitOf, sha256Of, takeBundle } from "../workspace/bundles";
-import { cloneProject } from "../workspace/clone";
+import { changeFileStats } from "../workspace/changeFileStats";
+import { cloneProject, objectFormatOf, originAnswers } from "../workspace/clone";
 import { copyKeeper } from "../workspace/copyKeeper";
 import { forgeAuthRequired } from "../workspace/forgeAuth";
 import {
@@ -34,7 +42,9 @@ import {
   renamedFrom,
   unpushedPast,
 } from "../workspace/git";
-import { branchOfTask, defaultTaskBranch } from "../workspace/taskBranches";
+import { diskFreeBytes, spaceWords } from "../workspace/landingRehearsal";
+import { clearOtherFormat } from "../workspace/objectFormat";
+import { branchOfTask, defaultTaskBranch, taskBranches } from "../workspace/taskBranches";
 import { type MovedFolders, packWork, readManifest, unpackWork } from "../workspace/workMove";
 import {
   type DependencyInstall,
@@ -48,6 +58,30 @@ import {
   type WorkspaceService,
   type WorkspaceServiceOptions,
 } from "../workspace/workspaceService";
+
+/** A clone's folder name here, by the origin it was cloned from. */
+function cloneKey(origin: string): string {
+  return createHash("sha256").update(origin).digest("hex").slice(0, 16);
+}
+
+/** A rehearsal's refusal, in words cut to what its answer carries. */
+function refusedThere(
+  kind: (typeof LANDING_REFUSED_THERE)[number],
+  text: string,
+): WorkOrderResponse<"inf:working-copy:move-check"> {
+  return { outcome: "refused", kind, text: cutText(text, 2000) };
+}
+
+function errorWords(caught: unknown): string {
+  return caught instanceof Error ? caught.message : String(caught);
+}
+
+/** `dir`, or its nearest folder that exists, whose disk a working copy there goes on. */
+function existingParent(dir: string): string {
+  let at = dir;
+  while (!existsSync(at) && dirname(at) !== at) at = dirname(at);
+  return at;
+}
 
 function checkPushOrigin(project: { origin: string; pushOrigin?: string } | undefined): void {
   if (project?.pushOrigin) {
@@ -72,7 +106,7 @@ function checkPushOrigin(project: { origin: string; pushOrigin?: string } | unde
 /**
  * The working copies a computer that runs work keeps for its home
  * (docs/helper.md, "Its working copies"), the one writer over `repos/`,
- * `worktrees/`, `worktree-pool/`, `worktree-trash/`, `default-workspace/`,
+ * `worktrees/`, `worktree-pool/`, `worktree-seeds/`, `worktree-trash/`, `default-workspace/`,
  * `bundles/` and `artifacts/` in its data folder.
  *
  * A project is cloned here once, from where it lives, with this computer's
@@ -106,7 +140,16 @@ export type WorkingCopiesOptions = Pick<WorkspaceServiceOptions, "pnpm" | "pool"
    * kind, so a refused clone there reads as that host's sign-in being needed.
    */
   knownHosts?: () => readonly KnownForgeHost[];
+  /** The free disk space where working copies go, in bytes; the disk's own reading unless named. */
+  freeBytes?: (dir: string) => number;
 };
+
+const branchNoteSchema = z.object({
+  branch: z.string().min(1),
+  origin: z.string().optional(),
+  workingBranch: z.string().min(1).optional(),
+});
+type BranchNote = z.infer<typeof branchNoteSchema>;
 
 /** A slow or silent remote must not hold the home's start for long. */
 const FETCH_TIMEOUT_MS = 2 * 60 * 1000;
@@ -121,35 +164,47 @@ export class WorkingCopies {
   private readonly artifactsDir: string;
   private readonly workspace: WorkspaceService;
   private readonly fetchTimeoutMs: number;
+  private readonly freeBytes: (dir: string) => number;
   /** One clone of a project at a time. */
   private readonly cloning = new Map<string, Promise<{ dir: string; cloned: boolean }>>();
   /** One change to a task's working copy at a time, in order. */
-  private readonly chains = new Map<string, Promise<unknown>>();
+  private readonly chains = new KeyedTurns();
   private readonly arriving = new Map<string, Arriving>();
   private readonly signedInTo: (host: string) => boolean;
   private readonly knownHosts: () => readonly KnownForgeHost[];
+  /** Tasks whose branch is left in a repository here with no folder, as last found (`findLeftovers`). */
+  private readonly leftoverTasks = new Set<string>();
+  private readonly defaultWorkspaceDir: string;
+  /**
+   * Each task's branch and its project's working branch as the home named
+   * them, one 0600 file per task: what the git endpoint lets that task's
+   * push move (`docs/forge.md`, "Crew git through the app"). The branch mark
+   * in a repository's settings is the crew's to write, so the endpoint never
+   * reads it.
+   */
+  private readonly branchesDir: string;
 
   constructor(dataDir: string, options: WorkingCopiesOptions = {}) {
     this.signedInTo = options.signedInTo ?? (() => false);
     this.knownHosts = options.knownHosts ?? (() => []);
     this.worktreesDir = worktreesDirOf(dataDir);
     this.reposDir = join(dataDir, "repos");
+    this.defaultWorkspaceDir = join(dataDir, "default-workspace");
+    this.branchesDir = join(dataDir, "task-branches");
     this.bundlesDir = join(dataDir, "bundles");
     this.artifactsDir = join(dataDir, "artifacts");
     this.fetchTimeoutMs = options.fetchTimeoutMs ?? FETCH_TIMEOUT_MS;
-    // No naming rule here: the naming runbook lives at the home, and a
-    // commit this computer makes is a kept save the home reads, never a
-    // change it publishes.
+    this.freeBytes = options.freeBytes ?? diskFreeBytes;
     this.workspace = copyKeeper(
       {
         worktreesDir: this.worktreesDir,
         worktreeTrashDir: join(dataDir, "worktree-trash"),
         worktreePoolDir: join(dataDir, "worktree-pool"),
-        defaultWorkspaceDir: join(dataDir, "default-workspace"),
+        worktreeSeedsDir: join(dataDir, "worktree-seeds"),
+        defaultWorkspaceDir: this.defaultWorkspaceDir,
       },
       {
         ...(options.pnpm ? { pnpm: options.pnpm } : {}),
-        namingRule: () => null,
         knownHosts: this.knownHosts,
         pool: options.pool ?? {},
         fetchTimeoutMs: this.fetchTimeoutMs,
@@ -179,6 +234,42 @@ export class WorkingCopies {
     }
   }
 
+  /** The branch the home named for the task's working copy here, or null without one. */
+  async branchOf(task: string): Promise<string | null> {
+    return (await this.branchNote(task))?.branch ?? null;
+  }
+
+  /** The working branches the home named for this computer's tasks in one repository on a host. */
+  async workingBranchesOf(host: string, repository: string): Promise<string[]> {
+    const names = await readdir(this.branchesDir).catch(() => [] as string[]);
+    const notes = await Promise.all(
+      names.map((name) => this.branchNote(name.replace(/\.json$/, ""))),
+    );
+    return notes.flatMap((note) =>
+      note?.workingBranch && isRepository(note.origin, host, repository)
+        ? [note.workingBranch]
+        : [],
+    );
+  }
+
+  private async branchNote(task: string): Promise<BranchNote | undefined> {
+    if (!placedTaskIdSchema.safeParse(task).success) return undefined;
+    const text = await readFile(join(this.branchesDir, `${task}.json`), "utf8").catch(() => "");
+    const parsed = branchNoteSchema.safeParse(text ? JSON.parse(text) : undefined);
+    return parsed.success ? parsed.data : undefined;
+  }
+
+  private async noteBranch(task: string, note: BranchNote): Promise<void> {
+    await mkdir(this.branchesDir, { recursive: true, mode: 0o700 });
+    const file = join(this.branchesDir, `${checked(task)}.json`);
+    await writeFile(`${file}.tmp`, JSON.stringify(note), { mode: 0o600 });
+    await rename(`${file}.tmp`, file);
+  }
+
+  private forgetBranch(task: string): Promise<void> {
+    return rm(join(this.branchesDir, `${checked(task)}.json`), { force: true });
+  }
+
   dir(task: string): string {
     return join(this.worktreesDir, checked(task));
   }
@@ -191,6 +282,33 @@ export class WorkingCopies {
     this.workspace.sweepPool();
     this.workspace.sweepTrash();
     void rm(this.artifactsDir, { recursive: true, force: true }).catch(() => undefined);
+    void this.findLeftovers().catch(() => undefined);
+  }
+
+  /**
+   * The tasks whose branch a repository here holds with no folder beside
+   * it, as a removal cut short leaves one: the roster lists each as a
+   * working copy, so the home saves its work and removes the branch by
+   * the rule every copy goes by (docs/helper.md, "Its working copies").
+   */
+  async findLeftovers(): Promise<string[]> {
+    const found = new Set<string>();
+    for (const repoDir of this.repoDirs())
+      for (const { taskId } of await taskBranches(repoDir))
+        if (placedTaskIdSchema.safeParse(taskId).success && !this.has(taskId)) found.add(taskId);
+    this.leftoverTasks.clear();
+    for (const task of found) this.leftoverTasks.add(task);
+    return [...found].sort();
+  }
+
+  /** Whether the task's branch was last found here with no folder (`findLeftovers`). */
+  leftover(task: string): boolean {
+    return this.leftoverTasks.has(task);
+  }
+
+  /** The tasks whose branch was last found here with no folder (`findLeftovers`). */
+  leftovers(): string[] {
+    return [...this.leftoverTasks].sort();
   }
 
   /** Resolves once every pool return started so far has finished (tests). */
@@ -210,6 +328,7 @@ export class WorkingCopies {
     seed?: string,
     base?: WorkingCopyBase,
     branch?: string,
+    workingBranch?: string,
   ): Promise<PreparedCopy> {
     return this.serial(task, async () => {
       if (base?.task === task) throw new Error("A working copy must be separate from its source.");
@@ -250,6 +369,13 @@ export class WorkingCopies {
               );
           }
           await this.forgetSavedNames(existing.repoDir);
+          // A copy made before branches were noted here keeps the one it was made on.
+          if (branch || !(await this.branchNote(task)))
+            await this.noteBranch(task, {
+              branch: branch ?? existing.branch,
+              origin: project.origin,
+              ...(workingBranch ? { workingBranch } : {}),
+            });
           return { dir: existing.cwd, branch: existing.branch, cloned: false };
         }
       }
@@ -268,8 +394,15 @@ export class WorkingCopies {
         base ?? startAt,
         project?.pushOrigin ? project : undefined,
         branch,
+        workingBranch,
       );
       const host = project ? forgeOf(project.origin).host : null;
+      if (made.branch)
+        await this.noteBranch(task, {
+          branch: made.branch,
+          ...(project ? { origin: project.origin } : {}),
+          ...(workingBranch ? { workingBranch } : {}),
+        });
       return {
         dir: made.cwd,
         branch: made.branch,
@@ -286,14 +419,16 @@ export class WorkingCopies {
    * (`inf:working-copy:seed`): the commit named is asked for first, then the
    * bundle's pieces gather outside the working copy and, once whole and
    * matching its digest, are fetched into `SEEDED_REF` of this computer's
-   * own default workspace, never its checked-out branch.
+   * own default workspace, never its checked-out branch. That workspace is
+   * kept in the object format the commit is written in, which the home's
+   * git chose and this computer's may not have.
    */
   seed(
     request: WorkOrderRequest<"inf:working-copy:seed">[0],
   ): Promise<WorkOrderResponse<"inf:working-copy:seed">> {
     const { task, sha, piece } = request;
     return this.serial(`${task}:seed`, async () => {
-      const repo = await this.workspace.ensureDefaultRepo();
+      const repo = await this.workspace.ensureDefaultRepo(objectFormatOf(sha));
       if (!piece) {
         const seeded = await commitOf(repo, SEEDED_REF);
         if (seeded === sha) return { outcome: "have" as const };
@@ -311,26 +446,8 @@ export class WorkingCopies {
         await mkdir(this.bundlesDir, { recursive: true, mode: 0o700 });
         await rm(file, { force: true });
       }
-      const bytes = Buffer.from(piece.data, "base64");
-      if (piece.offset + bytes.length > piece.size)
-        throw new Error("The workspace's pieces run past its size.");
-      const fd = openSync(file, "a+", 0o600);
-      closeSync(fd);
-      const handle = openSync(file, "r+");
-      try {
-        let written = 0;
-        while (written < bytes.length)
-          written += writeSync(
-            handle,
-            bytes,
-            written,
-            bytes.length - written,
-            piece.offset + written,
-          );
-      } finally {
-        closeSync(handle);
-      }
-      if ((await stat(file)).size < piece.size) return { outcome: "partial" as const };
+      if (!(await writePiece(file, piece, "workspace")).complete)
+        return { outcome: "partial" as const };
       try {
         await takeBundle(
           repo,
@@ -390,12 +507,20 @@ export class WorkingCopies {
   /**
    * The project's clone here: made once per origin, as a bare repository
    * that knows only `origin`'s default branch, under a temporary name that
-   * becomes its own only once it is whole.
+   * becomes its own only once it is whole. A clone deleted while the app
+   * runs, as removing a project's copies by hand does, is made again: the
+   * remembered one is forgotten only while it is still the one remembered,
+   * so starts racing past the same deletion share one new clone.
    */
   private cloneOf(origin: string): Promise<{ dir: string; cloned: boolean }> {
-    const key = createHash("sha256").update(origin).digest("hex").slice(0, 16);
+    const key = cloneKey(origin);
     const known = this.cloning.get(key);
-    if (known) return known.then(({ dir }) => ({ dir, cloned: false }));
+    if (known)
+      return known.then(({ dir }) => {
+        if (existsSync(dir)) return { dir, cloned: false };
+        if (this.cloning.get(key) === known) this.cloning.delete(key);
+        return this.cloneOf(origin);
+      });
     const run = this.cloneOnce(origin, join(this.reposDir, key));
     this.cloning.set(key, run);
     run.catch(() => this.cloning.delete(key));
@@ -404,16 +529,31 @@ export class WorkingCopies {
 
   /**
    * The repository here for a project the home keeps only on itself: empty
-   * at first, so the home's bundle carries every commit a moved task needs.
+   * at first, so the home's bundle carries every commit a moved task needs,
+   * and made in the object format `commit`, one of the project's, is written
+   * in, as a bundle fetches only into a repository of its own format. One a
+   * move that failed before left in the other format is made again while it
+   * still holds no ref (INF-15853), one move of the project at a time.
    */
-  private async localProject(repoId: string): Promise<string> {
+  private async localProject(repoId: string, commit: string): Promise<string> {
     if (!/^[A-Za-z0-9_-]{1,64}$/.test(repoId)) throw new Error(`No project is named ${repoId}.`);
     const dir = join(this.reposDir, `local-${repoId}`);
-    if (!existsSync(dir)) {
-      await mkdir(this.reposDir, { recursive: true, mode: 0o700 });
-      await git(this.reposDir, ["init", "--quiet", "--bare", dir]);
-    }
-    return dir;
+    const format = objectFormatOf(commit);
+    return this.serial(`local-project:${repoId}`, async () => {
+      if (existsSync(dir))
+        await clearOtherFormat(
+          dir,
+          format,
+          // i18n-exempt: an error's subject, which reaches Error in clearOtherFormat
+          "The repository here for this project",
+          async () => false,
+        );
+      if (!existsSync(dir)) {
+        await mkdir(this.reposDir, { recursive: true, mode: 0o700 });
+        await git(this.reposDir, ["init", "--quiet", "--bare", `--object-format=${format}`, dir]);
+      }
+      return dir;
+    });
   }
 
   /**
@@ -463,6 +603,13 @@ export class WorkingCopies {
     /** The approved version the part started on: its own difference is read from there while its head builds on it. */
     builtOn?: string,
     batchBases?: readonly string[],
+    /** As the order's `freshReading`. */
+    freshReading?: boolean,
+    /** As the order's `workingBranch`: the review measures from it. */
+    workingBranch?: string,
+    /** As the order's `since`: the version a reviewer conversation last read. */
+    since?: string,
+    fileStats?: true,
   ): Promise<WorkOrderResponse<"inf:working-copy:revision">> {
     const workspace = await this.workspaceOf(task);
     if (!workspace) throw new Error("The source task has no working copy here.");
@@ -470,7 +617,19 @@ export class WorkingCopies {
     if (!head) throw new Error("The task has no committed revision here.");
     // A task that followed its project to a new address reads that address's
     // default branch; the clone's own origin stays the former one's.
-    const base = await this.workspace.routedReviewBase(workspace.repoDir, workspace.branch);
+    const base =
+      (await this.workspace.routedReviewBase(workspace.repoDir, workspace.branch, workingBranch)) ??
+      (workingBranch
+        ? await this.workspace.workingReviewBase(
+            workspace.repoDir,
+            workingBranch,
+            freshReading === true,
+          )
+        : undefined);
+    if (fileStats) {
+      const files = await changeFileStats(workspace.repoDir, base, head, batchBases);
+      return { headSha: head, changedFiles: files.map((f) => f.path), fileStats: files };
+    }
     const from = await this.workspace.builtOnAt(workspace.repoDir, builtOn, head, base);
     const changedFiles = await this.workspace.reviewChangedFiles(
       workspace.repoDir,
@@ -479,7 +638,13 @@ export class WorkingCopies {
       base,
     );
     if (!changedFiles) throw new Error("The requested commit is not on this computer.");
-    const changeReading = await this.workspace.reviewChangeReading(workspace.repoDir, head, base);
+    const changeReading = await this.workspace.reviewChangeReading(
+      workspace.repoDir,
+      head,
+      base,
+      batchBases,
+      freshReading === true,
+    );
     const filesTree = await this.workspace.filesTree(workspace.repoDir, head);
     const changeLines = await this.workspace.changeLines(
       workspace.repoDir,
@@ -488,6 +653,7 @@ export class WorkingCopies {
       base,
       batchBases,
     );
+    const sinceRead = since ? await this.workspace.sinceRead(workspace.repoDir, since, head) : null;
     return {
       headSha: head,
       ...(from ? { builtOn: from } : {}),
@@ -496,6 +662,7 @@ export class WorkingCopies {
       ...(changeReading ? { changeReading } : {}),
       ...(filesTree ? { filesTree } : {}),
       ...(changeLines ? { changeLines } : {}),
+      ...(sinceRead ? { since: sinceRead } : {}),
     };
   }
 
@@ -509,7 +676,20 @@ export class WorkingCopies {
     pushed?: string,
   ): Promise<WorkOrderResponse<"inf:working-copy:status">> {
     const workspace = await this.workspaceOf(task);
-    if (!workspace) return { present: false, dirty: false, unlandedCommits: 0 };
+    if (!workspace) {
+      const left = await this.leftoverOf(task);
+      if (!left) return { present: false, dirty: false, unlandedCommits: 0 };
+      const origin = await git(left.repoDir, ["config", "--get", "remote.origin.url"]).catch(
+        () => "",
+      );
+      return {
+        present: true,
+        ...(await this.workspace.taskWorkStatus(left)),
+        origin: origin || null,
+        folder: null,
+        leftoverBranch: left.branch,
+      };
+    }
     const held = await this.workspace.taskWorkStatus(workspace, { strict: true });
     // As the clone saved it, which the home matches against its own
     // project's saved address; each computer's git may rewrite it differently.
@@ -529,6 +709,7 @@ export class WorkingCopies {
       present: true,
       ...held,
       origin: origin || null,
+      folder: workspace.cwd,
       ...(checkedOut
         ? { checkedOut: { ...checkedOut, ...(former.length ? { renamedFrom: former } : {}) } }
         : {}),
@@ -548,7 +729,7 @@ export class WorkingCopies {
     branch?: string,
   ): Promise<WorkOrderResponse<"inf:working-copy:bundle">> {
     return this.serial(task, async () => {
-      const workspace = await this.workspaceOf(task);
+      const workspace = await this.copyOf(task);
       if (!workspace) return { sha: null };
       // Another branch the crewmate checked out to deliver (INF-2490).
       if (ref === "branch" && branch !== undefined)
@@ -587,17 +768,44 @@ export class WorkingCopies {
    * the task's kept ref (`inf:working-copy:keep`), as the home saves its
    * own: uncommitted edits and branch commits, null when there is nothing.
    */
-  keep(task: string): Promise<WorkOrderResponse<"inf:working-copy:keep">> {
+  keep(task: string, always = false): Promise<WorkOrderResponse<"inf:working-copy:keep">> {
     return this.serial(task, async () => {
-      const workspace = await this.workspaceOf(task);
+      const workspace = await this.copyOf(task);
       if (!workspace) return { kept: null };
-      const kept = await this.workspace.keepUnlandedWork(workspace);
+      const kept = await this.workspace.keepUnlandedWork(
+        workspace,
+        always ? { keepAlways: true } : {},
+      );
       if (kept) return { kept };
       // Nothing is unmerged now, say once the default branch took the
       // task's commits, but work an earlier keep saved here comes home first.
       const name = await keptRefHere(workspace.repoDir, task);
       const sha = name ? await commitOf(workspace.repoDir, name) : null;
       return { kept: name && sha ? { ref: name, sha, dirty: false, unlandedCommits: 0 } : null };
+    });
+  }
+
+  /**
+   * The task's work was rebuilt on `to`, which its working copy here has
+   * checked out (`inf:working-copy:adopt-branch`): the mark and the task's
+   * own remote move to it from `from` (`adoptTaskBranch`); `restore`
+   * undoes a move the home's record did not take.
+   */
+  adoptBranch(task: string, from: string, to: string, restore = false): Promise<void> {
+    return this.serial(task, async () => {
+      if (!this.has(task)) throw new Error("No working copy is here for this task.");
+      const workspace = await this.workspace.workspaceAt(checked(task));
+      if (!workspace?.cwd) throw new Error("No working copy is here for this task.");
+      await adoptTaskBranch({
+        repoDir: workspace.repoDir,
+        cwd: workspace.cwd,
+        taskId: task,
+        from,
+        to,
+        restore,
+      });
+      const note = await this.branchNote(task);
+      if (note) await this.noteBranch(task, { ...note, branch: restore ? from : to });
     });
   }
 
@@ -611,7 +819,7 @@ export class WorkingCopies {
    */
   retire(task: string, kept: string | null): Promise<void> {
     return this.serial(task, async () => {
-      const workspace = await this.workspaceOf(task);
+      const workspace = await this.copyOf(task);
       if (workspace) {
         const keptName = await keptRefHere(workspace.repoDir, task);
         const here = keptName ? await commitOf(workspace.repoDir, keptName) : null;
@@ -622,7 +830,10 @@ export class WorkingCopies {
         // Even a kept ref does not prove an unreadable copy is safe to
         // remove; and a keep from before this computer read the branch of
         // a checkout that left it holds the checkout's commits alone.
-        refuseUnkeptWork(await this.workspace.taskWorkStatus(workspace, { strict: true, kept }));
+        // A leftover branch has no folder to read whole: its branch alone is read.
+        refuseUnkeptWork(
+          await this.workspace.taskWorkStatus(workspace, { strict: Boolean(workspace.cwd), kept }),
+        );
         const sources = await git(workspace.repoDir, [
           "for-each-ref",
           "--format=%(refname)",
@@ -630,14 +841,47 @@ export class WorkingCopies {
         ]);
         for (const ref of sources.split("\n").filter(Boolean))
           await git(workspace.repoDir, ["update-ref", "-d", ref]);
-        await this.workspace.removeTaskWorktree(workspace);
+        await this.removeCopy(workspace);
         if (here !== null)
           for (const name of keptRefsFor(task))
             await git(workspace.repoDir, ["update-ref", "-d", name]).catch(() => {});
       }
+      await this.forgetBranch(task);
       for (const ref of ["branch", "kept", "move"] as const)
         await rm(this.bundleFile(task, ref), { force: true });
     });
+  }
+
+  /**
+   * The person's own discard of a closed task's kept copy (`discard` on
+   * `inf:working-copy:retire`): the folder, its branch and its kept ref go
+   * with whatever they hold, never saved.
+   */
+  discard(task: string): Promise<void> {
+    return this.serial(task, async () => {
+      const workspace = await this.copyOf(task);
+      if (workspace) {
+        await this.removeCopy(workspace);
+        for (const name of keptRefsFor(task))
+          await git(workspace.repoDir, ["update-ref", "-d", name]).catch(() => {});
+      }
+      await this.forgetBranch(task);
+      for (const ref of ["branch", "kept", "move"] as const)
+        await rm(this.bundleFile(task, ref), { force: true });
+    });
+  }
+
+  /**
+   * Kept knowledge sources naming a file, each checked against that file in
+   * the task's working copy here by the one check the home makes of its
+   * own (`checkFile`); with no copy here, nothing can be compared.
+   */
+  checkFiles(
+    task: string,
+    files: WorkOrderRequest<"inf:working-copy:check-files">[0]["files"],
+  ): WorkOrderResponse<"inf:working-copy:check-files">["checks"] {
+    const root = this.has(task) ? this.dir(task) : undefined;
+    return files.map((file) => checkKeptFile(file, root));
   }
 
   /**
@@ -688,7 +932,7 @@ export class WorkingCopies {
         ? await this.workspace.ensureDefaultRepo()
         : "origin" in project
           ? (await this.cloneOf(project.origin)).dir
-          : await this.localProject(project.local);
+          : await this.localProject(project.local, project.base.sha);
       if (seed && (await commitOf(repoDir, SEEDED_REF)) !== seed)
         throw new Error("The home's workspace did not arrive here before the moved work.");
       if (!request.pack) {
@@ -733,14 +977,89 @@ export class WorkingCopies {
             repoDir,
             { headSha: head },
             remote,
-            branch,
+            { moving: branch },
           )
         ).cwd;
       }
       await unpackWork(dir, pack, folders, request.pack);
+      await this.noteBranch(task, {
+        branch,
+        ...(project && "origin" in project ? { origin: project.origin } : {}),
+      });
       if (files.bundle) await rm(files.bundle, { force: true });
       await rm(pack, { force: true });
       return { outcome: "ready" as const, dir, branch };
+    });
+  }
+
+  /**
+   * A move's rehearsal (`inf:working-copy:move-check`, docs/helper.md, "A
+   * move's rehearsal"): what `moveIn` would refuse here, read before the
+   * computer the task leaves lets anything go, changing nothing - no clone,
+   * repository, branch, folder or file is made or moved. A repository it
+   * would clone must answer where the project lives; one it would make
+   * empty refuses nothing. A folder of the task already here passes only as
+   * a working copy at `head`, the one `moveIn` unpacks into, unless `leftGoes`:
+   * the copy the task left here, folder or branch alone, is removed before `moveIn`.
+   */
+  rehearseMoveIn(
+    request: WorkOrderRequest<"inf:working-copy:move-check">[0],
+  ): Promise<WorkOrderResponse<"inf:working-copy:move-check">> {
+    const { task, project, head, branch, needBytes, leftGoes } = request;
+    return this.serial(task, async () => {
+      const remote = project && "origin" in project && project.pushOrigin ? project : undefined;
+      try {
+        checkPushOrigin(remote);
+      } catch (caught) {
+        return refusedThere("repository", errorWords(caught));
+      }
+      const space = existingParent(this.worktreesDir);
+      const free = this.freeBytes(space);
+      if (free < needBytes) return refusedThere("space", spaceWords(free, needBytes));
+      let repoDir: string | undefined;
+      if (!project) {
+        repoDir = existsSync(join(this.defaultWorkspaceDir, ".git"))
+          ? this.defaultWorkspaceDir
+          : undefined;
+      } else if ("origin" in project) {
+        const clone = join(this.reposDir, cloneKey(project.origin));
+        if (existsSync(clone)) {
+          const url = await git(clone, ["config", "--get-all", "remote.origin.url"]).catch(
+            () => "",
+          );
+          if (url !== project.origin)
+            return refusedThere("repository", englishOf(said("crewmateMoveRefusedOtherOrigin")));
+          repoDir = clone;
+        } else {
+          try {
+            await originAnswers(project.origin, space, this.fetchTimeoutMs);
+          } catch {
+            return refusedThere("repository", englishOf(said("crewmateMoveRefusedUnreachable")));
+          }
+        }
+      } else {
+        const local = join(this.reposDir, `local-${project.local}`);
+        repoDir = existsSync(local) ? local : undefined;
+      }
+      // The copy it left goes with its folder and branch (`retire`) before `moveIn`.
+      if (leftGoes && (this.has(task) || (await this.leftoverOf(task))))
+        return { outcome: "takes" as const };
+      if (this.has(task)) {
+        // `moveIn` unpacks only into a working copy at the moved commit.
+        const at = await git(this.dir(task), ["rev-parse", "HEAD"]).catch(() => undefined);
+        return at && (!head || at === head)
+          ? { outcome: "takes" as const }
+          : refusedThere("path", englishOf(said("crewmateMoveRefusedFolder")));
+      }
+      const read = await this.workspace.rehearseMovingWorktree(
+        checked(task),
+        repoDir,
+        head,
+        branch,
+      );
+      if (read.refused) return refusedThere(read.refused.kind, read.refused.text);
+      if (read.unread) return { outcome: "unread" as const, ...read.unread };
+      return { outcome: "takes" as const };
     });
   }
 
@@ -768,7 +1087,7 @@ export class WorkingCopies {
   artifact(
     request: WorkOrderRequest<"inf:working-copy:artifact">[0],
   ): Promise<WorkOrderResponse<"inf:working-copy:artifact">> {
-    const { task, runId, artifactId, part, size, sha256, offset } = request;
+    const { task, runId, artifactId, part, size, sha256 } = request;
     return this.serial(`${task}:artifact`, async () => {
       if (!this.has(task)) throw new Error("No working copy is here for this task.");
       const key = `${checked(task)}-run-${runId}-artifact-${artifactId}${part ? `-${part}` : ""}`;
@@ -779,19 +1098,8 @@ export class WorkingCopies {
         await rm(arriving.file, { force: true });
         this.arriving.set(key, arriving);
       }
-      const bytes = Buffer.from(request.data, "base64");
-      if (offset + bytes.length > size) throw new Error("The artifact's pieces run past its size.");
-      const fd = openSync(arriving.file, "a+", 0o600);
-      closeSync(fd);
-      const handle = openSync(arriving.file, "r+");
-      try {
-        let written = 0;
-        while (written < bytes.length)
-          written += writeSync(handle, bytes, written, bytes.length - written, offset + written);
-      } finally {
-        closeSync(handle);
-      }
-      if ((await stat(arriving.file)).size < size) return { outcome: "partial" as const };
+      if (!(await writePiece(arriving.file, request, "artifact")).complete)
+        return { outcome: "partial" as const };
       this.arriving.delete(key);
       try {
         if ((await sha256Of(arriving.file)) !== sha256)
@@ -806,6 +1114,52 @@ export class WorkingCopies {
         await rm(arriving.file, { force: true });
       }
     });
+  }
+
+  /** The task's working copy, or its task branch left with no folder (`leftoverOf`). */
+  private async copyOf(task: string): Promise<TaskWorkspace | null> {
+    return (await this.workspaceOf(task)) ?? (await this.leftoverOf(task));
+  }
+
+  /** A task branch with no folder in a repository here; its copy has no folder (`cwd` empty). */
+  private async leftoverOf(task: string): Promise<TaskWorkspace | null> {
+    if (this.has(task)) return null;
+    for (const repoDir of this.repoDirs()) {
+      const found = (await taskBranches(repoDir)).find((entry) => entry.taskId === task);
+      if (found) return { taskId: task, cwd: "", branch: found.branch, repoDir };
+    }
+    this.leftoverTasks.delete(task);
+    return null;
+  }
+
+  /**
+   * The folder goes with its branch; a leftover branch has no folder, and
+   * `removeTaskWorktree` leaves a copy with none alone, so it goes here.
+   */
+  private async removeCopy(workspace: TaskWorkspace): Promise<void> {
+    if (workspace.cwd) await this.workspace.removeTaskWorktree(workspace);
+    else if (
+      workspace.branch &&
+      (await commitOf(workspace.repoDir, `refs/heads/${workspace.branch}`))
+    ) {
+      // A folder removed without git leaves its bookkeeping, which holds the branch.
+      await git(workspace.repoDir, ["worktree", "prune"]);
+      await git(workspace.repoDir, ["branch", "-D", workspace.branch]);
+    }
+    this.leftoverTasks.delete(workspace.taskId);
+  }
+
+  /** Every repository a task branch here can be in: each clone, and the home's seeded workspace. */
+  private repoDirs(): string[] {
+    const dirs: string[] = [];
+    try {
+      for (const entry of readdirSync(this.reposDir, { withFileTypes: true }))
+        if (entry.isDirectory()) dirs.push(join(this.reposDir, entry.name));
+    } catch (caught) {
+      if ((caught as NodeJS.ErrnoException).code !== "ENOENT") throw caught;
+    }
+    if (existsSync(join(this.defaultWorkspaceDir, ".git"))) dirs.push(this.defaultWorkspaceDir);
+    return dirs;
   }
 
   /** Null only when the folder is absent or empty; unreadable existing work refuses every consumer. */
@@ -833,13 +1187,7 @@ export class WorkingCopies {
   }
 
   private serial<T>(key: string, run: () => Promise<T>): Promise<T> {
-    const next = (this.chains.get(key) ?? Promise.resolve()).then(run, run);
-    const settled = next.catch(() => undefined);
-    this.chains.set(key, settled);
-    void settled.then(() => {
-      if (this.chains.get(key) === settled) this.chains.delete(key);
-    });
-    return next;
+    return this.chains.run(key, run);
   }
 }
 

@@ -8,14 +8,18 @@
  * - A setting the file names equals its value at the last approved commit,
  *   and one it leaves out equals the app's saved value.
  * - A repository's settings come only from its own file.
+ *
+ * The working branch joined those settings in the plan for an outside
+ * request (#336): a team names the branch its work goes into in the file.
  */
 import { execFileSync } from "node:child_process";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Scheduler } from "@core/orchestrator/scheduler";
 import { ScheduleStore } from "@core/storage/scheduleStore";
 import { englishOf } from "@shared/i18n/said";
-import type { ProjectFileSettings } from "@shared/projectFiles";
+import { parseInvokeRequest } from "@shared/ipc";
+import { type ProjectFileSettings, projectSettingSaid } from "@shared/projectFiles";
 import { fileSettingsSaid, type NoChecksChange, type RepoView } from "@shared/repos";
 import type { Rigor } from "@shared/rigor";
 import { effectiveTaskPolicies } from "@shared/taskPolicies";
@@ -25,6 +29,8 @@ import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { pickFrom, seededRandom } from "../../../tests/helpers/seededRandom";
 import { RepoRegistry } from "../workspace/repoRegistry";
 import { seedProject } from "../workspace/seedProject";
+import { WorkspaceService } from "../workspace/workspaceService";
+import type { CaptainMerge } from "./captainMerges";
 import { ProjectFileRules } from "./projectFileRules";
 import { projectFolderChanges } from "./readFolder";
 
@@ -42,13 +48,16 @@ function git(dir: string, ...args: string[]): string {
   ).trim();
 }
 
-/** A repository on main with one empty commit, and the merges the captain clicked in it. */
-function repository(id: string) {
+/**
+ * A repository on main with one empty commit, and the merges the captain
+ * clicked in it; `format` makes it in that object format instead of git's default.
+ */
+function repository(id: string, format?: "sha256") {
   const dir = scratchDir(`infinitary-file-settings-${id}-`);
   cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
-  git(dir, "init", "--initial-branch=main");
+  git(dir, "init", "--initial-branch=main", ...(format ? [`--object-format=${format}`] : []));
   git(dir, "commit", "--allow-empty", "-m", "init");
-  const captainMerges: string[] = [];
+  const captainMerges: CaptainMerge[] = [];
   let branches = 0;
   const write = (settings: object | null) => {
     const full = join(dir, SETTINGS);
@@ -73,7 +82,7 @@ function repository(id: string) {
     captainSquash(settings: object | null) {
       write(settings);
       git(dir, "commit", "--allow-empty", "-m", "squashed change");
-      captainMerges.push(git(dir, "rev-parse", "HEAD"));
+      captainMerges.push({ sha: git(dir, "rev-parse", "HEAD") });
     },
     /** A merge commit the captain clicked, bringing in a branch of two commits. */
     captainMerge(first: object | null, second: object | null) {
@@ -85,7 +94,7 @@ function repository(id: string) {
       git(dir, "commit", "--allow-empty", "-m", "second");
       git(dir, "checkout", "-q", "main");
       git(dir, "merge", "-q", "--no-ff", "-m", "merge", branch);
-      captainMerges.push(git(dir, "rev-parse", "HEAD"));
+      captainMerges.push({ sha: git(dir, "rev-parse", "HEAD") });
     },
   };
 }
@@ -266,6 +275,31 @@ describe("settings from a repository's own files", () => {
     expect(view(repo).fileSettings?.pending).toBeUndefined();
   });
 
+  // A SHA-256 project names its commits with 64 hex digits: a merged file
+  // applies at one, and Settings asks Apply at one (INF-15848, from issue #2119).
+  it("applies a SHA-256 project's merged file and takes Settings' Apply at its 64-digit commit", async () => {
+    const repo = repository("harbour", "sha256");
+    const { read, view, reader } = world([repo]);
+    await read(repo);
+    repo.captainSquash({ rigor: "reviewed" });
+    await read(repo);
+    expect(repo.head()).toMatch(/^[0-9a-f]{64}$/);
+    expect(view(repo)).toMatchObject({ rigor: "reviewed", fileSettings: { commit: repo.head() } });
+    repo.push({ rigor: "reviewed", requireChecks: false });
+    await read(repo);
+    expect(view(repo).noChecks).toBeUndefined();
+    const [repoId, commit] = parseInvokeRequest("inf:repos:apply-file-settings", [
+      repo.id,
+      repo.head(),
+    ]);
+    await reader.applySettings(repoId, commit);
+    expect(view(repo)).toMatchObject({
+      noChecks: { at: expect.any(Number) },
+      fileSettings: { commit: repo.head() },
+    });
+    expect(view(repo).fileSettings?.pending).toBeUndefined();
+  });
+
   // The review of part 3 found each unrelated push announcing a waiting
   // change again, at a commit that did not touch the file.
   it("announces a waiting change once while unrelated pushes land, and Apply takes the newest commit", async () => {
@@ -310,20 +344,96 @@ describe("settings from a repository's own files", () => {
     const repo = repository("harbour");
     repo.push({ scope: "The website.", rigor: "quick" });
     const base = repo.head();
-    repo.push({ rigor: "reviewed", requireChecks: false });
-    expect(await projectFolderChanges(repo.dir, base, repo.head())).toEqual({
+    repo.push({ rigor: "reviewed", requireChecks: false, workingBranch: "staging" });
+    const changes = await projectFolderChanges(repo.dir, base, repo.head());
+    expect(changes).toEqual({
       projectFiles: [{ path: SETTINGS, change: "edit" }],
       projectSettings: [
         { key: "scope", change: "remove" },
         { key: "rigor", change: "set", to: "reviewed" },
         { key: "requireChecks", change: "set", to: false },
+        { key: "workingBranch", change: "set", to: "staging" },
       ],
     });
+    expect(changes.projectSettings?.map((change) => englishOf(projectSettingSaid(change)))).toEqual(
+      [
+        "Merging returns this repository's scope to the one saved in the app.",
+        "Merging sets this repository's rigor to Careful.",
+        "Merging stops requiring pull request checks for this repository.",
+        "Merging sets this repository's working branch to staging.",
+      ],
+    );
+    const branched = repo.head();
+    repo.push({ rigor: "reviewed", requireChecks: false });
+    const removed = await projectFolderChanges(repo.dir, branched, repo.head());
+    expect(removed.projectSettings?.map((change) => englishOf(projectSettingSaid(change)))).toEqual(
+      ["Merging returns this repository's working branch to the one saved in the app."],
+    );
     const faulty = repo.head();
     repo.push({ rigor: "reviewed", tags: ["website"] });
     expect(await projectFolderChanges(repo.dir, faulty, repo.head())).toEqual({
       projectFiles: [{ path: SETTINGS, change: "edit" }],
     });
+  });
+
+  // #336's plan, part 3: the file's workingBranch wins over the project's
+  // own Working branch, which stays beneath it, and an edit of it is refused
+  // naming the file.
+  it("takes the file's working branch over the app's, refuses an edit naming the file, and returns the app's when the key goes", async () => {
+    const repo = repository("harbour");
+    const { read, view, registry } = world([repo]);
+    await read(repo);
+    registry.configure(repo.id, { workingBranch: "release" });
+    repo.captainSquash({ workingBranch: "staging" });
+    await read(repo);
+    expect(view(repo).workingBranch).toBe("staging");
+    expect(view(repo).fileSettings).toMatchObject({
+      settings: { workingBranch: "staging" },
+      saved: { workingBranch: "release" },
+    });
+    expect(() => registry.configure(repo.id, { workingBranch: "main" })).toThrow(
+      ".infinitary/settings.json sets workingBranch for harbour",
+    );
+    expect(() => registry.configure(repo.id, { workingBranch: null })).toThrow(
+      ".infinitary/settings.json sets workingBranch for harbour",
+    );
+    // A form that sends the file's own value unchanged passes and leaves the app's beneath it.
+    registry.configure(repo.id, { workingBranch: "staging", rigor: "standard" });
+    expect(view(repo).fileSettings?.saved.workingBranch).toBe("release");
+    repo.captainSquash({});
+    await read(repo);
+    expect(view(repo).workingBranch).toBe("release");
+  });
+
+  // #336: a task in the project starts from the branch the file names, as
+  // the home wires the workspace's working branch to the registry's view.
+  it("starts a new task's working copy from the branch the file names", async () => {
+    const repo = repository("harbour");
+    git(repo.dir, "branch", "staging");
+    git(repo.dir, "checkout", "-q", "staging");
+    git(repo.dir, "commit", "--allow-empty", "-m", "staged work");
+    const staging = git(repo.dir, "rev-parse", "staging");
+    git(repo.dir, "checkout", "-q", "main");
+    const { read, registry, reader } = world([repo]);
+    const workspace = new WorkspaceService({} as never, {
+      pool: false,
+      workingBranch: (dir) =>
+        registry.list().find((one) => realpathSync(one.path) === realpathSync(dir))?.workingBranch,
+    });
+    await read(repo);
+    expect((await workspace.dispatchBase(repo.dir)).sha).toBe(repo.head());
+    // A change the captain did not merge waits for Apply, so work still starts from main.
+    repo.push({ workingBranch: "staging" });
+    await read(repo);
+    expect((await workspace.dispatchBase(repo.dir)).sha).toBe(repo.head());
+    await reader.applySettings(repo.id, repo.head());
+    expect((await workspace.dispatchBase(repo.dir)).sha).toBe(staging);
+    repo.captainSquash({});
+    await read(repo);
+    expect((await workspace.dispatchBase(repo.dir)).sha).toBe(repo.head());
+    repo.captainSquash({ workingBranch: "staging" });
+    await read(repo);
+    expect((await workspace.dispatchBase(repo.dir)).sha).toBe(staging);
   });
 
   // The plan's machine-checked rules, over seeded sequences.
@@ -333,12 +443,14 @@ describe("settings from a repository's own files", () => {
     const STEPS = 10;
     const scopes = ["The website.", "Tide tables.", "Charts and the blog."];
     const rigors: Rigor[] = ["quick", "standard", "reviewed"];
+    const branches = ["staging", "develop", "release"];
     const next = seededRandom(SEED);
     const randomSettings = (): ProjectFileSettings => {
       const settings: ProjectFileSettings = {};
       if (next() < 0.5) settings.scope = pickFrom(next, scopes);
       if (next() < 0.5) settings.rigor = pickFrom(next, rigors);
       if (next() < 0.4) settings.requireChecks = next() < 0.5;
+      if (next() < 0.4) settings.workingBranch = pickFrom(next, branches);
       return settings;
     };
     for (let run = 0; run < CASES; run += 1) {
@@ -353,7 +465,12 @@ describe("settings from a repository's own files", () => {
             file: {} as ProjectFileSettings,
             approved: undefined as ProjectFileSettings | undefined,
             waiting: undefined as { commit: string; settings: ProjectFileSettings } | undefined,
-            saved: { scope: null as string | null, rigor: "quick" as Rigor, requireChecks: true },
+            saved: {
+              scope: null as string | null,
+              rigor: "quick" as Rigor,
+              requireChecks: true,
+              workingBranch: null as string | null,
+            },
           },
         ]),
       );
@@ -392,14 +509,17 @@ describe("settings from a repository's own files", () => {
         } else {
           const rigor = pickFrom(next, rigors);
           const scope = pickFrom(next, scopes);
+          const workingBranch = pickFrom(next, branches);
           const managed = own.approved ?? {};
           const edit = {
             ...(managed.rigor === undefined ? { rigor } : {}),
             ...(managed.scope === undefined ? { scope } : {}),
+            ...(managed.workingBranch === undefined ? { workingBranch } : {}),
           };
           registry.configure(repo.id, edit);
           if (edit.rigor) own.saved.rigor = edit.rigor;
           if (edit.scope) own.saved.scope = edit.scope;
+          if (edit.workingBranch) own.saved.workingBranch = edit.workingBranch;
         }
         // The model's own reading of the plan's rule, kept apart from the reader's.
         if (action === "read" || (action === "apply" && shown)) {
@@ -413,7 +533,9 @@ describe("settings from a repository's own files", () => {
               : undefined;
             const landed = new Set(
               repo.captainMerges.flatMap((merge) =>
-                git(repo.dir, "rev-list", `${merge}^1..${merge}`).split("\n").filter(Boolean),
+                git(repo.dir, "rev-list", `${merge.sha}^1..${merge.sha}`)
+                  .split("\n")
+                  .filter(Boolean),
               ),
             );
             const isEmpty = Object.keys(own.file).length === 0;
@@ -442,6 +564,9 @@ describe("settings from a repository's own files", () => {
           expect(seen.rigor, label).toBe(set.rigor ?? expected.saved.rigor);
           expect(seen.scope ?? null, label).toBe(set.scope ?? expected.saved.scope);
           expect(!seen.noChecks, label).toBe(set.requireChecks ?? expected.saved.requireChecks);
+          expect(seen.workingBranch ?? null, label).toBe(
+            set.workingBranch ?? expected.saved.workingBranch,
+          );
           expect(seen.fileSettings?.pending?.settings, label).toEqual(expected.waiting?.settings);
         }
       }

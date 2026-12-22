@@ -1,12 +1,14 @@
 import type { PanelProject, PanelTaskBoard, PanelTaskRow } from "@infinitary/contracts";
 import { describe, expect, it } from "vitest";
+import { pickFrom, seededRandom } from "../../../tests/helpers/seededRandom";
 import { RECORD_NEXT_LABELS } from "../../shared/recordBar";
 import { taskMovesOf } from "../../shared/taskMoves";
 import {
-  byTagGroupsOf,
   earlierRowsOf,
   foldedRowsOf,
   foldRows,
+  gatheredGroupBarOf,
+  gatheredNavGroupsOf,
   groupingOf,
   hasSingleRegisteredRepoProject,
   isPinned,
@@ -16,17 +18,20 @@ import {
   newestListedWrite,
   newFilingCount,
   onRail,
+  openPriorityGroupsOf,
   openTagGroupsOf,
+  type PanelGroup,
   partsBarOf,
   partsCountOf,
+  priorityGroupsOf,
   projectChipsOf,
   projectNameOf,
   rowStartOf,
   rowsOf,
   rowTrailing,
+  rowWaitLine,
   summaryOf,
   tagChipsOf,
-  tagGroupBarOf,
   tagGroupsOf,
   wordOf,
 } from "./rows";
@@ -198,6 +203,137 @@ describe("the Tasks panel's rows", () => {
     expect(projectChipsOf(board({ projects: [project(), scratch] }))).toEqual([]);
   });
 
+  // Issue #617 (INF-9631): removed/archived projects never get a filter chip,
+  // while their closed tasks stay listed under All projects with their keys intact.
+  it("skips archived projects in projectChipsOf while keeping their closed tasks under All projects", () => {
+    const led = project({ id: "proj-led", key: "LED", name: "ledger-app" });
+    const web = project({ id: "proj-web", key: "WEB", name: "website" });
+    const leo = project({ id: "proj-leo", key: "LEO", name: "ledger-old", archived: true });
+    const ledTask = task({ id: "t-led", key: "LED-1", projectId: led.id });
+    const webTask = task({ id: "t-web", key: "WEB-1", projectId: web.id });
+    const leoDone = task({
+      id: "t-leo",
+      key: "LEO-4",
+      projectId: leo.id,
+      status: "done",
+      activity: null,
+      closedAt: 10,
+    });
+    const leoPinned = task({
+      id: "t-leo-pin",
+      key: "LEO-5",
+      projectId: leo.id,
+      status: "done",
+      activity: null,
+      closedAt: 5,
+      pinnedAt: 20,
+    });
+
+    const singleActive = board({ projects: [led, leo], tasks: [ledTask, leoDone, leoPinned] });
+    expect(projectChipsOf(singleActive)).toEqual([]);
+    const singleRows = rowsOf(singleActive, noFilter);
+    expect(singleRows.get("landed")?.map((row) => row.task.key)).toEqual(["LEO-4"]);
+    expect(singleRows.get("pinned")?.map((row) => row.task.key)).toEqual(["LEO-5"]);
+
+    const twoActive = board({ projects: [led, web, leo], tasks: [ledTask, webTask, leoDone] });
+    expect(projectChipsOf(twoActive)).toEqual([
+      { id: null, key: "All projects" },
+      { id: led.id, key: "LED" },
+      { id: web.id, key: "WEB" },
+    ]);
+    expect(
+      rowsOf(twoActive, noFilter)
+        .get("landed")
+        ?.map((row) => row.task.key),
+    ).toEqual(["LEO-4"]);
+  });
+
+  // Bounded formal check (#617): across all 1,000 boards of 3 projects
+  // (active/archived × 5 task states), archived projects never get a chip and
+  // their closed/pinned tasks stay listed under All projects with keys intact.
+  it("never emits a chip for an archived project across all 3-project board combinations", () => {
+    const specs = [
+      { id: "p0", key: "ALP", name: "alpha" },
+      { id: "p1", key: "BET", name: "beta" },
+      { id: "p2", key: "GAM", name: "gamma" },
+    ] as const;
+    const states = ["none", "working", "done", "dropped", "pinned-done"] as const;
+    for (let mask = 0; mask < 8; mask += 1) {
+      const projects = specs.map((spec, index) =>
+        project({ ...spec, archived: Boolean(mask & (1 << index)) }),
+      );
+      for (const s0 of states) {
+        for (const s1 of states) {
+          for (const s2 of states) {
+            const chosen = [s0, s1, s2];
+            const tasks: PanelTaskRow[] = [];
+            const expectedChipIds: string[] = [];
+            const expectedDoneKeys: string[] = [];
+            const expectedPinnedKeys: string[] = [];
+            chosen.forEach((state, index) => {
+              const proj = projects[index] as PanelProject;
+              if (state === "none") return;
+              const key = `${proj.key}-1`;
+              if (state === "working") {
+                tasks.push(task({ id: `t-${index}`, key, projectId: proj.id }));
+                if (!proj.archived) expectedChipIds.push(proj.id);
+              } else if (state === "done") {
+                tasks.push(
+                  task({
+                    id: `t-${index}`,
+                    key,
+                    projectId: proj.id,
+                    status: "done",
+                    activity: null,
+                    closedAt: 100 + index,
+                  }),
+                );
+                expectedDoneKeys.push(key);
+                if (!proj.archived) expectedChipIds.push(proj.id);
+              } else if (state === "dropped") {
+                tasks.push(
+                  task({
+                    id: `t-${index}`,
+                    key,
+                    projectId: proj.id,
+                    status: "dropped",
+                    activity: null,
+                    closedAt: 100 + index,
+                  }),
+                );
+              } else {
+                tasks.push(
+                  task({
+                    id: `t-${index}`,
+                    key,
+                    projectId: proj.id,
+                    status: "done",
+                    activity: null,
+                    closedAt: 1,
+                    pinnedAt: 200 + index,
+                  }),
+                );
+                expectedPinnedKeys.push(key);
+                if (!proj.archived) expectedChipIds.push(proj.id);
+              }
+            });
+            const current = board({ projects, tasks });
+            const chips = projectChipsOf(current);
+            const expectedIds = expectedChipIds.length >= 2 ? [null, ...expectedChipIds] : [];
+            expect(chips.map((chip) => chip.id)).toEqual(expectedIds);
+            const rows = rowsOf(current, noFilter);
+            expect((rows.get("landed") ?? []).map((row) => row.task.key).sort()).toEqual(
+              expectedDoneKeys.sort(),
+            );
+            expect((rows.get("pinned") ?? []).map((row) => row.task.key).sort()).toEqual(
+              expectedPinnedKeys.sort(),
+            );
+          }
+        }
+      }
+    }
+  });
+
   it("finds a title with a curly apostrophe or quote from the plain one typed (FI3-930)", () => {
     const current = board({
       projects: [project()],
@@ -345,10 +481,12 @@ describe("the earlier group (FI3-579 piece 3)", () => {
 /**
  * The captain's words (INF-3127): "when a task is pinned, it always show in a
  * "pinned" section in the tasks panel at the top, no matter what state it's
- * in"; and on the plan card, listed in Pinned alone, in pin order, newest last.
+ * in"; and on the plan card, listed in Pinned alone. INF-11097's plan, the
+ * captain's answer to question 2, ranks it "By priority, then the order you
+ * pinned them", newest last.
  */
 describe("the Pinned group (INF-3127)", () => {
-  const working = task({ id: "w", key: "FI3-30", status: "active", pinnedAt: 30 });
+  const working = task({ id: "w", key: "FI3-30", status: "active", priority: 1, pinnedAt: 30 });
   const backlog = task({
     id: "b",
     key: "FI3-31",
@@ -369,16 +507,17 @@ describe("the Pinned group (INF-3127)", () => {
   });
   const unpinned = task({ id: "u", key: "FI3-33", status: "active" });
 
-  it("lists every pinned task first and alone, in the order it was pinned", () => {
+  it("lists every pinned task first and alone, by priority, then in the order it was pinned", () => {
     const rows = rowsOf(board({ tasks: [working, backlog, oldDone, unpinned] }), noFilter);
     expect([...rows.keys()][0]).toBe("pinned");
+    // FI3-30 is high, pinned last; the two normal ones follow in the order pinned.
     expect(rows.get("pinned")?.map((row) => [row.task.key, row.group, row.depth])).toEqual([
+      ["FI3-30", "pinned", 0],
       ["FI3-31", "pinned", 0],
       ["FI3-32", "pinned", 0],
-      ["FI3-30", "pinned", 0],
     ]);
     // Each keeps where it would list unpinned, which its Start and wait line follow.
-    expect(rows.get("pinned")?.map((row) => row.home)).toEqual(["backlog", "landed", "working"]);
+    expect(rows.get("pinned")?.map((row) => row.home)).toEqual(["working", "backlog", "landed"]);
     expect(rows.get("working")?.map((row) => row.task.key)).toEqual(["FI3-33"]);
     expect(rows.has("backlog")).toBe(false);
     expect(rows.has("landed")).toBe(false);
@@ -598,6 +737,80 @@ describe("a pinned task's parts in Pinned (INF-3512)", () => {
     expect(listed(both, "pinned")?.at(-1)).toEqual(["FI3-1363", 1]);
     expect(both.has("landed")).toBe(false);
   });
+
+  // The Dec 9 product audit's finding 5: a parentless plan files its parts under
+  // itself, so pinning the plan, closed as answered, pins the stream.
+  it("lists a pinned plan closed as answered at the top of Pinned, its live parts under it", () => {
+    const plan = task({
+      id: "plan",
+      key: "FI3-1370",
+      title: "Plan the frame",
+      status: "done",
+      activity: null,
+      closedReason: "answered",
+      closedAt: 300,
+      createdAt: 30,
+      pinnedAt: 700,
+    });
+    const building = { ...devices, id: "pp1", key: "FI3-1371", parentId: "plan" };
+    const queued = { ...later, id: "pp2", key: "FI3-1372", parentId: "plan" };
+    const rows = rowsOf(board({ tasks: [plan, building, queued, other] }), noFilter);
+    expect(listed(rows, "pinned")).toEqual([
+      ["FI3-1370", 0],
+      ["FI3-1371", 1],
+      ["FI3-1372", 1],
+    ]);
+    expect(rows.has("landed")).toBe(false);
+    expect(listed(rows, "working")).toEqual([["FI3-1400", 0]]);
+  });
+
+  // docs/task-record.md, "Minimized cards in Tasks": the board keeps a
+  // finished task with a put-aside card however old, under Waiting on you.
+  it("lists a task closed before the week under waiting on you while its card is put aside", () => {
+    const at = 4 * 7 * 24 * 60 * 60 * 1000;
+    const aside = task({
+      id: "aside",
+      key: "FI3-1390",
+      status: "done",
+      activity: null,
+      closedAt: 1,
+      minimizedCardId: "card-9",
+    });
+    const rows = rowsOf({ ...board({ tasks: [aside, other] }), at }, noFilter);
+    expect(listed(rows, "waiting")).toEqual([["FI3-1390", 0]]);
+  });
+
+  // The captain's answer on INF-11309's review: "Take closed plans out of Done
+  // after seven days unless pinned".
+  it("lists an unpinned plan answered before the week in no group, its live parts in their own", () => {
+    const week = 7 * 24 * 60 * 60 * 1000;
+    const at = 4 * week;
+    const plan = task({
+      id: "plan",
+      key: "FI3-1370",
+      title: "Plan the frame",
+      status: "done",
+      activity: null,
+      closedReason: "answered",
+      closedAt: at - week - 1,
+      createdAt: 30,
+    });
+    const building = { ...devices, id: "pp1", key: "FI3-1371", parentId: "plan" };
+    const rows = rowsOf({ ...board({ tasks: [plan, building, other] }), at }, noFilter);
+    expect(rows.has("landed")).toBe(false);
+    expect(listed(rows, "working")).toEqual([
+      ["FI3-1371", 0],
+      ["FI3-1400", 0],
+    ]);
+    const pinned = rowsOf(
+      { ...board({ tasks: [{ ...plan, pinnedAt: at - 1 }, building, other] }), at },
+      noFilter,
+    );
+    expect(listed(pinned, "pinned")).toEqual([
+      ["FI3-1370", 0],
+      ["FI3-1371", 1],
+    ]);
+  });
 });
 
 // INF-3750's option B, which the captain chose to start: the first board read
@@ -639,7 +852,7 @@ describe("what the collapsed panel says it holds", () => {
           tasks: [
             task({ id: "a", waitingCardId: "card-a" }),
             task({ id: "b", status: "open", activity: null, waitingCardId: "card-b" }),
-            task({ id: "c" }),
+            task({ id: "c", activity: "running" }),
           ],
         }),
       ),
@@ -654,7 +867,7 @@ describe("what the collapsed panel says it holds", () => {
         ...task({ id, status: "open", activity: null, startPolicy: "on-request" }),
         startNotice: { reason: "its working copy could not be made" },
       }) as PanelTaskRow;
-    const working = task({ id: "w" });
+    const working = task({ id: "w", activity: "running" });
     expect(summaryOf(board({ tasks: [failed("f"), working] }))).toEqual([
       { text: "0 waiting", onRest: true },
       { text: "1 could not start" },
@@ -666,6 +879,15 @@ describe("what the collapsed panel says it holds", () => {
       { text: "1 waiting", strong: true },
       { text: "1 could not start" },
       { text: "1 working" },
+    ]);
+    // INF-9261: with idle Working it says all four, the most a rail takes.
+    expect(
+      summaryOf(board({ tasks: [failed("f"), working, task({ id: "i", activity: "idle" })] })),
+    ).toEqual([
+      { text: "0 waiting", onRest: true },
+      { text: "1 could not start" },
+      { text: "1 working" },
+      { text: "1 idle" },
     ]);
   });
 
@@ -689,7 +911,7 @@ describe("what the collapsed panel says it holds", () => {
     const tasks = [
       task({ id: "root", status: "open", activity: null, startPolicy: "on-request" }),
       task({ id: "middle", parentId: "root", status: "open", activity: null }),
-      task({ id: "leaf", parentId: "middle" }),
+      task({ id: "leaf", parentId: "middle", activity: "running" }),
       task({ id: "done", parentId: "middle", status: "done", activity: null }),
       task({ id: "waits", parentId: "root", waitingCardId: "card-w" }),
       task({ id: "dropped", parentId: "root", status: "dropped", activity: null }),
@@ -710,19 +932,50 @@ describe("what the collapsed panel says it holds", () => {
       projects: [project(), scratch],
       tasks: [
         task({ id: "a", waitingCardId: "card-a" }),
-        task({ id: "b" }),
+        task({ id: "b", activity: "running" }),
         task({ id: "c", projectId: "scratch", waitingCardId: "card-c" }),
-        task({ id: "d", projectId: "scratch" }),
+        task({ id: "d", projectId: "scratch", activity: "running" }),
         task({ id: "e", projectId: "scratch" }),
       ],
     });
     expect(summaryOf(current, "scratch")).toEqual([
       { text: "1 waiting", strong: true },
-      { text: "2 working" },
+      { text: "1 working" },
+      { text: "1 idle" },
     ]);
     expect(summaryOf(current, null)).toEqual([
       { text: "2 waiting", strong: true },
-      { text: "3 working" },
+      { text: "2 working" },
+      { text: "1 idle" },
+    ]);
+  });
+
+  // INF-9261's plan, the captain's "Split by color: ember counts crew working now, cyan the rest": the rest of Working
+  // splits by each row's mark, and the idle part is said only while any task is idle.
+  it("says how many work now and how many stand idle, by each row's mark", () => {
+    const posture = (id: string, workPosture: object) =>
+      task({ id, activity: "idle", ...({ workPosture } as object) });
+    const tasks = [
+      posture("turn", { state: "active", reason: "turn" }),
+      posture("job", { state: "active", reason: "job" }),
+      posture("guidance", { state: "active", reason: "guidance" }),
+      posture("settlement", { state: "active", reason: "settlement" }),
+      posture("checks", { state: "active", reason: "checks" }),
+      posture("batch", { state: "active", reason: "checks", batch: "waiting" }),
+      posture("dependency", { state: "idle", reason: "dependency" }),
+      posture("clock", { state: "idle", reason: "timed-wait" }),
+      posture("inactive", { state: "idle", reason: "inactive" }),
+      posture("paused", { state: "paused", reason: "access" }),
+      posture("unknown", { state: "unknown", reason: "unobserved" }),
+    ];
+    expect(summaryOf(board({ tasks }))).toEqual([
+      { text: "0 waiting" },
+      { text: "4 working" },
+      { text: "7 idle" },
+    ]);
+    expect(summaryOf(board({ tasks: tasks.slice(0, 2) }))).toEqual([
+      { text: "0 waiting" },
+      { text: "2 working" },
     ]);
   });
 });
@@ -808,6 +1061,19 @@ describe("where a task that could not start lists (INF-8181)", () => {
     const rows = rowsOf(current, noFilter).get("backlog") ?? [];
     expect(foldedRowsOf("backlog", rows).map((row) => row.task.key)).toEqual(["FI3-4", "FI3-2"]);
     expect(foldedRowsOf("queued", rows)).toEqual([]);
+  });
+
+  // INF-13309's finding 3: a failed start says why on its row, in Backlog too.
+  it("says why under its row in Backlog, where a waiting row stays one line", () => {
+    const line = "Could not start. its working copy could not be made · since Nov 6, 8:10 AM";
+    const queueWait = { line, since: 0 };
+    expect(rowWaitLine(failed({ queueWait }), "backlog", "backlog")).toBe(line);
+    expect(rowWaitLine(failed({ queueWait }), "pinned", "backlog")).toBe(line);
+    expect(rowWaitLine(waits({ queueWait }), "backlog", "backlog")).toBeUndefined();
+    expect(rowWaitLine(waits({ queueWait }), "queued", "queued")).toBe(line);
+    expect(
+      rowWaitLine(failed({ queueWait, status: "done" }), "backlog", "backlog"),
+    ).toBeUndefined();
   });
 });
 
@@ -1037,8 +1303,22 @@ describe("the Tasks panel's tags", () => {
     projects: [tagged, scratch],
     tasks: [
       task({ id: "w", key: "FI3-1", title: "Fix the crash", tags: carried(bug, ios) }),
-      task({ ...open, id: "q", key: "FI3-2", title: "Fix the login", tags: carried(bug) }),
-      task({ ...open, id: "b", key: "FI3-3", startPolicy: "on-request", tags: carried(ios) }),
+      task({
+        ...open,
+        id: "q",
+        key: "FI3-2",
+        title: "Fix the login",
+        priority: 0,
+        tags: carried(bug),
+      }),
+      task({
+        ...open,
+        id: "b",
+        key: "FI3-3",
+        startPolicy: "on-request",
+        priority: 1,
+        tags: carried(ios),
+      }),
       task({ ...open, id: "n", key: "FI3-4", title: "Tidy the settings" }),
       task({ id: "a", key: "FI3-5", waitingCardId: "card-a", tags: carried(bug) }),
       task({ id: "p", key: "FI3-6", pinnedAt: 10, tags: carried(bug) }),
@@ -1113,23 +1393,27 @@ describe("the Tasks panel's tags", () => {
     ).toEqual(["FI3-90"]);
   });
 
-  it("groups by tag alphabetically then No tag, waiting on you before working before queued before backlog, a two-tag task under both", () => {
+  // INF-11097's plan, the captain's words: "even in other grouping, we should
+  // use priority to rank within each group".
+  it("groups by tag alphabetically then No tag, priority first, then waiting on you before working before queued before backlog, a two-tag task under both", () => {
     const groups = tagGroupsOf(rowsOf(current, noFilter), tagged);
     expect(groups.map((group) => [group.group, group.name])).toEqual([
       ["tag:tag-b", "bug"],
       ["tag:tag-i", "ios"],
       ["tag:none", "No tag"],
     ]);
-    // Pinned (FI3-6) and Done (FI3-7) keep their own rows.
+    // Pinned (FI3-6) and Done (FI3-7) keep their own rows. FI3-2 is urgent
+    // and FI3-3 high, so each leads its group above normal work waiting on
+    // you or working.
     expect(groups.map((group) => group.rows.map((row) => [row.task.key, row.group]))).toEqual([
       [
+        ["FI3-2", "queued"],
         ["FI3-5", "waiting"],
         ["FI3-1", "working"],
-        ["FI3-2", "queued"],
       ],
       [
-        ["FI3-1", "working"],
         ["FI3-3", "backlog"],
+        ["FI3-1", "working"],
       ],
       [
         ["SCR-1", "working"],
@@ -1140,10 +1424,10 @@ describe("the Tasks panel's tags", () => {
 
   it("draws a folded tag group's bar with waiting on you in blue, working in ember and the rest as outlines", () => {
     const [bugs] = tagGroupsOf(rowsOf(current, noFilter), tagged);
-    expect(bugs && tagGroupBarOf(bugs)).toEqual([
+    expect(bugs && gatheredGroupBarOf(bugs)).toEqual([
+      { state: "rest", id: "q" },
       { state: "waiting", id: "a" },
       { state: "working", id: "w" },
-      { state: "rest", id: "q" },
     ]);
   });
 
@@ -1158,7 +1442,7 @@ describe("the Tasks panel's tags", () => {
       taskIds: list.map((row) => row.task.id),
     }));
     expect(byStatus.map(({ group }) => group)).toContain("waiting");
-    const groups = byTagGroupsOf(byStatus, tagGroupsOf(rows, tagged), () => false);
+    const groups = gatheredNavGroupsOf(byStatus, tagGroupsOf(rows, tagged), () => false);
     expect(groups.map(({ group }) => group)).toEqual([
       "pinned",
       "tag:tag-b",
@@ -1178,9 +1462,196 @@ describe("the Tasks panel's tags", () => {
   it("reads the kept Group tasks choice and folds, By status when nothing was kept", () => {
     expect(groupingOf(undefined)).toBe("status");
     expect(groupingOf("tag")).toBe("tag");
-    expect(groupingOf("priority")).toBe("status");
+    expect(groupingOf("priority")).toBe("priority");
+    expect(groupingOf("level")).toBe("status");
     expect(openTagGroupsOf(["tag:tag-b", "working", 3])).toEqual(["tag:tag-b"]);
     expect(openTagGroupsOf(null)).toEqual([]);
+    // INF-11097's plan, answer B: urgent and high open until the first press.
+    expect(openPriorityGroupsOf(undefined)).toEqual(["priority:urgent", "priority:high"]);
+    expect(openPriorityGroupsOf([])).toEqual([]);
+    expect(openPriorityGroupsOf(["priority:low", "priority:p0", "tag:tag-b"])).toEqual([
+      "priority:low",
+    ]);
+  });
+});
+
+/**
+ * INF-11097's approved plan, the captain's ask "support grouping by
+ * priority" and answer B to question 1: every unfinished task lists once
+ * under urgent, high, normal or low, waiting on you first, then working,
+ * queued and backlog; a level no task holds has no group.
+ */
+describe("Tasks by priority (INF-11097)", () => {
+  const open = { status: "open" as const, activity: null };
+  const levelWords = (level: string) => level;
+  const current = board({
+    projects: [project(), scratch],
+    tasks: [
+      task({ id: "u-wait", key: "FI3-1", waitingCardId: "card-1", priority: 0, createdAt: 1 }),
+      task({ id: "n-wait", key: "FI3-2", waitingCardId: "card-2", createdAt: 2 }),
+      task({ id: "u-work", key: "FI3-3", priority: 0, createdAt: 3 }),
+      task({ id: "h-work", key: "FI3-4", priority: 1, createdAt: 4 }),
+      task({ id: "n-work", key: "FI3-5", createdAt: 5 }),
+      task({ ...open, id: "h-queue", key: "FI3-6", priority: 1, createdAt: 6 }),
+      task({ ...open, id: "l-queue", key: "FI3-7", priority: 3, createdAt: 7 }),
+      task({ ...open, id: "u-back", key: "FI3-8", startPolicy: "on-request", priority: 0 }),
+      task({ ...open, id: "l-back", key: "FI3-9", startPolicy: "on-request", priority: 3 }),
+      // A part lists flat in its own level, apart from its parent, reading as
+      // Working does, where it lists under its working parent by status.
+      task({ ...open, id: "part", key: "FI3-10", parentId: "n-work", priority: 3, createdAt: 10 }),
+      task({ id: "pin", key: "FI3-11", priority: 0, pinnedAt: 5 }),
+      task({ id: "done", key: "FI3-12", status: "done", activity: null, closedAt: 9 }),
+    ],
+  });
+
+  it("lists each unfinished task once under its level, waiting on you first, empty levels absent", () => {
+    const groups = priorityGroupsOf(rowsOf(current, noFilter), levelWords);
+    expect(groups.map((group) => [group.group, group.name])).toEqual([
+      ["priority:urgent", "urgent"],
+      ["priority:high", "high"],
+      ["priority:normal", "normal"],
+      ["priority:low", "low"],
+    ]);
+    expect(groups.map((group) => group.rows.map((row) => [row.task.key, row.group]))).toEqual([
+      [
+        ["FI3-1", "waiting"],
+        ["FI3-3", "working"],
+        ["FI3-8", "backlog"],
+      ],
+      [
+        ["FI3-4", "working"],
+        ["FI3-6", "queued"],
+      ],
+      [
+        ["FI3-2", "waiting"],
+        ["FI3-5", "working"],
+      ],
+      [
+        ["FI3-10", "working"],
+        ["FI3-7", "queued"],
+        ["FI3-9", "backlog"],
+      ],
+    ]);
+    expect(groups.flatMap((group) => group.rows.map((row) => row.depth))).not.toContain(1);
+    const urgentOnly = board({ tasks: [task({ priority: 0 })] });
+    expect(priorityGroupsOf(rowsOf(urgentOnly, noFilter), levelWords).map((g) => g.group)).toEqual([
+      "priority:urgent",
+    ]);
+  });
+
+  it("orders By priority as Pinned, the levels, then Done, a folded level still listing its tasks waiting on you", () => {
+    const rows = rowsOf(current, noFilter);
+    const byStatus = [...rows].map(([group, list]) => ({
+      group,
+      open: true,
+      collapsible: false,
+      taskIds: list.map((row) => row.task.id),
+    }));
+    const groups = gatheredNavGroupsOf(
+      byStatus,
+      priorityGroupsOf(rows, levelWords),
+      (group) => group === "priority:urgent",
+    );
+    expect(groups.map(({ group, open }) => [group, open])).toEqual([
+      ["pinned", true],
+      ["priority:urgent", true],
+      ["priority:high", false],
+      ["priority:normal", false],
+      ["priority:low", false],
+      ["landed", true],
+    ]);
+    expect(groups.find(({ group }) => group === "priority:normal")?.foldedTaskIds).toEqual([
+      "n-wait",
+    ]);
+    // Each task lists once, so its row keeps its plain nav key.
+    expect(groups.some(({ group, byTag }) => group.startsWith("priority:") && byTag)).toBe(false);
+  });
+
+  it("lists a put-away card with no task under normal, as its number reads no level", () => {
+    const aside = task({
+      id: "minimized:card-9",
+      key: "",
+      kind: "operation",
+      priority: 30,
+      minimizedCardId: "card-9",
+    });
+    const groups = priorityGroupsOf(rowsOf(board({ tasks: [aside] }), noFilter), levelWords);
+    expect(groups.map((group) => [group.group, group.rows.map((row) => row.task.id)])).toEqual([
+      ["priority:normal", ["minimized:card-9"]],
+    ]);
+  });
+
+  /**
+   * Formal verification, method property: on generated boards, every task
+   * the gathered status groups list (waiting on you, working, queued,
+   * backlog) appears exactly once across the priority groups, under its own
+   * level, and nothing else does; and no tag group lists a task above one
+   * of higher priority. Each case varies how many tasks there are, each
+   * one's state, priority (the four levels and numbers outside them), pin,
+   * parent and tags, and the typed words.
+   */
+  it("lists every gathered task once under its level, and ranks each tag group by priority, on generated boards", () => {
+    const next = seededRandom(11097);
+    const levelOf = (priority: number) =>
+      priority === 0 ? "urgent" : priority === 1 ? "high" : priority === 3 ? "low" : "normal";
+    const tags = [
+      { id: "tag-b", name: "bug", description: "Bugs.", revision: 1, tasks: 0 },
+      { id: "tag-i", name: "ios", description: "The iPhone.", revision: 1, tasks: 0 },
+    ];
+    const tagged = project({ tags });
+    for (let round = 0; round < 400; round += 1) {
+      const count = Math.floor(next() * 14);
+      const tasks: PanelTaskRow[] = [];
+      for (let index = 0; index < count; index += 1) {
+        const state = pickFrom(next, ["waiting", "working", "queued", "backlog", "done", "held"]);
+        const carried = tags
+          .filter(() => next() < 0.4)
+          .map(({ id, name }) => ({
+            id,
+            name,
+            by: "captain" as const,
+          }));
+        tasks.push(
+          task({
+            id: `t${index}`,
+            key: `FI3-${index}`,
+            title: pickFrom(next, ["Fix the crash", "Tidy the settings", "Ship it"]),
+            priority: pickFrom(next, [0, 1, 2, 3, 2, 4, -1]),
+            createdAt: Math.floor(next() * 50),
+            parentId: index > 0 && next() < 0.3 ? `t${Math.floor(next() * index)}` : null,
+            ...(next() < 0.15 ? { pinnedAt: Math.floor(next() * 20) } : {}),
+            ...(state === "waiting" ? { waitingCardId: `card-${index}` } : {}),
+            ...(state === "queued" ? open : {}),
+            ...(state === "backlog" ? { ...open, startPolicy: "on-request" as const } : {}),
+            ...(state === "held"
+              ? { ...open, flags: { blocked: false, held: true, needsYou: false, ready: false } }
+              : {}),
+            ...(state === "done" ? { status: "done" as const, activity: null, closedAt: 9 } : {}),
+            ...(carried.length > 0 ? { tags: carried } : {}),
+          }),
+        );
+      }
+      const filter = { query: pickFrom(next, ["", "", "fix"]), projectId: null };
+      const rows = rowsOf(board({ projects: [tagged], tasks }), filter);
+      const gatheredFrom: PanelGroup[] = ["waiting", "working", "queued", "backlog"];
+      const expected = new Map(
+        gatheredFrom.flatMap((group) =>
+          (rows.get(group) ?? []).map((row) => [row.task.id, levelOf(row.task.priority)] as const),
+        ),
+      );
+      const listed = priorityGroupsOf(rows, levelWords).flatMap((group) =>
+        group.rows.map((row) => [row.task.id, group.group.slice("priority:".length)] as const),
+      );
+      const context = `round ${round}`;
+      expect(listed.length, context).toBe(expected.size);
+      expect(new Map(listed), context).toEqual(expected);
+      for (const group of tagGroupsOf(rows, tagged)) {
+        const priorities = group.rows.map((row) => row.task.priority);
+        expect(priorities, `${context} ${group.name}`).toEqual(
+          [...priorities].sort((a, b) => a - b),
+        );
+      }
+    }
   });
 });
 
@@ -1248,7 +1719,12 @@ describe("tasks resting at the end of Working (INF-7344)", () => {
       ["FI3-42", 1, "others"],
     ]);
   });
-  it("leaves resting tasks out of the collapsed list's working count, a clock wait counted", () => {
-    expect(summaryOf(board({ tasks }))).toEqual([{ text: "0 waiting" }, { text: "2 working" }]);
+  // INF-9261 keeps the clock wait counted, as idle beside a running check (the captain's "cyan the rest").
+  it("leaves resting tasks out of the collapsed list's counts, a clock wait counted as idle", () => {
+    expect(summaryOf(board({ tasks }))).toEqual([
+      { text: "0 waiting" },
+      { text: "0 working" },
+      { text: "2 idle" },
+    ]);
   });
 });

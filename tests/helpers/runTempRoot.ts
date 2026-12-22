@@ -16,17 +16,28 @@ import { RUN_ROOT_ENV, readScratchFolders, SCRATCH_FOLDERS_FILE } from "./runScr
  *
  * At the end of a run the root must be empty: `closeRunTempRoot` names
  * leftover files, ends programs holding the run's folders, and reports
- * every program even when it ended successfully.
+ * every program still running when its stop reached it, even one the end
+ * request ended.
  */
 
 /** The one shared-temp entry every run root lives under. */
 const RUNS_DIR_NAME = "infinitary-runs";
 
+/** Where Playwright keeps the JavaScript it compiles from this checkout's TypeScript. */
+const PLAYWRIGHT_TRANSFORM_CACHE = join(
+  import.meta.dirname,
+  "..",
+  "..",
+  "node_modules",
+  ".cache",
+  "playwright-transform",
+);
+
 /**
  * Caches third-party tools keep in TMPDIR under one fixed name, reused run
  * after run rather than accumulating: Node's module compile cache (pnpm
  * turns it on). They go with the root, unreported. Playwright's transform
- * cache is pointed back at its usual shared home instead (openRunTempRoot).
+ * cache stays in the checkout instead (openRunTempRoot).
  */
 const TOOL_CACHES = [/^node-compile-cache$/];
 
@@ -50,7 +61,9 @@ const emptyLeaks = (): RunLeaks => ({ entries: [], programs: [], unreadable: [] 
 /** Reuses the task-close reader and birth-checked stop, but a finished run owns its children too. */
 async function endPrograms(root: string, excludeFolders: string[] = []): Promise<RunLeaks> {
   // Node's build scripts also import ownerAlive. Load the core only in a
-  // runner, whose resolver knows the core's shared-module aliases.
+  // runner, whose resolver knows the core's shared-module aliases. An e2e
+  // run's teardown compiles all this reaches, so none of it reaches the
+  // message catalog (src/shared/resourceReadTimeout.ts).
   const { findFolderHolders, endHolder } = await import("../../src/core/placed/folderHolders.ts");
   const leaked = emptyLeaks();
   const reading = await findFolderHolders([root, ...readScratchFolders(root)], {
@@ -109,12 +122,11 @@ export async function openRunTempRoot(kind: string): Promise<RunTempRoot> {
   mkdirSync(runsDir, { recursive: true });
   const abandoned = await sweepAbandonedRoots(runsDir);
   const root = mkdtempSync(join(runsDir, `${kind}-${process.pid}-`));
-  // Playwright keys its transform cache off TMPDIR in each process that
-  // loads it; keep it where the runner already put it, so it is reused.
-  process.env.PWTEST_CACHE_DIR ??= join(
-    tmpdir(),
-    `playwright-transform-cache-${process.geteuid?.()}`,
-  );
+  // Each Playwright process picks its transform cache as it loads. Every one
+  // this run starts gets the checkout's own, the folder our Playwright patch
+  // defaults to, so none keeps a cache in this root, even under an install
+  // that left the patch out (scripts/apply-skipped-patches.ts).
+  process.env.PWTEST_CACHE_DIR ??= PLAYWRIGHT_TRANSFORM_CACHE;
   const previousRunRoot = process.env[RUN_ROOT_ENV];
   process.env[RUN_ROOT_ENV] = root;
   process.env.TMPDIR = root;
@@ -182,12 +194,15 @@ export async function closeRunTempRoot(
 }
 
 /**
- * The failure message for a run that left entries behind: every entry is
- * named, grouped by its prefix (the name without mkdtemp's random suffix)
- * so the creator is easy to find.
+ * The failure message for a run that left entries or programs behind: every
+ * entry is named, grouped by its prefix (the name without mkdtemp's random
+ * suffix) so the creator is easy to find.
  */
 export function leakReport(kind: string, leaks: RunLeaks): string {
   const leaked = leaks.entries;
+  // A program that had ended on its own before its stop reached it was not left
+  // running: whether the scan listed it at all turned only on when the scan read.
+  const programs = leaks.programs.filter((program) => program.outcome !== "gone");
   const groups = new Map<string, string[]>();
   for (const name of leaked) {
     const prefix = name.replace(/[A-Za-z0-9]{6}$/, "");
@@ -204,10 +219,10 @@ export function leakReport(kind: string, leaks: RunLeaks): string {
           ...lines,
         ]
       : []),
-    ...(leaks.programs.length
+    ...(programs.length
       ? [
-          `The ${kind} run left ${leaks.programs.length} program(s) behind. Stop and await each child before its test finishes:`,
-          ...leaks.programs.map((p) => `  ${p.name} (pid ${p.pid}): ${p.outcome}`),
+          `The ${kind} run left ${programs.length} program(s) behind. Stop and await each child before its test finishes:`,
+          ...programs.map((p) => `  ${p.name} (pid ${p.pid}): ${p.outcome}`),
         ]
       : []),
     ...leaks.unreadable.map(

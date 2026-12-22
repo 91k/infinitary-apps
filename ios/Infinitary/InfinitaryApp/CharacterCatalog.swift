@@ -24,6 +24,8 @@ struct CharacterCatalog: Decodable, Sendable {
     let galaxy: [String: Double]
     let algol: [String: Double]
     let flicker: [String: Double]
+    /// The calm listening (calm.ts): its fade rates, slow breath and the rings' rest angles.
+    let calm: [String: Double]
     /// The cinch while the first mate shortens its conversation (INF-3011): the captain's settings and the look's constants.
     let cinch: [String: Double]
     /// The waiting-on-you beacon (INF-1543): ring share, breath light, swell, halo, wire strength and breath period.
@@ -56,6 +58,17 @@ struct CharacterCatalog: Decodable, Sendable {
         let stepDeg, narrowStepDeg, roomPx, reachDeg: Double
     }
     let fixedStars: FixedStars
+    /// The large fleet's galaxy (INF-10492's pick C), from the desktop owner (orbitalPlanes.ts, LARGE_FLEET);
+    /// PhoneLargeFleet draws it.
+    struct LargeFleet: Decodable, Sendable {
+        struct Dust: Decodable, Sendable { let motes, seed: Int; let spreadRad, spreadPx, spreadGrowPx, innerCutPx: Double }
+        let threshold, armSteps: Int
+        let innerRadiusPx, outerRadiusPx, sweepTurns, tiltDeg, node, speedDegPerSec: Double
+        let armStarts: [Double]
+        let minGlyphShare, roomGlyphs, glideInMs, shimmer, glideOutMs: Double
+        let dust: Dust
+    }
+    let largeFleet: LargeFleet
     static let shared: CharacterCatalog = {
         // A generated app resource, checked alongside the theme and contract at the phone gate.
         let url = Bundle.main.url(forResource: "PhoneSceneData.generated", withExtension: "json")!

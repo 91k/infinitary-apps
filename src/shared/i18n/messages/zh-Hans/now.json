@@ -116,6 +116,7 @@
   "nowPanelBoardTileActions": "{key} 的操作",
   "nowPanelBoardTileFoundOn": "在 {key} 中发现",
   "nowPanelBoardTilePartOf": "{key} 的一部分",
+  "nowPanelBoardTileVerdict": "大副：{verdict}",
   "nowPanelBoardUnpinDetail": "在任务中重新按状态列出 · 立即生效",
   "nowPanelBoardUnqueueLabel": "移回待办列表",
   "nowPanelBoardViewBacklog": "待办列表",
@@ -128,6 +129,7 @@
   "nowPanelCloseSearch": "关闭搜索",
   "nowPanelFilterLabel": "筛选任务",
   "nowPanelFilterPlaceholder": "编号或标题",
+  "nowPanelGroupByPriority": "按优先级",
   "nowPanelGroupByStatus": "按状态",
   "nowPanelGroupByTag": "按标签",
   "nowPanelGroupEarlier": "更早",
@@ -165,6 +167,10 @@
   "nowPanelSummaryFailed": {
     "plural": "count",
     "other": "{count} 个无法开始"
+  },
+  "nowPanelSummaryIdle": {
+    "plural": "count",
+    "other": "{count} 个空闲"
   },
   "nowPanelSummaryWaiting": {
     "plural": "count",

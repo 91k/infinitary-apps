@@ -10,7 +10,7 @@ Confirm the press or accepted choice in the brief along with the reporting compu
 For a move, use the free, needed and short figures in the brief; the short figure is the target.
 For a warning, use its warning ID, the reported free space and the affected volume’s typed location and volume identity, not a move target.
 Permission to look is not permission to delete anything.
-Use the computer named in the brief; a shell on another computer cannot measure it, so report needs_firstmate to coordinate a crewmate there rather than guessing from local readings.
+Use the computer named in the brief; a shell on another computer cannot measure it, so {{tool:report}} needs_firstmate to coordinate a crewmate there rather than guessing from local readings.
 Keep one move look per computer and one warning look per computer and volume identity, with no project; reuse only a scope that matches.
 
 ## Read without changing anything
@@ -22,26 +22,36 @@ If you cannot resolve the root unambiguously, or the task has moved, report the 
 For a warning, verify the root before the first measurement and again before any later measurement or removal. Read its bigint `dev`, `ino`, and `birthtimeNs` with Node’s `stat` after resolving the typed location, join their decimal values with `:`, and compare the SHA-256 hex digest locally with the warning’s volume identity. If any field cannot be read or the digest differs, stop and report the mismatch without measuring or removing anything on the replacement disk.
 Record free space for that root with `df -k` or the platform’s equivalent; measure exact folders with `du -sk` or the platform’s equivalent.
 Include only folders on the selected volume; do not follow links or descend into other mounted volumes.
-Read names and sizes only: never open a file’s contents, never use sudo or administrator rights, and never read credentials, environment variables or real keychains.
+Read names and sizes only: never open a file’s contents, never use sudo or administrator rights, and never read credentials, environment variables, a program’s arguments or real keychains.
 Keep raw listings private in the evidence folder and leave personal file names off the card unless a folder’s name is what the captain needs to recognize it.
 
 Start with the app’s own folders, by part and by task.
 Your own evidence folder’s path names the app’s data folder on this computer; measure its parts from there:
 
 - each task’s evidence and temporary folders and its working copy, by task;
-- the trash and pool of working copies (`worktree-trash`, `worktree-pool`);
+- the trash and pool of working copies (`worktree-trash`, `worktree-pool`), and the one clean checkout per project that new working copies are cloned from (`worktree-seeds`);
 - the folder where a move’s files wait (`home-arriving`) and where a move prepares them (`home-moving`);
 - a first mate’s record an earlier move set aside (`moved-away`), and a kept copy of the record (`standby`);
 - the jobs the captain asked to keep running (`kept`).
 
 `infinitary-stops-axi left` lists what finished tasks left on this computer; it is a lead, not a measurement, and it never holds everything.
-A retired folder keeps its original name with a random suffix, and a task’s temporary folder can read `<task-id>-temp-<suffix>`: treat the task id as a lookup lead and confirm it with tasks.
-Read each owner’s actual status with tasks; age and idleness never mean finished.
+A retired folder keeps its original name with a random suffix, and a task’s temporary folder can read `<task-id>-temp-<suffix>`: treat the task id as a lookup lead and confirm it with {{tool:tasks}}.
+Read each owner’s actual status with {{tool:tasks}}; age and idleness never mean finished.
+
+Then measure two folders outside the home folder that the person owns, by the same rules: names and sizes only, no administrator rights, the selected volume only.
+
+- The person's own temporary folder: on macOS the folder `getconf DARWIN_USER_TEMP_DIR` prints; on Linux only the entries of `/tmp` the person owns, listed with `find /tmp -mindepth 1 -maxdepth 1 -user "$(id -u)"`; on Windows the folder PowerShell's `[System.IO.Path]::GetTempPath()` returns.
+- Claude's scratch folder, where the Claude client keeps a folder per session and never removes it: `claude-<uid>` inside `/tmp` on macOS and Linux, with the number `id -u` prints. A missing folder is not a gap.
+
+Name each by kind on the card, such as your temporary folder or Claude’s scratch folder, never by its path.
+Inside Claude's scratch folder, each folder is named after the working folder a session ran in, with every character other than a letter or a digit written `-`.
+A name that ends in an app task's working copy or task folder names that task: treat the id as a lookup lead and confirm it with {{tool:tasks}}.
+A crewmate's Claude client keeps its scratch in its task's temporary folder, which its close removes, so folders here come from crewmates of an earlier app version, the person's own Claude sessions and the tools those ran.
 
 Then walk down from the largest folders of the home folder, names and sizes only, as far as the look needs, on the selected volume only.
 Skip the places macOS guards, and report them as not measured: Desktop, Documents, Downloads, Pictures, Movies, Music, iCloud Drive (`Library/Mobile Documents`), Mail, Messages, Safari, and other apps’ containers (`Library/Containers`, `Library/Group Containers`), and synced cloud folders such as Dropbox, OneDrive and Google Drive (`Library/CloudStorage`).
 Never pass a guarded folder, or one that contains it, to a listing; skip any folder whose read is refused, and never make a read that would ask macOS for permission.
-Do not search the whole disk or folders outside the home folder.
+Do not search the whole disk, or folders outside the home folder other than the two above.
 Ask a tool for its own listing only when its service already runs, such as `docker system df` while Docker runs or `xcrun simctl list devices`; never start a service, machine or simulator merely to list it, and report the visibility gap instead.
 
 Say what a size cannot promise: cloned files on APFS share blocks and can count twice, snapshots, such as Time Machine’s local ones on macOS, can hold deleted data until they expire, and the space freed can differ from the sum.
@@ -50,10 +60,10 @@ Say what a size cannot promise: cloned files on APFS share blocks and can count 
 
 Classify each folder you would name, keeping the ownership evidence and its uncertainty.
 
-1. Finished tasks’ leftovers: a temporary folder or working copy a close did not remove, a folder in the trash whose task is closed, and stray scratch files of a finished task outside the parts the app keeps. Offer each, recommended.
+1. Finished tasks’ leftovers: a temporary folder or working copy a close did not remove, a folder in the trash whose task is closed, a finished task’s folder in Claude's scratch folder, and stray scratch files of a finished task outside the parts the app keeps. Offer each, recommended.
    A closed task’s evidence folder is offered only once you have read that no open task builds on it, was filed from it, waits on it, carries its work on or retries it on a stronger model, directly or through earlier tasks; otherwise name the task that holds it and do not offer it. The app removes it a week after its task closes anyway, which the item says.
 2. Files a tool makes again: build caches, downloaded packages, the pool of working copies, unused simulators or container images. Offer each, never recommended, with what makes it again and how long that takes, such as the next build downloading its packages again.
-3. Anything else large with no established owner: name it with its size and say what it seems to be, and never offer it.
+3. Anything else large with no established owner: name it with its size and say what it seems to be, and never offer it. A folder in Claude's scratch folder whose session ran outside the app's tasks is the person's own Claude work: name it here.
 
 Never offer, only name: the first mate’s kept record (its conversations, cards and database), the parts of every task’s folder the app keeps for itself, open or closed (`sessions`, `cards`, `card-bodies`, `source-cards`, `placed`, `captures` and `leftovers.json`, and on a computer that runs work also `state.json`, `orders.jsonl` and `outbox.jsonl`), a record an earlier move set aside, a kept copy of the record (Stop keeping a copy in Settings, Devices, removes that one), anything of an open task or of a project’s checks, evidence a live task still builds on, a job in `kept`, personal files, and shared disks, images or volumes.
 Open tasks’ working copies appear as information, with their task, and no control.

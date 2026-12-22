@@ -18,7 +18,6 @@ import {
   parseTasksQueryText,
   renderTaskOverview,
   renderTasksFieldPage,
-  renderTasksQueryResult,
   TASK_QUERY_PAGE_CHARACTERS,
   TASKS_QUERY_TOOL,
   type TaskToolsDelegate,
@@ -121,6 +120,99 @@ describe("task tools", () => {
       );
     },
   );
+
+  // #401 and INF-10746: a filed answer kind without read-only started as a change told to open a
+  // pull request, so the tool refuses the contradiction and files nothing.
+  it("refuses an answer kind without the read-only constraint, and files one that has it", async () => {
+    const { delegate, byName } = toolset();
+    const ask = {
+      title: "Check web session expiry",
+      goal: "Find why web sessions expire before their stated lifetime.",
+      user_words: "find out why sessions expire early",
+      kind: "research",
+    };
+    const refused = await byName.get("create_task")?.execute("answer1", ask);
+    expect(refused?.content[0]?.text).toContain(
+      "Nothing was filed. kind research is an answer, but no read-only constraint says so",
+    );
+    expect(delegate.plan).not.toHaveBeenCalled();
+    await byName
+      .get("create_task")
+      ?.execute("answer2", { ...ask, constraints: [{ kind: "read-only" }] });
+    expect(delegate.plan).toHaveBeenCalledWith(
+      expect.objectContaining({ shape: { kind: "research" } }),
+    );
+  });
+
+  // Part 2 of the working-branch plan: a refused into files and changes nothing.
+  it("files nothing and changes nothing when the host refuses into", async () => {
+    const checkInto = vi.fn(async () => ({
+      refused: 'into "release" is not a branch where meter lives.',
+    }));
+    const { delegate, byName } = toolset({ checkInto });
+    const filed = await byName.get("create_task")?.execute("into1", {
+      title: "Fix the meter",
+      goal: "The meter reads right",
+      user_words: "fix it on release",
+      repo_id: "repo-meter",
+      into: "release",
+    });
+    expect(filed?.content[0]?.text).toBe(
+      'Nothing was filed. into "release" is not a branch where meter lives.',
+    );
+    expect(delegate.plan).not.toHaveBeenCalled();
+    const edited = await byName.get("update_task")?.execute("into2", {
+      task: "SCR-3",
+      into: "release",
+    });
+    expect(edited?.content[0]?.text).toBe(
+      'Nothing changed. into "release" is not a branch where meter lives.',
+    );
+    expect(delegate.update).not.toHaveBeenCalled();
+    expect(checkInto).toHaveBeenNthCalledWith(1, {
+      into: "release",
+      repoId: "repo-meter",
+    });
+    expect(checkInto).toHaveBeenNthCalledWith(2, { into: "release", task: "SCR-3" });
+  });
+
+  // Review INF-10247, F8: with no checker wired, nothing vouches for the branch.
+  it("refuses into when no checker is wired, and files or changes nothing", async () => {
+    const { delegate, byName } = toolset();
+    const filed = await byName.get("create_task")?.execute("into4", {
+      title: "Fix the meter",
+      goal: "The meter reads right",
+      user_words: "fix it on hotfix",
+      repo_id: "repo-meter",
+      into: "hotfix",
+    });
+    expect(filed?.content[0]?.text).toBe(
+      "Nothing was filed. into cannot be checked here. Leave into out.",
+    );
+    expect(delegate.plan).not.toHaveBeenCalled();
+    const edited = await byName.get("update_task")?.execute("into5", {
+      task: "SCR-3",
+      into: "hotfix",
+    });
+    expect(edited?.content[0]?.text).toBe(
+      "Nothing changed. into cannot be checked here. Leave into out.",
+    );
+    expect(delegate.update).not.toHaveBeenCalled();
+  });
+
+  it("files the branch the host kept for into", async () => {
+    const { delegate, byName } = toolset({ checkInto: async () => ({ into: "hotfix" }) });
+    await byName.get("create_task")?.execute("into3", {
+      title: "Fix the meter",
+      goal: "The meter reads right",
+      user_words: "fix it on hotfix",
+      repo_id: "repo-meter",
+      into: " hotfix ",
+    });
+    expect(delegate.plan).toHaveBeenCalledWith(
+      expect.objectContaining({ shape: expect.objectContaining({ into: "hotfix" }) }),
+    );
+  });
 
   it("create_task carries the intent and the graph placement", async () => {
     const { delegate, byName } = toolset();
@@ -530,7 +622,7 @@ it.each([false, true])(
         (id) => cards.resolvedSince(0, 1, () => true, id)[0],
       );
       const original = structuredClone(result.rows);
-      const text = renderTasksQueryResult(result);
+      const text = renderTaskOverview(result);
       expect(text).not.toContain("$ref");
       expect(text).not.toContain("$text");
       const reads = [text];
@@ -602,31 +694,6 @@ it("names a key read's long fields and keeps its short ones", async () => {
   const brief = await pageTaskField((args) => tool.run(args), "182c1d82", "brief");
   expect(brief).toHaveLength(1);
   expect(parseTasksFieldPage(brief[0]!)?.text).toBe(rows[0].brief);
-});
-
-// INF-133 F2: captain chose byte-for-byte compatibility for every read that already fits.
-// A by-key read is an overview since INF-8684 fix 3, so this holds for the query renderer
-// that lists use; the next test holds it for a by-key record with no long field.
-it("leaves fitting query reads byte for byte as before, including repeated report text", () => {
-  const db = openInMemoryDatabase();
-  try {
-    const tasks = new TaskService({ db });
-    const task = tasks.create({
-      id: "welcome",
-      title: "Immediate welcome",
-      prompt: "Finish the welcome plan.",
-      repoId: null,
-    });
-    tasks.turns.recordReport(task.id, {
-      text: readFileSync("tests/fixtures/approval-handoff/welcome-spec.md", "utf8"),
-    });
-    const result = queryTasks(tasks, { key: task.key }, () => undefined);
-    const original = `1 of 1 matching task:\n${JSON.stringify(result.rows, null, 2)}`;
-    expect(original.length).toBeLessThan(CLAUDE_MCP_UNCONDITIONAL_TEXT_CHARACTERS);
-    expect(renderTasksQueryResult(result)).toBe(original);
-  } finally {
-    db.close();
-  }
 });
 
 // INF-133 F2 narrowed by INF-8684 fix 3: a by-key record whose fields are each 1,000

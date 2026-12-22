@@ -1,5 +1,29 @@
 ---
-source: 6298f79a1d1c8bf2
+source:
+  start:
+    "989446edf4bba757"
+  "#what-you-need":
+    "d78ccea7d31cbdb1"
+  "#1-install-infinitary":
+    "a8986359157edc55"
+  "#2-start-it":
+    "06c78753821318b5"
+  "#3-let-your-other-computer-in":
+    "c72bf6daf023e320"
+  "#4-make-a-link":
+    "fc29f647be5f206e"
+  "#5-join-from-your-other-computer":
+    "f6f020334a5a6d56"
+  "#6-connect-a-subscription":
+    "303332e2e33e7a8c"
+  "#if-your-other-computer-already-has-a-first-mate":
+    "41015fc5fef7876c"
+  "#update-it":
+    "be02f4a860e023fb"
+  "#stop-it":
+    "410b23e22dddaa67"
+  "#when-something-goes-wrong":
+    "c13851b777e93360"
 title: Um computador sem tela
 description: Inicie o Infinitary por um comando em um servidor Linux ou outro computador em que ninguém se senta, para que seu imediato more lá, e controle-o do seu Mac, computador Linux ou PC com Windows.
 ---
@@ -19,7 +43,7 @@ São quatro passos no computador sem tela e depois dois no seu outro computador:
 
 ## Do que você precisa {#what-you-need}
 
-- **Um computador Linux com processador x64 e systemd**, como Ubuntu ou Fedora.
+- **Um computador Linux com processador x64 ou ARM64 e systemd**, como Ubuntu ou Fedora.
   No Ubuntu 24.04 ou 26.04 e no Fedora, o pacote traz todo o resto de que o Infinitary precisa lá.
 - **Uma conta comum lá, não o root.**
   Faça login nessa conta por SSH para cada passo abaixo.
@@ -46,7 +70,7 @@ sudo apt install ./infinitary-*.deb
 No Fedora, instale o .rpm do mesmo jeito, com `sudo dnf install ./infinitary-*.rpm`.
 O pacote também instala o git e o Xvfb, de que o Infinitary precisa para rodar lá.
 
-Em outro sistema Linux x64, baixe o AppImage e permita que ele seja executado com `chmod +x`.
+Em outro sistema Linux x64 ou ARM64, baixe o AppImage e permita que ele seja executado com `chmod +x`.
 Ele precisa do git, do Xvfb e do FUSE 2 instalados, e de bibliotecas que um desktop tem e que muitas vezes faltam em um servidor, como o GTK 3.
 Onde esta página diz `infinitary`, digite o caminho do arquivo AppImage no lugar.
 
@@ -126,7 +150,7 @@ Depois que uma assinatura responde em um computador, ele não mostra mais a prim
 Em vez disso, mantenha esse imediato e mude-o para o computador sem tela:
 
 1. Adicione o computador sem tela a ele, como em [Adicionar um computador](/pt-br/your-other-computers/#add-a-computer).
-2. No menu daquele computador, os três pontos na linha dele, escolha [Mudar seu imediato para cá](/pt-br/your-other-computers/#move-your-first-mate).
+2. Na linha daquele computador, ative [Executa seu imediato](/pt-br/your-other-computers/#move-your-first-mate).
 
 As tarefas, os cartões e a conversa dele vão junto.
 Você faz login de novo nas suas assinaturas lá, e os [Segredos](/pt-br/secrets/) ficam no computador que ele deixa.
@@ -135,6 +159,15 @@ Você faz login de novo nas suas assinaturas lá, e os [Segredos](/pt-br/secrets
 
 Instale o pacote novo do mesmo jeito que no passo 1.
 O Infinitary de lá percebe a nova versão, para e inicia de novo nela sozinho.
+
+Para atualizar um pacote do Ubuntu ou do Fedora a partir do seu outro computador sem senha, execute isto uma vez lá:
+
+```sh
+sudo /opt/infinitary/resources/updater/infinitary-allow-updates on
+```
+
+`infinitary help run` mostra a mesma linha.
+Depois, **Atualizar** para esse computador instala a nova versão sem pedir nada lá, e um computador que você adicionou se atualiza sozinho.
 
 ## Parar {#stop-it}
 

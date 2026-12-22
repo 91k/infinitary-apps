@@ -1,5 +1,145 @@
 ---
-source: 7e9417b77cb76760
+source:
+  start:
+    "9049a0f0cef107e9"
+  "#a":
+    "b26f416c8da4462a"
+  "#activity":
+    "017caf22c8952697"
+  "#allowance":
+    "714d4bbd5bb2cfd0"
+  "#ask-before-merging":
+    "838723287bf71ba1"
+  "#automation":
+    "9eebe2d9a6562b50"
+  "#b":
+    "2dbc72f49fb0f3cb"
+  "#backlog":
+    "6f7a45c843430897"
+  "#batch":
+    "8aa16ce99fa6c2d7"
+  "#branch":
+    "e80865a3e3b5f55c"
+  "#c":
+    "81e5853c57094bca"
+  "#card":
+    "7bd89480b1d24838"
+  "#checks":
+    "e542e50d6aa8029f"
+  "#command-search":
+    "001dfbc63854a9cf"
+  "#computer-that-runs-work":
+    "82b7a5cbc6db7522"
+  "#computer-where-your-first-mate-lives":
+    "83a7f690d4e71aa8"
+  "#controlling":
+    "25ff0e7c86001454"
+  "#copy-of-your-first-mate":
+    "be61dea015d1c5e3"
+  "#crews-browser":
+    "0349846d2bc43163"
+  "#crewmate":
+    "39b92f4bb1bc4e9f"
+  "#d":
+    "ebc0a774ae62ad58"
+  "#decision":
+    "f7746dafcb680bde"
+  "#diagnostics":
+    "022a8fd60e082aaf"
+  "#f":
+    "ee8f8ab2a8017f06"
+  "#first-mate":
+    "1842816336fe15b9"
+  "#focus":
+    "40779bbd8e3a0ab7"
+  "#h":
+    "3e359f99e0b16e95"
+  "#home":
+    "d1c1bbcc980f76e1"
+  "#i":
+    "fb682d58afe0a6c2"
+  "#integration":
+    "31f6db3de6fc08fd"
+  "#k":
+    "958a3a35ab8b7aa2"
+  "#knowledge":
+    "efcd496b51396b92"
+  "#m":
+    "9f282abb56c3ed1e"
+  "#merge":
+    "cdd90e372cb4bc6f"
+  "#merge-card":
+    "55808c5e7e4d49cb"
+  "#message-box":
+    "fc074243970381c4"
+  "#n":
+    "3ba9355babb0a33f"
+  "#note":
+    "f40a336f3f0f8a4f"
+  "#o":
+    "3a90b48b16f0c6f5"
+  "#out-of-reach":
+    "bc6e8109702271f6"
+  "#p":
+    "6c66242a52eda500"
+  "#panel":
+    "e32ad6a4ac671a03"
+  "#personal-context":
+    "8bc5b214ad3cdcbd"
+  "#plan":
+    "0dc05d8fac256c31"
+  "#private-sites":
+    "d242df58a8ef70b9"
+  "#project":
+    "7b6ff2df7e14b465"
+  "#project-files":
+    "fbd3d089994fe8b8"
+  "#pull-request":
+    "72007872944e1c2d"
+  "#put-aside":
+    "d0cc4adbe5198d91"
+  "#q":
+    "c78e4bb9b92646c0"
+  "#queued":
+    "b214c89724953d29"
+  "#r":
+    "b2aa9c0b80cddc08"
+  "#record":
+    "cff062b569e3b3e3"
+  "#repository":
+    "b513a36b4fa0a72a"
+  "#rigor":
+    "e8c3ba9e26d8286d"
+  "#runbook":
+    "abf91c2cb196e25d"
+  "#s":
+    "d29b2c95197d1c92"
+  "#secret":
+    "ed678cca56a51457"
+  "#signed-in-sites":
+    "2351c3627608cfc8"
+  "#standing-direction":
+    "d15c59cf2426df2f"
+  "#subscription":
+    "d90a3416b6a35fd7"
+  "#t":
+    "4f2b8dac8632a07d"
+  "#tag":
+    "4a071ee377be71e9"
+  "#take-over":
+    "15b808858a363fc6"
+  "#task":
+    "bc882632075774be"
+  "#task-board":
+    "b4b120a22e0f5ee7"
+  "#thread":
+    "8c87d9a34ac8bb94"
+  "#w":
+    "e30e2ccdd1a9824d"
+  "#waiting-on-you":
+    "4ad8ca4404e95956"
+  "#working-copy":
+    "bea8f1f732cf43c1"
 title: المصطلحات
 description: الكلمات التي يستخدمها Infinitary بمعنى خاص به، كل منها في جملة أو جملتين، مع رابط إلى الصفحة التي تشرحه.
 ---
@@ -86,12 +226,12 @@ description: الكلمات التي يستخدمها Infinitary بمعنى خا
 ### التحكم {#controlling}
 
 ما يفعله حاسوب آخر أضفته ما دام Infinitary مفتوحًا عليه: يعرض نائب القبطان من الحاسوب الذي يقيم عليه.
-يظهر في أعلى نافذته «التحكم في نائب القبطان على» يليه اسم ذلك الحاسوب.
+يظهر في أعلى نافذته اسم ذلك الحاسوب بعد نقطة؛ اترك المؤشر على النقطة، أو اصل إليها بمفتاح Tab، لتقرأ «التحكم في» يليها ذلك الاسم.
 انظر [حواسيبك الأخرى](/ar/your-other-computers/#control-your-first-mate-from-another-computer).
 
 ### نسخة من نائب القبطان {#copy-of-your-first-mate}
 
-نسخة حية من سجل نائب القبطان، يحتفظ بها حاسوب يشغّل العمل، حتى يستطيع ذلك الحاسوب [التولّي](#take-over).
+نسخة حية من سجل نائب القبطان، يحتفظ بها حاسوب مفتاحه **يمكنه تشغيل نائب القبطان** مفعّل، حتى يستطيع ذلك الحاسوب [التولّي](#take-over).
 انظر [حواسيبك الأخرى](/ar/your-other-computers/#keep-a-copy-on-another-computer).
 
 ### متصفح الطاقم {#crews-browser}
@@ -222,6 +362,12 @@ description: الكلمات التي يستخدمها Infinitary بمعنى خا
 كل مهمة تنتمي إلى مشروع.
 انظر [المشاريع](/ar/projects/).
 
+### ملفات المشروع {#project-files}
+
+المجلد `.infinitary` في أعلى المستودع، وفيه إعدادات وأتمتة يتشاركها كل من يعمل عليه.
+يقرؤه Infinitary من الفرع الافتراضي، والأتمتة الجديدة منه تنتظر حتى تشغّلها.
+انظر [ملفات المشروع](/ar/project-files/).
+
 ### طلب السحب {#pull-request}
 
 تغيير معروض للدمج حيث يُستضاف مشروعك، كما على GitHub أو GitLab، حيث تجري فحوصاته.
@@ -284,7 +430,9 @@ description: الكلمات التي يستخدمها Infinitary بمعنى خا
 ### التوجيه الدائم {#standing-direction}
 
 الطريقة التي تريد أن يُدار بها عملك من الآن فصاعدًا، بكلماتك أنت، يحتفظ بها نائب القبطان ويتبعها.
-ينطبق في كل مكان، أو على مشروع واحد.
+التوجيه الخاص بمشروع واحد يقرؤه نائب القبطان وكل فرد من الطاقم في مهام ذلك المشروع.
+أما توجيه **نائب القبطان فقط** فيقرؤه نائب القبطان وحده.
+أما توجيه **في كل مكان** فيقرؤه نائب القبطان وكل فرد من الطاقم في كل مشروع.
 انظر [المعرفة](/ar/knowledge/#give-a-standing-direction).
 
 ### الاشتراك {#subscription}
@@ -303,7 +451,7 @@ description: الكلمات التي يستخدمها Infinitary بمعنى خا
 
 ### التولّي {#take-over}
 
-تشغيل نائب القبطان على حاسوب يحتفظ بنسخة منه، بينما الحاسوب الذي يقيم عليه خارج المتناول.
+تشغيل نائب القبطان على حاسوب يمكنه تشغيله، من النسخة التي يحتفظ بها، بينما الحاسوب الذي يشغّله خارج المتناول.
 لا يبدأ ذلك إلا بنقرتك.
 انظر [حواسيبك الأخرى](/ar/your-other-computers/#take-over).
 

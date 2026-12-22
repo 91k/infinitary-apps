@@ -244,6 +244,49 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
   });
 });
 
+// Review INF-10247, F6: a task's own branch is named in its brief, and its
+// own pull request only where the delivery opens one.
+describe("the brief of work that goes into its own branch", () => {
+  it("names the branch, and its own pull request only when the delivery opens one where the project lives", async () => {
+    const repo = gitRepo();
+    try {
+      execFileSync("git", ["-C", repo.dir, "branch", "hotfix"]);
+      const viaPullRequest = fakeCrewmate();
+      const local = fakeCrewmate();
+      const { supervisor, repos } = setup(viaPullRequest, { crewmates: [local] });
+      const { repo: view } = await repos.setup({ kind: "adopt", path: repo.dir, name: repo.name });
+      repos.configure(view.id, {
+        origin: "https://github.com/acme/meter.git",
+        delivery: "queue-pr",
+      });
+      await supervisor.intake.commission({
+        title: "Patch the export",
+        intent: intentOf("patch the export on hotfix"),
+        repoId: view.id,
+        shape: { into: "hotfix" },
+      });
+      await tick();
+      const named = "Your work goes into `hotfix`, the branch set for this task";
+      const ownPullRequest = "Your change opens its own pull request onto it";
+      expect(viaPullRequest.promptCalls[0]).toContain(named);
+      expect(viaPullRequest.promptCalls[0]).toContain(ownPullRequest);
+
+      repos.configure(view.id, { delivery: "local-only" });
+      await supervisor.intake.commission({
+        title: "Patch the import",
+        intent: intentOf("patch the import on hotfix"),
+        repoId: view.id,
+        shape: { into: "hotfix" },
+      });
+      await tick();
+      expect(local.promptCalls[0]).toContain(named);
+      expect(local.promptCalls[0]).not.toContain(ownPullRequest);
+    } finally {
+      repo.dispose();
+    }
+  });
+});
+
 describe("CrewSupervisor: the captain's pictures ride the crewmate's brief", () => {
   it("briefs a spawned crewmate with its message's pictures, by path, and keeps them on the brief's row", async () => {
     vi.useRealTimers();
@@ -359,7 +402,7 @@ describe("CrewSupervisor: the captain's pictures ride the crewmate's brief", () 
       '"Fix the dialog" is a hard task on a model for normal tasks. None of your models for hard tasks can read the pictures it carries.',
     );
 
-    // Premium is the captain's ask, so a lower level waits for the first mate.
+    // On demand is the captain's ask, so a lower level waits for the first mate.
     const premium = await supervisor.intake.commission({
       title: "Redesign the dialog",
       intent: intentOf("redesign the dialog in this picture"),
@@ -373,7 +416,7 @@ describe("CrewSupervisor: the captain's pictures ride the crewmate's brief", () 
       gate: { kind: "quota-reset", ref: "bucket:premium", cause: "pictures" },
     });
     expect(tasks.timeline(premium.taskId).map((event) => event.text)).toContain(
-      "held: no premium model reads pictures",
+      "held: none of your on demand models reads pictures",
     );
     await vi.waitFor(() =>
       expect(ops.find((line) => line.includes(`task ${premium.taskId}`))).toContain(
@@ -382,8 +425,8 @@ describe("CrewSupervisor: the captain's pictures ride the crewmate's brief", () 
     );
     const record = recordOf(tasks).detail(premium.taskId);
     expect(record.hold).toEqual(taskHoldWords({ kind: "premium", cause: "pictures" }));
-    expect(record.hold?.text).toContain("none of your premium models can read the pictures");
-    expect(record.queueWait?.line).toContain("Waiting for a premium model that reads pictures");
+    expect(record.hold?.text).toContain("none of your on demand models can read the pictures");
+    expect(record.queueWait?.line).toContain("Waiting for an on demand model that reads pictures");
     expect(
       [record.hold?.title, record.hold?.text, record.queueWait?.line]
         .concat(record.waits?.map((wait) => wait.label))

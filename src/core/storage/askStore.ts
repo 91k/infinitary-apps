@@ -33,10 +33,32 @@ import { prepared } from "./statements";
  * How an ask reached its task. `tool:<name>` is the agent's own attribution
  * (the quality signal); `host:fallback` is the floor the host guarantees;
  * `host:carried` is the one-time step that kept a message's thread whole
- * when the app moved to one thread per message (INF-6115).
+ * when the app moved to one thread per message (INF-6115);
+ * `host:feedback` is a /feedback message the app started its feedback task
+ * for while the first mate could not answer (docs/feedback.md, "When the
+ * first mate cannot answer"), which the first mate was never served.
  * The share of fallbacks is the attribution-quality metric to watch.
  */
-export type AskAttachedVia = `tool:${string}` | "host:fallback" | "host:carried";
+export type AskAttachedVia =
+  | `tool:${string}`
+  | "host:fallback"
+  | "host:carried"
+  | typeof FEEDBACK_FROM_APP_VIA;
+
+/** How a /feedback message the app started its own task for attaches to it. */
+export const FEEDBACK_FROM_APP_VIA = "host:feedback";
+
+/** How many of the newest messages `latestForFirstmate` reads past the app's own. */
+export const FIRSTMATE_ASK_LOOKBACK = 20;
+
+/**
+ * The SQL test that the message `alias` names still shows to the captain:
+ * one a call's spoken request finished and replaced is part of that request
+ * (docs/live-voice.md, "The bridge"), so only the whole request shows.
+ */
+// i18n-exempt: SQL, never shown to a person
+export const shownAsk = (alias: string) =>
+  `NOT EXISTS (SELECT 1 FROM captain_asks AS whole WHERE whole.correction_of = ${alias}.id AND whole.spoken = 1)`;
 
 export type AskTurnState = "open" | "closed" | "failed";
 
@@ -88,6 +110,8 @@ export type AskRecord = {
   crewmateAskedAt: number | null;
   /** Sent from the captain's own command, `infinitary-axi`; absent is the window or an older row. */
   through?: Through;
+  /** Spoken on a call with the first mate (docs/live-voice.md); absent is typed. */
+  spoken?: true;
   /**
    * The card the message was typed under and its line there (INF-6115
    * piece 3); absent for a message typed in the main input or saved before.
@@ -144,6 +168,7 @@ type Row = {
   answered_at: number | null;
   crewmate_asked_at: number | null;
   through?: string | null;
+  spoken?: number | null;
   typed_card_id?: string | null;
   typed_line?: number | null;
   taken_back_at?: number | null;
@@ -200,11 +225,18 @@ function fromRow(row: Row): AskRecord {
   const messageFiles = Array.isArray(entries)
     ? entries.filter(
         (entry): entry is MessageFile =>
-          entry?.kind === "text" &&
-          typeof entry.name === "string" &&
-          typeof entry.path === "string" &&
-          Number.isSafeInteger(entry.bytes) &&
-          typeof entry.sha256 === "string",
+          ((entry?.kind === "text" || entry?.kind === "file") &&
+            typeof entry.name === "string" &&
+            typeof entry.path === "string" &&
+            Number.isSafeInteger(entry.bytes) &&
+            typeof entry.sha256 === "string") ||
+          (entry?.kind === "reference" &&
+            typeof entry.name === "string" &&
+            typeof entry.path === "string" &&
+            Number.isSafeInteger(entry.bytes) &&
+            typeof entry.sha256 === "string" &&
+            typeof entry.computer === "string" &&
+            (entry.computerId === undefined || typeof entry.computerId === "string")),
       )
     : [];
   return {
@@ -229,6 +261,7 @@ function fromRow(row: Row): AskRecord {
     answeredAt: row.answered_at ?? null,
     crewmateAskedAt: row.crewmate_asked_at ?? null,
     ...(row.through === THROUGH_THE_COMMAND ? { through: THROUGH_THE_COMMAND } : {}),
+    ...(row.spoken === 1 ? { spoken: true as const } : {}),
     ...(row.typed_card_id && typeof row.typed_line === "number"
       ? { typedUnder: { cardId: row.typed_card_id, line: row.typed_line } }
       : {}),
@@ -272,8 +305,8 @@ export class AskStore {
     const original = captainText !== undefined;
     this.db
       .prepare(
-        `INSERT INTO captain_asks (id, at, text, images_json, hint_task_id, task_id, attached_via, attached_at, turn_state, delivery, delivery_facts, notice_card_id, followed, continues, answer_card_id, accepted_at, answered_at, crewmate_asked_at, through, typed_card_id, typed_line, correction_of${original ? ", captain_text" : ""})
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${original ? ", ?" : ""})`,
+        `INSERT INTO captain_asks (id, at, text, images_json, hint_task_id, task_id, attached_via, attached_at, turn_state, delivery, delivery_facts, notice_card_id, followed, continues, answer_card_id, accepted_at, answered_at, crewmate_asked_at, through, spoken, typed_card_id, typed_line, correction_of${original ? ", captain_text" : ""})
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${original ? ", ?" : ""})`,
       )
       .run(
         ask.id,
@@ -299,6 +332,7 @@ export class AskStore {
         ask.answeredAt,
         ask.crewmateAskedAt,
         ask.through ?? null,
+        ask.spoken ? 1 : null,
         ask.typedUnder?.cardId ?? null,
         ask.typedUnder?.line ?? null,
         ask.correctionOf ?? null,
@@ -403,6 +437,39 @@ export class AskStore {
     this.db.prepare("UPDATE captain_asks SET crewmate_asked_at = ? WHERE id = ?").run(at, id);
   }
 
+  /** The captain message typed under a card at a given thread line (`captain_asks_typed`). */
+  getTypedUnder(cardId: string, line: number): AskRecord | undefined {
+    const row = this.db
+      .prepare(
+        // i18n-exempt: SQL, never shown to a person
+        "SELECT * FROM captain_asks WHERE typed_card_id = ? AND typed_line = ? ORDER BY at, rowid LIMIT 1",
+      )
+      .get(cardId, line) as Row | undefined;
+    return row ? fromRow(row) : undefined;
+  }
+
+  /** A captain reply's own text and time in a card's thread, when no ask row names it. */
+  cardReply(cardId: string, line: number): { text: string; at: number } | undefined {
+    const row = this.db
+      .prepare(
+        // i18n-exempt: SQL, never shown to a person
+        "SELECT COALESCE(captain_text, text) AS text, at FROM card_messages WHERE card_id = ? AND id = ? AND who = 'captain'",
+      )
+      .get(cardId, line) as { text: string; at: number } | undefined;
+    return row ? { text: row.text, at: row.at } : undefined;
+  }
+
+  /** A card's saved title for naming a reply's source card on a task's origin line. */
+  cardTitle(cardId: string): string | undefined {
+    const row = this.db
+      .prepare(
+        // i18n-exempt: SQL, never shown to a person
+        "SELECT title FROM cards WHERE id = ?",
+      )
+      .get(cardId) as { title: string } | undefined;
+    return row?.title;
+  }
+
   /**
    * The followed messages that have not ended, oldest first, each its own
    * thread (INF-6115). `running` also selects messages whose reply has not
@@ -467,7 +534,21 @@ export class AskStore {
     return row?.id;
   }
 
-  /** The two newest messages and their reply lines: the last turn above the input. */
+  /**
+   * The newest message the first mate was handed: every one but a /feedback
+   * the app answered itself, among the newest `FIRSTMATE_ASK_LOOKBACK`, so
+   * the read stays on the newest rows of the time index.
+   */
+  latestForFirstmate(): AskRecord | undefined {
+    const rows = this.db
+      // i18n-exempt: SQL
+      .prepare("SELECT * FROM captain_asks ORDER BY at DESC, rowid DESC LIMIT ?")
+      .all(FIRSTMATE_ASK_LOOKBACK) as Row[];
+    const row = rows.find((each) => each.attached_via !== FEEDBACK_FROM_APP_VIA);
+    return row ? fromRow(row) : undefined;
+  }
+
+  /** The two newest messages shown and their reply lines: the last turn above the input. */
   lastTurn(): LastTurn | null {
     type Saved = Pick<
       Row,
@@ -477,6 +558,7 @@ export class AskStore {
       | "reply"
       | "delivery_facts"
       | "through"
+      | "spoken"
       | "taken_back_at"
       | "images_json"
     > & { typed: string | null };
@@ -484,10 +566,10 @@ export class AskStore {
       .prepare(
         // A card reply's typed words live on the card line it wrote (`typed`).
         // i18n-exempt: SQL, never shown to a person
-        `SELECT a.id, a.at, a.text, a.reply, a.delivery_facts, a.through, a.taken_back_at, a.images_json,
+        `SELECT a.id, a.at, a.text, a.reply, a.delivery_facts, a.through, a.spoken, a.taken_back_at, a.images_json,
            COALESCE(a.captain_text, (SELECT m.captain_text FROM card_messages AS m
              WHERE m.id = a.typed_line AND m.card_id = a.typed_card_id AND m.who = 'captain')) AS typed
-         FROM captain_asks AS a WHERE a.at <= (SELECT MAX(at) FROM captain_asks) ORDER BY a.at DESC, a.rowid DESC LIMIT 2`,
+         FROM captain_asks AS a WHERE a.at <= (SELECT MAX(at) FROM captain_asks) AND ${shownAsk("a")} ORDER BY a.at DESC, a.rowid DESC LIMIT 2`,
       )
       .all() as Saved[];
     if (!row) return null;
@@ -509,6 +591,7 @@ export class AskStore {
         ...(files && words !== undefined ? { files, words } : {}),
         reply: replyOf(saved.reply),
         ...(saved.through === THROUGH_THE_COMMAND ? { through: THROUGH_THE_COMMAND } : {}),
+        ...(saved.spoken === 1 ? { spoken: true as const } : {}),
       };
     };
     return { ...round(row), previous: before ? round(before) : null };
@@ -530,9 +613,10 @@ export class AskStore {
 
   /** The asks that first attached to a task, oldest first. */
   listFor(taskId: string): AskRecord[] {
-    const rows = this.db
-      .prepare("SELECT * FROM captain_asks WHERE task_id = ? ORDER BY at, rowid")
-      .all(taskId) as Row[];
+    const rows = prepared(
+      this.db,
+      "SELECT * FROM captain_asks WHERE task_id = ? ORDER BY at, rowid",
+    ).all(taskId) as Row[];
     return rows.map(fromRow);
   }
 

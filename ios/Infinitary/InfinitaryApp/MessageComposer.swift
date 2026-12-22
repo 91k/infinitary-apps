@@ -1,6 +1,5 @@
 import ImageIO
 import InfinitaryKit
-import PhotosUI
 import SwiftUI
 
 struct MessageComposer: View {
@@ -8,13 +7,17 @@ struct MessageComposer: View {
     @Environment(PhoneMessageContext.self) private var messageContext
     @State private var text = ""
     @State private var photos: [Photo] = []
-    @State private var selection: [PhotosPickerItem] = []
+    @State private var selection: [NSItemProvider] = []
+    @State private var libraryOpen = false
+    @State private var look = PhonePhotoLook()
     @State private var loading = false
     @State private var problem: String?
     @State private var sent = 0
     @FocusState private var focused: Bool
     @Environment(\.verticalSizeClass) private var verticalSize
     @Environment(\.scenePhase) private var phase
+    /// Off while the box waits hidden, as under a maximized card (`phoneWaits`).
+    @Environment(\.isEnabled) private var enabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The card mark on a card round: 14 points at the default text size, growing with the strip's words.
     @ScaledMetric(relativeTo: .subheadline) private var cardMarkSize: CGFloat = 14
@@ -44,6 +47,13 @@ struct MessageComposer: View {
         session.canMessage && !loading && !(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && photos.isEmpty)
             && (session.canChange || photos.isEmpty)
     }
+
+    /// Call stands where Send does while there is nothing to send.
+    private var callInSendsPlace: Bool {
+        session.offersCall && !session.call.on && !loading && photos.isEmpty && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private func dial() { session.call.dial(card: messageContext.cardInFront) }
 
     private struct TurnReading: Equatable {
         let mark: PhoneTurnMark?
@@ -76,7 +86,10 @@ struct MessageComposer: View {
     var body: some View {
         VStack(alignment: .leading, spacing: PhoneTheme.space2) {
             // INF-589 item 17: on its side an iPhone gives the card this height; the last turn returns upright.
-            if !session.stripRounds.isEmpty, !compact, !messageContext.replyTucked { lastTurn(session.stripRounds) }
+            if !compact, !messageContext.replyTucked {
+                if let caption = session.call.caption { onCall(caption) }
+                else if !session.stripRounds.isEmpty { lastTurn(session.stripRounds) }
+            }
             // The Mac's mark on a recalled draft: an Edit put the newest message's words back, and the next send replaces
             // it; the cross drops the mark and keeps the words, so the next send goes as a new message.
             if replaces != nil {
@@ -95,12 +108,16 @@ struct MessageComposer: View {
             // AnyLayout moves the same controls; neither rotation nor a tab creates a second draft.
             draftLayout {
                 if !photos.isEmpty {
-                    PhonePhotoChips(photos: $photos, identifier: "photo-chip").frame(maxWidth: compact ? 96 : .infinity)
+                    PhonePhotoChips(photos: $photos, look: $look, identifier: "photo-chip", typing: focused,
+                                    here: enabled && messageContext.cardsVisible) { focused = true }
+                        .frame(maxWidth: compact ? PhonePhotoChips.pair : .infinity)
                 }
                 // INF-1517, the captain's pick from ChatGPT's input: 48 points tall, the photo glyph 16 points in,
                 // the words 52 points in, and send a 32-point circle 8 points from the end, each in a 44-point touch area.
+                // A call grows the box by one row under the words; on its side, where height is short, the row stands beside them.
+                (compact ? AnyLayout(HStackLayout(alignment: .bottom, spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))) {
                 HStack(alignment: .bottom, spacing: 0) {
-                    PhotosPicker(selection: $selection, maxSelectionCount: PhonePictureBudget.selectionLimit(held: photoSizes, sets: session.homeTakesPictureSets), matching: .images) {
+                    Button { libraryOpen = true } label: {
                         // The glyph is about 22 points wide, centered in its 44: 5 + 11 puts it 16 in. The inset stays
                         // inside the button, so its frame starts where the box does, on the reading column.
                         Label(PhoneMessages.phoneComposerPhotos(), systemImage: "photo").labelStyle(.iconOnly).frame(width: 44, height: 48)
@@ -110,13 +127,19 @@ struct MessageComposer: View {
                         // photo glyph dims itself: only words can go until Infinitary is updated.
                         .opacity(session.messagesWhileReading ? 0.35 : 1)
                         .accessibilityIdentifier("add-photos")
-                    TextField(PhoneMessages.phoneComposerPlaceholder(), text: $text, axis: .vertical)
+                    TextField(session.call.on ? PhoneMessages.phoneCallPlaceholder() : PhoneMessages.phoneComposerPlaceholder(), text: $text, axis: .vertical)
                         // With a Pencil in hand the box reserves four lines, as Apple's own handwriting fields do.
                         .lineLimit(messageContext.pencilRoom ? 4...4 : 1...(compact ? 2 : 4)).focused($focused)
                         .padding(.vertical, PhoneTheme.space3).frame(minHeight: 48)
                         .padding(.leading, 3)
                         .accessibilityIdentifier("message-box")
                         .simultaneousGesture(TapGesture().onEnded { messageContext.replyTucked = false })
+                        // A copied picture goes in as the Photos button's do, and not while only words can go.
+                        .pastesPhotos(when: !session.messagesWhileReading) { pictures in Task { await pastePhotos(pictures) } }
+                        .tabReachesPhotos(photos, $look) { focused = false }
+                    if callInSendsPlace {
+                        PhoneCallButton(press: dial).hidesKeyboardBefore(focused && messageContext.keyboardUp, diameter: 32, height: 48)
+                    } else {
                     Button { send() } label: {
                         Image(systemName: "arrow.up").font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(PhoneTheme.onAccent)
@@ -132,12 +155,16 @@ struct MessageComposer: View {
                         .accessibilityIdentifier("send-message")
                         // INF-3106 direction B: the keyboard-down circle before send, matching its 32 points.
                         .hidesKeyboardBefore(focused && messageContext.keyboardUp, diameter: 32, height: 48)
+                    }
+                }
+                    if session.call.on { PhoneCallRow(call: session.call).frame(maxWidth: compact ? 260 : .infinity) }
                 }
                     // INF-589 item 11: out of reach, the input dims; a draft stays typeable and is kept. INF-3462: only what
                     // the box holds dims, so its glass keeps blurring the crew scene that passes behind it.
                     .opacity(session.canMessage ? 1 : 0.5)
-                    .phoneInput(floating: true)
+                    .phoneInput(floating: true, lit: session.call.on)
             }
+            if let problem = session.call.problem { PhoneCallNotice(problem: problem, computer: session.mac.name, again: dial) }
             if loading { ProgressView(PhoneMessages.phoneComposerAddingPhotos()) }
             // INF-4012 piece 2: reading only, the first mate still hears plain words, and the line says so.
             if let words = session.messageLine ?? session.changesOffLine {
@@ -154,7 +181,12 @@ struct MessageComposer: View {
         }.font(PhoneFont.callout).padding(.top, compact ? PhoneTheme.space2 : PhoneTheme.space3)
             // INF-589 item 15: the message box lines up with the card above it, inside the gutters the footer keeps.
             .frame(maxWidth: PhoneColumn.inside).frame(maxWidth: .infinity)
+            .photoLibrary(isPresented: $libraryOpen,
+                          maxSelectionCount: PhonePictureBudget.selectionLimit(held: photoSizes, sets: session.homeTakesPictureSets)) {
+                selection = $0
+            }
             .task(id: selection) { await loadPhotos() }
+            .waitingPhotoViewer($photos, $look, session: session) { focused = true }
             .onChange(of: focused) { _, focused in
                 messageContext.composerFocused = focused
                 if focused { messageContext.replyTucked = false }
@@ -168,6 +200,13 @@ struct MessageComposer: View {
                 guard let draft else { return }
                 messageContext.draft = nil
                 text = text.isEmpty ? draft : "\(draft) \(text)"
+                focused = true
+            }
+            // Use in my reply on a past card: the viewer's quoted note goes after what is typed, unsent.
+            .onChange(of: messageContext.quote, initial: true) { _, quote in
+                guard let quote else { return }
+                messageContext.quote = nil
+                text = PhoneCardLinks.putInReply(typed: text, quote: quote)
                 focused = true
             }
             // INF-7417: the widget's message box opens Home ready to type.
@@ -194,8 +233,8 @@ struct MessageComposer: View {
     /// older at half strength and only the newest while a card is up. A message round is the captain's words in a soft
     /// grey bubble on the right and the first mate's reply beside its mark on the left; while the first mate works, the
     /// newest round's mark turns ember and spins (INF-2483), beside its reply or Working…. A card round (INF-6337's plan)
-    /// is one row: a card glyph and the card's title, then the button's words in an outlined bubble or the typed words in
-    /// the filled one; every press on it opens the Conversation, whose tile opens the card (INF-6623's plan). After 15 seconds of a complete newest round on screen the older round
+    /// is one row: a card glyph and the card's title, then Chose “…” or the typed words in the filled bubble (INF-9586's
+    /// plan); every press on it opens the Conversation, whose tile opens the card (INF-6623's plan). After 15 seconds of a complete newest round on screen the older round
     /// dissolves and keeps its room, so the input never moves. INF-1846 chose "A quiet glance": 15-point rows, 12 points
     /// between rounds and 12 above the box, one line each. With the box at the top for Apple Pencil only the newest round
     /// shows, card or no card, so a card coming or going never moves the box. Pressing a round anywhere else opens the
@@ -223,6 +262,37 @@ struct MessageComposer: View {
                 try? await Task.sleep(for: left)
                 if !Task.isCancelled { now = Date() }
             }
+    }
+
+    /// What is being said on the call, drawn as the newest round until the round it became takes its place
+    /// (`PhoneCallCaptions`); the round recorded before it stands above, as any older one does.
+    private func onCall(_ caption: PhoneCallCaption) -> some View {
+        let cardUp = messageContext.cardsVisible && messageContext.cardShown
+        let shape = PhoneConversationBubble()
+        let working = session.call.working || session.firstmateBusy
+        return VStack(spacing: 12) {
+            if !cardUp, !messageContext.pencilRoom, let before = session.stripRounds.first { round(before, newest: false) }
+            VStack(alignment: .leading, spacing: 4) {
+                if !caption.you.isEmpty {
+                    BubbleColumn {
+                        HStack(spacing: 6) {
+                            PhoneSpokenMark()
+                            WholeWordsLine(words: caption.you).foregroundStyle(PhoneTheme.text)
+                        }
+                        .padding(.vertical, 4).padding(.horizontal, 12)
+                        .background(PhoneTheme.text.opacity(0.1), in: shape).background(PhoneTheme.background, in: shape)
+                        .accessibilityElement(children: .combine).accessibilityIdentifier("call-caption-you")
+                    }
+                }
+                HStack(spacing: 8) {
+                    MateMark(working: working, still: reduceMotion).frame(width: 16, height: 16)
+                    // The newest words stay in sight as the reply grows past the line.
+                    Text(caption.mate.isEmpty ? (working ? PhoneMessages.phoneComposerWorking() : " ") : caption.mate)
+                        .truncationMode(.head).foregroundStyle(PhoneTheme.secondary)
+                        .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading).accessibilityIdentifier("call-caption-mate")
+                }
+            }
+        }.font(PhoneFont.subheadline).lineLimit(1).frame(maxWidth: .infinity).padding(.bottom, 4)
     }
 
     /// One round: the captain's bubble, then the first mate's line, 4 points apart. The bubble hugs its words up to three
@@ -270,6 +340,14 @@ struct MessageComposer: View {
                                 .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading).contentShape(Rectangle())
                         }.buttonStyle(.plain).accessibilityHint(PhoneMessages.phoneComposerConversationHint())
                             .accessibilityIdentifier("\(id)-reply")
+                            .contextMenu {
+                                // A long press on words a model wrote offers Report; a tap still opens the Conversation.
+                                if PhoneReportWriter.wrote(reply) {
+                                    Button { messageContext.report = .reply } label: {
+                                        Label(PhoneMessages.phoneReportReply(), systemImage: "flag")
+                                    }.accessibilityIdentifier("\(id)-reply-report")
+                                }
+                            }
                     } else if newest && session.messageSending {
                         // INF-2553: the message is the last turn at the tap, marked sending until the computer has it.
                         Text(PhoneMessages.phoneCommonSendingEllipsis()).foregroundStyle(PhoneTheme.muted)
@@ -285,20 +363,22 @@ struct MessageComposer: View {
         }
     }
 
-    /// The captain's words in the bubble: filled for words they wrote, outlined for a button's own words. INF-3462, the
-    /// captain's pick: the bubble is solid in the colour it always showed, so the crew scene passing behind it is hidden.
-    /// A message's bubble stays words with a tap, its reply line the round's button; a card round's bubble is its button.
+    /// The captain's words in the filled bubble: typed words, or Chose “…” for a press of a card's button (INF-9586's
+    /// plan). INF-3462, the captain's pick: the bubble is solid in the colour it always showed, so the crew scene passing
+    /// behind it is hidden. A message's bubble stays words with a tap, its reply line the round's button; a card round's
+    /// bubble is its button.
     @ViewBuilder
     private func bubble(_ round: PhoneConversationRound, id: String, open: @escaping () -> Void) -> some View {
         let shape = PhoneConversationBubble()
-        let choice = round.kind == .choice
         // A message taken back, as on the Mac: its words struck in the muted colour, its bubble faint.
         let struck = round.takenBack
-        let words = WholeWordsLine(words: round.cue)
-            .strikethrough(struck).foregroundStyle(struck ? PhoneTheme.muted : PhoneTheme.text)
+        let label = round.kind == .choice ? PhoneMessages.shellConversationChose(label: round.cue) : round.cue
+        let line = WholeWordsLine(words: label).strikethrough(struck).foregroundStyle(struck ? PhoneTheme.muted : PhoneTheme.text)
+        let words = Group {
+            if round.spoken { HStack(spacing: 6) { PhoneSpokenMark(); line }.accessibilityElement(children: .combine) } else { line }
+        }
             .padding(.vertical, 4).padding(.horizontal, 12)
-            .background(choice ? Color.clear : PhoneTheme.text.opacity(struck ? 0.04 : 0.1), in: shape)
-            .overlay { if choice { shape.stroke(PhoneTheme.text.opacity(0.3), lineWidth: 1) } }
+            .background(PhoneTheme.text.opacity(struck ? 0.04 : 0.1), in: shape)
             .background(PhoneTheme.background, in: shape)
             .contentShape(shape)
         if round.card == nil, let ask = revertible, ask == round.askId, id == "last-turn" {
@@ -350,24 +430,10 @@ struct MessageComposer: View {
     /// A card from a Conversation tile, shown on Home: one on the stage comes forward, one put aside comes
     /// back first, and an ended one opens as a past card. The Conversation steps away while it shows.
     private func openCard(_ id: String) {
-        let leave = {
+        messageContext.openCard(id, in: session) {
+            guard conversationOpen != nil else { return }
             conversation.opened = .init(id: id, shown: messageContext.card == .current(id) || messageContext.card == .past(id))
             conversationOpen = nil
-        }
-        if let card = session.cards.first(where: { $0.id == id }), card.awaiting == nil || card.sentBackAt != nil {
-            if card.minimized {
-                guard session.canChange else { return }
-                Task { try? await session.change(.bringBack(card: id), .minimize, [.string(id), .bool(false)]) }
-            }
-            if conversationOpen != nil { leave() }
-            messageContext.restoring = id
-            return
-        }
-        Task {
-            try? await session.readPast(id)
-            guard session.pastCards.contains(where: { $0.id == id }) else { return }
-            if conversationOpen != nil { leave() }
-            messageContext.pastCard = id
         }
     }
 
@@ -411,6 +477,7 @@ struct MessageComposer: View {
         replacing = nil
         focused = false
         problem = nil
+        session.call.dismissProblem()
         text = ""; photos = []
         // The computer keeps the words trimmed, and its turn for them follows the last turn shown now.
         let intent = PhoneIntent.Kind.send(text: words.trimmingCharacters(in: .whitespacesAndNewlines), before: PhoneTurnMark(session.lastTurn))
@@ -433,6 +500,12 @@ struct MessageComposer: View {
         loading = true; problem = nil
         defer { loading = false; selection = [] }
         if let words = await addPickedPhotos(selection, to: $photos, sets: session.homeTakesPictureSets,
+                                             failed: PhoneMessages.phoneComposerPhotoFailed()) { problem = words }
+    }
+
+    private func pastePhotos(_ pictures: [Data]) async {
+        problem = nil
+        if let words = await addPastedPhotos(pictures, to: $photos, sets: session.homeTakesPictureSets,
                                              failed: PhoneMessages.phoneComposerPhotoFailed()) { problem = words }
     }
 }
@@ -609,10 +682,12 @@ private struct MarkDot: Shape {
 
 /// A photo the captain adds to a message or a card's reply: scaled to at most 2,048 pixels and sent as a JPEG.
 struct PhonePhoto: Identifiable {
+    /// Every photo goes by this name: the picker and the pasteboard hand over bytes, not the file's own name.
+    static let name = "Photo.jpg" // i18n-exempt: a file name
     let id = UUID()
     let data: Data
     let image: UIImage
-    var wire: [String: String] { ["mimeType": "image/jpeg", "data": data.base64EncodedString(), "name": "Photo.jpg"] }
+    var wire: [String: String] { ["mimeType": "image/jpeg", "data": data.base64EncodedString(), "name": Self.name] }
 
     init(bytes: Data) throws {
         guard let source = CGImageSourceCreateWithData(bytes as CFData, nil),

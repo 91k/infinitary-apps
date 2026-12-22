@@ -1,9 +1,15 @@
+import { formatDurationShort } from "@shared/quotaSignals";
 import type { Rigor } from "@shared/rigor";
-import type { TaskDelivery } from "../storage/taskRecords";
+import type { TaskDelivery, TaskRecord } from "../storage/taskRecords";
+import { effectsAwaitingClearance } from "../tasks/liveValidation";
 import { reviewCoversHead } from "./reviewCarry";
 
-/** The committed version of Careful work that waits for its independent review. */
-export type CarefulReviewOwed = { head: string };
+/**
+ * The version of Careful work that waits for its independent review:
+ * committed with no pass covering it, or, with `effects`, where those
+ * exact effects were asked and wait for a review there to clear them.
+ */
+export type CarefulReviewOwed = { head: string; effects?: string[] };
 
 /** The version a Careful builder's branch held commits of its own at, and when its report read it. */
 export type CommittedVersion = { head: string; at: number };
@@ -20,6 +26,14 @@ export type CommittedVersion = { head: string; at: number };
  * version than the kept one, so the kept version owes nothing until the
  * next report reads it again: fix rounds that end in closing text never
  * refresh it.
+ *
+ * An exact effect asked at the builder's version owes a review there too
+ * (INF-15068), even when a pass carried from an earlier version covers it
+ * or the branch holds no commits of its own, as a release's does: only a
+ * review at that version clears the effect (`effectsAwaitingClearance`). A
+ * review started or a verdict recorded since the newest such effect was
+ * asked has read it, so a review that left it uncleared owes nothing more
+ * until the builder asks again.
  */
 export function carefulReviewOwed(input: {
   rigor: Rigor | undefined;
@@ -34,13 +48,107 @@ export function carefulReviewOwed(input: {
   reviewStartedAt: () => number | undefined;
   delivery: TaskDelivery | null | undefined;
 }): CarefulReviewOwed | undefined {
-  const { committed } = input;
+  const { committed, delivery } = input;
   if (input.rigor !== "reviewed" || input.kind === "review") return undefined;
-  if (!committed || input.reviewOpen) return undefined;
-  const reviewedAt = input.delivery?.reviewedAt;
-  if (reviewedAt !== undefined && reviewedAt >= committed.at) return undefined;
-  if (reviewCoversHead(input.delivery, committed.head)) return undefined;
-  const reviewStartedAt = input.reviewStartedAt();
-  if (reviewStartedAt !== undefined && reviewStartedAt >= committed.at) return undefined;
-  return { head: committed.head };
+  if (input.reviewOpen) return undefined;
+  const readSince = (at: number) => {
+    const reviewedAt = delivery?.reviewedAt;
+    if (reviewedAt !== undefined && reviewedAt >= at) return true;
+    const reviewStartedAt = input.reviewStartedAt();
+    return reviewStartedAt !== undefined && reviewStartedAt >= at;
+  };
+  if (committed && !reviewCoversHead(delivery, committed.head) && !readSince(committed.at))
+    return { head: committed.head };
+  // A newer commit makes an effect asked at an older version one that can never start.
+  const head = committed?.head ?? delivery?.validationHead;
+  const waiting = effectsAwaitingClearance(delivery?.liveValidation, head);
+  if (!head || !waiting.length) return undefined;
+  if (readSince(Math.max(...waiting.map((permission) => permission.at)))) return undefined;
+  return { head, effects: waiting.map((permission) => permission.request.id) };
+}
+
+/**
+ * A review of the task whose start was refused (`TaskStarts.returnStart`'s
+ * failed outcome: a start notice and back on request), such as one refused
+ * because its account's allowance was spent. Nothing retries it, so it
+ * reads nothing and counts as no open review; only the first mate's start
+ * of that same review clears it. `waitedMs` runs from its first refusal.
+ */
+export type UnstartedReview = { key: string; reason: string; waitedMs: number };
+
+/** The refusal reason of a review child whose start failed, when it is one. */
+export function refusedReviewStart(
+  child: Pick<TaskRecord, "shape" | "status" | "startNotice" | "startPolicy" | "startedAt">,
+): string | undefined {
+  if (child.shape?.kind !== "review" || child.status !== "open") return undefined;
+  if (child.startPolicy !== "on-request" || child.startedAt != null) return undefined;
+  return startNoticeReason(child.startNotice);
+}
+
+function startNoticeReason(raw: string | null | undefined): string | undefined {
+  if (!raw) return undefined;
+  try {
+    const parsed = JSON.parse(raw) as { reason?: unknown };
+    return typeof parsed.reason === "string" && parsed.reason.length > 0
+      ? parsed.reason
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The builder's crew status line for Careful work that owes its review.
+ * `held` says its newest report said its work still runs (row 0e's
+ * exception, `TaskRuntime.workRuns`): the line then says to start no
+ * review yet, as that report's wake does (`carefulUnreviewedText`).
+ */
+export function carefulReviewStatus(
+  owed: CarefulReviewOwed,
+  unstarted?: UnstartedReview,
+  held?: boolean,
+): string {
+  const { lead, none, refused } = owedWords(owed);
+  // i18n-exempt: crew status served to the first mate, stays English
+  if (held)
+    return `not ready for its Careful review yet: ${lead}, ${unstarted ? `${refused}its review ${unstarted.key} could not start (${unstarted.reason})` : none}, but its newest report named a check-back or closed a turn while its work still ran, so its builder is not done with that version; start no review now: its next report without a check-back wakes you to start it${unstarted ? `, and then start ${unstarted.key}, whose start was refused, rather than filing another review` : ""}`;
+  // i18n-exempt: crew status served to the first mate, stays English
+  return unstarted
+    ? `waiting for its Careful review: ${lead}, ${refused}${unstartedReviewWords(unstarted)}`
+    : `waiting for its Careful review: ${lead}, ${none}`;
+}
+
+/**
+ * What a crew status line says is owed: the committed version no pass
+ * covers, or the exact effects asked at a version, which a pass carried
+ * from another version never clears. `none` follows it with no review open,
+ * and `refused` leads into a review whose start was refused.
+ */
+function owedWords(owed: CarefulReviewOwed): { lead: string; none: string; refused: string } {
+  const head = owed.head.slice(0, 7);
+  // i18n-exempt: crew status served to the first mate, stays English
+  if (!owed.effects?.length)
+    return {
+      lead: `committed at ${head}`,
+      none: "no review open and no pass covering it",
+      refused: "no pass covering it, and ",
+    };
+  // i18n-exempt: crew status served to the first mate, stays English
+  return {
+    lead: `${effectList(owed.effects)} asked at ${head}, which only a review at that version clears`,
+    none: "and no review open",
+    refused: "and ",
+  };
+}
+
+/** The exact effects a review is owed for, named by their request ids. */
+export function effectList(effects: readonly string[]): string {
+  // i18n-exempt: served to the first mate, stays English
+  return `${effects.length === 1 ? "exact effect" : "exact effects"} ${effects.join(", ")}`;
+}
+
+/** What the first mate is told of a refused review, in a wake or its crew line. */
+export function unstartedReviewWords(review: UnstartedReview): string {
+  // i18n-exempt: served to the first mate, stays English
+  return `its review ${review.key} could not start (${review.reason}) and has waited ${formatDurationShort(review.waitedMs)} since its start was first refused; nothing retries it, so start ${review.key} when it can rather than filing another review`;
 }

@@ -1,9 +1,12 @@
 import { z } from "zod";
+import { cardFilePieceSchema, cardFileSavedSchema } from "../cardFiles";
+import { fileViewAnswerSchema } from "../fileViewer";
 import {
   appPanelFilesRequestSchema,
   appPanelFilesSchema,
   appPanelsSchema,
 } from "../personal/appPanels";
+import { PANEL_KEPT_FILE_ID } from "../personal/keptFiles";
 import {
   panelIntegrationsRequestSchema,
   panelIntegrationsResponseSchema,
@@ -21,7 +24,7 @@ import {
   panelLibraryRequestSchema,
   panelLibrarySchema,
 } from "../personal/panelFiles";
-import { panelRemoveAnswerSchema } from "../personal/panelRemoval";
+import { offPanelSchema, panelRemoveAnswerSchema } from "../personal/panelRemoval";
 import { mediatedFetchCallSchema, mediatedFetchResultSchema } from "../plugins/fetch";
 import { frameMountAnswerSchema, frameMountRequestSchema } from "../plugins/frameDocument";
 import { actionNameSchema } from "../plugins/manifest";
@@ -154,17 +157,36 @@ export const panelChannels = {
     request: z.tuple([personalIdSchema]),
     response: z.boolean(),
   },
+  // The status mark's Allow on a panel from a project's own folder whose
+  // newer version asks for more (docs/project-files.md, "Panels"): puts up
+  // its add card, which only the captain's click answers. False when
+  // nothing of this panel asks.
+  "inf:plugins:allow": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([personalIdSchema]),
+    response: z.boolean(),
+  },
+  // Recovery reads metadata separately so an off inventory never mounts a panel.
+  "inf:plugins:off-panels": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: z.array(offPanelSchema),
+  },
   // The captain's Remove on a panel built in their workspace or added from
   // elsewhere, from its Settings → Panels row or the main window's remove
   // zone, after its question (docs/personal-panels.md, "Fix forward,
   // remove"): the same removal as the first mate's personalize remove. The
   // core reads which kind the panel is; a window on another computer
-  // removes it as Remove project does.
+  // removes it as Remove project does. General names the source while off.
   "inf:plugins:remove": {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([personalIdSchema]),
+    request: z.tuple([personalIdSchema, offPanelSchema.optional()]),
     response: panelRemoveAnswerSchema,
   },
   // The captain's Ask the first mate on a panel whose reads keep failing
@@ -177,6 +199,41 @@ export const panelChannels = {
     reach: "views",
     request: z.tuple([personalIdSchema]),
     response: z.boolean(),
+  },
+  // A piece of a file one of the captain's own panels kept for its pages to
+  // show (docs/personal-panels.md, "Files a panel shows"): how the window
+  // whose panel page the captain pressed reads it into the app's viewer, or
+  // saves it, at most `CARD_FILE_PIECE_BYTES` from an offset, as a card's
+  // file is read. Only from that panel's own kept files; nothing is read
+  // before that press.
+  "inf:plugins:kept-file": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([
+      personalIdSchema,
+      z.string().regex(PANEL_KEPT_FILE_ID),
+      z.number().int().nonnegative(),
+    ]),
+    response: cardFilePieceSchema,
+  },
+  // The captain's press of a panel page's Show (`PanelProps.files.show`):
+  // opens one view of the panel's kept file in the app's own viewer, judged
+  // by its own first bytes, read through `inf:plugins:kept-file`; the view's
+  // frame is served until `inf:cards:view-close`.
+  "inf:plugins:view-kept-file": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([personalIdSchema, z.string().regex(PANEL_KEPT_FILE_ID)]),
+    response: fileViewAnswerSchema,
+  },
+  // The viewer's Save to Downloads on a panel's kept file: into Downloads on
+  // the computer whose window asked, never over another file.
+  "inf:plugins:save-kept-file": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([personalIdSchema, z.string().regex(PANEL_KEPT_FILE_ID)]),
+    response: cardFileSavedSchema,
   },
   // A panel drawing's call on its integrations (docs/integrations.md,
   // "Panels"): list, show or call, over only what its own manifest names,
@@ -196,12 +253,14 @@ export const panelChannels = {
   // A panel's change to one app setting on the captain's own press in it
   // (docs/ui-plugins.md, "Changing settings"): the core reads the panel's
   // grant again, builds the request as the first mate's action line does,
-  // and runs it as the captain, naming the panel on Activity. Only this
-  // computer's own window asks it: a window elsewhere keeps its own look.
+  // and runs it as the captain, naming the panel on Activity. Any window or
+  // phone may ask it (`panel-settings-from-a-view.md`): a shared setting runs
+  // as the captain, a window's own goes to the window of the computer that
+  // asked, and one that stays with the first mate's computer is refused.
   "inf:plugins:settings:change": {
     effect: "change",
     surface: "core",
-    reach: "home",
+    reach: "views",
     request: z.tuple([personalIdSchema, actionNameSchema, z.record(z.string(), z.unknown())]),
     response: z.discriminatedUnion("ok", [
       okSchema,

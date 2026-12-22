@@ -1,4 +1,5 @@
 import type { AppDatabase } from "./db";
+import { indexedBy } from "./indexReadiness";
 import { prepared } from "./statements";
 
 /**
@@ -39,8 +40,8 @@ export const RUN_INDEXES = `
  * index's own text needs to match.
  */
 // i18n-exempt: SQL, never shown to a person
-const noEarlierRunNote = (task: string, after?: string) => `NOT EXISTS (
-  SELECT 1 FROM task_events earlier INDEXED BY task_events_run_order
+const noEarlierRunNote = (db: AppDatabase, task: string, after?: string) => `NOT EXISTS (
+  SELECT 1 FROM task_events earlier ${indexedBy(db, "task_events_run_order")}
   WHERE earlier.task_id = ${task} AND ${RUN_EVENT}
   ${after ? `AND (earlier.at < ${after}.at OR (earlier.at = ${after}.at AND earlier.id < ${after}.id))` : ""})`;
 
@@ -65,12 +66,12 @@ export function runTaskIds(
     : `json_extract(t.shape_json, '$.program_part') IS NOT NULL`;
   // i18n-exempt: SQL, never shown to a person
   const sql = `WITH RECURSIVE round(id) AS (
-      SELECT e.task_id FROM task_events e INDEXED BY task_events_run
+      SELECT e.task_id FROM task_events e ${indexedBy(db, "task_events_run")}
       WHERE ${RUN_EVENT} AND ${RUN_RULE} = ? AND ${RUN_NUMBER} = ?
-        AND ${noEarlierRunNote("e.task_id", "e")}
+        AND ${noEarlierRunNote(db, "e.task_id", "e")}
       UNION
       SELECT t.id FROM tasks t JOIN round ON t.parent_id = round.id
-      WHERE ${part} AND ${noEarlierRunNote("t.id")}
+      WHERE ${part} AND ${noEarlierRunNote(db, "t.id")}
     )
     SELECT id FROM round`;
   return (prepared(db, sql).all(ruleId, run) as { id: string }[]).map((row) => row.id);

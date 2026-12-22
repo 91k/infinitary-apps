@@ -1,4 +1,5 @@
 import type { ChangeRequestKind } from "./forgeKinds";
+import { pickedChoice, type ReaderOfferChoice, type ReaderOfferRow } from "./readerOffers";
 
 /**
  * A write a crewmate asked to send where a project lives, kept on its task
@@ -60,8 +61,9 @@ export type ForgeWriteAsk = {
   /**
    * The captain's yes the crewmate named as its allowance, which still stood
    * when it was sent without a click (`docs/forge.md`, "A write that asks"):
-   * a heard project direction's `d:` id, a card on Already allowed, or
-   * `standing`. Absent on a write the captain's click sent.
+   * a heard direction's `d:` id the task's crew is served (its project's or
+   * an everywhere one), a card on Already allowed, or `standing`. Absent on
+   * a write the captain's click sent.
    */
   yes?: string;
   at: number;
@@ -93,19 +95,12 @@ export type WebReadAsk = {
 };
 
 /**
- * How a Build row's task starts (docs/agents-reach.md, "A reader's Build
- * rows"): a bug as a read-only reproduce step, an idea as a read-only plan.
- */
-export type BuildRowStart = "reproduce" | "plan";
-
-/**
  * An unsafe data reader's `file_followup` naming the open issue it answers
- * (docs/agents-reach.md, "A reader's Build rows"): kept on its task's
- * approval card as a Build row, unless the standing answer of the rule
- * whose run started the reader files it at once (docs/automation.md,
- * "Standing answers to offers to start work"). The captain's click files
- * the brief exactly as the row showed it, starts it on Start now, or files
- * nothing.
+ * and the runbook offer it proposes (docs/agents-reach.md, "A reader's offer
+ * rows"): kept on its task's approval card as a row, unless the standing
+ * answer of the rule whose run started the reader files it at once
+ * (docs/automation.md, "Standing answers to offers to start work"). The
+ * captain's pick on the row runs that choice's one effect.
  */
 export type BuildRowAsk = {
   id: string;
@@ -116,7 +111,13 @@ export type BuildRowAsk = {
   issue: number;
   /** The issue's page where the project lives, as the row links it. */
   issueUrl: string;
-  start: BuildRowStart;
+  /** What the row keeps of its offer; absent on a row an older build kept, which has `start`. */
+  offer?: ReaderOfferRow;
+  /**
+   * How a row an older build kept starts, which reads as the built-in offer
+   * of that id (docs/saved-data-compatibility.md, "Reader offers").
+   */
+  start?: "reproduce" | "plan";
   title: string;
   goal: string;
   why: string;
@@ -127,35 +128,32 @@ export type BuildRowAsk = {
   outcome?: WriteAskOutcome;
 };
 
-/** A Build row's three answers on its card, Start now the one it comes picked with. */
-export const BUILD_ROW_CHOICES = ["start", "later", "skip"] as const;
-export type BuildRowChoice = (typeof BUILD_ROW_CHOICES)[number];
 export const BUILD_ROW_FIELD = "inf-build-";
 export function buildRowFieldOf(askId: string): string {
   return `${BUILD_ROW_FIELD}${askId}`;
 }
 /**
- * Each Build row's answer as the click read it; a row the click carries no
- * reading of answers as its card drew it, Start now, as an unread write row
- * stays allowed (`notAllowedAsks`).
+ * A row's choice as the click read it; a row the click carries no reading
+ * of answers as its card drew it, with the choice it comes picked with, as
+ * an unread write row stays allowed (`notAllowedAsks`).
  */
 export function buildRowChoiceOf(
   answers: readonly { name: string; values: readonly string[] }[] | undefined,
   askId: string,
-): BuildRowChoice {
+  offer: Pick<ReaderOfferRow, "choices">,
+): ReaderOfferChoice | undefined {
   const value = answers?.find((answer) => answer.name === buildRowFieldOf(askId))?.values[0];
-  return (BUILD_ROW_CHOICES as readonly string[]).includes(value ?? "")
-    ? (value as BuildRowChoice)
-    : "start";
+  return offer.choices.find((choice) => choice.id === value) ?? pickedChoice(offer);
 }
 
 /**
- * A Build row's From now on tick, on a reader an enabled automation's run
- * started: ticked with Start now or Keep for later, the click also keeps
- * that pick as the rule's standing answer for the row's kind
+ * A row's From now on tick, on a reader an enabled automation's run
+ * started: ticked with a choice that may stand, the click also keeps that
+ * choice as the rule's standing answer for the row's offer
  * (docs/automation.md, "Standing answers to offers to start work").
  */
 export const BUILD_ROW_ALWAYS_FIELD = "inf-build-always-";
+export const BUILD_ROW_ALWAYS_VALUE = "always";
 export function buildRowAlwaysFieldOf(askId: string): string {
   return `${BUILD_ROW_ALWAYS_FIELD}${askId}`;
 }
@@ -164,7 +162,8 @@ export function buildRowAlwaysOf(
   askId: string,
 ): boolean {
   return (
-    answers?.find((answer) => answer.name === buildRowAlwaysFieldOf(askId))?.values[0] === "always"
+    answers?.find((answer) => answer.name === buildRowAlwaysFieldOf(askId))?.values[0] ===
+    BUILD_ROW_ALWAYS_VALUE
   );
 }
 
@@ -204,12 +203,25 @@ export type IntegrationAsk = {
   connection?: string;
   /** Its name when it was asked, as the card says it. */
   place: string;
+  /**
+   * Who the connection was signed in as when it was asked, kept only while
+   * another connection reached the same service (docs/integrations.md,
+   * "Several accounts"), so the card says which account would act.
+   */
+  account?: string;
   action: string;
   /** Facts shown on the host's approval card (absent on older kept asks). */
   label?: string;
   description?: string;
   effect?: "reads" | "changes" | "sends";
   reason?: string;
+  /**
+   * Words a crewmate's github_write offered to make standing with this yes
+   * (docs/forge.md, "A write that asks"): a one-row card draws Yes, and make
+   * it standing, which keeps them as the task's project direction. Only a
+   * write a yes in words could pass carries them.
+   */
+  standing?: string;
   signature?: string;
   /** The action's input as JSON text, after its schema checked it. */
   input: string;
@@ -218,7 +230,7 @@ export type IntegrationAsk = {
    * (INF-2993), read from its input when it was asked; absent on the first
    * mate's, a panel's and older kept asks, whose cards offer no such choice.
    */
-  scope?: IntegrationScope;
+  scope?: SavedScope;
   /**
    * What Always allow saves on its card (INF-7339 piece 2): `place`, a
    * lasting yes for `scope` alone, offered as Always allow here; `none`, no
@@ -227,6 +239,12 @@ export type IntegrationAsk = {
    * ask kept before this field.
    */
   always?: "place" | "none";
+  /**
+   * Asked under Ask first (the one consent check's step 3): the card offers
+   * Only this time alone, and no other choice runs it. A build that
+   * predates the field reads it as an ordinary ask.
+   */
+  once?: true;
   /**
    * The approval card that lists it (INF-2993 piece 2): a crewmate's ask
    * that arrives while an unanswered card of its task waits for the same
@@ -254,6 +272,10 @@ export type IntegrationAsk = {
    * absent on a question kept before the card named them. `step` names the
    * call the place asks about, by its own name (get_message), when that
    * call only reads, as a step of an action that changes or sends something.
+   * `tool` names the call asked about, step or not (send_message); it is
+   * absent on a question kept before the card read it. `unasked` marks a
+   * question about a call the app ran with no card of its own, under a
+   * standing yes or inside an allowed job (INF-9048).
    * `ran` is words for the crew naming what the action already changed
    * before the place asked, which every outcome of this ask repeats.
    */
@@ -264,6 +286,8 @@ export type IntegrationAsk = {
     state: string;
     asker?: string;
     step?: string;
+    tool?: string;
+    unasked?: true;
     ran?: string;
   };
   at: number;
@@ -274,27 +298,54 @@ export type IntegrationAsk = {
 /**
  * The calls one allowance covers (`IntegrationActionSpec.scope`): `key`
  * compares two calls, and `words` say it to the captain and the crewmate,
- * such as "adds and changes in octo/repo". `forge` is a forge change's place
- * as typed facts, which the approval card words in the reader's language;
- * only `key` decides what an allowance covers.
+ * such as "adds and changes in octo/repo". `place` is where the call lands
+ * as typed facts any kind may declare, which the readers of a yes, the
+ * approval cards and Settings read without naming the kind; only `key`
+ * decides what an allowance covers. `screen` says a decision model may
+ * place the call in a job the captain allowed, as an ordinary add or
+ * change named by `method` (docs/integrations.md, "Inside a job you
+ * allowed"); it lives on the call alone and is never saved.
  */
-export type IntegrationScope = { key: string; words: string; forge?: ForgePlace };
+export type IntegrationScope = {
+  key: string;
+  words: string;
+  place?: PlaceFacts;
+  screen?: { method: string };
+};
 
 /**
- * Where a change through a forge's sign-in lands (INF-7339 piece 1):
- * `changes` is a POST, PATCH or PUT inside a project, `removals` a DELETE
- * inside it, `project` any change to the project's own path, and `outside`
- * a path in no project or one that could leave it, kept exact.
+ * Where a change through a connection lands (INF-7339 piece 1; INF-8231
+ * gap 4 made it any kind's): `changes` adds or changes something inside a
+ * container, such as a repository, `removals` removes something inside it,
+ * `container` changes or removes the container itself, and `outside` is
+ * an exact place in no container or one that could leave it.
  */
-export type ForgePlace = {
-  size: "changes" | "removals" | "project" | "outside";
-  /** The project as its host names it, such as `octo/meterlab`; absent outside one. */
-  project?: string;
-  /** The call's path inside the project, or the whole path outside one, without its query. */
+export type PlaceFacts = {
+  size: "changes" | "removals" | "container" | "outside";
+  /** The container as its host names it, such as `octo/meterlab`; absent outside one. */
+  container?: string;
+  /** The call's place inside the container, or the whole place outside one, without its query. */
   path: string;
-  /** A DELETE: the call removes rather than adds or changes. */
+  /** The call removes rather than adds or changes. */
   removes: boolean;
 };
+
+/**
+ * Place facts as a saved yes holds them, in the field `forge` with the
+ * container named `project`: the shape the first builds to keep places
+ * wrote, which an older build parses strictly (docs/saved-data-compatibility.md,
+ * "Always allow here"). `savedPlace` and `placeOfSaved` in
+ * `src/shared/placeFacts.ts` are the one mapping between the two.
+ */
+export type SavedPlace = {
+  size: "changes" | "removals" | "project" | "outside";
+  project?: string;
+  path: string;
+  removes: boolean;
+};
+
+/** A scope as a kept ask saves it (`IntegrationAsk.scope`): its place in the saved shape, and no `screen`. */
+export type SavedScope = { key: string; words: string; forge?: SavedPlace };
 
 /**
  * The captain's Always allow here (INF-7339 piece 2), kept by the
@@ -306,7 +357,7 @@ export type ForgePlace = {
 export type IntegrationPlaceGrant = {
   scope: string;
   words: string;
-  forge?: ForgePlace;
+  forge?: SavedPlace;
   signature: string;
   mark: string;
   at: number;
@@ -327,8 +378,8 @@ export type IntegrationAllowance = {
   signature: string;
   scope: string;
   words: string;
-  /** A forge change's place as typed facts, for Settings' words; absent on older allowances. */
-  forge?: ForgePlace;
+  /** Its place's facts in the saved shape (`SavedPlace`), for Settings' words and a decision model's screen; absent on older allowances. */
+  forge?: SavedPlace;
   /** The action's rule mark when it was chosen (`IntegrationSettingsStore.ruleMarks`). */
   mark: string;
   at: number;
@@ -419,12 +470,12 @@ export type WriteAskOutcome =
        */
       declined?: true;
     }
-  /** A Build row's task was filed, and started on Start now. */
+  /** A reader's offer row's task was filed, and asked to start when its choice starts it. */
   | {
       kind: "filed";
       /** The filed task's key. */
       task: string;
-      /** The captain picked Start now, and the app asked for its start. */
+      /** The captain's choice starts it, and the app asked for its start. */
       started: boolean;
       /** What that start answered, such as a refusal or that the first mate applies directions first. */
       start?: string;

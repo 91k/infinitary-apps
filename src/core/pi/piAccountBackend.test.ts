@@ -70,6 +70,8 @@ vi.mock("@earendil-works/pi-coding-agent", async (importOriginal) => {
             ),
             logout: vi.fn(async () => {}),
             hasConfiguredAuth: () => existsSync(options.authPath),
+            checkAuth: async () =>
+              existsSync(options.authPath) ? { type: "oauth" as const } : undefined,
             isUsingOAuth: () => true,
             getAuth: vi.fn(async () => ({ auth: { apiKey: "resolved-token" } })),
             getAvailableSnapshot: () => [{ provider: "openai-codex", id: "gpt-5.5" }],
@@ -214,21 +216,46 @@ describe("PiAccountBackend login hang", () => {
     expect(v.list()).toEqual([]);
   });
 
-  it("rejects when opening the Codex authorize url fails", async () => {
+  // Intent: issue #616 (INF-9630) - when opening the Codex authorize URL fails,
+  // keep the login alive and notify openFailed so the person can copy the URL
+  // or cancel and switch to Device code login (headless).
+  it("keeps Codex sign-in alive and notifies openFailed when opening the authorize url fails", async () => {
+    let settled = false;
     fakes.login = async (_provider, _type, interaction) => {
       interaction.notify({
         type: "auth_url",
         url: "https://auth.openai.com/oauth/authorize",
       });
-      return new Promise(() => {});
+      return new Promise<void>((_, reject) => {
+        interaction.signal?.addEventListener(
+          "abort",
+          () => {
+            settled = true;
+            reject(new Error("Sign in cancelled"));
+          },
+          { once: true },
+        );
+      });
     };
+    const abort = new AbortController();
     const capture = bridge();
+    capture.signal = abort.signal;
     capture.openExternal = async () => {
       throw new Error("Could not open the sign-in page.");
     };
-    await expect(
-      vault(OUT_OF_PLAY_MS, OUT_OF_PLAY_MS).add("openai-codex", "oauth", capture),
-    ).rejects.toThrow(/could not open the sign-in page/i);
+    const pending = vault(OUT_OF_PLAY_MS, OUT_OF_PLAY_MS).add("openai-codex", "oauth", capture);
+    await vi.waitFor(() => {
+      expect(capture.notices).toContainEqual(
+        expect.objectContaining({
+          kind: "auth_url",
+          url: "https://auth.openai.com/oauth/authorize",
+          openFailed: true,
+        }),
+      );
+    });
+    expect(settled).toBe(false);
+    abort.abort();
+    await expect(pending).rejects.toThrow(/cancelled/i);
   });
 });
 

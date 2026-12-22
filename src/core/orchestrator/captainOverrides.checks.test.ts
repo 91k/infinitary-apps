@@ -9,7 +9,7 @@
  * folder.
  */
 
-import { MERGE_ANYWAY_ACTION } from "@shared/cards";
+import { MERGE_ANYWAY_ACTION, withAnythingElse } from "@shared/cards";
 import {
   CHECKS_ABSENT_WORDS,
   CHECKS_NOT_REPORTED_WORDS,
@@ -47,6 +47,7 @@ import {
   repairTurn,
 } from "../../../tests/helpers/crewHarnessGit";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
+import { asTheVoice } from "../askedFromTheCommand";
 import { standingBaselineChecks } from "../tasks/dependencyWaits";
 import { seedTask } from "../tasks/seedTask";
 import { CHECK_FAILS_ON_MAIN_WORDS } from "./checkVerdicts";
@@ -143,7 +144,7 @@ describe("CrewSupervisor", () => {
           until: "task",
         });
         expect(notices()).toEqual([
-          standingOverrideWords({ words, holds: ["checks"], until: "task" }),
+          standingOverrideWords({ words, holds: ["checks"], until: "task" }, "github_write"),
         ]);
         expect(h.supervisor.facts.crewStatus(h.taskId)[0]?.override).toEqual({
           passes: "the checks for the rest of this task",
@@ -309,6 +310,78 @@ describe("CrewSupervisor", () => {
             .some((event) => event.actor === "captain" && event.text.includes(MERGE_ANYWAY_WORDS)),
         ).toBe(true);
       });
+
+      // INF-15546, part voice-held-presses of INF-15533's approved plan: a
+      // call's voice presses Merge anyway after the captain's spoken yes
+      // (docs/live-voice.md, "Buttons held for the click"), the way it presses
+      // on a call, and it passes the checks as their click does.
+      it("passes the failed checks on a spoken Merge anyway and merges that version", async () => {
+        const h = await approved();
+        h.forge.states = ["failure"];
+        await h.declare({});
+        await vi.waitFor(() => expect(anywayOf(h)).toBeDefined());
+        const shown = h.supervisor.cards.shown(h.card.id);
+        asTheVoice(() =>
+          h.supervisor.cardActions.act(h.card.id, MERGE_ANYWAY_ACTION, "voice", null, {
+            id: "voice-merge-anyway",
+            ...(shown?.offerId ? { offerId: shown.offerId } : {}),
+            ...(shown?.lifecycleId ? { lifecycleId: shown.lifecycleId } : {}),
+            input: { kind: "voice" },
+          }),
+        );
+        await vi.waitFor(() => expect(h.forge.merges).toEqual([APPROVED]));
+        expect(h.tasks.get(h.taskId)?.delivery?.override).toMatchObject({
+          holds: ["checks"],
+          until: "version",
+          head: APPROVED,
+          words: `${MERGE_ANYWAY_WORDS}, on the card "Ready to merge"`,
+        });
+      });
+
+      // INF-9547's plan (question 1: wake), Merge anyway's exception to
+      // "words typed beside a card button reach exactly one reader": the
+      // first mate hears them in the carried-out choice, and the crewmate's
+      // lane in the override of its checks (cardActions.wordsReader.test.ts
+      // checks the other buttons it lists).
+      it.each([
+        { field: "words alone", carried: {} },
+        {
+          field: "words beside a picture",
+          carried: {
+            images: [
+              {
+                mimeType: "image/png",
+                data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HJ3AAAAAC0lEQVR42mNkAAIAAAoAAv/lxKUAAAAASUVORK5CYII=",
+                name: "screen.png",
+              },
+            ],
+          },
+        },
+      ])(
+        "hands Merge anyway's $field to the first mate once and the crewmate's lane once",
+        async ({ field, carried }) => {
+          const h = await approved();
+          h.forge.states = ["failure"];
+          await h.declare({});
+          await vi.waitFor(() => expect(anywayOf(h)).toBeDefined());
+          const words = `Merge it anyway, the failed check is the known Windows flake (${field})`;
+          const lane: string[] = [];
+          const listening = h.inbox.onEnqueue((row) => {
+            if (row.recipient === h.taskId) lane.push(renderWake(row));
+          });
+          const before = h.ops.length;
+          h.supervisor.cardActions.act(h.card.id, MERGE_ANYWAY_ACTION, "chrome", {
+            answers: withAnythingElse([], words),
+            ...carried,
+          });
+          await vi.waitFor(() => expect(h.forge.merges).toEqual([APPROVED]));
+          listening();
+          expect({
+            firstmate: h.ops.slice(before).filter((line) => line.includes(words)).length,
+            crewmate: lane.filter((text) => text.includes(words)).length,
+          }).toEqual({ firstmate: 1, crewmate: 1 });
+        },
+      );
 
       it("takes Merge anyway away once the checks pass, or the pull request moves past the card's version", async () => {
         const h = await approved();

@@ -1,7 +1,24 @@
 import { z } from "zod";
+import { approvalModeSchema, crewActionsViewSchema } from "../approvalMode";
+import { claudeCrewModeSchema } from "../claudeCrewMode";
 import { appCostLimitViewSchema, costLimitSchema } from "../costLimit";
 import { dictationSettingsSchema } from "../dictation";
+import { hookFileTextSchema, hooksChangeSchema, hooksViewSchema } from "../hooks";
+import { imageGenerationRowSchema, imageGenerationViewSchema } from "../imageGeneration";
+import { managedPolicySchema } from "../managedPolicy";
+import {
+  outputReportAnswerSchema,
+  outputReportPreviewSchema,
+  outputReportRequestSchema,
+  outputReportTargetSchema,
+} from "../outputReport";
 import { workedOwnThemeSchema } from "../ownColorThemes";
+import {
+  ownListChangeSchema,
+  ownListJoinedSchema,
+  ownListRemovalSchema,
+  ownListSchema,
+} from "../ownList";
 import { panelSettingNamesSchema } from "../panelSettingNames";
 import {
   appearanceSchema,
@@ -11,6 +28,7 @@ import {
   personalPanelsSchema,
   shellPreferencesSchema,
 } from "../preferences";
+import { projectPanelViewSchema } from "../projectPanels";
 import { runbookViewSchema } from "../runbooks";
 import {
   phoneDiagnosticSchema,
@@ -30,10 +48,36 @@ import {
   usageConnectionSaveSchema,
   usageConnectionViewSchema,
 } from "../usageConnection";
+import {
+  searchServiceSchema,
+  webSearchAddedSchema,
+  webSearchRowSchema,
+  webSearchViewSchema,
+} from "../webSearch";
 import { type ChannelDeclaration, okSchema } from "./common";
+import { runbookFolderRequestSchema } from "./ownWindow";
 
 /** Projects and the window's settings: look, layout, panels, sharing, dictation, runbooks and notifications. */
 export const settingsChannels = {
+  // The first mate's computer's administrator policy, for Settings' rows Set
+  // by your organization (docs/managed-policy.md); `inf:policy` pushes each change.
+  "inf:policy:get": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: managedPolicySchema,
+  },
+  // How a Claude Code policy on the first mate's computer sets the mode
+  // Claude runs in, read when Settings opens (docs/harness-policies.md);
+  // null when that computer's Claude settings cannot be read.
+  "inf:claude-policy:get": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: claudeCrewModeSchema.nullable(),
+  },
   "inf:projects:list": {
     effect: "read",
     surface: "core",
@@ -120,6 +164,39 @@ export const settingsChannels = {
     request: z.tuple([]),
     response: z.strictObject({ themes: z.array(workedOwnThemeSchema) }),
   },
+  // The person's own styles and color themes, one list kept here and shown by
+  // every window (`shared-own-list.md`; docs/themes.md, "Your own themes").
+  "inf:settings:own-list:get": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: ownListSchema,
+  },
+  // Either half replaced whole: the first mate's own-style and own-theme lines.
+  "inf:settings:own-list:set": {
+    effect: "change",
+    surface: "core",
+    reach: "home",
+    request: z.tuple([ownListChangeSchema]),
+    response: ownListSchema,
+  },
+  // Remove in any window's Settings.
+  "inf:settings:own-list:remove": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([ownListRemovalSchema]),
+    response: ownListSchema,
+  },
+  // A computer's own list joining this one, once, on its first connect after the update.
+  "inf:settings:own-list:join": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([ownListSchema]),
+    response: ownListJoinedSchema,
+  },
   "inf:settings:appearance:set": {
     effect: "change",
     surface: "core",
@@ -127,8 +204,9 @@ export const settingsChannels = {
     request: z.tuple([appearanceSchema]),
     response: appearanceSchema,
   },
-  // The look's crew grouping alone (`crew-grouping`), which the phone's
-  // Appearance reads and sets: the home's look is not the phone's own.
+  // The look's crew grouping alone (`crew-grouping`): a phone reads it at each
+  // reach and keeps the first answer as its own choice when it has none, and an
+  // older phone's Appearance reads and sets it (`crew-grouping-none`).
   "inf:settings:crew-grouping:get": {
     effect: "read",
     surface: "core",
@@ -172,7 +250,7 @@ export const settingsChannels = {
   "inf:settings:panels:set": {
     effect: "change",
     surface: "core",
-    reach: "home",
+    reach: "views",
     request: z.tuple([z.boolean()]),
     response: personalPanelsSchema,
   },
@@ -235,6 +313,26 @@ export const settingsChannels = {
     request: z.tuple([phoneDiagnosticSchema]),
     response: z.null(),
   },
+  // A paired phone's Report sheet (docs/sharing.md, "A report of a model's
+  // words"): the facts a report of a card or the first mate's reply would
+  // carry, read before the person sends it, and whether this computer can
+  // send one now.
+  "inf:settings:sharing:report-preview": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([outputReportTargetSchema]),
+    response: outputReportPreviewSchema,
+  },
+  // The person pressed Send on a paired phone's Report sheet: the computer
+  // sends the report once, whatever Diagnostics says, and answers how it went.
+  "inf:settings:sharing:report": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([outputReportRequestSchema]),
+    response: outputReportAnswerSchema,
+  },
   "inf:settings:dictation:get": {
     effect: "read",
     surface: "core",
@@ -256,6 +354,24 @@ export const settingsChannels = {
     request: z.tuple([]),
     response: z.array(runbookViewSchema),
   },
+  "inf:runbooks:files": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([runbookFolderRequestSchema]),
+    response: z.array(z.string()),
+  },
+  "inf:runbooks:read": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([
+      runbookFolderRequestSchema,
+      z.string().min(1),
+      z.number().int().nonnegative(),
+    ]),
+    response: z.strictObject({ data: z.string(), size: z.number().int().nonnegative() }),
+  },
   "inf:settings:runbooks:copy": {
     effect: "change",
     surface: "core",
@@ -270,6 +386,97 @@ export const settingsChannels = {
     request: z.tuple([z.string(), z.boolean()]),
     response: z.array(runbookViewSchema),
   },
+  /**
+   * Applies a project runbook's waiting change at the commit Settings showed,
+   * refused when the change moved since (docs/runbooks.md, "From a project").
+   */
+  "inf:settings:runbooks:apply": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string(), z.string()]),
+    response: z.array(runbookViewSchema),
+  },
+  /** The panels repositories' own folders bring, by project (docs/project-files.md, "Panels"). */
+  "inf:settings:project-panels:get": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: z.array(projectPanelViewSchema),
+  },
+  /**
+   * A project panel's switch: off is a plain switch; on turns back on one
+   * already added in its project, or puts up its add card.
+   */
+  "inf:settings:project-panels:set": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string(), z.boolean()]),
+    response: z.array(projectPanelViewSchema),
+  },
+  /**
+   * Applies a project panel's waiting change at the commit Settings showed,
+   * or puts its add card up when the change asks for more.
+   */
+  "inf:settings:project-panels:apply": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string(), z.string()]),
+    response: z.array(projectPanelViewSchema),
+  },
+  /** Removes an added runbook, as the first mate's install_plugin remove does (docs/runbooks.md). */
+  "inf:settings:runbooks:remove": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string()]),
+    response: z.array(runbookViewSchema),
+  },
+  /** Settings, General's Crew actions row (docs/managed-policy.md, "Approval modes"). */
+  "inf:settings:crew-actions:get": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: crewActionsViewSchema,
+  },
+  "inf:settings:crew-actions:set": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([approvalModeSchema]),
+    response: crewActionsViewSchema,
+  },
+  /**
+   * Settings, General's Hooks row (docs/hooks.md): the switch, every hook
+   * found with its state, and the hooks written in Settings.
+   */
+  "inf:settings:hooks:get": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: hooksViewSchema,
+  },
+  /** A file a listed hook names, by the hook's id and the file's fingerprint, for the person to read. */
+  "inf:settings:hooks:file": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(128), z.string().regex(/^[0-9a-f]{64}$/)]),
+    response: hookFileTextSchema,
+  },
+  /** The person's change to the Hooks row, answered with the row as it stands after; a refused one says why. */
+  "inf:settings:hooks:change": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([hooksChangeSchema]),
+    response: hooksViewSchema,
+  },
   "inf:settings:summary-point:get": {
     effect: "read",
     surface: "core",
@@ -283,6 +490,55 @@ export const settingsChannels = {
     reach: "views",
     request: z.tuple([summaryPointSchema]),
     response: summaryPointViewSchema,
+  },
+  /** The Web search list (docs/web-search.md): its rows and their switches. */
+  "inf:settings:web-search:get": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: webSearchViewSchema,
+  },
+  "inf:settings:web-search:set": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([webSearchRowSchema, z.boolean()]),
+    response: webSearchViewSchema,
+  },
+  /** The Image generation list (docs/image-generation.md): its rows and their switches. */
+  "inf:settings:image-generation:get": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: imageGenerationViewSchema,
+  },
+  "inf:settings:image-generation:set": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([imageGenerationRowSchema, z.boolean()]),
+    response: imageGenerationViewSchema,
+  },
+  /**
+   * Adds a search service with the person's key, kept in Secrets and never
+   * answered back (`web-search-services.md`).
+   */
+  "inf:settings:web-search:add": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([searchServiceSchema, z.string().max(4096)]),
+    response: webSearchAddedSchema,
+  },
+  /** Removes an added search service and forgets its key. */
+  "inf:settings:web-search:remove": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([searchServiceSchema]),
+    response: webSearchViewSchema,
   },
   "inf:settings:personal-resources:get": {
     effect: "read",

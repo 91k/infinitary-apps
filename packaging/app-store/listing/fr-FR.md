@@ -36,7 +36,15 @@ Pas encore d’ordinateur ? Touchez Découvrir un exemple pour essayer l’app a
 
 ## What's New
 
-La première version d’Infinitary pour iPhone et iPad.
+- L’app et son widget d’écran d’accueil s’ouvrent de nouveau sur les iPhone et iPad sous iOS 18 à 25.
+- Une tâche a désormais un onglet « Chronologie » qui montre où est passé son temps : travail, vérifications, revue, attente de votre part et plus.
+- Une carte de plan prête à approuver a désormais un bouton « Critiquer » : un relecteur indépendant lit le plan, qui est revu avant votre décision.
+- Quand votre ordinateur est hors de portée, « Votre ordinateur », dans les Réglages, permet d’essayer une autre adresse pour le joindre.
+- Quand vous vous concentrez sur un projet, l’onglet « Panneaux » laisse de côté les panneaux réservés à d’autres projets.
+- Votre équipage peut désormais créer des images, comme des icônes et des illustrations, avec votre forfait Codex payant ou votre abonnement Grok.
+- Un balayage sur vos cartes tourne désormais la carte même quand le téléphone est occupé.
+
+Certaines de ces nouveautés demandent la dernière version d’Infinitary sur votre ordinateur.
 
 ## URLs
 

@@ -1,8 +1,50 @@
 ---
-source: 30c80dd96979cd70
+source:
+  start:
+    "335b5731a5818aed"
+  "#getting-it":
+    "bdcf9aaa5370aeb3"
+  "#join-your-computer":
+    "980a5ef60c911993"
+  "#look-around-a-sample":
+    "1b8a8ac29e9d0ee5"
+  "#more-than-one-computer":
+    "3a759e701433a8cc"
+  "#what-it-shows":
+    "d1dac04ffb8c65a6"
+  "#swipe-to-decide":
+    "e09f1059c2e57852"
+  "#open-a-cards-files":
+    "97fd70c6ffe7b5f2"
+  "#a-tasks-files-in-one-place":
+    "d9a763349f0e0c7a"
+  "#where-a-tasks-time-went":
+    "f7785ecd38503d70"
+  "#your-phones-own-theme":
+    "30937530742d2a87"
+  "#group-the-crew-animation":
+    "7716df78f3cf8f4c"
+  "#read-a-card-on-an-open-foldable-iphone":
+    "9259d8f54a0ee6a1"
+  "#talk-to-your-first-mate":
+    "de2a4bfff31ed2f5"
+  "#infinitary-on-your-home-screen":
+    "b204efba7410bbd9"
+  "#shortcuts-and-siri":
+    "87b7285fd69ba52f"
+  "#settings-on-the-phone":
+    "554e13f8183ecd46"
+  "#when-your-computer-is-out-of-reach":
+    "1d0d31fff0d1c4de"
+  "#tailscale-in-this-app":
+    "12d0371968b9a16a"
+  "#leave-or-remove":
+    "3c0511c00174cc33"
 title: iPhone e iPad
 description: Baixe o Infinitary para iPhone e iPad na App Store e depois conecte-se ao seu computador para ler cartões e enviar mensagens.
 ---
+
+Se sua organização desativar o acesso remoto no computador do seu imediato, seu iPhone ou iPad vai mostrá-lo como inacessível. Quando a restrição for removida, você poderá se reconectar sem emparelhar novamente.
 
 O Infinitary no iPhone e no iPad mostra o imediato que está no seu computador.
 Seu imediato, as tarefas dele e o trabalho delas ficam no seu computador.
@@ -41,16 +83,16 @@ Conecte-se só ao seu próprio computador.
 Se você ainda não tem um computador para se conectar, toque em **Conhecer um exemplo** abaixo das três formas de entrar.
 Ele abre um computador inventado com alguns cartões, tarefas e Atividade, para você responder a um cartão e enviar uma mensagem.
 Tudo fica no seu celular, e uma mensagem recebe uma resposta dizendo isso.
-Para voltar, toque em **Sair do exemplo** abaixo da barra superior, ou em Ajustes → **Seu computador**.
+Para voltar, toque em **Sair do exemplo** abaixo da barra superior, ou em Ajustes, na própria linha do exemplo.
 A primeira tela também tem o link **Baixe o Infinitary para o seu computador**, porque o app funciona com o Infinitary no seu computador.
 
 ## Mais de um computador {#more-than-one-computer}
 
 Seu celular pode manter mais de um computador, como um em casa e outro no trabalho, e mostra um de cada vez.
-Para adicionar outro, abra Ajustes no celular, toque em **Seu computador** e escolha **Adicionar outro computador**, depois leia o código dele, cole o link dele ou conecte-se pelo endereço dele.
+Para adicionar outro, abra Ajustes no celular, toque no nome do seu computador e escolha **Adicionar outro computador**, depois leia o código dele, cole o link dele ou conecte-se pelo endereço dele.
 O computador que você estava mostrando continua mantido.
 
-**Seu computador**, a primeira linha de Ajustes no celular, diz o nome do computador mostrado, lista seus outros computadores e marca cada um que responde de onde você está agora, como quando seu celular está na rede ou na rede privada daquele computador.
+A linha do seu computador, a primeira de Ajustes no celular, diz o nome do computador mostrado e abre uma lista dos seus outros computadores que marca cada um que responde de onde você está agora, como quando seu celular está na rede ou na rede privada daquele computador.
 Toque em um, ou pressione Return nele com um teclado, para mostrá-lo.
 O celular nunca troca sozinho: ele fica na sua escolha até você escolher outro.
 
@@ -66,6 +108,23 @@ Com dois projetos ou mais, **Filtro** à direita da barra superior foca o celula
 - **Atividade** mostra o que aconteceu, com o mais recente embaixo.
 
 Quando seus painéis estão ativados, uma quarta aba, **Painéis**, mostra todos eles, um embaixo do outro.
+Os botões de um painel também funcionam ali, como **Começar agora** e **Pausar** no painel **Lotes**, ou o botão de um painel que inicia ou coloca uma tarefa na fila: toque em um e isso acontece no seu computador.
+Pelo celular, um painel não pode mudar a aparência do próprio computador, como o tema.
+Enquanto **Filtro** foca o celular em um projeto, um painel que você configurou para aparecer só em outros projetos sai de **Painéis**, e **Todos os projetos** o traz de volta ao mesmo lugar; veja [Mostrar um painel só em alguns projetos](/pt-br/panels/#show-a-panel-only-in-some-projects).
+
+## Deslizar para decidir {#swipe-to-decide}
+
+Ative **Deslizar para decidir** em Ajustes → **Aparência** para transformar **Início** em um baralho que você responde deslizando.
+Vem desativado por padrão e fica salvo só naquele iPhone ou iPad.
+
+- Deslize um cartão na direção do botão principal para escolher a ação padrão ou o botão de uma nota.
+- Deslizar funciona do mesmo jeito enquanto um cartão mostra sua conversa.
+- Deslize para o outro lado para deixar uma nota de lado, tocar no único outro botão do cartão ou abrir um menu acima das setas quando o cartão tiver mais de um outro botão ou uma opção vermelha.
+- Deslizar sozinho nunca aciona uma opção vermelha, uma opção respondida no computador, uma ação de Segredos ou um padrão com pergunta obrigatória sem resposta.
+- Um marcador desliza de trás do cartão e mostra o nome da opção antes de você soltar; quando um deslize não pode decidir, o motivo aparece no topo da tela no lugar das abas.
+- **Desfazer** segura uma resposta deslizada no celular por 4 segundos antes de enviá-la.
+
+Com **Deslizar para decidir** ativado, use as setas abaixo do cartão ou o menu da contagem para navegar entre os cartões sem respondê-los.
 
 ## Abrir os arquivos de um cartão {#open-a-cards-files}
 
@@ -74,6 +133,19 @@ Com cinco arquivos ou mais, o cartão mostra os três primeiros; **Mostrar tudo*
 **Abrir** traz o arquivo do seu computador e mostra quanto já chegou, com **Cancelar** para parar.
 Depois o arquivo abre no visualizador do celular, onde **Compartilhar** o envia para outro app, para Arquivos ou, se for uma imagem ou um vídeo, para Fotos.
 Seu celular guarda o arquivo só enquanto o visualizador o mostra.
+Um cartão anterior que você já respondeu mantém as mesmas linhas da versão mais recente, para você poder abrir os arquivos dele de novo depois.
+Um painel que mostra um arquivo, como um relatório que ele buscou, faz o mesmo: toque no botão dele, como **Show**, e o arquivo vem do seu computador com **Cancelar** sob o painel, e depois abre no visualizador do seu celular com **Compartilhar**.
+
+## Os arquivos de uma tarefa em um só lugar {#a-tasks-files-in-one-place}
+
+No registro de uma tarefa, **Arquivos** vem depois de **Cartões** e reúne cada arquivo, imagem, gravação e clipe de som dos cartões da tarefa, uma vez cada, com quantos são ao lado.
+Eles ficam sob o cartão de onde vieram, o mais recente primeiro; toque no título de um cartão para mostrá-lo.
+Use **Abrir** em um arquivo como no cartão dele, toque em uma imagem para passar por todas as imagens da tarefa, toque em uma gravação para reproduzi-la e toque em **Ouvir** para escutar um clipe de som.
+
+## Para onde foi o tempo de uma tarefa {#where-a-tasks-time-went}
+
+No registro de uma tarefa, **Linha do tempo** vem depois de **Info** e mostra para onde foi o tempo da tarefa, desde que foi criada até ser fechada, ou até agora.
+Cada faixa (Trabalhando, Verificações, Revisão, Aguardando você, Esperando na fila, Mesclagem e Nada registrado) mostra seus trechos em um só relógio com seu total; toque em uma faixa para listar seus trechos.
 
 ## O tema próprio do seu celular {#your-phones-own-theme}
 
@@ -83,6 +155,13 @@ A escolha muda as cores do app inteiro na hora, cartões incluídos, e continua 
 Seu computador e seus outros dispositivos mantêm o próprio tema.
 Os temas que você fez com seu imediato no computador aparecem em **Seus**, e mudam ali quando você os muda no computador.
 Com vários computadores, **Seus** mostra os temas de cada um, e o que você escolheu continua escolhido quando você troca de computador.
+
+## Agrupar a animação da tripulação {#group-the-crew-animation}
+
+Ajustes → Aparência → **Agrupar a animação da tripulação** no seu iPhone ou iPad é só dele.
+Escolha **Por computador**, **Por projeto** ou **Sem agrupar**, que posiciona todos os tripulantes ao redor do seu imediato.
+Seu computador e seus outros dispositivos mantêm a própria escolha, e um tripulante em um computador fora de alcance fica com esse computador.
+Começa com a escolha do seu computador.
 
 ## Ler um cartão em um iPhone dobrável aberto {#read-a-card-on-an-open-foldable-iphone}
 
@@ -104,7 +183,14 @@ A caixa de mensagem fica no pé de **Início**.
 Digite, ou use o ditado do próprio teclado, e anexe fotos da sua biblioteca.
 Uma mensagem leva fotos de até 25 MB no total; de um computador com uma versão mais antiga do Infinitary, leva quatro.
 No registro de uma tarefa, a caixa no pé da aba **Tripulante** também leva fotos e as envia mesmo sem nada digitado.
+Toque em uma foto que espera o envio para vê-la em tela cheia e passar pelas outras ali.
+**Remover da mensagem**, ou o X no canto da foto, tira uma foto.
+Com um teclado, pressione Tab na caixa para chegar às fotos, Return para abrir uma e Esc para fechá-la.
 Suas últimas mensagens e as respostas do seu imediato aparecem acima da caixa.
+
+Pressione o ícone de telefone ao lado da caixa de mensagem vazia para ligar para seu imediato e falar em voz alta, no modelo de voz ao vivo escolhido no seu computador ([Ligar para o seu imediato](/pt-br/the-first-mate/#call-your-first-mate)).
+O som passa pelo seu computador, e **Silenciar** e **Encerrar ligação** ficam ao alcance em todas as abas.
+Sair do app, ou mostrar outro computador, encerra a ligação.
 
 ## Infinitary na sua tela de início {#infinitary-on-your-home-screen}
 
@@ -138,7 +224,11 @@ Nenhuma ação responde a um cartão ou muda seu trabalho.
 
 ## Ajustes no celular {#settings-on-the-phone}
 
-Os Ajustes do celular mostram **Projetos**, **Inteligência**, **Manuais**, **Uso** e **Automação** do seu computador, com as mesmas palavras do seu computador.
+Os Ajustes do celular têm dois lados, escolhidos no topo.
+**Imediato** reúne os ajustes do seu computador: a linha dele, depois **Projetos**, **Inteligência**, **Manuais**, **Uso**, **Automação** e **Integrações**, com as mesmas palavras do seu computador.
+A página do seu computador também diz o que este celular pode fazer lá, mostra o Infinitary naquele computador e traz **Tailscale neste app**.
+**Este celular** (**Este iPad** em um iPad) reúne os do próprio aparelho: **Notificações**, **Aparência**, **Aprovações de Segredos** e **Sobre**, com a versão do app e nossa política de privacidade.
+Depois que seu telefone entra em um computador, as palavras do próprio telefone chamam esse computador pelo nome, como em "Studio Mac mini está fora de alcance", em vez de dizer "seu computador".
 Quando seu computador tem uma atualização pronta, o celular pode iniciá-la, depois de perguntar a você primeiro.
 Veja [Atualizar e remover o Infinitary](/pt-br/update-and-remove/#your-other-computers-and-your-phone).
 
@@ -147,14 +237,24 @@ Veja [Atualizar e remover o Infinitary](/pt-br/update-and-remove/#your-other-com
 O celular precisa do seu computador acordado, com o Infinitary aberto.
 Se não conseguir alcançá-lo, ele diz “Seu computador está fora de alcance. Verifique se o Infinitary está aberto e se os dois dispositivos estão na mesma rede.”
 
+Se o seu computador agora responde em outro endereço, por exemplo depois que seu imediato se mudou, abra os Ajustes do celular, toque no nome do seu computador e use **Alcançar em outro endereço**: digite o endereço e toque em **Tentar**.
+O celular guarda o endereço só se o seu computador responder lá com a própria chave, e então se conecta lá.
+Antes que seu imediato se mude para outro computador, seu celular também verifica se consegue alcançar esse computador, como seus outros dispositivos.
+
 Com as notificações ativadas, seu celular mostra uma notificação para cada novo cartão, mesmo com o Infinitary fechado nele.
+Seu celular segue só o próprio ajuste de notificação: **Avisar quando meu imediato precisar de mim** nos ajustes do seu computador vale só para seus computadores.
 Enquanto você está em um computador que mostra seu imediato, seu celular fica em silêncio; os cartões que chegaram nesse meio-tempo chegam a ele assim que você sai, depois de cinco minutos sem teclado ou mouse ou assim que a tela bloqueia, e um cartão que você já viu lá nunca chega.
 Com mais de um computador mantido, cada um envia as próprias notificações, e a notificação diz o nome do computador de onde veio; tocar nela mostra esse computador e abre o cartão.
 Cada computador continua enviando as notificações enquanto você mostra outro: seu celular deixa para ele um bilhete lacrado pelo retransmissor do Infinitary sempre que a permissão de notificações dele é renovada, e só esse computador consegue ler.
 
+## Tailscale neste app {#tailscale-in-this-app}
+
+Se o seu iPhone ou iPad já usa outro app de VPN, o iOS permite apenas um app de VPN ativo por vez. Abra Ajustes no Infinitary, toque no nome do seu computador e ative **Tailscale neste app** (desativado por padrão) para entrar na sua rede Tailscale diretamente dentro do Infinitary, sem instalar o app do Tailscale e sem ocupar o espaço de VPN do iOS. Se a primeira entrada por link falhar antes de o computador responder e o link trouxer um endereço Tailscale com o Tailscale desativado, o erro oferece **Ativar Tailscale neste app** para entrar na conta e tentar o link novamente assim que o Tailscale estiver em execução.
+
+Faça login na página do Tailscale na folha do navegador integrado; é necessária uma conta gratuita do Tailscale, e o Infinitary entra como `infinitary-` mais o nome do dispositivo com o envio de logs do Tailscale desativado; o servidor de coordenação do Tailscale ainda sabe os nomes dos dispositivos, endereços e quando estão online. O Infinitary tenta primeiro os endereços diretos salvos do seu computador e inicia o endereço Tailscale 1,5 segundo depois na mesma rodada para que a primeira conexão aberta vença, voltando ao direto primeiro na próxima reconexão. Atalhos, vários computadores e entrada por link funcionam por ele; **Assumir** continua direto. Quando conectado assim, a linha de alcance mostra **Ao vivo pelo Tailscale**, e uma chave expirada mostra **Entrar novamente**.
 ## Sair ou remover {#leave-or-remove}
 
-Para parar de mostrar seu computador, abra Ajustes no celular, toque em **Seu computador** e escolha **Sair de** seguido do nome do seu computador.
+Para parar de mostrar seu computador, abra Ajustes no celular, toque no nome do seu computador e escolha **Sair de** seguido do nome do seu computador.
 O celular esquece esse computador e as notificações dele, e deixa para ele um bilhete lacrado para que ele pare de enviá-las em até um dia, mesmo fora de alcance.
 Quando ele está fora de alcance, **Esquecer** faz o mesmo só no celular.
 Seus outros computadores mantidos continuam: o que você mostrou mais recentemente aparece em seguida e, se não sobrar nenhum, o celular dá as boas-vindas como no início.

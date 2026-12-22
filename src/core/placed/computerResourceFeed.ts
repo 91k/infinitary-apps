@@ -4,6 +4,8 @@ import {
   RESOURCE_DEMAND_LEASE_MS,
   RESOURCE_REFRESH_MS,
 } from "@shared/resources";
+import { type StepRunner, unstepped } from "../freeze/passSteps";
+import { ownInterval, type Repeat } from "../restClock";
 import type { ComputerResources } from "./computerResources";
 import type { DiskComputerSample } from "./diskWarning";
 
@@ -17,11 +19,13 @@ const IDLE_DISK_INTERVAL_MS = 5_000;
  */
 export class ComputerResourceFeed {
   private demandedUntil = 0;
-  private idleTimer?: ReturnType<typeof setInterval>;
+  private stopIdle?: () => void;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private readonly refreshing = new Map<string | null, Promise<void>>();
   private readonly started = new Map<string | null, number>();
   private readonly sampling = new Set<() => void>();
+  /** Who waits for a computer's next round (`readNext`), handed to the round that starts after them. */
+  private readonly awaiting = new Map<string | null, (() => void)[]>();
   private readonly stop: (() => void)[];
   private stopped = false;
   /** The computers and declared runs the last push carried, to tell a task change that moved them. */
@@ -33,6 +37,8 @@ export class ComputerResourceFeed {
       idleDisk?: {
         poll: ComputerResources["pollDisk"];
         observe: (reading: DiskComputerSample) => void;
+        /** The clock the idle reading repeats on: the rest clock in the app, its own interval unless told. */
+        repeat?: Repeat;
       };
       /** Home first, then paired work computers; never control-only devices. */
       computers: () => { computerId: string | null; label: string }[];
@@ -46,11 +52,13 @@ export class ComputerResourceFeed {
       /** ComputerResources invalidates its receiver before this listener runs. */
       onContact: (listener: (contact: { deviceId: string }) => void) => () => void;
       emit: (view: ComputerResourcesView) => void;
-      /** Crew work keeps observations alive even with no screen subscriber. */
+      /** Crew work keeps observations alive even with no screen subscriber (`crewAtWork`). */
       working?: () => boolean;
       load?: (computerId: string | null) => ComputerLoadReading | undefined;
       refreshLoad?: (computerId: string | null) => Promise<unknown>;
       now?: () => number;
+      /** Times its rounds and their pushes for the freeze recorder (`PassSteps.run`), tallied. */
+      step?: StepRunner;
     },
   ) {
     const changed = () => {
@@ -76,16 +84,15 @@ export class ComputerResourceFeed {
     ];
     if (options.working?.()) this.tick();
     if (options.idleDisk) {
-      const { poll, observe } = options.idleDisk;
-      this.idleTimer = setInterval(() => {
+      const { poll, observe, repeat = ownInterval } = options.idleDisk;
+      this.stopIdle = repeat(IDLE_DISK_INTERVAL_MS, () => {
         if (this.demanded()) return;
         for (const computer of options.computers()) {
           poll(computer.computerId, (sample) => {
             if (!this.stopped && !this.demanded()) observe({ ...computer, sample });
           });
         }
-      }, IDLE_DISK_INTERVAL_MS);
-      this.idleTimer.unref();
+      });
     }
   }
 
@@ -102,6 +109,26 @@ export class ComputerResourceFeed {
   async readCurrent(): Promise<ComputerResourcesView> {
     this.read();
     await Promise.all(this.refreshing.values());
+    return this.snapshot();
+  }
+
+  /**
+   * The next round of each named computer, one that starts after this call.
+   * It measures on from the end of the last, on the feed's two-second
+   * cadence, so its window is longer than a quiet feed's first quarter second.
+   */
+  async readNext(computerIds: readonly (string | null)[]): Promise<ComputerResourcesView> {
+    this.read();
+    if (!this.stopped) {
+      await Promise.all(
+        computerIds.map(
+          (computerId) =>
+            new Promise<void>((resolve) => {
+              this.awaiting.set(computerId, [...(this.awaiting.get(computerId) ?? []), resolve]);
+            }),
+        ),
+      );
+    }
     return this.snapshot();
   }
 
@@ -133,21 +160,34 @@ export class ComputerResourceFeed {
   dispose(): void {
     this.stopped = true;
     if (this.timer) clearTimeout(this.timer);
-    if (this.idleTimer) clearInterval(this.idleTimer);
+    this.stopIdle?.();
     this.timer = undefined;
     this.started.clear();
     this.sampling.clear();
+    for (const computerId of [...this.awaiting.keys()]) this.answerWaiting(computerId);
     for (const stop of this.stop) stop();
   }
 
   private tick(): void {
     this.timer = undefined;
     if (!this.demanded()) return;
+    // The next round is set before this one pushes and refreshes: a task
+    // change heard inside them, such as an ended heavy run's note the refresh
+    // keeps, reaches `worked` at once, and with a round already waiting it
+    // joins this one. Set after, that change started a second loop that
+    // nothing ever cleared, one more for every such note (INF-13791).
+    this.timer = setTimeout(
+      () => this.step("resource-feed", () => this.tick(), { tally: true }),
+      RESOURCE_REFRESH_MS,
+    );
+    this.timer.unref();
     // Re-publish ages even when a silent peer's request is still held single-flight.
     this.publish();
     this.refresh();
-    this.timer = setTimeout(() => this.tick(), RESOURCE_REFRESH_MS);
-    this.timer.unref();
+  }
+
+  private step(name: string, run: () => void, options: { tally: true }): void {
+    (this.options.step ?? unstepped)(name, run, options);
   }
 
   private refresh(): void {
@@ -155,6 +195,10 @@ export class ComputerResourceFeed {
     const known = new Set(computers.map(({ computerId }) => computerId));
     for (const computerId of this.started.keys()) {
       if (!known.has(computerId)) this.started.delete(computerId);
+    }
+    // A computer no longer listed has no next round to wait for.
+    for (const computerId of [...this.awaiting.keys()]) {
+      if (!known.has(computerId)) this.answerWaiting(computerId);
     }
     const now = this.now();
     const due = computers.filter(({ computerId }) => {
@@ -166,16 +210,33 @@ export class ComputerResourceFeed {
     for (const listener of this.sampling) listener();
     for (const { computerId } of due) {
       this.started.set(computerId, now);
+      const waiting = this.awaiting.get(computerId) ?? [];
+      this.awaiting.delete(computerId);
       const reading = Promise.all([
         this.options.resources.refresh(computerId),
         this.options.refreshLoad?.(computerId),
       ])
-        .then(() => {
-          if (this.demanded()) this.publish();
-        })
-        .finally(() => this.refreshing.delete(computerId));
+        .then(() =>
+          this.step(
+            "resource-feed",
+            () => {
+              if (this.demanded()) this.publish();
+            },
+            { tally: true },
+          ),
+        )
+        .finally(() => {
+          this.refreshing.delete(computerId);
+          for (const answer of waiting) answer();
+        });
       this.refreshing.set(computerId, reading);
     }
+  }
+
+  private answerWaiting(computerId: string | null): void {
+    const waiting = this.awaiting.get(computerId) ?? [];
+    this.awaiting.delete(computerId);
+    for (const answer of waiting) answer();
   }
 
   private publish(): void {
@@ -191,6 +252,26 @@ export class ComputerResourceFeed {
   private now(): number {
     return (this.options.now ?? (() => performance.now()))();
   }
+}
+
+/**
+ * Whether crew work keeps the feed sampling with no screen asking: a
+ * crewmate's turn or background work on any computer, read as staying awake
+ * reads it (`crewWorkDevices`), a run this computer's load line holds, or a
+ * line that still needs the rounds' orders (`ComputerLoads.keepsAsking`): a
+ * work computer just heard from, one whose line lists a run or whose move
+ * order waits, or ended runs on any line, this computer's included, that the
+ * home has not kept. A task that only waits on the captain, a
+ * review or a check keeps nothing going, since each round starts the
+ * sampler's programs, such as `ps` and `vm_stat` on a Mac, every two seconds.
+ * A turn's start and end are task writes, so `onWork` hears both.
+ */
+export function crewAtWork(
+  crew: { workDevices(): readonly (string | null)[] },
+  line: { readonly active: boolean },
+  loads: { keepsAsking(): boolean },
+): boolean {
+  return line.active || loads.keepsAsking() || crew.workDevices().length > 0;
 }
 
 /** What a task change can move in a push: the computers and their declared runs, never a reading's or a run's age. */

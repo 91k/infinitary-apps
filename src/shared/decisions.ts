@@ -30,7 +30,7 @@ import { catalogEntry } from "./providers";
  * record as free-text `detail` - never as a typed answer field.
  */
 
-export const decisionModelIdSchema = z.literal("jev");
+export const decisionModelIdSchema = z.enum(["jev", "gemini"]);
 export type DecisionModelId = z.infer<typeof decisionModelIdSchema>;
 
 /**
@@ -65,6 +65,8 @@ export const decisionQuestionSchema = z.object({
   /** option id -> what that option means. Insertion order is serving order. */
   criteria: z.record(z.string().min(1), z.string().min(1)),
   abstain: z.string().min(1).optional(),
+  /** Include the abstention in native choices when inconsistent evidence is itself a confident finding. */
+  explicitAbstention: z.literal(true).optional(),
   /** The consumer's contract number for this question, e.g. `kc1`. */
   version: z.string().min(1),
   /**
@@ -75,6 +77,21 @@ export const decisionQuestionSchema = z.object({
    * `instructions` and `criteria` itself.
    */
   adapterInstruction: z.string().min(1).optional(),
+  /**
+   * The adapter lets a chat model reason in a few sentences before its
+   * answer, and reads the answer from the reply's last line alone. A native
+   * model answers its distribution as before.
+   */
+  reasoned: z.literal(true).optional(),
+  /**
+   * The prompt cache lifetime the adapter's Claude session writes for this
+   * question, in place of the client's own (one hour on a subscription
+   * within its plan's usage). A question asked many times a minute whose
+   * message changes on every ask reads back only its instruction, which a
+   * later ask within five minutes still finds (the action reviewer, issue
+   * #2123). Pi already writes five minutes; a native model has no cache.
+   */
+  promptCache: z.literal("5m").optional(),
 });
 export type DecisionQuestion = z.infer<typeof decisionQuestionSchema>;
 
@@ -159,6 +176,12 @@ export type DecisionCaller = {
    * question, as every existing use does.
    */
   together?: boolean;
+  /**
+   * With `together`, what the model works out in lines of its own before
+   * its answers, each starting "working:", such as whether a time falls in
+   * a range; the answers are read as before and the working is not kept.
+   */
+  working?: string;
 };
 
 /**
@@ -186,9 +209,33 @@ export const DECISION_MODEL_CATALOG = [
     /** Where the user's own key comes from, for the turn-on form. */
     keysUrl: "https://console.typesafe.ai/keys",
   },
+  {
+    id: "gemini",
+    // i18n-exempt: a model's name
+    name: "Gemini Decision 1",
+    // i18n-exempt: a maker's name
+    vendor: "Google",
+    endpoint: "https://generativelanguage.googleapis.com/v1beta/decisions",
+    model: "gemini-decision-1",
+    abstainBelow: 0.6,
+    keysUrl: "https://aistudio.google.com/api-keys",
+    /** The billed rate in dollars per million input tokens; a free-tier key is not charged. */
+    inputPrice: 0.1,
+  },
 ] as const;
 
 export type DecisionModelCatalogRow = (typeof DECISION_MODEL_CATALOG)[number];
+
+/**
+ * The catalog rows a view may offer: only the models the home sends. An older
+ * home never sends a row this build's catalog added, and its key call would
+ * refuse the id.
+ */
+export function offeredDecisionModels(
+  natives: readonly { readonly id: string }[],
+): DecisionModelCatalogRow[] {
+  return DECISION_MODEL_CATALOG.filter((row) => natives.some((native) => native.id === row.id));
+}
 
 export function decisionModelRow(id: DecisionModelId): DecisionModelCatalogRow {
   const row = DECISION_MODEL_CATALOG.find((entry) => entry.id === id);
@@ -316,6 +363,16 @@ export const DEFAULT_DECISIONS: DecisionsSettings = {
  * makes no claim on the vendor's behalf about what happens next.
  */
 export function decisionConsent(row: DecisionModelCatalogRow): DecisionConsentText {
+  // The app cannot tell a free-tier key from a billed one, so the Shared row
+  // warns that a free-tier key lets Google use what is sent.
+  if (row.id === "gemini") {
+    const words = { model: row.name, vendor: row.vendor, price: decisionPrice(row.inputPrice) };
+    return [
+      m.settingsDecisionsGoogleShared(words),
+      m.settingsDecisionsGoogleChoice(words),
+      m.settingsDecisionsGoogleCost(words),
+    ];
+  }
   return [
     `${row.name} (${row.vendor}) answers Infinitary's decision questions, like your other models. Questions can include task details, your replies, nearby conversation and code.`,
     `Turn off any use in the Decisions list, or remove ${row.name}.`,
@@ -336,14 +393,63 @@ export type DecisionRowState = z.infer<typeof decisionRowStateSchema>;
 export const decisionPinStateSchema = z.enum(["ready", "fallback", "held"]);
 export type DecisionPinState = z.infer<typeof decisionPinStateSchema>;
 
-/** A choice-capable classifier in a signed-in account's Pi catalog. */
+/** A System One decision model in a signed-in account's Pi catalog. */
 export const decisionOfferingSchema = z.strictObject({
   id: z.string(),
   name: z.string(),
+  /** Its maker, as the catalog names it. */
   vendor: z.string(),
   inputPrice: z.number(),
+  /**
+   * Its test question was refused on this home (`decision-checks.md`), and no
+   * later one passed; absent on an older home.
+   */
+  refused: z.literal(true).optional(),
 });
 export type DecisionOffering = z.infer<typeof decisionOfferingSchema>;
+
+/**
+ * What the one test question asked on a pick came to (`decision-checks.md`):
+ * `answered` turned the model on; `refused` and `unreachable` changed nothing,
+ * and `reason` is the short machine word for why.
+ */
+export const decisionCheckSchema = z.strictObject({
+  model: z.string(),
+  outcome: z.enum(["answered", "refused", "unreachable"]),
+  reason: z.string().optional(),
+});
+export type DecisionCheck = z.infer<typeof decisionCheckSchema>;
+
+/**
+ * The provider decision models whose test question was refused on this home,
+ * by provider: a settings row of its own, `decision-refusals`, so an older
+ * build reading the `decisions` row never meets a field it does not know.
+ */
+export const decisionRefusalsSchema = z.record(z.string().min(1), z.array(z.string().min(1)));
+export type DecisionRefusals = z.infer<typeof decisionRefusalsSchema>;
+
+/**
+ * A provider's decision models grouped by maker, makers A to Z; within one,
+ * a family's Latest alias (an id starting `~`) first, then by name.
+ */
+export function decisionModelGroups(
+  models: readonly DecisionOffering[],
+): { vendor: string; models: DecisionOffering[] }[] {
+  const byVendor = new Map<string, DecisionOffering[]>();
+  for (const model of models)
+    byVendor.set(model.vendor, [...(byVendor.get(model.vendor) ?? []), model]);
+  const order = (a: string, b: string) =>
+    a.localeCompare(b, "en", { sensitivity: "base", numeric: true });
+  return [...byVendor.entries()]
+    .sort(([a], [b]) => order(a, b))
+    .map(([vendor, group]) => ({
+      vendor,
+      models: group.sort(
+        (a, b) =>
+          Number(!a.id.startsWith("~")) - Number(!b.id.startsWith("~")) || order(a.name, b.name),
+      ),
+    }));
+}
 
 /** A provider's name as the provider catalog writes it. */
 export function decisionProviderName(provider: string): string {
@@ -357,9 +463,9 @@ export function decisionPrice(dollars: number): string {
 
 /**
  * The approval screen for a decision model reached through the person's own
- * account. It names the provider, the maker and what a call costs: a
- * subscription draws on its allowance at the model's list price, and an
- * account with an API key pays that price itself.
+ * account. It names the provider, the maker, the one test question turning it
+ * on asks, and what a call costs: a subscription draws on its allowance at
+ * the model's list price, and an account with an API key pays that price itself.
  */
 export function providerDecisionConsent(
   model: DecisionOffering,
@@ -380,6 +486,31 @@ export function providerDecisionConsent(
   ];
 }
 
+/** What a pick's test question came to, as the provider's model list says it; nothing once answered. */
+export function decisionCheckLine(
+  check: DecisionCheck,
+  model: Pick<DecisionOffering, "name">,
+  provider: string,
+): string | undefined {
+  const words = { model: model.name, provider: decisionProviderName(provider) };
+  if (check.outcome === "answered") return undefined;
+  if (check.outcome === "refused") return m.settingsDecisionsCheckRefused(words);
+  switch (check.reason) {
+    case "timeout":
+      return m.settingsDecisionsCheckTimeout(words);
+    case "unauthorized":
+      return m.settingsDecisionsCheckSignIn(words);
+    case "no-credit":
+      return m.settingsDecisionsCheckNoCredit(words);
+    case "rate-limited":
+      return m.settingsDecisionsCheckRateLimited(words);
+    case "overloaded":
+      return m.settingsDecisionsCheckBusy(words);
+    default:
+      return m.settingsDecisionsCheckUnreachable(words);
+  }
+}
+
 /** The Decisions row's line while a provider's decision model answers. */
 export function providerDecisionLine(
   model: Pick<DecisionOffering, "name">,
@@ -391,11 +522,26 @@ export function providerDecisionLine(
   });
 }
 
+/**
+ * What a decision model last answered, for the row's mono line. The row
+ * names the use and words each answer from the catalog
+ * (`decisionAnswerWords.ts`), never an option id.
+ */
 const lastAnswerSchema = z
-  .strictObject({ value: z.string(), tokens: z.number().int(), at: z.number() })
+  .strictObject({
+    /** The call's first option id, the only answer a view before `decision-last-use` reads. */
+    value: z.string(),
+    tokens: z.number().int(),
+    at: z.number(),
+    /** The use that asked (`DecisionUseId`); absent from a home before `decision-last-use`. */
+    use: z.string().optional(),
+    /** Every answer of that call, by the question's id in it, in the order asked. */
+    answers: z.array(z.strictObject({ question: z.string(), value: z.string() })).optional(),
+  })
   .nullable();
+export type DecisionLastAnswer = NonNullable<z.infer<typeof lastAnswerSchema>>;
 
-/** One enabled, signed-in provider whose catalog lists choice-capable decision models. */
+/** One enabled, signed-in provider whose catalog lists decision models. */
 export const decisionProviderViewSchema = z.strictObject({
   provider: z.string(),
   models: z.array(decisionOfferingSchema),
@@ -403,6 +549,8 @@ export const decisionProviderViewSchema = z.strictObject({
   consented: z.boolean(),
   /** The last answer while this provider's pick answers. */
   last: lastAnswerSchema,
+  /** The newest pick's test question on this provider, until another write; absent on an older home. */
+  check: decisionCheckSchema.optional(),
 });
 export type DecisionProviderView = z.infer<typeof decisionProviderViewSchema>;
 
@@ -451,13 +599,69 @@ export const decisionsViewSchema = z.strictObject({
       /** Whether the person has approved it on any approval screen. */
       consented: z.boolean(),
       /** The last answer this model gave, for the row's mono line. */
-      last: z
-        .strictObject({ value: z.string(), tokens: z.number().int(), at: z.number() })
-        .nullable(),
+      last: lastAnswerSchema,
     }),
   ),
 });
 export type DecisionsView = z.infer<typeof decisionsViewSchema>;
+
+/**
+ * The view as a home before `decision-last-use` drew it, for a view that
+ * reads each last answer strictly: its first option id alone. The same view
+ * when no last answer names its use.
+ */
+export function decisionsViewBeforeLastUse(view: DecisionsView): DecisionsView {
+  const rows = [
+    ...view.natives,
+    ...(view.providers ?? []),
+    ...(view.openrouter ? [view.openrouter] : []),
+  ];
+  if (rows.every((row) => !row.last || (row.last.use === undefined && !row.last.answers)))
+    return view;
+  const bare = <Row extends { last: DecisionLastAnswer | null }>(row: Row): Row =>
+    row.last
+      ? { ...row, last: { value: row.last.value, tokens: row.last.tokens, at: row.last.at } }
+      : row;
+  return {
+    ...view,
+    natives: view.natives.map(bare),
+    ...(view.providers ? { providers: view.providers.map(bare) } : {}),
+    ...(view.openrouter ? { openrouter: bare(view.openrouter) } : {}),
+  };
+}
+
+/**
+ * The view as a home before `decision-checks` drew it, for a view that reads
+ * it strictly: no refusal mark on a model and no test question's outcome.
+ */
+export function decisionsViewBeforeChecks(view: DecisionsView): DecisionsView {
+  if (!view.providers) return view;
+  return {
+    ...view,
+    providers: view.providers.map(({ check: _check, ...row }) => ({
+      ...row,
+      models: row.models.map(({ refused: _refused, ...model }) => model),
+    })),
+  };
+}
+
+/**
+ * The view as a home before `gemini-decision-model` drew it, for a view that
+ * reads the decision model ids strictly: a Gemini pick reads as auto and
+ * Gemini's row is left out. The same view when it names no Gemini.
+ */
+export function decisionsViewBeforeGemini(view: DecisionsView): DecisionsView {
+  const { answerer } = view.settings;
+  const picked = answerer.kind === "native" && answerer.id === "gemini";
+  if (!picked && view.natives.every((native) => native.id !== "gemini")) return view;
+  return {
+    ...view,
+    settings: picked
+      ? { ...view.settings, answerer: { kind: "adapted", offering: "auto" } }
+      : view.settings,
+    natives: view.natives.filter((native) => native.id !== "gemini"),
+  };
+}
 
 /**
  * The view as a home before `decision-providers` drew it, for a view that

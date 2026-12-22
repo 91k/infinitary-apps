@@ -8,8 +8,8 @@ The switch changes every amount in the tab together - readouts, bars, model rows
 The app remembers it; the tab opens in Estimated $ until the captain picks tokens.
 
 **Where it is also reported.**
-Under the header, when the Claude Code settings on the first mate's computer name a company's collector, one `--text-sm --fg-3` line names its host and says those settings ask for it: the crew's usage goes there (`settingsUsageReportsTo`), or only Claude work does (`settingsUsageReportsClaudeTo`).
-While that collector keeps failing, its first and latest failure a minute or more apart with no batch taken between them, the same line in `--warn` takes its place, says Claude work is not reaching that host, and says why: the host keeps turning the reports away (`settingsUsageReportingRefused`), the app cannot connect to it securely (`settingsUsageReportingSecure`), or the app cannot reach it (`settingsUsageReportingUnreachable`).
+Under the header, when the Claude Code settings on the first mate's computer name a company's collector, one `--text-sm --fg-3` line names its host and says those settings ask for it: the crew's usage goes there (`settingsUsageReportsTo`), or, as a core from an older build still says, only Claude work does (`settingsUsageReportsClaudeTo`).
+While that collector keeps failing, its first and latest failure a minute or more apart with no batch taken between them, the same line in `--warn` takes its place, says the crew's usage is not reaching that host, and says why: the host keeps turning the reports away (`settingsUsageReportingRefused`), the app cannot connect to it securely (`settingsUsageReportingSecure`), or the app cannot reach it (`settingsUsageReportingUnreachable`).
 The first two end by pointing the captain to the reporting settings their company gave them.
 It names no certificate or connection detail, and leaves when the collector takes the work again.
 When the captain has added a reporting connection in Settings → Intelligence, a second `--text-sm --fg-3` line under the company line or its warning names that connection's host (`settingsUsageReportsConnectionTo`); it shows alone when there is no company collector.
@@ -17,6 +17,7 @@ From its first send that does not get through until one does, that line in `--wa
 
 **Filters.**
 Under the header, a row of two labeled selects in `--text-sm` on `--bg-2` with a `--line-1` hairline and `--radius-m`: Period (Last 7 days, Last 30 days, All recorded time) and Work (All work, Task work, First mate, Other work), then the dates in `--fg-3`: "Sep 6–Oct 5 · Local dates", or "Since Sep 6 · Local dates" for all time.
+From the first finished task the row ends, on the right, with a secondary small "Wrapped" button led by Wrapped's mark, which opens the Wrapped view (`Wrapped.prompt.md`); the milestone strip holds no button.
 They open at Last 30 days and All work every time.
 
 **Readouts.**
@@ -52,7 +53,7 @@ A `details` "Values" holds each local day's window as a table: Local date, Media
 **Tokens per model and Where it went.**
 Two columns, the models wider; in a narrow window they stack.
 Each is an `h3` with the unit on the right ("Tokens per model", or "Estimated dollars per model") and rows apart by space, never by rules (FI3-993: "too many lines"): a name in `--fg-1`, a `--fg-3` line under it, the mono value at the right, and for a model a 3 px `--fg-3` bar on a `--bg-3` track across the whole row, scaled to the largest.
-A model's name is a button that turns `--accent` on hover and while its details are open; its line is the provider, with "· Recorded model" for older records.
+A model's name is a button that turns `--accent` on hover and while its details are open; its line is the provider, with "· Recorded model" for older records, and in Estimated $ a model with recorded tokens but nothing priced adds " · 428.20M tokens recorded, no price" after the provider.
 Models sort by the unit shown, a model with no value in it last.
 Where it went lists the first mate ("Your conversation") first whenever the work includes it, reading "No activity" when it has no record.
 Then each project: its name as an `h4` in `--text-sm --fg-1` with the mono subtotal at the right over a `--text-xs --fg-3` "Subtotal", and beneath it, indented by `--space-3`, a `--fg-2` row for each kind of work - Plans, Research, Issue reproduction, Implementation, Fixes, Maintenance, Reviews, Other task work - never repeating the project's name.
@@ -75,10 +76,11 @@ The stops are 1, 10, 25 and 50 finished tasks; before the first it reads "No tas
 It rewards finished work only: no streak, score, notification, target or anything about spending.
 
 **Recent tasks.**
-Under the milestones: an `h3` "Recent tasks" with the unit on the right, then `--fg-3` "Newest tasks first · Amounts in the selected period" and, in tokens, "Input excludes cached tokens.
+Under the milestones: an `h3` "Recent tasks" with a labeled Sort picker and the unit on the right, then `--fg-3` "Amounts in the selected period" and, in tokens, "Input excludes cached tokens.
 Total counts each category once."
 (in dollars "Category estimates use recorded prices only.
 Their coverage can differ from the total.").
+The picker offers Newest and Highest cost; it begins at Newest and keeps the selection while this Usage tab stays open.
 A `--text-xs --fg-3` head row names the columns: Task, Input, Output, Cache read, Cache write, Total.
 Each task is a row apart by space: its title in `--fg-1`, "Website · " and the mono key in `--fg-3`, and "Created Oct 5, 3:12 PM" in `--fg-3`, beside five mono figures at the right, the Total in `--fg-1` weight 500 and the rest in `--fg-2`.
 Tokens are written in full, "6,800,000"; a category no record reported reads "Not available", one some records reported carries "1 of 2 records" under it in `--text-xs --fg-3`, and a `--text-xs --fg-3` line across the row says what the figures leave out ("The total counts recorded tokens only; some categories were not reported.", "No estimate here is split by category.").

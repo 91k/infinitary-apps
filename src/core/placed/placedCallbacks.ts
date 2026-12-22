@@ -1,16 +1,9 @@
-import {
-  closeSync,
-  mkdirSync,
-  openSync,
-  renameSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-  writeSync,
-} from "node:fs";
+import { mkdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { HERE } from "@shared/deviceNames";
 import type { InvokeRequest, WorkInvokeChannel } from "@shared/ipc";
+import { withAppToolWords } from "../axi/appToolWords";
+import { type FilePiece, writePiece } from "../files/pieces";
 import { isIntegrationAnswer } from "../integrations";
 import { cardMutationText } from "../orchestrator/cardMutationText";
 import { type AppPaths, crewmateCardPicturesDir, crewmateHandoverDir } from "../paths";
@@ -53,7 +46,18 @@ export type CallingTask = {
   live(): Promise<PlacedSession>;
 };
 
-export async function answerCall(
+/** Its refusals speak in the words the task's conversation names the app's tools in. */
+export function answerCall(
+  reach: CallbackReach,
+  placed: CallingTask,
+  channel: WorkInvokeChannel,
+  request: Record<string, unknown>,
+): Promise<unknown> {
+  const words = reach.host()?.appToolWordsOf?.(placed.task) ?? "tools";
+  return withAppToolWords(words, () => answerInWords(reach, placed, channel, request));
+}
+
+async function answerInWords(
   reach: CallbackReach,
   placed: CallingTask,
   channel: WorkInvokeChannel,
@@ -76,11 +80,16 @@ export async function answerCall(
       );
     case "inf:work:typeface":
       return typeface(reach.paths, placed.task, request as InvokeRequest<"inf:work:typeface">[0]);
+    // The task's record is the home's; a task closed or not yet known shows its command alone.
+    case "inf:work:task-command-facts": {
+      const { command } = request as InvokeRequest<"inf:work:task-command-facts">[0];
+      // Still starting, it has no task record to read: the bare command there shows its verbs.
+      return { facts: reach.host()?.taskCommandFacts?.(placed.task, command) ?? {} };
+    }
     case "inf:work:job-exit": {
       const { exit } = request as InvokeRequest<"inf:work:job-exit">[0];
       const host = reach.host();
       if (!host) throw new NotHeldHere(`${HERE.This} is still starting.`);
-      placed.ledger.begin(channel, request);
       host.jobExit(placed.task, { ...exit, ownerId: placed.task });
       return { ok: true };
     }
@@ -137,6 +146,49 @@ export async function answerCall(
     case "inf:work:speed": {
       const { model } = request as InvokeRequest<"inf:work:speed">[0];
       return (await callbacks?.requestedSpeed?.(model)) ?? "standard";
+    }
+    // A call nobody here can decide does not run.
+    case "inf:work:action-gate": {
+      const { action, approval } = request as InvokeRequest<"inf:work:action-gate">[0];
+      const gate = callbacks?.actionGate ?? missing();
+      return await gate(action, undefined, approval);
+    }
+    // The list as it stands; a session served no search here hears every row off.
+    case "inf:work:web-search-choice":
+      return (
+        callbacks?.webSearchChoice?.() ?? {
+          choice: { codex: false, claude: false, exa: false },
+          models: {},
+        }
+      );
+    // The home sends it, since only the home keeps the service's key.
+    case "inf:work:web-search-service": {
+      const { service, query } = request as InvokeRequest<"inf:work:web-search-service">[0];
+      return (
+        (await callbacks?.onWebSearchService?.(service, query)) ?? {
+          searched: false,
+          sources: [],
+          // i18n-exempt: served to a crewmate model
+          failure: "it is off in Settings",
+        }
+      );
+    }
+    case "inf:work:web-search-usage": {
+      const { accountId, model, usage } = request as InvokeRequest<"inf:work:web-search-usage">[0];
+      callbacks?.onWebSearchUsage?.({
+        ...(accountId ? { accountId } : {}),
+        ...(model ? { model } : {}),
+        usage,
+      });
+      return { ok: true };
+    }
+    // The switch as it stands; a session served no picture tool here hears it off.
+    case "inf:work:image-choice":
+      return callbacks?.imageChoice?.() ?? { choice: { codex: false } };
+    case "inf:work:image-usage": {
+      const { accountId, model, usage } = request as InvokeRequest<"inf:work:image-usage">[0];
+      callbacks?.onImageUsage?.({ accountId, model, usage });
+      return { ok: true };
     }
     case "inf:work:check-change": {
       if (!reach.takesCheckDeclarations(placed.deviceId))
@@ -270,13 +322,13 @@ function typeface(
  * file; the last piece makes it the recording its poster names, so a card
  * never names one this Mac holds only part of.
  */
-function recordingPiece(
+async function recordingPiece(
   paths: AppPaths,
   task: string,
   request: InvokeRequest<"inf:work:media">[0],
-): { ok: true } {
+): Promise<{ ok: true }> {
   const { dir, file } = cardFile(paths, task, request, "recording");
-  const piece = writePiece(dir, file, request, "recording");
+  const piece = await receivePiece(dir, file, request, "recording");
   if (piece.last) renameSync(piece.partial, file);
   return { ok: true };
 }
@@ -294,7 +346,7 @@ async function handoverPiece(
 ): Promise<{ ok: true }> {
   const dir = crewmateHandoverDir(paths, task);
   const file = join(dir, request.file);
-  const piece = writePiece(dir, file, request, "handed file", { dir: 0o700, file: 0o600 });
+  const piece = await receivePiece(dir, file, request, "handed file", { dir: 0o700, file: 0o600 });
   if (!piece.last) return { ok: true };
   if (
     statSync(piece.partial).size !== request.size ||
@@ -309,29 +361,20 @@ async function handoverPiece(
 
 /**
  * One piece of a file sent in pieces, written at its offset in the file's
- * `.partial` beside it in `dir` (made new by the first piece, with `modes`
- * when given); answers whether it was the last, which the caller turns into
- * the file. A piece that runs past the file's size is refused before
- * anything is written.
+ * `.partial` beside it in `dir` (`writePiece`); the first piece starts the
+ * partial over, made with `modes` when given. Answers whether the file is
+ * whole, which the caller turns into the file.
  */
-function writePiece(
+async function receivePiece(
   dir: string,
   file: string,
-  request: { data: string; offset: number; size: number },
+  request: FilePiece,
   what: string,
   modes?: { dir: number; file: number },
-): { partial: string; last: boolean } {
-  const piece = Buffer.from(request.data, "base64");
-  if (request.offset + piece.length > request.size)
-    throw new Error(`That piece runs past the ${what}'s end.`);
+): Promise<{ partial: string; last: boolean }> {
   mkdirSync(dir, { recursive: true, ...(modes ? { mode: modes.dir } : {}) });
   const partial = `${file}.partial`;
-  const flags = request.offset === 0 ? "w" : "r+";
-  const handle = modes ? openSync(partial, flags, modes.file) : openSync(partial, flags);
-  try {
-    writeSync(handle, piece, 0, piece.length, request.offset);
-  } finally {
-    closeSync(handle);
-  }
-  return { partial, last: request.offset + piece.length === request.size };
+  if (request.offset === 0) rmSync(partial, { force: true });
+  const { complete } = await writePiece(partial, request, what, modes?.file);
+  return { partial, last: complete };
 }

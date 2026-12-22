@@ -1,4 +1,6 @@
 {
+  "projectsAddressDiffers": "このプロジェクトのフォルダに、保存済みとは異なるアドレスが見つかりました。",
+  "projectsAddressKept": "変更を適用するまで、プロジェクトは保存済みのアドレスのままです。",
   "projectsContributionBuildLocally": {
     "plural": "count",
     "other": "{project} のタスク{count}件は、プルリクエストを作らずにローカルで作業するようになりました。"
@@ -44,7 +46,63 @@
     "plural": "count",
     "other": "未完了のタスク{count}件が {project} に加わります。キーはそのままです："
   },
+  "projectsMovePanels": {
+    "plural": "count",
+    "other": "移動するリポジトリのファイルにあるパネル{count}件は、オフの状態で {project} に入ります。表示するには、そちらでそれぞれもう一度追加してください。"
+  },
+  "projectsMoveRunbooks": {
+    "plural": "count",
+    "other": "移動するリポジトリのファイルにあるランブック{count}件は、オフの状態で {project} に入ります。使うには、そちらでそれぞれもう一度追加してください。"
+  },
   "projectsMoveTitleInto": "{repositories} を {project} に移動しますか？",
   "projectsMoveTitleOwn": "{repositories} を単独のプロジェクトに移動しますか？",
-  "projectsSetupLeftFolder": "フォルダがまだプロジェクトのフォルダに残っているので、追加するともう一度クローンせずにそのフォルダをリンクします。"
+  "projectsPickerAll": "すべてのプロジェクト",
+  "projectsPickerCancel": "キャンセル",
+  "projectsPickerClear": "クリア",
+  "projectsPickerCount": {
+    "plural": "count",
+    "other": "{total} 件中 {count} 件を選択"
+  },
+  "projectsPickerList": "プロジェクト",
+  "projectsPickerNoMatch": "一致するプロジェクトはありません",
+  "projectsPickerNone": "プロジェクトを 1 つ以上選んでください",
+  "projectsPickerSave": "保存",
+  "projectsPickerSearch": "名前またはキーで検索",
+  "projectsPickerSelectShown": "表示中をすべて選択",
+  "projectsPickerSelected": "選んだプロジェクト",
+  "projectsSetupBatchAdd": "プロジェクトを追加",
+  "projectsSetupBatchLead": "一等航海士がこれらのプロジェクトの追加を求めています。スキップしたいもののチェックを外すか、行を開いて設定を変更してください。「プロジェクトを追加」をクリックするまで、何も変更されません。",
+  "projectsSetupBatchListLegend": "追加するプロジェクト",
+  "projectsSetupBatchSuggested": "提案",
+  "projectsSetupBatchTitle": {
+    "plural": "count",
+    "other": "{count}件のプロジェクトを追加しますか？"
+  },
+  "projectsSetupBatchWork": "追加されると、一等航海士は次の作業を開始します: {work}",
+  "projectsSetupDeliveryDirectPr": "プルリクエスト",
+  "projectsSetupDeliveryLocalOnly": "ローカルマージ",
+  "projectsSetupDeliveryQueuePr": "一括プルリクエスト",
+  "projectsSetupLeftFolder": "フォルダがまだプロジェクトのフォルダに残っているので、追加するともう一度クローンせずにそのフォルダをリンクします。",
+  "projectsSetupPanels": {
+    "plural": "count",
+    "other": "このファイルからパネルが{count}件加わり、オフの状態で届きます。設定のパネルでそれぞれオンにできます。"
+  },
+  "projectsSetupRunbooks": {
+    "plural": "count",
+    "other": "このファイルからランブックが{count}件加わり、オフの状態で届きます。設定のランブックでそれぞれオンにできます。"
+  },
+  "projectsSetupWorkLead": "「開始」をクリックすると {name} がプロジェクトに追加され、乗組員が作業を始めます。「開始」をクリックするまで、何も変更されません。",
+  "projectsSetupWorkLeadInto": "「開始」をクリックするとリポジトリ {name} が {project}（キー {key}）に追加され、乗組員が作業を始めます。「開始」をクリックするまで、何も変更されません。",
+  "projectsSetupWorkStart": "開始",
+  "projectsSetupWorkSuggested": "提案された設定 · {delivery} · {autonomy} · {care}",
+  "projectsSetupWorkTitleClone": "{name} のクローンで「{work}」を始めますか？",
+  "projectsSetupWorkTitleFolder": "{name} で「{work}」を始めますか？",
+  "projectsSetupWorkTitleNew": "新しいプロジェクトで「{work}」を始めますか？",
+  "projectsTagCount": {
+    "plural": "count",
+    "other": "{count} 件のプロジェクト"
+  },
+  "projectsTagTitle": "{projects} でのみ表示",
+  "projectsWorkingBranchMissing": "{branch} はこのプロジェクトがある場所のブランチではないため、そこから作業を始められません。",
+  "projectsWorkingBranchUpdate": "新しい作業を {branch} から始める前に、{name} を更新する必要があります。"
 }

@@ -52,6 +52,25 @@ export const forgeServerViewSchema = z
   .strict();
 export type ForgeServerView = z.infer<typeof forgeServerViewSchema>;
 
+export const commitIdentitySchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1)
+      .max(200)
+      .regex(/^[^<>\p{Cc}]+$/u)
+      .refine((name) => !/^[.,:;"']|[.,:;"']$/.test(name)),
+    email: z.string().trim().max(254).email(),
+  })
+  .strict();
+export const connectionIdentityViewSchema = z.union([
+  commitIdentitySchema,
+  z.literal("unreadable"),
+  z.null(),
+]);
+export type CommitIdentity = z.infer<typeof commitIdentitySchema>;
+
 export const forgeSignInViewSchema = z
   .object({
     /** The host name the sign-in is for, lower case ("github.com"). */
@@ -61,6 +80,8 @@ export const forgeSignInViewSchema = z
     /** Who the host says the person is; null until it has answered once. */
     login: z.string().max(100).nullable(),
     state: forgeSignInStateSchema,
+    commitIdentity: connectionIdentityViewSchema.optional(),
+    identityRevision: z.string().length(64).optional(),
     /** How many of the person's projects live on this host. */
     projects: z.number().int().nonnegative(),
     /** When the sign-in was made. */
@@ -446,16 +467,22 @@ export function notSignedInText(name: string, host: string): string {
   return name === host ? `Not signed in to ${host}` : `Not signed in to ${name} (${host})`;
 }
 
-/** The one host card for a sign-in the host refused: a singleton per host. */
-export function forgeSignInCardId(host: string): string {
-  return `card-forge-${host}`;
+/**
+ * The one host card for a sign-in where projects live: a singleton per host
+ * on each computer, the home's own when `deviceId` is absent.
+ */
+export function forgeSignInCardId(host: string, deviceId?: string): string {
+  return ["card-forge", host, deviceId].filter((part) => part !== undefined).join("-");
 }
 
 /**
  * The sign-in card's title: "Sign in to GitHub again" for a sign-in the host
- * refused, "Sign in to GitHub" for a task waiting on one never made.
+ * refused, "Sign in to GitHub" for a task waiting on one never made, and
+ * "Sign in to GitHub on Mac mini" for one a computer that runs work needs
+ * (`where`, `wordedPlace`).
  */
-export function forgeSignInTitle(name: string, reauth = true): string {
+export function forgeSignInTitle(name: string, reauth = true, where?: string): string {
+  if (where) return `${forgeSignInTitle(name, false)} ${where}`;
   return reauth ? `Sign in to ${name} again` : `Sign in to ${name}`;
 }
 

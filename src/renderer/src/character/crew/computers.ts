@@ -26,7 +26,7 @@ import {
   type OrbitFrame,
   type PacketDirection,
 } from "./orbit";
-import { outerPlaneRadius } from "./orbitalPlanes";
+import { formationRadius } from "./orbitalPlanes";
 
 export const HOME_COMPUTER = HOME_GROUP;
 export const COMPUTERS_PER_PAGE = 6;
@@ -120,7 +120,7 @@ export class ComputerOrbits extends CrewOrbit {
   /** The board's programs, and the computers each is drawn on. */
   private programList: readonly Program[] = [];
   private programAt = new Map<string, readonly string[]>();
-  /** Grouping by project, when Settings asks for it (./crewGroups.ts); null groups by computer. */
+  /** Grouping by project or not at all, when Appearance asks for it (./crewGroups.ts); null groups by computer. */
   private grouping: CrewGroupingInput | null = null;
   /** The board's own reading, which alone says a closing crewmate's row has gone (`groupOf`). */
   private boardProjectOf: CrewGroupingInput["projectOf"] = () => undefined;
@@ -135,11 +135,12 @@ export class ComputerOrbits extends CrewOrbit {
   }
   /** Whether the crew sit by project now: chosen, and the board names its projects. */
   get byProject(): boolean {
-    return this.plan !== null;
+    return this.plan !== null && !this.plan.none;
   }
   /**
-   * Group the crew by project, or by computer with null. Each crewmate whose
-   * group changes moves at once, as a late placement does (`relocate`).
+   * Group the crew by project or not at all, or by computer with null. Each
+   * crewmate whose group changes moves at once, as a late placement does
+   * (`relocate`).
    */
   setGrouping(grouping: CrewGroupingInput | null): void {
     this.boardProjectOf = grouping?.projectOf ?? (() => undefined);
@@ -246,13 +247,15 @@ export class ComputerOrbits extends CrewOrbit {
     return placed;
   }
   /**
-   * The group a crewmate sits in: its computer's, or while grouping by
-   * project its project's, unless its computer is away (./crewGroups.ts).
+   * The group a crewmate sits in: its computer's, while grouping by project
+   * its project's, or with no grouping the first mate's ring, unless its
+   * computer is away (./crewGroups.ts).
    * Every seat, route and name reads this; reach reads `computerOf`.
    */
   groupOf(id: string): string {
     if (!this.plan || !this.grouping) return this.computerOf(id);
     const crew = this.groupCrew(id);
+    if (this.plan.none) return groupOf(this.plan, this.grouping, crew);
     // A closing task's board row goes before its fall home starts, so a
     // crewmate the board named once and stops naming keeps the group it sits
     // in, the first mate's ring included, and falls home from there instead of
@@ -318,7 +321,8 @@ export class ComputerOrbits extends CrewOrbit {
         .map((project) => ({ id: PROJECT_GROUP + project.id, name: project.name }));
       // The first mate's ring holds crew from every computer now, so it takes
       // the name of the middle project sitting there, or none (the captain's
-      // answer on the review of INF-6955's build).
+      // answer on the review of INF-6955's build); with no grouping it has no
+      // middle project, so no name.
       const projectOf = this.grouping?.projectOf;
       const seated = this.present().some(
         (id) => this.groupOf(id) === HOME_COMPUTER && projectOf?.(id) === this.plan?.middle,
@@ -375,9 +379,9 @@ export class ComputerOrbits extends CrewOrbit {
       const computer = this.groupOf(id);
       crewed.set(computer, (crewed.get(computer) ?? 0) + 1);
     }
-    const homeEdge = outerPlaneRadius(crewed.get(HOME_COMPUTER) ?? 0) + CLUSTER_LAYOUT.glyphPx;
+    const homeEdge = formationRadius(crewed.get(HOME_COMPUTER) ?? 0) + CLUSTER_LAYOUT.glyphPx;
     const radiusOf = (id: string) =>
-      outerPlaneRadius(crewed.get(id) ?? 0) * CLUSTER_LAYOUT.sizeShare;
+      formationRadius(crewed.get(id) ?? 0) * CLUSTER_LAYOUT.sizeShare;
     const seated = this.pagePeers().filter((peer) => (crewed.get(peer.id) ?? 0) > 0);
     const targets = new Map<string, { x: number; y: number; radius: number }>();
     const wing = (list: typeof seated, side: 1 | -1) => {
@@ -440,7 +444,7 @@ export class ComputerOrbits extends CrewOrbit {
     const [home, ...peers] = this.computers();
     const out: ComputerCluster[] = [];
     if (home) {
-      const radius = outerPlaneRadius(super.present().length);
+      const radius = formationRadius(super.present().length);
       out.push({ ...home, x: 0, y: 0, labelY: 224, radius });
     }
     for (const peer of peers) {
@@ -737,6 +741,12 @@ export class ComputerOrbits extends CrewOrbit {
       if (computer.id === HOME_COMPUTER) continue;
       const local = this.local(computer.id);
       const count = local.model.present().length;
+      const glyph =
+        count > CLUSTER_LAYOUT.crowdedCrew
+          ? CLUSTER_LAYOUT.crowdedGlyphPx
+          : CLUSTER_LAYOUT.crewGlyphPx;
+      // The galaxy's arms read their room against the cluster's own glyph on screen.
+      local.model.fleet.glyph = { px: glyph, share: CLUSTER_LAYOUT.sizeShare };
       const delta = Math.max(0, now - local.last);
       local.last = now;
       if (computer.reachable) {
@@ -772,6 +782,20 @@ export class ComputerOrbits extends CrewOrbit {
             y: p.y + dy,
             nodes: p.nodes.map((n) => ({ ...n, x: n.x + dx, y: n.y + dy })),
           })),
+          ...(frame.galaxy
+            ? {
+                galaxy: {
+                  ...frame.galaxy,
+                  // Dimmed with its crew: what an unreachable computer shows is last known.
+                  dust: frame.galaxy.dust.map((d) => ({
+                    ...d,
+                    x: d.x + dx,
+                    y: d.y + dy,
+                    alpha: d.alpha * 0.45,
+                  })),
+                },
+              }
+            : {}),
         };
       }
       const visible = clusters.some((c) => c.id === computer.id);
@@ -787,12 +811,12 @@ export class ComputerOrbits extends CrewOrbit {
         crew: frame.crew.map((c) => ({
           ...c,
           computerId: computer.id,
-          // The glyphs keep their size, with home's depth cue: nearer is larger.
+          // The glyphs keep their size, with home's depth cue: nearer is
+          // larger, shrinking only as the large fleet's galaxy arms fill.
           size:
-            (count > CLUSTER_LAYOUT.crowdedCrew
-              ? CLUSTER_LAYOUT.crowdedGlyphPx
-              : CLUSTER_LAYOUT.crewGlyphPx) *
-            (0.84 + 0.32 * c.depth),
+            glyph *
+            (0.84 + 0.32 * c.depth) *
+            (c.galaxy ? local.model.fleet.glyphShare(c.plane ?? 0, c.galaxy.blend) : 1),
           ...(!computer.reachable
             ? {
                 work: 0,
@@ -826,6 +850,14 @@ export class ComputerOrbits extends CrewOrbit {
       packets: frames.flatMap((f) => f.packets),
       programs: frames.flatMap((f) => f.programs),
       starJoins: frames.flatMap((f) => f.starJoins ?? []),
+      ...(frames.some((f) => f.galaxy)
+        ? {
+            galaxy: {
+              blend: Math.max(...frames.map((f) => f.galaxy?.blend ?? 0)),
+              dust: frames.flatMap((f) => f.galaxy?.dust ?? []),
+            },
+          }
+        : {}),
       links: [
         ...frames.flatMap((f) => f.links),
         ...this.acrossLinks(frames.flatMap((f) => f.crew)),

@@ -1,5 +1,29 @@
 ---
-source: 16b2c5123e362abc
+source:
+  start:
+    "5750201927aca9d7"
+  "#a-change-to-a-project":
+    "89232d6daceb8748"
+  "#a-question-answered":
+    "874d102d02fd1a48"
+  "#a-plan-before-building":
+    "5e49c9f051684600"
+  "#research":
+    "906ba319089d713f"
+  "#a-schedule":
+    "09b345b0f338b280"
+  "#a-panel":
+    "77e772fef5b107b7"
+  "#a-subject-learned-across-days":
+    "7c1f1eb180129934"
+  "#a-small-project-for-fun":
+    "4ce25f7942517b2e"
+  "#a-look-at-a-computer-under-strain":
+    "902958c7348accca"
+  "#a-job-kept-running":
+    "cc1604b082ef3e64"
+  "#the-guidance-behind-these":
+    "13640fdeeae2b303"
 title: O que você pode pedir
 description: Os tipos de pedido que seu imediato e sua tripulação assumem, com um exemplo de cada e o que volta para você.
 ---
@@ -37,6 +61,8 @@ Veja [Cartões e decisões](/pt-br/cards-and-decisions/).
 Um tripulante lê seu projeto e traz o plano em um cartão.
 Ele só pergunta as decisões que cabem a você e diz o que ele mesmo decidiu.
 Antes de o cartão aparecer, ele compara o plano com o que seu projeto já faz, com o trabalho concluído ou em andamento e com suas escolhas anteriores, e recolhe o que encontrou em uma parte chamada “Como isto se encaixa”.
+Qualquer cartão que recomende começar, arquivar ou pular uma mudança faz o mesmo, e diz à vista quando a mudança não desfaz nenhuma das suas escolhas anteriores.
+Um cartão que recomenda a favor ou contra uma mudança diz ao lado da recomendação quão grave é o problema, e o que você e outras pessoas notariam, perderiam ou arriscariam se você a seguir.
 **Aprovar e construir** começa o trabalho, e **Salvar e adiar** guarda o plano para depois.
 
 Peça um protótipo ou um esboço, e o cartão traz uma prévia que você pode experimentar e ajustar antes de qualquer coisa ser construída.
@@ -81,8 +107,8 @@ Depois da sua primeira rodada concluída, o assunto ganha um painel com sua meta
 
 “Faça um joguinho em que um gato pega peixes caindo.”
 
-Seu imediato o monta como um projeto próprio, em um cartão em que você pressiona **Adicionar projeto**.
-Ele propõe manter o projeto neste computador e deixar o trabalho terminado ser mesclado sem perguntar.
+Seu imediato o monta como um projeto próprio, em um cartão que coloca o seu pedido em destaque e recolhe as configurações sugeridas em uma linha até você pressionar **Iniciar**.
+Ele propõe manter o projeto no computador onde seu imediato mora e deixar o trabalho terminado ser mesclado sem perguntar.
 O tripulante o constrói como uma página da web simples, que abre sem instalar nada.
 Ele joga o jogo primeiro e depois traz uma nota com uma imagem e um botão **Abrir**.
 

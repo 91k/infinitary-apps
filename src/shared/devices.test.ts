@@ -1,13 +1,19 @@
 import { describe, expect, it } from "vitest";
+import { deviceJoinedOnlySaid } from "./deviceJoined";
+import { placesAs } from "./deviceNames";
 import {
+  approvesSecretUses,
   buildPairingLink,
   deviceControls,
   deviceJoinedLine,
   deviceLabel,
+  deviceLabelSaid,
   deviceMayBe,
   deviceNameSchema,
   deviceRunsWork,
+  deviceSystemSchema,
   deviceWords,
+  isPhone,
   linkDialingFirst,
   namesInWords,
   type PairingLink,
@@ -16,9 +22,12 @@ import {
   STARTUP_CONNECTING_MS,
   servedAwayWord,
   splitDialAddress,
+  systemRunsWork,
+  wordedDeviceLabel,
 } from "./devices";
-import { currentLanguage, setCurrentLanguage } from "./i18n/current.ts";
+import { currentLanguage, inLanguage, setCurrentLanguage } from "./i18n/current.ts";
 import * as m from "./i18n/messages.generated.ts";
+import { englishOf, said, wordSaid } from "./i18n/said";
 
 const link: PairingLink = {
   kind: "view",
@@ -26,6 +35,20 @@ const link: PairingLink = {
   key: "k".repeat(43),
   code: "c".repeat(43),
 };
+
+// The device switches plan and Windows Hello approval require control on every eligible desktop.
+it.each(["macos", "windows"] as const)(
+  "allows %s Secrets approval only while it controls",
+  (system) => {
+    const work = { on: true };
+    expect(
+      approvesSecretUses({ kind: "mac", system, abilities: { control: { on: true }, work } }),
+    ).toBe(true);
+    expect(
+      approvesSecretUses({ kind: "mac", system, abilities: { control: { on: false }, work } }),
+    ).toBe(false);
+  },
+);
 
 describe("the pairing link", () => {
   it("reads back exactly what the home wrote, for any address a device can dial", () => {
@@ -131,6 +154,28 @@ describe("the words for a device", () => {
     expect(namesInWords(["website", "api", "docs"])).toBe("website, api and docs");
   });
 
+  // Asked for: in every shipped language, another user on this Mac reads as
+  // "Running as Builder" in that language, in the window and in saved lines.
+  it("words another user on this Mac in the reader's language, and keeps any other name as it is", () => {
+    const renamed = { ...builder, name: "Build box", ownName: "MacBook Pro" };
+    expect(inLanguage("de", () => [builder, mini, renamed].map(wordedDeviceLabel))).toEqual([
+      "Läuft als Builder",
+      "Mac mini",
+      "Build box",
+    ]);
+    expect(inLanguage("ko", () => wordedDeviceLabel(builder))).toBe("Builder(으)로 실행");
+    expect(inLanguage("en", () => wordedDeviceLabel(builder))).toBe("Running as Builder");
+  });
+
+  it("saves the label in a line as a fact, worded where the line is read", () => {
+    const line = said("devicesRestarted", { device: deviceLabelSaid(builder) });
+    expect(englishOf(line)).toBe("Infinitary on Running as Builder started again.");
+    expect(inLanguage("de", () => wordSaid(line))).toBe(
+      "Infinitary auf Läuft als Builder wurde neu gestartet.",
+    );
+    expect(deviceLabelSaid(mini)).toBe("Mac mini");
+  });
+
   it("says what a computer that runs work has once it joined", () => {
     expect(deviceJoinedLine({ ...mini, found: { git: true, claudeCode: true } })).toBe(
       "Mac mini joined your devices. It has git and Claude Code, and no sign-ins yet.",
@@ -224,5 +269,51 @@ describe("a computer's away word served to a model", () => {
     } finally {
       setCurrentLanguage(was);
     }
+  });
+});
+
+// An Android phone is a phone, as an iPhone is.
+describe("an Android phone (android-system)", () => {
+  it("is a system a device may say, a phone that only controls", () => {
+    expect(deviceSystemSchema.safeParse("android").success).toBe(true);
+    expect(isPhone({ system: "android" })).toBe(true);
+    expect(isPhone({ system: "ios" })).toBe(true);
+    expect(systemRunsWork("android")).toBe(false);
+  });
+
+  it("leaves a computer and a device that never said its system as they were", () => {
+    for (const system of ["macos", "linux", "windows"] as const) {
+      expect(isPhone({ system })).toBe(false);
+      expect(systemRunsWork(system)).toBe(true);
+    }
+    expect(isPhone({})).toBe(false);
+    expect(systemRunsWork(undefined)).toBe(true);
+  });
+});
+
+/**
+ * docs/i18n.md, "Saved facts": a line the first mate's computer says of itself
+ * saves this computer as a place, so a computer that controls it names the
+ * first mate's computer, in its own language (the joined line of a computer
+ * added with one switch off, docs/devices.md, "Choosing what it can do").
+ */
+describe("the joined line of a computer added with one switch on", () => {
+  const fact = deviceJoinedOnlySaid({ name: "Mac mini", can: "control", reachedOn: "local" });
+
+  it("names this computer where the first mate lives", () => {
+    expect(wordSaid(fact)).toBe(
+      "Mac mini joined. It can control your first mate and takes no work. Your first mate's tasks and conversation stay on this computer. It reached this computer on this network.",
+    );
+  });
+
+  it("names the first mate's computer on a computer that controls it, in that computer's language", () => {
+    expect(wordSaid(placesAs(fact, "MacBook Pro"))).toBe(
+      "Mac mini joined. It can control your first mate and takes no work. Your first mate's tasks and conversation stay on MacBook Pro. It reached MacBook Pro on this network.",
+    );
+    inLanguage("de", () => {
+      expect(wordSaid(placesAs(fact, "MacBook Pro"))).toBe(
+        "Mac mini ist beigetreten. Er kann deinen ersten Offizier steuern und übernimmt keine Arbeit. Die Aufgaben und die Unterhaltung deines ersten Offiziers bleiben auf MacBook Pro. Er hat sich in diesem Netzwerk mit MacBook Pro verbunden.",
+      );
+    });
   });
 });

@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
+import { savedScope } from "@shared/placeFacts";
 import type { IntegrationAsk, IntegrationScope, WriteAsk, WriteAskOutcome } from "@shared/writeAsk";
+import { MODE_WORDS, type ModeKeep } from "../yeses/outsideYeses";
 import type { IntegrationAskStore } from "./askStore";
 import type {
   IntegrationActionSpec,
@@ -25,9 +27,21 @@ export type AskedCall = {
   connection: string;
   /** The row's name, which the crew calls it by. */
   name: string;
+  /** Who it is signed in as, while another row reaches the same service (`IntegrationAsk.account`). */
+  account?: string;
   spec: IntegrationActionSpec;
   input: unknown;
   reason: string | undefined;
+  /**
+   * Words a crewmate's github_write offered to make standing with the yes
+   * (`IntegrationAsk.standing`).
+   */
+  standing?: string;
+  /**
+   * Why the crew's mode kept it (the one check's step 3): under Ask first
+   * its card offers Only this time alone (`IntegrationAsk.once`).
+   */
+  mode?: ModeKeep;
   /** The caller is an unsafe data reader's task (docs/agents-reach.md, "An unsafe data reader"). */
   reader: boolean;
   /** What a grant binds to (`IntegrationsService.signature`). */
@@ -116,10 +130,13 @@ export function keepAsk(call: AskedCall, asks: IntegrationAskStore | undefined):
     return {
       text: READER_WORDS.kept(name, spec.name, ask.id, joined),
       refused: "refused",
+      ...(caller.kind === "task" ? { asking: ask.id } : {}),
     };
+  const mode = call.mode ? ` ${MODE_WORDS.keep(call.mode)}` : "";
   return {
-    text: `Not run: ${name}'s ${spec.name} asks the captain. ${joined ? `The app added ask ${ask.id} to the approval card already waiting for your asks to ${name}.` : `The app raised its approval card for ask ${ask.id}.`} Do not emit another card or repeat the call. You will hear the outcome once through write-answered.`,
+    text: `Not run: ${name}'s ${spec.name} asks the captain.${mode} ${joined ? `The app added ask ${ask.id} to the approval card already waiting for your asks to ${name}.` : `The app raised its approval card for ask ${ask.id}.`} Do not emit another card or repeat the call. You will hear the outcome once through write-answered.`,
     refused: "refused",
+    ...(caller.kind === "task" ? { asking: ask.id } : {}),
     ...(card ? { card } : {}),
   };
 }
@@ -140,16 +157,19 @@ export function askOf(call: AskedCall): IntegrationAsk {
     integration: call.integration,
     connection: call.connection,
     place: call.name,
+    ...(call.account !== undefined ? { account: call.account } : {}),
     action: spec.name,
     label: spec.label,
     description: spec.description,
     effect: spec.effect,
     signature: call.signature,
     ...(call.reason !== undefined ? { reason: call.reason } : {}),
+    ...(call.standing !== undefined ? { standing: call.standing } : {}),
     input: JSON.stringify(input),
     // A reader's card offers no Allow for the rest of this task.
-    ...(call.scope ? { scope: call.scope } : {}),
+    ...(call.scope ? { scope: savedScope(call.scope) } : {}),
     ...(call.always ? { always: call.always } : {}),
+    ...(call.mode && "once" in call.mode ? { once: true as const } : {}),
     at: call.now(),
   };
 }
@@ -202,10 +222,12 @@ export function confirmAgain(
   } = answered;
   // A question asked again on a retry that reused the earlier changes still names them.
   const ran = confirm.ran ?? answered.confirm?.ran;
+  // A place's question again about a call the app never asked about is still one.
+  const unasked = answered.confirm?.unasked;
   const again: IntegrationAsk = {
     ...asked,
     id: newAskId(),
-    confirm: { ...confirm, ...(ran ? { ran } : {}) },
+    confirm: { ...confirm, ...(ran ? { ran } : {}), ...(unasked ? { unasked } : {}) },
     at: now,
   };
   const kept = presentConfirm(asks, taskId, again);

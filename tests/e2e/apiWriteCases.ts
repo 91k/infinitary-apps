@@ -85,7 +85,9 @@ export const PAGED_REPOSITORY = { fullName: "octo/website", id: 77 } as const;
  */
 export const WRITE_ASK_MARKER = "ask before writing";
 export const WRITE_ASK_ANSWER_MARKER = "answer, then ask before writing";
-export const WRITE_ASK_CARD_TITLE = "Send this write for me?";
+/** The reason the crewmate gives with a write the app keeps for the captain. */
+export const WRITE_ASK_REASON =
+  "Record what this task found where the people who need it will look.";
 /** What the crewmate hears once the captain's click sent it. */
 export const WRITE_ASK_SENT_WAKE = WRITE_ANSWERED_LEAD;
 
@@ -157,13 +159,13 @@ export const UNSAFE_DATA_READER_PAGE_WORDS = {
   other: "Someone else saw the idle after a firmware update.",
 };
 
-/** The Build row an unsafe data reader proposes on its project's open issue, a bug to reproduce first. */
+/** The offer row an unsafe data reader proposes on its project's open issue, a bug to reproduce first. */
 export const UNSAFE_DATA_READER_BUILD_ROW = {
   title: "Reproduce the meter's stuck reading",
   goal: "The meter's reading updates within a minute after the meter wakes from sleep.",
   why: "The issue's reporter sees the same reading for an hour after the meter wakes.",
   issue: STUB_OPEN_ISSUE,
-  start_as: "reproduce",
+  offer: "reproduce",
 };
 
 /** What an unsafe data reader's first report asks of the first mate, which reaches it marked. */

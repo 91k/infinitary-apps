@@ -239,6 +239,8 @@ export const personalPlacementSchema = z.strictObject({
  * reads them as the grant block `unservableGrants` and `consentSummary`
  * take; the capability schema re-checks them there.
  */
+export const personalTitleSchema = z.string().min(1).max(40);
+
 export const personalManifestSchema: z.ZodType<PersonalManifest> = z.strictObject({
   api: z
     .union([z.literal(1), z.literal(2)], {
@@ -250,7 +252,7 @@ export const personalManifestSchema: z.ZodType<PersonalManifest> = z.strictObjec
     .string()
     .regex(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/, "semver")
     .optional(),
-  title: z.string().min(1).max(40).optional(),
+  title: personalTitleSchema.optional(),
   placement: personalPlacementSchema.optional(),
   order: z.number().int().min(0).max(1_000).optional(),
   size: z.enum(["content", "fill"]).optional(),
@@ -393,7 +395,20 @@ export const personalExtensionViewSchema = z.object({
    * served as an added panel and leaves when that runbook is turned off.
    */
   runbook: z.string().min(1).max(100).optional(),
+  /**
+   * The project whose repository's own folder brings it (docs/project-files.md,
+   * "Panels"): it is served as an added panel, its project's name is `by`,
+   * and it leaves when it is turned off or its repository leaves the app.
+   */
+  project: z.strictObject({ id: z.string().max(100), name: z.string().max(100) }).optional(),
+  /**
+   * A newer version of a project's panel asks for more than the captain
+   * agreed to: the version agreed keeps drawing, and the status mark offers
+   * Allow, which puts up its add card.
+   */
+  asksMore: z.literal(true).optional(),
   title: z.string().min(1).max(40),
+  sharedData: z.literal(true).optional(),
   placement: personalPlacementSchema,
   order: z.number().int(),
   size: z.enum(["content", "fill"]),

@@ -1,13 +1,15 @@
 import { z } from "zod";
+import type { AccountView } from "./accounts";
 import type { ActionLine } from "./actions";
 import type { DecisionsView } from "./decisions";
 import { offersRestart, restartRoute } from "./deviceActs";
 import { HERE } from "./deviceNames";
 import type { DeviceRestartResult, DeviceRestartRoute } from "./deviceRestart";
-import { type DeviceView, deviceRunsWork, deviceWords } from "./devices";
+import { type DeviceView, deviceRunsWork, deviceWords, wordedDeviceLabel } from "./devices";
 import * as m from "./i18n/messages.generated";
 import type { IntegrationsView } from "./integrations";
 import type { KeptJobsView, KeptJobView } from "./keptJobs";
+import type { ModelCheck } from "./modelCheck";
 import type { PersonalSnapshot } from "./personal/manifest";
 import type { PrivateSiteChange, PrivateSitesView } from "./privateSites";
 import type { SecretsView } from "./secrets";
@@ -106,6 +108,46 @@ export const settingsActs = {
         : v.available
           ? `checked for updates: ${v.latest} is ready`
           : "checked for updates: up to date",
+  },
+  "models-check": {
+    area: "intelligence",
+    tier: "asked",
+    change: "inf:models:check",
+    current: "inf:accounts:list",
+    value: z.strictObject({ accountId: idSchema }),
+    // i18n-exempt: served to the first mate, a model, never shown
+    line: "Check one account for new models now, as its row's Check for new models does, when asked: reads that account's model list with no model turn and answers how it ended (checked, busy, signed-out, timed-out, missing, failed, or none when the account offers no check). A checked answer may also carry the Codex client version Codex's list was asked as (Codex leaves out models a newer client needs), when the model catalog Infinitary runs from was published (catalogAt), cannotRun: models a Codex account offers that this catalog cannot run yet, and failsWithChatGpt: models a Codex account offers that never run with a ChatGPT account, so no newer catalog brings them. When a model is missing, name the one of these that holds it back. If none does and the answer carries catalogAt without cannotRun, the check did not compare the list with the catalog, so say it cannot tell whether the account's list or the catalog (published catalogAt) leaves the model out; otherwise say the account's list does not offer it.",
+    toRequest: (v) => [v.accountId],
+    readValue: (current) => ({
+      accounts: (current as AccountView[]).map((a) => ({
+        id: a.id,
+        providerId: a.providerId,
+        label: a.label,
+      })),
+    }),
+    // An account that offers no check found nothing to do, so it leaves no line.
+    trailOf: (args, result, before) => {
+      const { outcome } = result as ModelCheck;
+      if (outcome === "none") return null;
+      const account = (before as AccountView[] | undefined)?.find((a) => a.id === args[0]);
+      return { account: account?.label ?? args[0], outcome };
+    },
+    answers: (result) => {
+      const { outcome, list } = result as ModelCheck;
+      return {
+        outcome,
+        ...(list?.clientVersion ? { clientVersion: list.clientVersion } : {}),
+        ...(list?.catalogAt !== undefined
+          ? { catalogAt: new Date(list.catalogAt).toISOString() }
+          : {}),
+        ...(list?.cannotRun ? { cannotRun: list.cannotRun.map((model) => model.id) } : {}),
+        ...(list?.failsWithChatGpt
+          ? { failsWithChatGpt: list.failsWithChatGpt.map((model) => model.id) }
+          : {}),
+      };
+    },
+    // i18n-exempt: an operation's saved title, written in English like every catalog line's done
+    done: (v) => `checked ${v.account} for new models: ${v.outcome}`,
   },
   "inbox-link": {
     area: "integrations",
@@ -323,7 +365,7 @@ export const settingsActs = {
     current: "inf:standby:list",
     value: z.strictObject({ deviceId: idSchema }),
     // i18n-exempt: served to the first mate, a model, never shown
-    line: "Stop keeping a copy of the record on a computer, as its Stop keeping a copy does, when asked. Starting one stays with the captain in Settings.",
+    line: "Stop keeping a copy of the record on a computer, as turning off its Can run your first mate does, when asked. A computer whose Can control and Can take work are both off keeps its copy: removing it is device-remove. Starting one stays with the captain in Settings.",
     toRequest: (v) => [v.deviceId, false],
     refuses: (args) =>
       // i18n-exempt: served to the first mate, a model, never shown
@@ -409,7 +451,7 @@ export const settingsActs = {
       return "refused" in answer ? { refused: answer.refused } : answer;
     },
     // Not the restart's own started-again line, which it notes in Activity itself.
-    done: (v) => m.devicesRestartDone({ device: deviceWords.label(v.device as DeviceView) }),
+    done: (v) => m.devicesRestartDone({ device: wordedDeviceLabel(v.device as DeviceView) }),
   },
   "kept-job-check": {
     area: "automation",

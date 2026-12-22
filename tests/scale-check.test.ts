@@ -29,6 +29,7 @@ import type { WorkspaceService } from "@core/workspace/workspaceService";
 import type { Card } from "@shared/cards";
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { computerSelectors } from "./helpers/accountSelectors";
 import { freshDatabase } from "./helpers/database";
 import { fakeBinding, fakeSessionFactory } from "./helpers/fakeSession";
 import { scratchDir } from "./helpers/scratchDirs";
@@ -492,7 +493,6 @@ async function buildRecord() {
     usable: () => true,
     hasActivity: () => true,
     ...crewFacts(tasks),
-    createWelcome: () => {},
     createFirstCrewmateNote: () => {},
     now,
   });
@@ -524,7 +524,9 @@ async function buildRecord() {
     },
     onViewDevice: () => () => {},
   });
+  const accountSelectors = computerSelectors(() => null);
   const placed = new PlacedSessions({
+    selectors: () => accountSelectors,
     tasks,
     paths,
     devices,
@@ -540,13 +542,18 @@ async function buildRecord() {
    * The asynchronous work a read set off, each part awaited by its own
    * promise, in the order one part sets off the next: the minute pass's
    * own work, a contact's roster read, the closed-task file passes a close
-   * starts, and the presentation refresh any of them asks for.
+   * starts, the presentation refresh any of them asks for, and the card
+   * stack's order and presentation checks a task write sets off. Those
+   * checks run once in the next event-loop turn and give no promise, so
+   * one turn here lets them run inside the read that set them off; the
+   * seeding's own then finish before the first count.
    */
   const settled = async () => {
     await Promise.all(passWork.splice(0));
     await placed.settled();
     for (const sweeps of fileSweeps) await sweeps.settled();
     await presentation.settled();
+    await new Promise((resolve) => setImmediate(resolve));
   };
   /**
    * A read whose task writes or minute pass ask for a presentation refresh:
@@ -572,6 +579,8 @@ async function buildRecord() {
       vi.setSystemTime(Date.now() + TICK_PERIOD_MS);
       // What the seeding or the last measure set off finishes outside every count.
       await settled();
+      // Every measure starts with the live list kept, whichever write came last.
+      outsideCensus(() => tasks.listLive());
       const counts: Record<string, Counts> = {
         "first mate context": await counted("first mate context", () => {
           agent.buildContextBlock();

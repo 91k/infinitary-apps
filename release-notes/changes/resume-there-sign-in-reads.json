@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "resume-there-sign-in-reads",
+      "kind": "fix",
+      "area": "other",
+      "title": "Fewer pauses as tasks on another computer reopen",
+      "body": "When a task on a computer that runs your work reopened, the app checked whether the account it ran on still served it, and it re-read that computer's sign-ins for each of its accounts it looked at, so the window could pause briefly. It now reads them once for each check, however many accounts that computer has.",
+      "noPicture": "The fix changes how long a background check takes, not how any view looks.",
+      "noDocsSite": "No docs site page describes how long this check takes.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

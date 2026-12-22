@@ -106,6 +106,7 @@ function home(
   const cards = new CreditsCards({
     at: (deviceId) => ({
       signIns: {
+        now: () => null,
         said: async () => null,
         fresh: async () => null,
         set: async (change) => {
@@ -113,6 +114,9 @@ function home(
           if (change.kind !== "keep-going") throw new Error(`no ${change.kind} here`);
           sent.push([deviceId, change.accountId, change.on]);
           signIns.now = said(100, change.on);
+        },
+        checkReader: async () => {
+          throw new Error("the credits cards run no allowance reader");
         },
       },
     }),
@@ -178,6 +182,7 @@ describe("a computer's own account that used up its allowance", () => {
     expect(older.raised).toHaveLength(1);
     expect(ops(older).map((effect) => effect?.kind === "host" && effect.op)).toEqual([
       "keep-going-on-credits",
+      "decline-offer",
     ]);
 
     const resetsOnly = home(
@@ -205,7 +210,12 @@ describe("a computer's own account that used up its allowance", () => {
       world.raised.flatMap((card) => (card.actions ?? []).map((action) => action.id));
     const offered = home({ now: said(100, false, both) }, true, true);
     offered.cards.spentAt(["openai-codex"], "mini");
-    expect(ids(offered)).toEqual(["keep-going-on-credits", "use-saved-reset", "use-saved-resets"]);
+    expect(ids(offered)).toEqual([
+      "keep-going-on-credits",
+      "use-saved-reset",
+      "use-saved-resets",
+      "keep-waiting",
+    ]);
     const action = offered.raised[0]?.actions?.find((each) => each.id === "use-saved-resets");
     expect(action?.variant).toBe("secondary");
     expect(action?.effect).toEqual({
@@ -216,7 +226,7 @@ describe("a computer's own account that used up its allowance", () => {
 
     const notOffered = home({ now: said(100, false, both) }, true, false);
     notOffered.cards.spentAt(["openai-codex"], "mini");
-    expect(ids(notOffered)).toEqual(["keep-going-on-credits", "use-saved-reset"]);
+    expect(ids(notOffered)).toEqual(["keep-going-on-credits", "use-saved-reset", "keep-waiting"]);
   });
 
   it("is not offered once its switch is on there", () => {

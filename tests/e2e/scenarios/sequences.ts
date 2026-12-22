@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { BUILD_ROW_PROVENANCE } from "../../../src/core/orchestrator/buildRows";
 import { APPROVE_AND_BUILD, SAVE_AND_DEFER } from "../../../src/core/prompts/cardContract";
+import { GUIDE_READ } from "../../../src/core/prompts/firstmateGuides";
 import { runbookManifestSchema } from "../../../src/shared/runbooks";
 import { completionCardBody } from "../../helpers/completionCard";
 import type { ScriptedArgs, ScriptedCall } from "../../helpers/scriptedCalls";
@@ -11,7 +11,6 @@ import {
   answering,
   calledTool,
   lookUpTask,
-  servedInstructions,
   sinceLastUser,
   spawnedTaskOf,
 } from "../providerRequest";
@@ -65,7 +64,7 @@ export const SEQ_BUG_NO = {
 } as const;
 /**
  * Two bugs filed from an intake round's Build rows (docs/agents-reach.md,
- * "A reader's Build rows"), each a reproduce step on the project's open
+ * "A reader's offer rows"), each a reproduce step on the project's open
  * issue that waits until the captain starts it: one reproduces, one does not.
  */
 export const SEQ_ROW_ISSUE = { number: 14, url: "https://github.com/octo/meterlab/issues/14" };
@@ -149,6 +148,11 @@ export const SEQ_SAVED_CARD_BODY = `<p>The about page keeps one paragraph and th
 export const SEQ_SAVED_SPEC =
   "Agreed spec: the about page keeps one paragraph and the version line, and drops the credits list.";
 
+/** The guide text an `app_state` guide read answered, as the tool result carries it. */
+function guideTextOf(result: string): string {
+  const json = result.slice(result.indexOf("{"));
+  return (JSON.parse(json) as { value?: { text?: string } }).value?.text ?? "";
+}
 /**
  * The ideation plan line of a sequences document, as the Firstmate relays a
  * step's line (one line, no bullet; `SEQ_IMPLEMENT_LINE`).
@@ -174,7 +178,7 @@ function stepLineOf(document: string, section: string, step: string): string | u
 /** The guide's plan line, which says what an ask for a prototype is. */
 export const SEQ_PLAN_LINE = planLineOf(WORKFLOW_GUIDE) ?? "the guide has no plan line";
 /**
- * An ask for a prototype (FI3-872): the plan line it was served sends it to
+ * An ask for a prototype (FI3-872): the plan line its sequences guide holds sends it to
  * one read-only plan step whose card is a playable preview; Approve and
  * build closes that answer, and the Firstmate starts a builder grounded on it.
  */
@@ -319,11 +323,16 @@ function sequencesFirstmateMove(
       ],
     };
   }
-  // An ask for a prototype: the plan line the Firstmate was served says it
-  // is that plan, so it relays the line beside the read-only constraint.
+  // An ask for a prototype: the plan line of the sequences guide the Firstmate
+  // reads before it plans (INF-10098) says it is that plan, so it relays the
+  // line beside the read-only constraint.
   if (user.includes("[user]") && userSegment.includes(SEQ_PROTOTYPE_ASK)) {
-    if (results.length > 0) return { text: "Opened." };
-    const line = planLineOf(servedInstructions(body));
+    if (results.length === 0)
+      return {
+        calls: [{ name: "app_state", args: { read: GUIDE_READ, args: { name: "sequences" } } }],
+      };
+    if (results.length > 1) return { text: "Opened." };
+    const line = planLineOf(guideTextOf(results[0] ?? ""));
     return {
       calls: [
         {
@@ -679,8 +688,9 @@ function sequencesCrewmateMove(
   if (body.includes(SEQ_CHECKED_BUILD_GOAL)) return { text: "Adding the battery meter now." };
   if (body.includes(SEQ_SMALL_GOAL)) return { text: "Fixing the title spelling now." };
   if (body.includes(SEQ_FIX_GOAL)) return { text: "The fix is under way." };
-  // A Build row's reproduce step, whose brief says where it came from.
-  if (body.includes(BUILD_ROW_PROVENANCE)) {
+  // An offer row's reproduce step, whose brief says where it came from, in
+  // the built-in Outside work items runbook's words.
+  if (body.includes("the captain chose to start this from a reader's proposal on an open issue")) {
     if (hasToolResults) return { text: "done" };
     if (body.includes(SEQ_ROW_NO.goal))
       return {

@@ -1,21 +1,59 @@
 import type { FmEvent } from "@shared/events";
 import { cutText } from "@shared/textCut";
-import type { JobManager } from "./jobs/jobManager";
+import { type JobExit, jobExitWake } from "./jobs/jobManager";
+import type { CostLimits } from "./orchestrator/costLimits";
+import type { CrewSteer } from "./orchestrator/crewSteer";
 import type { CrewSupervisor } from "./orchestrator/crewSupervisor";
+import type { CrewTurns } from "./orchestrator/crewTurns";
 import type { CrewWatch } from "./orchestrator/crewWatch";
+import type { TypedWake } from "./orchestrator/wakes";
 import { PANELS_SAFE_MODE_NOTE } from "./personal/panelLines";
+import type { JobEnds, Told } from "./session/conversationRules";
 import { FIRSTMATE_RECIPIENT, type InboxStore, SUPERVISION_RECIPIENT } from "./storage/inboxStore";
-import type { InterruptedJob } from "./storage/jobStore";
-import type { TaskService } from "./tasks/taskService";
 
 /**
- * The feed line for a job the last quit or crash stranded (WI-13): status,
- * not a decision, so one line and never a wake. It says only what the app
- * knows: its quit stopped a marked job, and an unmarked one may have run on
- * without it. A crewmate's job is a line on its task's record.
+ * Settles on a turn of its own once the timers due now have run, the freeze
+ * recorder's beat among them, so the start's work after it is a stretch of
+ * the main thread apart from the work before it (`docs/freeze-recorder.md`,
+ * "At startup"). A timer alone would not do it: one set less than a beat
+ * after the last heartbeat comes due before the beat and runs first in the
+ * same turn, so this waits for that turn's immediates, which run once every
+ * due timer has.
+ */
+export function afterDueTimers(): Promise<void> {
+  return new Promise((resolve) => setTimeout(() => setImmediate(resolve), 0));
+}
+
+/**
+ * Where the first mate's own job end goes. One the last quit or crash
+ * stranded is status, not a decision: one feed line, never a wake (WI-13).
+ * Any other wakes the agent with the `[fm-op]` wording its prompt names for
+ * host operations; only the model is served it.
+ */
+export function tellFirstmateJobEnd(
+  end: JobExit,
+  to: {
+    note: (event: FmEvent) => void;
+    wake: (wake: TypedWake) => void;
+    taskTitle: (taskId: string) => string | undefined;
+  },
+): Told {
+  if (end.interrupted === "quit" || end.interrupted === "crash")
+    to.note(interruptedJobNote(end, to.taskTitle));
+  else to.wake(jobExitWake(end, "firstmate"));
+  return "kept";
+}
+
+/**
+ * The feed line for a job the last quit or crash stranded that wakes
+ * nobody: the first mate's own (WI-13: status, not a decision, so one line
+ * and never a wake), or one whose task ended first. It says only what the
+ * app knows: its quit stopped it (`quit`), or it was running when the app
+ * ended without its quit (`crash`), so it may have run on. A crewmate's job
+ * is a line on its task's record.
  */
 export function interruptedJobNote(
-  interrupted: InterruptedJob,
+  interrupted: Pick<JobExit, "ownerId" | "command" | "interrupted">,
   taskTitle: (taskId: string) => string | undefined,
 ): Extract<FmEvent, { type: "firstmate_note" }> {
   const owner =
@@ -25,9 +63,10 @@ export function interruptedJobNote(
   const job = `${owner} background job "${cutText(interrupted.command, 80)}"`;
   return {
     type: "firstmate_note",
-    text: interrupted.stoppedByQuit
-      ? `${job} was stopped when the app quit.`
-      : `${job} was running when the app quit unexpectedly. It may have kept running, even to the end.`,
+    text:
+      interrupted.interrupted === "quit"
+        ? `${job} was stopped when the app quit.`
+        : `${job} was running when the app quit unexpectedly. It may have kept running, even to the end.`,
     ...(interrupted.ownerId === "firstmate" ? {} : { taskId: interrupted.ownerId }),
   };
 }
@@ -35,47 +74,54 @@ export function interruptedJobNote(
 /**
  * Boot recovery, once the crew and the first mate exist: what the last
  * launch or quit left is said and carried on, once each, before anything
- * new arrives. Safe mode and the jobs the quit stranded are feed lines; a
+ * new arrives. Safe mode is a feed line; a steer's copies the last run cut
+ * off hold its lane and cross again (`CrewSteer.resumeCrossing`); each job's
+ * end the last run left reaches its owner once (`JobEnds`); a
  * cut-off that ended while the app was closed is heard first, so the inbox
  * and idle sweeps that follow deliver each lane's kept guidance as one turn;
  * wakes a previous version parked on the retired supervision lane go to the
- * first mate.
+ * first mate. It settles once the idle sweep has run, on a turn of its own
+ * after the rest of the start.
  */
-export function recoverAtBoot(options: {
+export async function recoverAtBoot(options: {
   /** This launch entered safe mode and switched the panels off. */
   enteredSafeMode: boolean;
-  jobs: Pick<JobManager, "reportInterrupted">;
-  tasks: Pick<TaskService, "get">;
+  jobs: Pick<JobEnds, "recover">;
   supervisor: Pick<CrewSupervisor, "reconcileCutOffs"> & {
+    costLimits: Pick<CostLimits, "clearClosed">;
+    steer: Pick<CrewSteer, "resumeCrossing">;
     watch: Pick<CrewWatch, "announceCarryOn" | "sweepInbox" | "reconcileIdle">;
+    turns: Pick<CrewTurns, "tellCrashHolds">;
   };
   inbox: Pick<InboxStore, "allFor" | "reassign">;
   now: () => number;
   broadcastEvent: (event: FmEvent) => void;
-}): void {
+}): Promise<void> {
   const { supervisor, inbox, now, broadcastEvent } = options;
   if (options.enteredSafeMode) {
     // Safe mode is a fact the captain has to be told, not a silent loss:
     // one feed line that says what happened and where the switch is.
     broadcastEvent({ type: "firstmate_note", text: PANELS_SAFE_MODE_NOTE });
   }
-  for (const interrupted of options.jobs.reportInterrupted()) {
-    // A job the last quit or crash stranded is status, not a decision: one
-    // feed line, never a wake (WI-13). The captain sees it in the feed;
-    // nothing is owed.
-    broadcastEvent(interruptedJobNote(interrupted, (id) => options.tasks.get(id)?.title));
-  }
+  // Before anything can serve a lane, the job ends below included: a steer whose
+  // copies the last run cut off holds its lane until they cross again.
+  supervisor.steer.resumeCrossing();
+  // Before the sweeps, so a crewmate's job end the last run left is on its
+  // lane when they deliver.
+  options.jobs.recover();
+  // A cost card the last version left up on a closed task comes down
+  // before the stack is read: none of its choices can be taken (#526).
+  supervisor.costLimits.clearClosed();
   // A cut-off that ended while the app was closed is heard first (its
   // `provider-back` makes the held lanes' rows due at once), so the boot
   // sweep delivers each lane's kept guidance as one turn.
   supervisor.reconcileCutOffs();
   supervisor.watch.announceCarryOn();
+  // A lane the last run's unexpected end held carries nothing on: the
+  // first mate hears it, once per hold (docs/inbox.md, "A turn the app
+  // stops under twice").
+  supervisor.turns.tellCrashHolds();
   void supervisor.watch.sweepInbox(now());
-  // The idle reconciler's boot sweep (docs/report-sort.md): a record the
-  // ladder should already have acted on while the app was closed acts now,
-  // from its saved clock and rung - once, never a storm, and its wakes
-  // coalesce into one Firstmate turn.
-  supervisor.watch.reconcileIdle(now());
   // Wakes a previous version parked on the retired supervision lane still
   // name real work: hand them to the Firstmate rather than leaving them to
   // rot on a lane with no reader (S7c).
@@ -86,4 +132,13 @@ export function recoverAtBoot(options: {
       FIRSTMATE_RECIPIENT,
     );
   }
+  // On a turn of its own: with this sweep in it, the start's one stretch of
+  // the main thread came near the freeze line on a slow processor and a
+  // record the captain's size (INF-15995).
+  await afterDueTimers();
+  // The idle reconciler's boot sweep (docs/report-sort.md): a record the
+  // ladder should already have acted on while the app was closed acts now,
+  // from its saved clock and rung - once, never a storm, and its wakes
+  // coalesce into one Firstmate turn.
+  supervisor.watch.reconcileIdle(now());
 }

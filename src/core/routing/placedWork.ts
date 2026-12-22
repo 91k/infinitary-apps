@@ -1,5 +1,5 @@
+import type { QuotaBudget } from "@shared/budget";
 import type { CatalogModelView, QuotaProviderView, QuotaSnapshotView } from "@shared/quota";
-import { allowanceProviderOf } from "@shared/quota";
 import {
   allowanceSpent,
   classifyProviderWindows,
@@ -7,7 +7,9 @@ import {
   type SpendBand,
   spendBand,
 } from "@shared/quotaSignals";
+import { accountOnKey } from "../placed/accountKeys";
 import {
+  allowanceRowProviderOf,
   effectiveFromProvider,
   limitingResetOf,
   routingRow,
@@ -44,6 +46,8 @@ export type RankedModel = CatalogModelView & {
   resetsAtMs?: number;
   /** The ranking reading is a held Claude row's last one (`routingRow`), measured then. */
   heldReadingAt?: number;
+  /** The ranking reading is a spending budget's (docs/quota.md, "A spending budget"). */
+  budget?: QuotaBudget;
 };
 type Reading = { source: string; row: QuotaProviderView; at: number };
 type Cycle = Reading & { windowId: string; reset: number; initial: number; start: number };
@@ -77,11 +81,26 @@ export function placedReadingKey(row: QuotaProviderView): string {
 }
 export type PlacedWorkRead = {
   rows: QuotaProviderView[];
+  /** The computer that runs work the rows are read on (`charge`); absent, any. */
+  source?: string;
   now: number;
   observations: { source: string; snapshot: QuotaSnapshotView }[];
   prices: Record<string, number>;
+  /** The learning the last answer carried, for a reader started again to take up. */
+  learning?: PlacedLearning;
 };
-export type PlacedWorkAnswer = { data: PlacedWorkData; prices: Record<string, number> };
+export type PlacedWorkAnswer = {
+  data: PlacedWorkData;
+  prices: Record<string, number>;
+  learning: PlacedLearning;
+};
+/**
+ * The readings and allowance cycles price learning compares each new reading
+ * with. The record reader keeps them while it runs and hands them back with
+ * every answer, since it lets its process go when idle and a fresh one would
+ * otherwise start each cycle again from the latest reading and learn nothing.
+ */
+export type PlacedLearning = { readings: [string, Reading][]; cycles: [string, Cycle][] };
 
 type UsageTotals = { logged: number | null; metered: number | null };
 type PlacedCharge = Omit<ChargeFact, "baseSpendPriority">;
@@ -100,6 +119,7 @@ export class PlacedWorkScores {
   /** The work snapshot owns these reads, never a later routing evaluation. */
   private readonly evaluations = new WeakMap<PlacedWorkData, Evaluation>();
   private readonly observations = new Map<string, QuotaSnapshotView>();
+  private learning: PlacedLearning | undefined;
   constructor(
     private readonly db: AppDatabase,
     private readonly settings: Pick<SettingsStore, "getAllowancePrices" | "setAllowancePrices">,
@@ -116,6 +136,11 @@ export class PlacedWorkScores {
     return JSON.stringify([this.login(row), window]);
   }
 
+  /**
+   * A computer's allowance reading: "home" for the home's own, a computer
+   * that runs work's id for what it last said. Each computer's readings are
+   * kept apart, so the work running there charges its own accounts.
+   */
   observe(source: string, snapshot: QuotaSnapshotView): void {
     if (this.background) {
       this.observations.set(source, snapshot);
@@ -231,7 +256,11 @@ export class PlacedWorkScores {
   }
 
   /** Concurrent callers are batched by the record reader, with no main-thread SQL. */
-  async prepare(rows: QuotaProviderView[], now = Date.now()): Promise<PlacedWorkData> {
+  async prepare(
+    rows: QuotaProviderView[],
+    now = Date.now(),
+    source?: string,
+  ): Promise<PlacedWorkData> {
     if (!this.background) return this.data(now);
     const observations = [...this.observations].map(([source, snapshot]) => ({ source, snapshot }));
     const prices = this.settings.getAllowancePrices();
@@ -240,8 +269,10 @@ export class PlacedWorkScores {
       answer = await this.background({
         rows,
         now,
+        ...(source !== undefined ? { source } : {}),
         observations,
         prices,
+        ...(this.learning ? { learning: this.learning } : {}),
       });
     } catch (error) {
       // A charge is optional; a failed reader must not stop work or read history here.
@@ -250,16 +281,33 @@ export class PlacedWorkScores {
     }
     if (JSON.stringify(answer.prices) !== JSON.stringify(this.settings.getAllowancePrices()))
       this.settings.setAllowancePrices(answer.prices);
+    this.learning = answer.learning;
     return { ...answer.data, readings: rows };
   }
 
+  /** The reader's side: what it has learned, for its answer to carry. */
+  learned(): PlacedLearning {
+    return { readings: [...this.readings], cycles: [...this.cycles] };
+  }
+
+  /** The reader's side, before its first observation: takes up what an earlier reader learned. */
+  takeUp(learning: PlacedLearning): void {
+    if (this.readings.size || this.cycles.size) return;
+    for (const [key, reading] of learning.readings) this.readings.set(key, reading);
+    for (const [key, cycle] of learning.cycles) this.cycles.set(key, cycle);
+  }
+
   /** Score all requested readings against the same batch's work, inside the reader. */
-  preparedCharges(rows: QuotaProviderView[], data: PlacedWorkData): PlacedWorkData {
+  preparedCharges(
+    rows: QuotaProviderView[],
+    data: PlacedWorkData,
+    source?: string,
+  ): PlacedWorkData {
     return {
       work: [],
       samples: [],
       charges: Object.fromEntries(
-        rows.map((row) => [placedReadingKey(row), this.charge(row, data) ?? null]),
+        rows.map((row) => [placedReadingKey(row), this.charge(row, data, source) ?? null]),
       ),
     };
   }
@@ -285,6 +333,7 @@ export class PlacedWorkScores {
     now: number,
     model: string | undefined,
     data: PlacedWorkData,
+    source?: string,
   ): {
     spendPriority?: number;
     lastsThroughReset?: boolean;
@@ -295,7 +344,7 @@ export class PlacedWorkScores {
     // The band is the unadjusted reading's: a charge never moves it (INF-1714).
     const band = spendBand(original);
     if (!routingRow(row, now) || !row.accountId) return { ...original, band };
-    const charge = this.charge(row, data);
+    const charge = this.charge(row, data, source);
     if (!charge) return { ...original, band };
     const windows = charge.windows;
     const adjusted = effectiveFromProvider(
@@ -330,9 +379,19 @@ export class PlacedWorkScores {
    * usage totals within their one evaluation (INF-2255). Model-specific
    * allowance and time-to-reset calculations still run in score.
    */
-  private charge(row: QuotaProviderView, data: PlacedWorkData): PlacedCharge | undefined {
-    const key = placedReadingKey(row);
-    if (data.charges) return data.charges[key] ?? undefined;
+  /**
+   * `source` names the computer that runs work whose reading `row` is: only
+   * that computer's readings and the work running there charge it. Absent,
+   * the row is read among every computer's readings by its account id, as
+   * the home's own rows are.
+   */
+  private charge(
+    row: QuotaProviderView,
+    data: PlacedWorkData,
+    source: string | undefined,
+  ): PlacedCharge | undefined {
+    if (data.charges) return data.charges[placedReadingKey(row)] ?? undefined;
+    const key = JSON.stringify([source ?? null, placedReadingKey(row)]);
     let evaluation = this.evaluations.get(data);
     if (!evaluation) {
       evaluation = {
@@ -345,7 +404,11 @@ export class PlacedWorkScores {
       this.evaluations.set(data, evaluation);
     }
     if (evaluation.charges.has(key)) return evaluation.charges.get(key);
-    const { readings, prices } = evaluation;
+    const { prices } = evaluation;
+    const readings =
+      source === undefined
+        ? evaluation.readings
+        : evaluation.readings.filter((r) => r.source === source);
     const reading =
       readings.find((r) => r.row.accountId === row.accountId && r.at === row.measuredAt) ??
       readings.find((r) => r.row.accountId === row.accountId);
@@ -354,16 +417,27 @@ export class PlacedWorkScores {
       return undefined;
     }
     const login = this.login(row);
-    const works = data.work.filter(
-      (w) =>
-        allowanceProviderOf(w.provider) === row.provider &&
-        (w.account
+    const works = data.work.filter((w) => {
+      if (allowanceRowProviderOf(w.provider) !== row.provider) return false;
+      if (source === undefined)
+        return w.account
           ? readings.some((r) => r.row.accountId === w.account && this.login(r.row) === login)
           : readings
               .filter((r) => (w.device ?? "home") === r.source && r.row.provider === row.provider)
               .slice(0, 1)
-              .some((r) => this.login(r.row) === login)),
-    );
+              .some((r) => this.login(r.row) === login);
+      // A task's account there is named by its id with the task's computer
+      // beside it, or by its key (`accountKeyOn`): only work on this
+      // computer charges its reading.
+      const on = w.account ? accountOnKey(w.account) : undefined;
+      if ((w.device ?? on?.deviceId) !== source) return false;
+      return on
+        ? readings.some((r) => r.row.accountId === on.accountId && this.login(r.row) === login)
+        : readings
+            .filter((r) => r.row.provider === row.provider)
+            .slice(0, 1)
+            .some((r) => this.login(r.row) === login);
+    });
     let usage = evaluation.usage.get(reading.at);
     if (!usage) {
       usage = new Map();
@@ -431,6 +505,7 @@ export class PlacedWorkScores {
     now: number,
     bound: ((model: CatalogModelView, data: PlacedWorkData) => string | undefined) | undefined,
     data: PlacedWorkData,
+    source?: string,
   ): RankedModel[] {
     return catalog.map((model) => {
       const candidates = rows
@@ -438,7 +513,7 @@ export class PlacedWorkScores {
         .map((row) => ({
           row,
           raw: effectiveFromProvider(row, now, model.id),
-          score: this.score(row, now, model.id, data),
+          score: this.score(row, now, model.id, data, source),
         }))
         .filter((c) => c.raw.effectivePercentRemaining !== undefined);
       candidates.sort((a, b) => {
@@ -471,6 +546,7 @@ export class PlacedWorkScores {
           ? { rawSpendPriority: best.raw.spendPriority }
           : {}),
         ...(best.row.accountId ? { accountId: best.row.accountId } : {}),
+        ...(best.row.budget ? { budget: best.row.budget } : {}),
         ...(measuredAt !== undefined ? { measuredAt } : {}),
         ...(resetsAtMs !== undefined ? { resetsAtMs } : {}),
       };

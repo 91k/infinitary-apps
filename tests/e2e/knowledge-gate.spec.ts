@@ -16,8 +16,8 @@ import { mateBubble } from "./lastTurn";
 import { type LaunchedApp, launchApp } from "./launch";
 import { type MockProviderServer, startMockProvider } from "./mockProvider";
 import { promptInput } from "./prompt";
-import { latestContext, requestToolNames } from "./providerRequest";
-import { linkedTaskKeys, recordCard, recordFrame } from "./rails";
+import { firstmateToolNames, latestContext, requestToolNames } from "./providerRequest";
+import { framedKeyPart, linkedTaskKeys, recordCard, recordFrame } from "./rails";
 import { KNOWLEDGE_FACT_PROMPT_MARKER, knowledgeFact } from "./scenarios/knowledgeFact";
 import { clickInBody, showCard, shownCardFrame } from "./stack";
 import { commandSearch, pressWindowKey } from "./windowKeys";
@@ -141,7 +141,7 @@ async function answerAsShown(app: LaunchedApp, taskKey: string, references: numb
   const body = shownCardFrame(app.page);
   await expect(linkedTaskKeys(body)).toHaveText([taskKey]);
   await expect(linkedReferences(body)).toHaveCount(references);
-  await clickInBody(linkedTaskKeys(body).first());
+  await clickInBody(framedKeyPart(linkedTaskKeys(body).first(), "number"));
   await expect(recordCard(app.page)).toBeVisible();
   const record = recordFrame(app.page).locator("[data-record]");
   await expect(record).toBeAttached();
@@ -154,8 +154,15 @@ async function answerAsShown(app: LaunchedApp, taskKey: string, references: numb
   };
 }
 
+/** Each build reads the shipped switch, as it would installed: the empty setting replaces the hermetic start's `none`. */
 async function launch(userDataDir: string, version: string, mockProvider: MockProviderServer) {
-  return launchApp({ packaged: true, version, userDataDir, reuseMockProvider: mockProvider });
+  return launchApp({
+    packaged: true,
+    version,
+    userDataDir,
+    reuseMockProvider: mockProvider,
+    env: { INFINITARY_APP_TOOL_COMMANDS: "" },
+  });
 }
 
 test("stable and alpha share Knowledge reads, tools, citations and purge", async () => {
@@ -168,7 +175,8 @@ test("stable and alpha share Knowledge reads, tools, citations and purge", async
     const alpha = await launch(userDataDir, ALPHA, mockProvider);
     try {
       const requests = await say(alpha, KNOWLEDGE_FACT_PROMPT_MARKER);
-      expect(requestToolNames(requests[0] ?? "")).toEqual(
+      // An alpha's first mate holds its tools as commands (docs/axi-commands.md, "The switch").
+      expect(firstmateToolNames(requests[0] ?? "")).toEqual(
         expect.arrayContaining(["knowledge", "record_knowledge"]),
       );
       expect(await purgeScope(alpha.page)).toEqual(PURGE_SCOPE);

@@ -1,9 +1,16 @@
 {
+  "automationDaysEveryDay": "Todos los días",
+  "automationDaysFridays": "Los viernes",
+  "automationDaysMondays": "Los lunes",
+  "automationDaysSaturdays": "Los sábados",
+  "automationDaysSundays": "Los domingos",
+  "automationDaysThursdays": "Los jueves",
+  "automationDaysTuesdays": "Los martes",
+  "automationDaysWednesdays": "Los miércoles",
+  "automationDaysWeekdays": "Entre semana",
+  "automationDaysWeekends": "Los fines de semana",
   "automationEventsSkipped": "Eventos omitidos",
-  "automationKeptPlanLater": "La automatización ahora anota para después el paso de planificar cada idea, sin tarjeta - {rule}",
-  "automationKeptPlanStart": "La automatización ahora empieza el paso de planificar cada idea, sin tarjeta - {rule}",
-  "automationKeptReproduceLater": "La automatización ahora anota para después el paso de reproducir cada error, sin tarjeta - {rule}",
-  "automationKeptReproduceStart": "La automatización ahora empieza el paso de reproducir cada error, sin tarjeta - {rule}",
+  "automationKeptOffer": "La automatización ahora responde a «{offer}» con «{choice}», sin tarjeta - {rule}",
   "automationLooksFailing": "Cada consulta de eventos nuevos falla desde {since}, así que no llega nada nuevo a tu primer oficial. Vuelve a funcionar sola en cuanto una consulta salga bien.",
   "automationLooksFailingAnswer": "La respuesta más reciente: {reason}",
   "automationNotesCarried": "Las notas de la automatización \"{rule}\" cambiaron después de entregarse a esta tarea; las líneas que añadió y que faltan en las notas más nuevas pasan a la siguiente tarea de esa automatización",
@@ -29,6 +36,7 @@
     "many": "en pausa: {count}",
     "other": "en pausa: {count}"
   },
+  "automationPanelUnreadable": "Ahora no se pueden leer tus automatizaciones.",
   "automationPanelUnreadableSummary": "no se puede leer",
   "automationRunAlsoSkipped": "{count} omitidos",
   "automationRunFound": "Encontrado: {words}",
@@ -40,8 +48,31 @@
   },
   "automationRunSkippedState": "Omitido",
   "automationScreenedNote": "No se envió a tu primer oficial: el modelo de decisión leyó estos eventos como claramente fuera de la condición Solo si de esta automatización.",
+  "automationStartedTask": "Iniciada al responder a la automatización «{name}»",
+  "automationStartedTaskUnnamed": "Iniciada al responder a una automatización",
+  "automationStateCompleted": "Hecha",
+  "automationStateDraft": "Borrador",
+  "automationStateEnabled": "En ejecución",
   "automationStateFailing": "Con fallos",
+  "automationStatePaused": "En pausa",
   "automationWaitsFor": "Solo si",
   "automationWaitsForNote": "Tu primer oficial solo actúa ante los eventos que cumplen esto. Mientras el filtro de eventos esté activado en Configuración, un evento que claramente no cumple esto no llega a tu primer oficial y sigue en el historial de esta automatización.",
-  "automationWaitsForPlaceholder": "Cada evento"
+  "automationWaitsForPlaceholder": "Cada evento",
+  "automationWhenDaily": "Todos los días a las {times}",
+  "automationWhenEventUnknown": "Cuando pasa algo en una integración que ahora no está conectada",
+  "automationWhenEveryHour": "Cada hora",
+  "automationWhenEveryHours": {
+    "plural": "count",
+    "one": "Cada {count} hora",
+    "many": "Cada {count} de horas",
+    "other": "Cada {count} horas"
+  },
+  "automationWhenEveryMinutes": {
+    "plural": "count",
+    "one": "Cada minuto",
+    "many": "Cada {count} de minutos",
+    "other": "Cada {count} minutos"
+  },
+  "automationWhenOnce": "Una vez, {date}",
+  "automationWhenWeekly": "{days} a las {times}"
 }

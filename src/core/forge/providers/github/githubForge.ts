@@ -3,9 +3,8 @@ import { CONTRIBUTION_MERGE_REFUSAL } from "@shared/contributions";
 import { settingFrom } from "@shared/envSettings";
 import { branchComparePage, forgePlace, GITHUB_COM, isGitHubEnterpriseCloud } from "@shared/forge";
 import { notSignedInText } from "@shared/forges";
-import type { NamingRule } from "../../../../shared/runbooks";
+import type { PullReviewer } from "@shared/pullReview";
 import { requestAbort } from "../../../session/requestLimit";
-import { requireNamed } from "../../../workspace/naming";
 import {
   type ApiProject,
   type ForgeApi,
@@ -17,16 +16,19 @@ import {
 } from "../../api";
 import {
   type Forge,
+  ForgeAllowanceSpent,
   ForgeBaseMoved,
   type ForgeChange,
   type ForgeChecks,
   type ForgeComment,
   ForgeError,
   type ForgeLocation,
+  ForgeMergeUnconfirmed,
   ForgeMovedError,
   type ForgeProject,
   type ForgePull,
   type ForgePullComment,
+  type ForgePullOptions,
   type ForgeReadiness,
   type ForgeRuleset,
   type ForgeSkipMerge,
@@ -34,15 +36,20 @@ import {
   isFullCommitId,
   isSignInForgeFailure,
   type MergeAnswer,
+  SEND_DRAFT_OPERATION,
   type TeamQueueLeftovers,
+  type WhichChange,
+  whichOf,
 } from "../../forge";
 import { waysUnderRules } from "../../mergeWays";
 import { GitHubAttachments, githubStoryDestination } from "./attachments";
 import { GitHubChecks } from "./checkReads";
+import { CODEOWNERS_PATHS, codeOwnersFor, parseCodeOwners } from "./codeOwners";
 import { readCommitFiles, readOwnComments, readPullComments } from "./comments";
 import { GitHubContributions } from "./contributions";
 import { GitHubDownloads } from "./downloads";
-import { failureOf } from "./failures";
+import { failureOf, retryAfterAt } from "./failures";
+import { EXPLAINED_OPEN_REFUSALS, readOpenRefusalFacts } from "./openRefusal";
 import { checksReadRecord } from "./recordChecks";
 import { GitHubReleaseUploads, githubUploadOrigin } from "./releaseUploads";
 import { REVIEW_QUERY, reviewOfAnswer } from "./reviews";
@@ -63,13 +70,25 @@ export { githubUploadOrigin };
 export const GITHUB_API_URL = "https://api.github.com";
 /** GitHub's page size for a list read that names no `per_page`. */
 const GITHUB_DEFAULT_PER_PAGE = 30;
+/**
+ * GitHub's forward cursor. Its issue listing's next link names `after` with a
+ * `page` it ignores: INF-16131's read of `page=48&per_page=1` beside an
+ * `after` answered the issue right after that cursor. `before` stays a page
+ * placed by number, since notifications take it as a time beside `page`.
+ */
+const GITHUB_CURSOR_PARAMS = ["after"] as const;
 const API_VERSION = "2022-11-28";
 /** GitHub documents its asynchronous merge, the call every merge goes through, at this version. */
 const ASYNC_MERGE_API_VERSION = "2026-03-10";
 /** How long the app waits before each read of an asynchronous merge's result; after the last it calls the result unknown. */
 const ASYNC_MERGE_READ_DELAYS_MS = [250, 500, 1000, 2000, 3000, 4000];
+/** How long the app waits before each further read of the repository's activity for a rebase merge GitHub has not listed yet. */
+const ACTIVITY_READ_DELAYS_MS = [250, 500, 1000];
 /** The most pages of a branch's rules a reading follows (100 a page). */
 const MAX_RULE_PAGES = 5;
+
+/** GitHub lists at most 3,000 files of a pull request, 100 to a page. */
+const MAX_PULL_FILE_PAGES = 30;
 const REQUEST_TIMEOUT_MS = 30_000;
 
 /**
@@ -106,8 +125,6 @@ export function githubGraphqlUrl(apiBase: string): string {
 }
 
 export type GitHubForgeOptions = {
-  /** The active naming runbook's rule, read at each use; absent or null, no naming runbook is on. */
-  namingRule?: () => NamingRule | null;
   /** The person's GitHub sign-in, read at call time; undefined = not signed in. */
   token: () => Promise<string | undefined>;
   /**
@@ -146,12 +163,16 @@ type PullStateJson = PullJson & {
   mergeable?: boolean | null;
   mergeable_state?: string;
   maintainer_can_modify?: boolean;
+  user?: { login?: string } | null;
 };
 
 type AsyncMergeJson = {
   status?: string;
   details?: { uuid?: string; message?: string; sha?: string };
 };
+
+/** One entry of a repository's activity (`GET .../activity`), the fields a rebase merge's start reads. */
+type ActivityJson = { before?: unknown; after?: unknown; activity_type?: unknown } | null;
 
 /**
  * The most check pages a reading follows (100 per page). A suite past that
@@ -196,8 +217,9 @@ export class GitHubForge implements Forge {
     this.api = {
       place: this.place,
       defaultPerPage: GITHUB_DEFAULT_PER_PAGE,
+      cursorParams: GITHUB_CURSOR_PARAMS,
       route: (method, raw, bodyBytes) => parseApiRequest(method, raw, this.apiProject(), bodyBytes),
-      nextPath: (link) => nextPagePath(link, this.base, this.apiProject()),
+      nextPath: (link, from) => nextPagePath(link, this.base, this.apiProject(), from),
       call: (method, path, body) => this.apiCall(method, path, body),
       releaseUpload: (raw, filename) => this.uploads.releaseUploadRoute(raw, filename),
       upload: (route, file) => this.uploads.uploadRelease(route, file),
@@ -408,8 +430,21 @@ export class GitHubForge implements Forge {
         ...(input.draft ? { draft: true } : {}),
       }),
     );
-    if (answer.status !== 201)
-      throw changeWriteError(answer.status, "opening the pull request", answer.body);
+    if (answer.status !== 201) {
+      const refused = changeWriteError(answer.status, "opening the pull request", answer.body);
+      if (!EXPLAINED_OPEN_REFUSALS.includes(answer.status)) throw refused;
+      const facts = await readOpenRefusalFacts({
+        branchRef: () =>
+          this.apiCall(
+            "GET",
+            `${this.sourcePath()}/git/ref/heads/${encodeURIComponent(input.branch)}`,
+          ),
+        read: (path) => this.request("GET", path),
+        viewerLogin: () => this.viewerLogin(),
+        repoPath: this.repoPath(),
+      }).catch(() => undefined);
+      throw new ForgeWriteError(refused.outcome, refused.failure, refused.message, facts);
+    }
     return changeOf(JSON.parse(answer.body) as PullJson, input.branch);
   }
 
@@ -452,8 +487,8 @@ export class GitHubForge implements Forge {
     });
   }
 
-  async branchChecks(): Promise<{ sha: string; checks: ForgeChecks }> {
-    const branch = await this.defaultBranch();
+  async branchChecks(into?: string): Promise<{ sha: string; checks: ForgeChecks }> {
+    const branch = into ?? (await this.defaultBranch());
     const sha = await this.readBranchHead(branch, this.repoPath());
     return { sha, checks: await this.checks({ branch, headSha: sha, url: null }) };
   }
@@ -523,17 +558,24 @@ export class GitHubForge implements Forge {
       throw changeWriteError(answer.status, "replacing the description", answer.body);
   }
 
-  async changeFor(branch: string): Promise<ForgeChange | null> {
+  async changeFor(branch: string, which?: WhichChange): Promise<ForgeChange | null> {
     const head = encodeURIComponent(
       `${this.location.source?.fullName.split("/")[0] ?? this.owner()}:${branch}`,
     );
+    const onto = which && "base" in which ? `&base=${encodeURIComponent(which.base)}` : "";
+    // A known number is looked for among all of the branch's open ones, one for each base.
+    const length = which && "number" in which ? 100 : 1;
     const pulls = (await this.request(
       "GET",
-      `${this.repoPath()}/pulls?head=${head}&state=open&per_page=1`,
+      `${this.repoPath()}/pulls?head=${head}${onto}&state=open&per_page=${length}`,
     )) as PullJson[];
-    const pull = this.location.source
-      ? pulls.find((item) => item.head.repo?.full_name === this.location.source?.fullName)
-      : pulls[0];
+    const pull = whichOf(
+      this.location.source
+        ? pulls.filter((item) => item.head.repo?.full_name === this.location.source?.fullName)
+        : pulls,
+      which,
+      (item) => ({ number: item.number, base: item.base?.ref }),
+    );
     return pull ? changeOf(pull, branch) : null;
   }
 
@@ -605,8 +647,21 @@ export class GitHubForge implements Forge {
    * neither. A GitHub that does not know the call (an Enterprise Server
    * before it) answers 404, or 400 for the API version the call is
    * documented at, before anything is sent on, and gets the direct merge.
+   * A rebase merge's answer also names where the branch stood before it
+   * (`rebaseStart`).
    */
   async putIn(
+    change: ForgeChange,
+    headSha: string,
+    way: MergeWay | undefined,
+  ): Promise<MergeAnswer> {
+    const answer = await this.merge(change, headSha, way);
+    if (way !== "rebase" || !answer.sha) return answer;
+    return { ...answer, ...(await this.rebaseStart(answer.sha)) };
+  }
+
+  /** The merge `putIn` sends, as GitHub answers it. */
+  private async merge(
     change: ForgeChange,
     headSha: string,
     way: MergeWay | undefined,
@@ -619,7 +674,8 @@ export class GitHubForge implements Forge {
         `no merge this project allows was read before merging ${this.label(change)}`,
         true,
       );
-    const path = `${this.repoPath()}/pulls/${numbered(change)}/merge`;
+    const number = numbered(change);
+    const path = `${this.repoPath()}/pulls/${number}/merge`;
     // `sha` is GitHub's "match head commit" guard: the merge is refused if
     // the change moved on after its checks were read.
     const body = {
@@ -629,15 +685,11 @@ export class GitHubForge implements Forge {
       ...(way === "rebase"
         ? {}
         : {
-            commit_title: requireNamed(
-              change.title ?? "",
-              "pull request title",
-              this.options.namingRule?.() ?? null,
-            ),
+            commit_title: change.squashSubject ?? change.title ?? "",
             commit_message: change.squashMessage ?? change.body ?? "",
           }),
     };
-    const first = await this.asyncMerge(`${path}-async`, body, {
+    const first = await this.asyncMerge(number, body, {
       ordinary: true,
       direct: () => this.putInDirect(change, path, body),
     });
@@ -650,7 +702,7 @@ export class GitHubForge implements Forge {
     const reading =
       first?.status === "failed" && /\bmerge queue\b/i.test(first.details?.message ?? "")
         ? await this.asyncMerge(
-            `${path}-async`,
+            number,
             { sha: headSha, merge_action: "merge_queue" },
             { ordinary: true },
           )
@@ -660,16 +712,84 @@ export class GitHubForge implements Forge {
     if (reading?.status === "enqueued") return { queued: true };
     if (reading?.status === "failed") {
       const said = reading.details?.message ?? "";
-      const what = `GitHub did not merge ${this.label(change)}${said ? `: ${said}` : ""}`;
+      const what = notMerged(number, said);
       throw /^Base branch was modified\b/i.test(said)
         ? new ForgeBaseMoved(what)
         : new ForgeError("refused", what);
     }
-    // Still running when the reads ended: unknown, so the pull request is read before anything else.
-    throw new ForgeError(
-      "transient",
+    // Still running when the reads ended: unknown, so the pull request is read before anything
+    // else and the merge is never sent again at this version. Its id is kept, so a later read
+    // asks GitHub how it ended (`mergeTaskFailed`).
+    const uuid = reading?.details?.uuid;
+    throw new ForgeMergeUnconfirmed(
+      // i18n-exempt: served to the crewmate in the merge answer, stays English
       `${this.place} had not finished merging ${this.label(change)} when the app stopped reading`,
+      uuid ? mergeTaskOf(number, uuid) : undefined,
     );
+  }
+
+  /**
+   * GitHub's word on a background merge it took and had not confirmed, read
+   * by the reference its unconfirmed merge kept (`ForgeMergeUnconfirmed.mergeTask`,
+   * `<N>/<id>`): its result's own words when it failed, as the merge would
+   * have answered them had the result been read in time, so nothing went in.
+   * Undefined while it runs and once it merged or went into the merge queue.
+   * Null once GitHub no longer keeps that result: GitHub keeps one 24 hours
+   * after its most recent update and then answers 404 for its id, so the id
+   * says nothing more. A reference that does not name this pull request is
+   * never asked about.
+   */
+  async mergeTaskFailed(number: number, task: string): Promise<string | null | undefined> {
+    const kept = /^(\d+)\/(.+)$/.exec(task);
+    if (!kept?.[2] || Number(kept[1]) !== number) return undefined;
+    let reading: AsyncMergeJson | null;
+    try {
+      reading = (await this.request(
+        "GET",
+        `${this.asyncMergePath(number)}/${encodeURIComponent(kept[2])}`,
+        undefined,
+        ASYNC_MERGE_API_VERSION,
+      )) as AsyncMergeJson | null;
+    } catch (caught) {
+      if (caught instanceof ForgeError && caught.failure === "not-found") return null;
+      throw caught;
+    }
+    return reading?.status === "failed"
+      ? notMerged(number, reading.details?.message ?? "")
+      : undefined;
+  }
+
+  /**
+   * Where the branch stood before a rebase merge GitHub just made, from
+   * GitHub's own record of it in the repository's activity: the `pr_merge`
+   * entry whose new commit is `sha`. A rebase merge writes each of the pull
+   * request's commits again and GitHub's answer names only the last, so
+   * this start is what lets project files count every commit it landed
+   * (docs/project-files.md, "Which text runs"). A merge queue's entry is
+   * never taken, since it can carry other pull requests' commits. The merge
+   * already went in, so a read that fails, or a listing that still lacks it
+   * after the last wait, leaves the start out rather than failing the merge;
+   * the merge's last commit then counts alone.
+   */
+  private async rebaseStart(sha: string): Promise<Pick<MergeAnswer, "from">> {
+    for (const delay of [0, ...ACTIVITY_READ_DELAYS_MS]) {
+      if (delay) await (this.options.sleep ?? sleep)(delay);
+      let listed: unknown;
+      try {
+        listed = await this.request("GET", `${this.repoPath()}/activity?activity_type=pr_merge`);
+      } catch {
+        return {};
+      }
+      if (!Array.isArray(listed)) return {};
+      const entry = (listed as ActivityJson[]).find(
+        (one) => one?.activity_type === "pr_merge" && one.after === sha,
+      );
+      if (entry)
+        return typeof entry.before === "string" && isFullCommitId(entry.before)
+          ? { from: entry.before }
+          : {};
+    }
+    return {};
   }
 
   /** The direct merge (`PUT .../merge`), for a GitHub without the asynchronous one. */
@@ -698,20 +818,21 @@ export class GitHubForge implements Forge {
    * `direct` is the merge for a GitHub that does not know the call.
    */
   private async asyncMerge(
-    path: string,
+    number: number,
     body: object,
     how: { ordinary: true; direct: () => Promise<MergeAnswer> },
   ): Promise<AsyncMergeJson | { direct: MergeAnswer } | null>;
   private async asyncMerge(
-    path: string,
+    number: number,
     body: object,
     how?: { ordinary: true },
   ): Promise<AsyncMergeJson | null>;
   private async asyncMerge(
-    path: string,
+    number: number,
     body: object,
     how?: { ordinary: true; direct?: () => Promise<MergeAnswer> },
   ): Promise<AsyncMergeJson | { direct: MergeAnswer } | null> {
+    const path = this.asyncMergePath(number);
     let reading: AsyncMergeJson | null;
     try {
       reading = (await this.request("PUT", path, body, ASYNC_MERGE_API_VERSION)) as AsyncMergeJson;
@@ -750,10 +871,27 @@ export class GitHubForge implements Forge {
       } catch (caught) {
         // A result GitHub no longer keeps leaves the outcome unknown, like one still pending.
         if (caught instanceof ForgeError && caught.failure === "not-found") break;
+        // So does a read GitHub failed, such as its server error: the merge it took may still
+        // land, so it is never sent again at this version (#1941). A sign-in or a spent
+        // allowance keeps its own kind, so the caller still waits for it.
+        if (
+          caught instanceof ForgeError &&
+          caught.failure === "transient" &&
+          !(caught instanceof ForgeAllowanceSpent)
+        )
+          throw new ForgeMergeUnconfirmed(
+            // i18n-exempt: served to the crewmate in the merge answer, stays English
+            `${this.place} took the merge and its result could not be read: ${caught.message}`,
+            mergeTaskOf(number, uuid),
+          );
         throw caught;
       }
     }
     return reading;
+  }
+
+  private asyncMergePath(number: number): string {
+    return `${this.repoPath()}/pulls/${number}/merge-async`;
   }
 
   /** GitHub's own reading of its merge queue (`isInMergeQueue`), which its REST pull request does not carry. */
@@ -823,6 +961,7 @@ export class GitHubForge implements Forge {
     if (!pull.draft) return changeOf(pull, change.branch);
     if (!pull.node_id)
       throw new ForgeError("refused", "GitHub did not identify the draft pull request.");
+    let status: number | undefined;
     const answer = (await this.request(
       "POST",
       "",
@@ -834,10 +973,30 @@ export class GitHubForge implements Forge {
       API_VERSION,
       beforeSend,
       githubGraphqlUrl(this.base),
-    )) as {
-      errors?: unknown[];
+      (read) => {
+        status = read;
+      },
+    ).catch((caught: unknown) => {
+      if (status !== undefined && caught instanceof ForgeError) {
+        const failure = changeWriteError(status, SEND_DRAFT_OPERATION, "");
+        if (failure.outcome === "failed")
+          throw new ForgeWriteError("failed", caught.failure, caught.message);
+      }
+      throw caught;
+    })) as {
+      errors?: { type?: string }[];
       data?: { markPullRequestReadyForReview?: { pullRequest?: { isDraft?: boolean } } };
     };
+    if (
+      !answer.data?.markPullRequestReadyForReview &&
+      answer.errors?.length &&
+      answer.errors.every((e) => e.type === "FORBIDDEN" || e.type === "UNAUTHORIZED")
+    )
+      throw new ForgeWriteError(
+        "failed",
+        "permission",
+        "GitHub refused permission to send the draft for review.",
+      );
     if (
       answer.errors?.length ||
       answer.data?.markPullRequestReadyForReview?.pullRequest?.isDraft !== false
@@ -849,7 +1008,7 @@ export class GitHubForge implements Forge {
     return { ...changeOf(pull, change.branch), draft: false };
   }
 
-  async pull(number: number): Promise<ForgePull> {
+  async pull(number: number, options?: ForgePullOptions): Promise<ForgePull> {
     const pull = (await this.request("GET", `${this.repoPath()}/pulls/${number}`)) as PullStateJson;
     const merged = pull.merged === true;
     const headRepo = pull.head.repo?.full_name;
@@ -858,12 +1017,24 @@ export class GitHubForge implements Forge {
     // Only a pull request GitHub holds by its rules may be held by a review;
     // one behind keeps it for when it is brought up to date. Other states
     // (clean, a conflict, a draft, still computing) cost no second read.
-    const review =
-      open && (readiness === "blocked" || readiness === "behind")
+    // A draft's review is read too, with who marking it ready would ask
+    // (docs/forge.md, "A project whose merges need a review").
+    const read =
+      open &&
+      (options?.recipients ||
+        readiness === "blocked" ||
+        readiness === "behind" ||
+        readiness === "draft")
         ? await this.review(number)
         : undefined;
+    const asks =
+      read && readiness === "draft"
+        ? await this.draftAsks(number, pull.base.ref, pull.user?.login, read.waitsOn ?? [])
+        : undefined;
+    const review = read && asks ? { ...read, asks } : read;
     return {
       number: pull.number,
+      ...(options?.recipients ? { requestedReviewers: read?.waitsOn } : {}),
       url: pull.html_url,
       state: pull.state === "open" ? "open" : "closed",
       merged,
@@ -873,6 +1044,7 @@ export class GitHubForge implements Forge {
       base: pull.base.ref,
       ...(pull.head.ref ? { branch: pull.head.ref } : {}),
       ...(pull.title ? { title: pull.title } : {}),
+      ...(options?.description ? { description: pull.body ?? "" } : {}),
       ...(headRepo ? { headRepo } : {}),
       ...(pull.head.repo?.id !== undefined ? { headRepoId: pull.head.repo.id } : {}),
       readiness,
@@ -881,6 +1053,63 @@ export class GitHubForge implements Forge {
       ...(pull.mergeable_state ? { mergeableState: pull.mergeable_state } : {}),
       ...(pull.maintainer_can_modify === true ? { maintainerCanModify: true } : {}),
     };
+  }
+
+  /**
+   * Who GitHub would ask to review draft `number` once it is ready: the
+   * reviewers already asked, then the code owners of its changed files from
+   * the CODEOWNERS file on `base`. No file asks no one; a read that fails,
+   * or more files than GitHub lists, is unknown.
+   */
+  private async draftAsks(
+    number: number,
+    base: string,
+    author: string | undefined,
+    requested: readonly PullReviewer[],
+  ): Promise<PullReviewer[] | undefined> {
+    try {
+      let text: string | undefined;
+      for (const path of CODEOWNERS_PATHS) {
+        const file = (await this.request(
+          "GET",
+          `${this.repoPath()}/contents/${path}?ref=${encodeURIComponent(base)}`,
+        ).catch((caught: unknown) => {
+          if (caught instanceof ForgeError && caught.failure === "not-found") return null;
+          throw caught;
+        })) as { content?: string; encoding?: string } | null;
+        if (file?.encoding === "base64" && typeof file.content === "string") {
+          text = Buffer.from(file.content, "base64").toString("utf8");
+          break;
+        }
+      }
+      const owners = text
+        ? codeOwnersFor(parseCodeOwners(text), await this.pullFiles(number), author)
+        : [];
+      const asks = new Map<string, PullReviewer>();
+      for (const reviewer of [...requested, ...owners])
+        if (!asks.has(reviewer.name.toLowerCase())) asks.set(reviewer.name.toLowerCase(), reviewer);
+      return [...asks.values()];
+    } catch (caught) {
+      if (isSignInForgeFailure(caught)) throw caught;
+      return undefined;
+    }
+  }
+
+  /** The paths a pull request changes, each page of GitHub's list; past its last page, refused. */
+  private async pullFiles(number: number): Promise<string[]> {
+    const files: string[] = [];
+    for (let page = 1; page <= MAX_PULL_FILE_PAGES; page++) {
+      const listed = (await this.request(
+        "GET",
+        `${this.repoPath()}/pulls/${number}/files?per_page=100&page=${page}`,
+      )) as { filename?: string; previous_filename?: string }[];
+      for (const file of listed) {
+        if (file.filename) files.push(file.filename);
+        if (file.previous_filename) files.push(file.previous_filename);
+      }
+      if (listed.length < 100) return files;
+    }
+    throw new ForgeError("refused", `${this.place} lists more files for #${number} than it reads.`);
   }
 
   /** The signed-in account's name, read once for this forge. */
@@ -1009,6 +1238,36 @@ export class GitHubForge implements Forge {
   }
 
   /**
+   * Whether a rule set's pull request rule on `branch` asks for an approval
+   * or a code owner's review (`GET /rules/branches/{branch}`). A branch
+   * protection rule is readable only by an administrator, so a project held
+   * only by one is found from its first pull request instead.
+   */
+  async reviewRequired(branch: string): Promise<boolean> {
+    const path = `${this.repoPath()}/rules/branches/${branch.split("/").map(encodeURIComponent).join("/")}`;
+    for (let page = 1; page <= MAX_RULE_PAGES; page++) {
+      const rules = (await this.request("GET", `${path}?per_page=100&page=${page}`)) as {
+        type?: string;
+        parameters?: {
+          required_approving_review_count?: number;
+          require_code_owner_review?: boolean;
+        };
+      }[];
+      if (
+        rules.some(
+          (rule) =>
+            rule.type === "pull_request" &&
+            ((rule.parameters?.required_approving_review_count ?? 0) > 0 ||
+              rule.parameters?.require_code_owner_review === true),
+        )
+      )
+        return true;
+      if (rules.length < 100) return false;
+    }
+    return false;
+  }
+
+  /**
    * GitHub's asynchronous merge (`PUT .../merge-async`) with squash, the
    * version guard, a direct merge and `bypass_rules`, then its result by
    * the id GitHub returns. Sent once: a result the app could not read in
@@ -1016,21 +1275,14 @@ export class GitHubForge implements Forge {
    */
   async putInSkippingRules(change: ForgeChange, headSha: string): Promise<ForgeSkipMerge> {
     this.requireMaintainer();
-    const reading = await this.asyncMerge(
-      `${this.repoPath()}/pulls/${numbered(change)}/merge-async`,
-      {
-        sha: headSha,
-        merge_method: "squash",
-        merge_action: "direct_merge",
-        bypass_rules: true,
-        commit_title: requireNamed(
-          change.title ?? "",
-          "pull request title",
-          this.options.namingRule?.() ?? null,
-        ),
-        commit_message: change.squashMessage ?? change.body ?? "",
-      },
-    );
+    const reading = await this.asyncMerge(numbered(change), {
+      sha: headSha,
+      merge_method: "squash",
+      merge_action: "direct_merge",
+      bypass_rules: true,
+      commit_title: change.squashSubject ?? change.title ?? "",
+      commit_message: change.squashMessage ?? change.body ?? "",
+    });
     const message = reading?.details?.message ?? "";
     if (reading?.status === "merged") {
       return reading.details?.sha
@@ -1202,7 +1454,7 @@ export class GitHubForge implements Forge {
     return change.url;
   }
 
-  async branchPage(branch: string): Promise<string | null> {
+  async branchPage(branch: string, into?: string): Promise<string | null> {
     const { owner, name, source } = this.location;
     // A contributor's fork names no branch of its own project here.
     if (source || !owner || !name) return null;
@@ -1211,7 +1463,7 @@ export class GitHubForge implements Forge {
       host: this.location.host ?? GITHUB_COM,
       owner,
       name,
-      base: await this.defaultBranch(),
+      base: into ?? (await this.defaultBranch()),
       branch,
     });
   }
@@ -1287,11 +1539,12 @@ export class GitHubForge implements Forge {
         "GitHub answered with a redirect, which the gateway does not follow.",
       );
     }
-    const bytes = await gatewayAnswerBytes(response);
     const remaining = response.headers.get("x-ratelimit-remaining");
     const reset = Number(response.headers.get("x-ratelimit-reset"));
-    const retryAfter = Number(response.headers.get("retry-after"));
-    return {
+    const now = Date.now();
+    const retryAt = retryAfterAt(response.headers.get("retry-after"), now);
+    const retryAfter = retryAt === undefined ? 0 : Math.ceil((retryAt - now) / 1000);
+    const answerOf = (body: string): ForgeApiResponse => ({
       status: response.status,
       requestId: response.headers.get("x-github-request-id"),
       rateLimit:
@@ -1302,10 +1555,11 @@ export class GitHubForge implements Forge {
               resetAt:
                 Number.isFinite(reset) && reset > 0 ? new Date(reset * 1000).toISOString() : null,
             },
-      retryAfterSeconds: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null,
+      retryAfterSeconds: retryAfter > 0 ? retryAfter : null,
       link: response.headers.get("link"),
-      body: new TextDecoder().decode(bytes),
-    };
+      body,
+    });
+    return answerOf(new TextDecoder().decode(await gatewayAnswerBytes(response, answerOf)));
   }
 
   /**
@@ -1383,9 +1637,11 @@ function changeOf(pull: PullJson, branch: string): ForgeChange {
 
 /**
  * GitHub's `mergeable_state` in the seam's terms. `clean`, `unstable` (a
- * check that is not required failed - the app's own all-checks rule
- * decides that) and `has_hooks` may merge only once GitHub has computed
- * `mergeable`; a state the app does not know reads `computing`.
+ * check failed that GitHub does not hold this sign-in to: one no rule
+ * requires, or a required one under a rule set the sign-in is exempt from -
+ * the app's own all-checks rule decides either) and `has_hooks` may merge
+ * only once GitHub has computed `mergeable`; a state the app does not know
+ * reads `computing`.
  */
 function readinessOf(pull: PullStateJson): ForgeReadiness {
   if (pull.draft === true || pull.mergeable_state === "draft") return "draft";
@@ -1407,6 +1663,16 @@ function readinessOf(pull: PullStateJson): ForgeReadiness {
     default:
       return pull.mergeable === false ? "conflict" : "computing";
   }
+}
+
+/** GitHub's background merge's id, kept with the pull request it merges (`mergeTaskFailed`). */
+function mergeTaskOf(number: number, uuid: string): string {
+  return `${number}/${uuid}`;
+}
+
+/** GitHub's own refusal of a background merge, as its result says it. */
+function notMerged(number: number, said: string): string {
+  return `GitHub did not merge #${number}${said ? `: ${said}` : ""}`;
 }
 
 function numbered(change: ForgeChange): number {

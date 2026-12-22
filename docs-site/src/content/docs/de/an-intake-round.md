@@ -1,5 +1,23 @@
 ---
-source: 74c66c62beef5b3a
+source:
+  start:
+    "0dc910d2444e7f37"
+  "#start-a-round-on-a-schedule":
+    "007c29018e1e6e12"
+  "#the-crewmate-that-reads":
+    "9e770d9d9cdd5198"
+  "#let-plain-replies-go-without-your-click":
+    "990c8fe91448b224"
+  "#answer-offers-to-start-work-once":
+    "6d6e59e7a39a33ac"
+  "#what-still-waits-for-you":
+    "4bb662c9b91303be"
+  "#see-what-went-out":
+    "8c6b4bffce165db3"
+  "#stop-it":
+    "07deda20b6680a49"
+  "#next":
+    "889af31b9411279d"
 title: Eine Eingangsrunde
 description: Lass deine Crew die neuen Issues und Pull Requests eines Projekts nach Zeitplan lesen, die Antworten entwerfen und die einfachen unter einer Vorgabe in deinen eigenen Worten posten.
 ---
@@ -33,12 +51,12 @@ Eine Antwort kann ohne Karte hinausgehen, wenn du in deinen eigenen Worten gesag
    Zum Beispiel: „Sendeaufgaben der Eingangsrunde dürfen Antworten posten, die eindeutig unserer Eingangsmethode folgen, und sonst nichts; alles Seltsame oder Unklare wartet auf meinen Klick.“
 2. Bitte deinen ersten Offizier in deiner Methode, für jede entworfene Antwort eine eigene Aufgabe zu starten, die sie postet und keinen Text der Fremden liest.
 3. Ist eine Antwort eindeutig eine, die deine Vorgabe abdeckt, postet das Crewmitglied dieser Aufgabe sie einmal, ohne Karte, und nennt dabei deine Vorgabe.
-   Eine Antwort, die es seltsam findet oder die deine Vorgabe nicht abdeckt, wartet auf einer Karte auf deinen Klick.
+   Eine Antwort, die es seltsam findet oder die deine Vorgabe nicht abdeckt, wartet auf der Genehmigungskarte von Infinitary auf deinen Klick.
 
 Infinitary prüft nur, dass deine Vorgabe noch gilt: Ihr aktueller Wortlaut wurde von dir gehört, und sie ist nicht zurückgezogen.
 Ob eine Antwort eine ist, die deine Worte erlauben, beurteilt dein Crewmitglied.
 Ein Ja, das du schon auf einer Karte für dieselbe Arbeit gegeben hast, lässt eine Antwort auf dieselbe Weise gehen.
-Wenn du dieselbe Art von Antwort schon einmal genehmigt hast, kann ihre Karte auch **Ja, und dauerhaft erlauben** anbieten.
+Wenn du dieselbe Art von Antwort schon einmal genehmigt hast, kann ihre Genehmigungskarte auch **Ja, und dauerhaft erlauben** anbieten.
 Diese Taste sendet die Antwort und bittet deinen ersten Offizier, die Worte darunter als Vorgabe für das Projekt zu behalten, damit spätere Antworten, die sie abdecken, ohne Karte rausgehen.
 Siehe [Wer einer Vorgabe folgt](/de/knowledge/#who-follows-a-direction).
 
@@ -46,6 +64,7 @@ Siehe [Wer einer Vorgabe folgt](/de/knowledge/#who-follows-a-direction).
 
 Wenn das Crewmitglied, das liest, Arbeit an einem Issue vorschlägt, etwa einen Fehler nachzustellen oder eine Idee zu planen, fragt dich seine Karte, ob sie starten soll.
 Um einmal für jede Runde zu antworten, wähl in dieser Zeile **Jetzt starten** oder **Für später behalten** und hak **Ab jetzt** an, das die Automatisierung nennt.
+Die Zeile einer Idee bietet außerdem **Pull Request willkommen** an: Nichts wird abgelegt, und das Crewmitglied bittet auf einer eigenen Karte darum, mit einem Dank an die Verfasserin oder den Verfasser zu antworten und zu sagen, wie das Projekt einen Pull Request annimmt.
 Enthält die Zeile des Lesers auf der Karte der Automatisierung nur Angebote, Arbeit zu starten, lass ihre Antwort auf **Wie gewählt ablegen** und wähl **Meine Wahl senden**.
 Solange die Automatisierung eingeschaltet ist, legt Infinitary diese Arbeit dann ohne Karte an, bis zu 8 pro Runde.
 Um diese Antwort zu ändern oder zu löschen, bitte deinen ersten Offizier darum.

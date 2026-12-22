@@ -1,42 +1,39 @@
-import { execFile } from "node:child_process";
 import {
-  chmodSync,
+  copyFileSync,
   existsSync,
   readdirSync,
   readFileSync,
-  realpathSync,
   statSync,
   writeFileSync,
 } from "node:fs";
 import { request as httpRequest } from "node:http";
-import { join, resolve } from "node:path";
-import type { Card } from "@shared/cards";
-import { secretBringRows } from "@shared/secretBring";
+import { join } from "node:path";
 import { decode } from "@toon-format/toon";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { BIN_DIR, channelFixture, shell } from "../../../tests/helpers/axiChannelFixture";
 import { bundleAxiProcess } from "../../../tests/helpers/axiProcessBundle";
 import { deferred } from "../../../tests/helpers/deferred";
-import { disposableCustody } from "../../../tests/helpers/disposableCustody";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { BrowserControl } from "../browser/browserControl";
+import type { BrowsersCore } from "../browser/browserRecord";
 import type { BrowserAnswer } from "../browser/crewmateCommands";
 import type { CrewmateBrowser } from "../browser/taskBrowsers";
 import type { TaskFiles } from "../files/taskFiles";
-import { hostEnv } from "../hostEnv";
 import type { IntegrationAnswer, TaskIntegrations } from "../integrations";
 import { JobManager } from "../jobs/jobManager";
-import type { SecretAskInput } from "../secrets/asks";
-import { SecretBrings } from "../secrets/bring";
-import {
-  SECRET_ASK_WORDS,
-  SECRET_BRING_WORDS,
-  SECRETS_CHECK_WORDS,
-  SECRETS_ELSEWHERE_HELP,
-} from "../secrets/commandWords";
-import { ProtectedSecrets } from "../secrets/protected";
-import { type Injection, SECRETS_COMMAND, SecretRequests } from "../secrets/requests";
+import { CREWMATE_TOOLS } from "../pi/crewmateTaskTools";
+import type { BoundTool } from "../session/tools";
 import { forkChildProcess } from "../sql/forkChildProcess";
+import { isBridgedAppTool } from "./appToolRegistry";
+import { appTool, withAppToolWords } from "./appToolWords";
 import { BROWSER_COMMANDS } from "./browserCommands";
-import { AxiChannel, SHELL_CAP_ENV, SHELL_STARTED_ENV, type TaskShell } from "./channel";
+import {
+  AXI_BASH_ENV,
+  AxiChannel,
+  SHELL_CAP_ENV,
+  SHELL_STARTED_ENV,
+  type TaskShell,
+} from "./channel";
 
 /**
  * The task channel for real: the shell launcher in `resources/axi-bin`,
@@ -46,21 +43,8 @@ import { AxiChannel, SHELL_CAP_ENV, SHELL_STARTED_ENV, type TaskShell } from "./
  * so what reaches a browser - and what never does - is read off its calls.
  */
 
-vi.setConfig({ testTimeout: 30_000 });
-
-const BIN_DIR = resolve(__dirname, "../../../resources/axi-bin");
-
-let entry: string;
-const channels: AxiChannel[] = [];
-
-beforeAll(async () => {
-  entry = await bundleAxiProcess();
-}, 60_000);
-
-afterEach(() => {
-  vi.useRealTimers();
-  for (const channel of channels.splice(0)) channel.close();
-});
+const fixture = channelFixture(bundleAxiProcess);
+const { channels, openChannel } = fixture;
 
 function page(title: string, did: string, extra: Partial<BrowserAnswer> = {}): BrowserAnswer {
   return {
@@ -98,23 +82,6 @@ function standIn(title: string): CrewmateBrowser & { calls: { op: string; input:
   };
 }
 
-async function openChannel(
-  keysDir = join(scratchDir("infinitary-axi-channel-"), "task-channel"),
-  answering?: (shell: string) => void,
-) {
-  const channel = await AxiChannel.open({
-    spawner: forkChildProcess(entry),
-    binDir: BIN_DIR,
-    version: "9.9.9-test",
-    keysDir,
-    ...(answering ? { answering } : {}),
-  });
-  channels.push(channel);
-  return channel;
-}
-
-type Run = { stdout: string; exitCode: number };
-
 /** One request to the channel as anything on this Mac could send it, with the headers given. */
 function fetchRun(port: number, headers: Record<string, string>): Promise<string> {
   return new Promise((done, fail) => {
@@ -130,27 +97,6 @@ function fetchRun(port: number, headers: Record<string, string>): Promise<string
     );
     request.on("error", fail);
     request.end("tool=infinitary-browser-axi&arg=snapshot");
-  });
-}
-
-/** Run the launcher the way a task's shell does: by name, on the path the grant gave. */
-function shell(
-  granted: TaskShell | undefined,
-  args: string[],
-  extra: NodeJS.ProcessEnv = {},
-  command = "infinitary-browser-axi",
-): Promise<Run> {
-  const env: NodeJS.ProcessEnv = {
-    PATH: [...(granted?.path ?? [BIN_DIR]), process.env.PATH ?? ""].join(":"),
-    HOME: process.env.HOME,
-    ...(granted?.env ?? {}),
-    ...extra,
-  };
-  return new Promise((done) => {
-    execFile("/bin/sh", ["-c", `${command} "$@"`, "sh", ...args], { env }, (error, stdout) => {
-      const exitCode = error ? Number((error as { code?: number }).code ?? 1) : 0;
-      done({ stdout, exitCode });
-    });
   });
 }
 
@@ -336,6 +282,30 @@ describe("the task channel and the infinitary-browser-axi launcher", () => {
     expect(browser.calls.filter((call) => call.op === "inspect")).toEqual([]);
   });
 
+  // Outside issue #743: a refusal kept while the captain held the browser must not answer after Return control.
+  it("runs the next command afresh instead of serving a kept refusal over who held the browser", async () => {
+    const channel = await openChannel();
+    const browser = standIn("Sign in");
+    const captainHeld = new BrowserControl({
+      browsers: new Map([["task-a", { control: "captain" }]]),
+    } as unknown as BrowsersCore).held("task-a") as BrowserAnswer;
+    let release: (() => void) | undefined;
+    browser.inspect = vi
+      .fn<CrewmateBrowser["inspect"]>()
+      .mockImplementationOnce(() => new Promise((done) => (release = () => done(captainHeld))))
+      .mockImplementation(standIn("Sign in").inspect);
+    const granted = channel.grant("task-a", { browser });
+    const limit = { [SHELL_CAP_ENV]: "1500" };
+    const snapshot = await shell(granted, ["snapshot"], limit);
+    expect(decode(snapshot.stdout)).toMatchObject({ running: "snapshot" });
+    release?.();
+    const look = await shell(granted, [], limit);
+    expect(look.exitCode).toBe(0);
+    expect(look.stdout).not.toContain("The captain has control");
+    expect(look.stdout).toContain("title: Sign in");
+    expect(browser.inspect).toHaveBeenCalledTimes(2);
+  });
+
   it("returns a command's answer through Pi's shell when the app is held up past the shell's limit", async () => {
     // INF-531: on a loaded Mac the app's process did not run from before the
     // channel's deadline until after Pi's limit. When it ran again, Pi's
@@ -418,6 +388,8 @@ describe("the task channel and the infinitary-browser-axi launcher", () => {
     );
     for (const name of ["infinitary-load-axi", "infinitary-browser-axi"])
       writeFileSync(join(dir, name), launcher, { mode: 0o700 });
+    // The bare load command lists through the native wrapper, which asks the launcher beside it.
+    copyFileSync(join(BIN_DIR, "infinitary-load-run"), join(dir, "infinitary-load-run"));
     const channel = await openChannel();
     const granted = channel.grant("transport", { browser: standIn("Sign up") });
     const fixture = { ...granted, path: [dir] };
@@ -456,6 +428,132 @@ describe("the task channel and the infinitary-browser-axi launcher", () => {
       expect(answer.exitCode).toBe(1);
       expect(decode(answer.stdout)).toMatchObject({ code: "NO_CHANNEL" });
     }
+  });
+
+  // INF-8835: a command process per ask cost waiting runs about four processors.
+  // The wrapper's claims, receipts and peak requests are answered by the app itself; its other
+  // commands still run in a process of their own.
+  it("answers load claims, receipts and peak requests without a command process, with the words one would print", async () => {
+    let spawns = 0;
+    const native = forkChildProcess(fixture.entry);
+    const channel = await AxiChannel.open({
+      spawner: {
+        spawn: () => {
+          spawns++;
+          return native.spawn();
+        },
+      },
+      binDir: BIN_DIR,
+      version: "9.9.9-test",
+      keysDir: join(scratchDir("infinitary-axi-load-"), "task-channel"),
+    });
+    channels.push(channel);
+    const claims: unknown[] = [];
+    const receipts: unknown[] = [];
+    const peaks: number[] = [];
+    const granted = channel.grant("load-task", {
+      load: {
+        claim: async (input) => {
+          claims.push(input);
+          return {
+            id: "6f1c1d4e-9a8b-4c3d-8e7f-1a2b3c4d5e6f",
+            taskId: "load-task",
+            demand: input.demand,
+            state: "waiting",
+            ahead: 1,
+            reason: "line",
+          };
+        },
+        receipt: async (input) => {
+          receipts.push(input);
+        },
+        read: () => ({ runs: [] }),
+        groups: () => [],
+        cancel: async (hold) => {
+          throw new Error(`This task has no run ${hold} in this computer's line.`);
+        },
+        peak: async (caller) => {
+          peaks.push(caller);
+          return {
+            id: "6f1c1d4e-9a8b-4c3d-8e7f-1a2b3c4d5e6f",
+            demand: { cpu: 2, memoryBytes: 512 * 1024 ** 2 },
+            peakBytes: 3994 * 1024 ** 2,
+            readings: 41,
+            ended: true,
+          };
+        },
+      },
+    });
+    const load = (args: string[]) => shell(granted, args, {}, "infinitary-load-axi");
+    const claim = await load([
+      "claim",
+      "--pid",
+      "4242",
+      "--processors",
+      "2",
+      "--memory-mib",
+      "512",
+    ]);
+    expect(claim.exitCode).toBe(0);
+    expect(decode(claim.stdout)).toEqual({
+      state: "waiting",
+      hold: "6f1c1d4e-9a8b-4c3d-8e7f-1a2b3c4d5e6f",
+      ahead: 1,
+      reason: "line",
+      note: expect.any(String),
+      retrySeconds: 2,
+    });
+    expect(claims).toEqual([{ pid: 4242, demand: { cpu: 2, memoryBytes: 512 * 1024 ** 2 } }]);
+    const receipt = await load([
+      "receipt",
+      "--hold",
+      "6f1c1d4e-9a8b-4c3d-8e7f-1a2b3c4d5e6f",
+      "--pid",
+      "4242",
+      "--payload",
+      "4243",
+      "--started",
+      "utc:Tue Oct 27 11:03:36 2026",
+    ]);
+    expect(receipt.exitCode).toBe(0);
+    expect(decode(receipt.stdout)).toEqual({ verified: true });
+    expect(receipts).toHaveLength(1);
+    const invalid = await load(["claim", "--pid", "0", "--processors", "2", "--memory-mib", "512"]);
+    expect(invalid.exitCode).toBe(2);
+    expect(decode(invalid.stdout)).toEqual({
+      error: "Name a positive processor count and memory amount in MiB for this run.",
+      code: "VALIDATION_ERROR",
+    });
+    const unknown = await load([
+      "claim",
+      "--pid",
+      "1",
+      "--processors",
+      "2",
+      "--memory-mib",
+      "1",
+      "--hold",
+      "x",
+    ]);
+    expect(unknown.exitCode).toBe(2);
+    expect(decode(unknown.stdout)).toMatchObject({
+      error: "Unknown flag: --hold",
+      code: "VALIDATION_ERROR",
+    });
+    expect(claims).toHaveLength(1);
+    // INF-10486 run-peak-line: every started run asks for its peak as it ends.
+    const peak = await load(["peak", "--caller", "4242"]);
+    expect(peak.exitCode).toBe(0);
+    expect(peak.stdout).toBe(
+      "peak memory 3994 MiB measured of 512 MiB declared (summed resident memory of the run's processes, highest of 41 readings, one every 2 seconds)\n",
+    );
+    expect(peaks).toEqual([4242]);
+    expect(spawns).toBe(0);
+    // The bare command, its help and anything else still run in a command process.
+    const help = await load(["claim", "--help"]);
+    expect(help.exitCode).toBe(0);
+    expect(decode(help.stdout)).toMatchObject({ command: "claim" });
+    expect(spawns).toBe(1);
   });
 
   it("counts the shell's limit from when the shell started, while that shell can still answer", async () => {
@@ -769,394 +867,476 @@ describe("the infinitary-files-axi command", () => {
 // Intent: INF-1085 piece 1 and INF-1093's accepted exact-operation boundary.
 // Disposable adapters prove orchestration, NOT native custody or authentication.
 describe("the Secrets command's disposable operation proof", () => {
-  it("discovers, waits, executes once, withholds raw recipient output, reads status and cancels", async () => {
+  it("sets INFINITARY_AXI_BASH on Windows grants from windowsBash and omits it elsewhere", async () => {
+    // Intent: INF-9314 part 2 item 2.
+    const winChannel = await AxiChannel.open({
+      spawner: forkChildProcess(fixture.entry),
+      binDir: BIN_DIR,
+      version: "9.9.9-test",
+      keysDir: join(scratchDir("infinitary-axi-win-"), "task-channel"),
+      platform: "win32",
+      windowsBash: () => "C:\\Program Files\\Git\\bin\\bash.exe",
+    });
+    channels.push(winChannel);
+    const winGrant = winChannel.grant("win-task", {});
+    expect(winGrant.env[AXI_BASH_ENV]).toBe("C:\\Program Files\\Git\\bin\\bash.exe");
+
+    const missingBashChannel = await AxiChannel.open({
+      spawner: forkChildProcess(fixture.entry),
+      binDir: BIN_DIR,
+      version: "9.9.9-test",
+      keysDir: join(scratchDir("infinitary-axi-win-none-"), "task-channel"),
+      platform: "win32",
+      windowsBash: () => undefined,
+    });
+    channels.push(missingBashChannel);
+    expect(missingBashChannel.grant("win-none", {}).env[AXI_BASH_ENV]).toBeUndefined();
+
+    const macChannel = await AxiChannel.open({
+      spawner: forkChildProcess(fixture.entry),
+      binDir: BIN_DIR,
+      version: "9.9.9-test",
+      keysDir: join(scratchDir("infinitary-axi-mac-"), "task-channel"),
+      platform: "darwin",
+      windowsBash: () => "C:\\Program Files\\Git\\bin\\bash.exe",
+    });
+    channels.push(macChannel);
+    expect(macChannel.grant("mac-task", {}).env[AXI_BASH_ENV]).toBeUndefined();
+  });
+
+  it("runs all 22 bridged app-tool verbs a launcher runs through the real launchers, blocks forged keys, enforces exit codes, and parks slow verbs", async () => {
+    // Intent: INF-9584 part 1 (command-bridge) — every verb through the real launcher,
+    // forged key reaches nothing, refusals exit 1, malformed calls exit 2, slow verbs park.
     const channel = await openChannel();
-    const value = "invented-disposable-service-token";
-    let received: Injection | undefined;
-    let executions = 0;
-    let captured = "";
-    const owner = new SecretRequests({
-      list: async () => [{ ref: "s1", label: "Disposable staging", version: "1" }],
-      authenticate: async (_id, _digest, _expires, proof) => proof === "fixture-fresh-auth",
-      prepare: async (input) => {
-        received = input;
-        if (input.env.SERVICE_TOKEN !== "s1" || input.argv[0] !== "disposable-recipient")
-          return undefined;
-        return {
-          digest: "fixture-checked-recipient-and-version",
-          rule: "ask",
-          current: async () => true,
-          execute: async () => {
-            executions++;
-            // The actual recipient receives the invented value; its raw output stays private.
-            const base = hostEnv();
-            const result = await new Promise<{ exitCode: number }>((resolve, reject) => {
-              execFile(
-                process.execPath,
-                [
-                  "-e",
-                  "process.stdout.write(process.env.SERVICE_TOKEN); process.stderr.write(Buffer.from(process.env.SERVICE_TOKEN).toString('base64')); process.exitCode=7",
-                ],
-                {
-                  env: { PATH: base.PATH, SERVICE_TOKEN: value },
-                },
-                (error, stdout, stderr) => {
-                  captured = stdout + stderr;
-                  expect(stdout === value).toBe(true);
-                  expect(stderr === Buffer.from(value).toString("base64")).toBe(true);
-                  if (error && typeof error.code !== "number") reject(error);
-                  else resolve({ exitCode: error ? Number(error.code) : 0 });
-                },
-              );
-            });
-            return result;
-          },
-          dispose: async () => {
-            captured = "";
-          },
-        };
+    const calls: Array<{ tool: string; params: Record<string, unknown> }> = [];
+    const slowGate = deferred<{ text: string }>();
+
+    const boundTools: BoundTool[] = CREWMATE_TOOLS.filter((spec) =>
+      isBridgedAppTool(spec.name),
+    ).map((spec) => ({
+      name: spec.name,
+      label: spec.name,
+      description: spec.description,
+      parameters: spec.parameters,
+      run: async (params) => {
+        const record = params as Record<string, unknown>;
+        calls.push({ tool: spec.name, params: record });
+        if (spec.name === "report" && record.text === "REFUSE_ME") {
+          throw new Error("Report refused by owner.");
+        }
+        if (spec.name === "github_read" && record.path === "/slow") {
+          return slowGate.promise;
+        }
+        return { text: JSON.stringify({ tool: spec.name, ok: true }) };
       },
-    });
-    const grant = channel.grant("disposable-secrets", { secrets: owner });
-    const run = (args: string[]) => shell(grant, args, {}, SECRETS_COMMAND);
-    const outputs: string[] = [];
-    outputs.push((await run([])).stdout);
-    expect(outputs[0]).toContain("Disposable staging");
-    expect(decode((await run(["show", "s1"])).stdout)).toMatchObject({
-      secret: { ref: "s1", label: "Disposable staging" },
-    });
-    expect(decode((await run(["show", "not-linked"])).stdout)).toEqual({ unavailable: true });
-    const args = [
-      "inject",
-      "--env",
-      '{"SERVICE_TOKEN":"s1"}',
-      "--reason",
-      "Check staging",
-      "--id",
-      "staging-1",
-      "--",
-      "disposable-recipient",
+    }));
+
+    const granted = channel.grantAppTools("bridge-task", boundTools, (command) => ({
+      task: "INF-9584",
+      from: command,
+    }));
+
+    const cases: Array<{
+      command: string;
+      verb: string;
+      tool: string;
+      argv: string[];
+      expected: Record<string, unknown>;
+    }> = [
+      {
+        command: "infinitary-task-axi",
+        verb: "report",
+        tool: "report",
+        argv: ["--text", "All done", "--summary", "Shipped", "--finished"],
+        expected: { text: "All done", summary: "Shipped", finished: true },
+      },
+      {
+        command: "infinitary-task-axi",
+        verb: "progress",
+        tool: "note_progress",
+        argv: ["--text", "Step 1 done"],
+        expected: { text: "Step 1 done" },
+      },
+      {
+        command: "infinitary-task-axi",
+        verb: "followup",
+        tool: "file_followup",
+        argv: ["--title", "Fix bug", "--goal", "No crash", "--why", "Seen on main"],
+        expected: { title: "Fix bug", goal: "No crash", why: "Seen on main" },
+      },
+      {
+        command: "infinitary-task-axi",
+        verb: "program",
+        tool: "start_program",
+        argv: ["--title", "Fan out", "--bound", "4"],
+        expected: { title: "Fan out", bound: 4 },
+      },
+      {
+        command: "infinitary-task-axi",
+        verb: "tasks",
+        tool: "tasks",
+        argv: ["--status", "open", "--limit", "5", "--no-side-effect"],
+        expected: { status: "open", limit: 5, side_effect: false },
+      },
+      {
+        command: "infinitary-card-axi",
+        verb: "emit",
+        tool: "emit_card",
+        argv: [
+          "--title",
+          "Choose one",
+          "--body",
+          "<p>Hi</p>",
+          "--files",
+          "a.png",
+          "--files",
+          "b.png",
+        ],
+        expected: { title: "Choose one", body: "<p>Hi</p>", files: ["a.png", "b.png"] },
+      },
+      {
+        command: "infinitary-card-axi",
+        verb: "close",
+        tool: "close_card",
+        argv: ["--card-id", "card-1", "--reason", "Obsolete"],
+        expected: { card_id: "card-1", reason: "Obsolete" },
+      },
+      {
+        command: "infinitary-card-axi",
+        verb: "reply",
+        tool: "reply",
+        argv: ["--card-id", "card-1", "--text", "Updated.", "--answers-message", "7"],
+        expected: { card_id: "card-1", text: "Updated.", answers_message: 7 },
+      },
+      {
+        command: "infinitary-card-axi",
+        verb: "revise-action",
+        tool: "revise_required_action",
+        argv: [
+          "--action",
+          "card-1",
+          "--source",
+          "verified",
+          "--action-id",
+          "act-1",
+          "--expected-generation",
+          "2",
+          "--patch",
+          '{"title":"Run check"}',
+          "--reason",
+          "Clarified",
+          "--operation-id",
+          "op-1",
+          "--same-action",
+        ],
+        expected: {
+          action: "card-1",
+          source: "verified",
+          action_id: "act-1",
+          expected_generation: 2,
+          patch: { title: "Run check" },
+          reason: "Clarified",
+          operation_id: "op-1",
+          same_action: true,
+        },
+      },
+      {
+        command: "infinitary-change-axi",
+        verb: "prepare",
+        tool: "prepare_change",
+        argv: [
+          "--story",
+          JSON.stringify({
+            title: "feat: bridge",
+            base: "a".repeat(40),
+            head: "b".repeat(40),
+            publishable: true,
+            why: ["Token efficiency"],
+            whatChanged: ["Added bridge"],
+            before: ["Tools only"],
+            after: ["Six commands"],
+            views: [],
+            checked: [{ check: "unit", result: "pass" }],
+            verification: ["ran tests"],
+            risk: {
+              blast: { level: "low", why: "off by default" },
+              behavior: { level: "low", why: "off by default" },
+              undo: { level: "low", why: "revert" },
+              evidence: { level: "low", why: "tested" },
+              sensitivity: { level: "low", why: "none" },
+              novelty: { level: "medium", why: "new bridge" },
+              deps: { level: "low", why: "none" },
+            },
+            requiredActions: [],
+            unfinished: [],
+          }),
+        ],
+        expected: {
+          story: {
+            title: "feat: bridge",
+            base: "a".repeat(40),
+            head: "b".repeat(40),
+            publishable: true,
+            why: ["Token efficiency"],
+            whatChanged: ["Added bridge"],
+            before: ["Tools only"],
+            after: ["Six commands"],
+            views: [],
+            checked: [{ check: "unit", result: "pass" }],
+            verification: ["ran tests"],
+            risk: {
+              blast: { level: "low", why: "off by default" },
+              behavior: { level: "low", why: "off by default" },
+              undo: { level: "low", why: "revert" },
+              evidence: { level: "low", why: "tested" },
+              sensitivity: { level: "low", why: "none" },
+              novelty: { level: "medium", why: "new bridge" },
+              deps: { level: "low", why: "none" },
+            },
+            requiredActions: [],
+            unfinished: [],
+          },
+        },
+      },
+      {
+        command: "infinitary-change-axi",
+        verb: "open",
+        tool: "open_change",
+        argv: ["--title", "feat: bridge", "--presentation", "1"],
+        expected: { title: "feat: bridge", presentation: 1 },
+      },
+      {
+        command: "infinitary-change-axi",
+        verb: "check",
+        tool: "check_change",
+        argv: ["--pull", "42"],
+        expected: { pull: 42 },
+      },
+      {
+        command: "infinitary-change-axi",
+        verb: "merge-card",
+        tool: "show_merge_card",
+        argv: ["--id", "merge-bridge", "--after", "close"],
+        expected: { id: "merge-bridge", after: "close" },
+      },
+      {
+        command: "infinitary-forge-axi",
+        verb: "read",
+        tool: "github_read",
+        argv: ["--path", "/repos/o/r", "--method", "GET", "--fields", "id", "--fields", "name"],
+        expected: { path: "/repos/o/r", method: "GET", fields: ["id", "name"] },
+      },
+      {
+        command: "infinitary-forge-axi",
+        verb: "write",
+        tool: "github_write",
+        argv: ["--method", "POST", "--path", "/repos/o/r/issues", "--body", '{"title":"hi"}'],
+        expected: { method: "POST", path: "/repos/o/r/issues", body: '{"title":"hi"}' },
+      },
+      {
+        command: "infinitary-forge-axi",
+        verb: "workflow",
+        tool: "read_workflow",
+        argv: ["--run-id", "123", "--job-id", "456", "--offset", "1", "--limit", "50"],
+        expected: { runId: 123, jobId: 456, offset: 1, limit: 50 },
+      },
+      {
+        command: "infinitary-forge-axi",
+        verb: "artifact",
+        tool: "download_artifact",
+        argv: ["--run-id", "123", "--artifact-id", "789", "--list"],
+        expected: { runId: 123, artifactId: 789, list: true },
+      },
+      {
+        command: "infinitary-knowledge-axi",
+        verb: "search",
+        tool: "knowledge",
+        argv: ["--action", "search", "--query", "axi"],
+        expected: { action: "search", query: "axi" },
+      },
+      {
+        command: "infinitary-knowledge-axi",
+        verb: "record",
+        tool: "record_knowledge",
+        argv: [
+          "--action",
+          "publish",
+          "--request-id",
+          "req-1",
+          "--kind",
+          "concept",
+          "--title",
+          "AXI",
+        ],
+        expected: { action: "publish", request_id: "req-1", kind: "concept", title: "AXI" },
+      },
+      {
+        command: "infinitary-panel-axi",
+        verb: "lint",
+        tool: "lint_panel",
+        argv: ["--id", "p1"],
+        expected: { id: "p1" },
+      },
+      {
+        command: "infinitary-panel-axi",
+        verb: "place",
+        tool: "place_panel",
+        argv: ["--id", "p1"],
+        expected: { id: "p1" },
+      },
+      {
+        command: "infinitary-panel-axi",
+        verb: "capture",
+        tool: "capture_panel",
+        argv: ["--id", "p1"],
+        expected: { id: "p1" },
+      },
     ];
-    const waiting = await run(args);
-    expect(waiting.exitCode).toBe(0);
-    const receipt = (decode(waiting.stdout) as { receipt: { request: string; state: string } })
-      .receipt;
-    expect(receipt.state).toBe("waiting");
-    expect(executions).toBe(0);
-    outputs.push(waiting.stdout);
-    // The command process has exited, so another command can run while approval waits.
-    outputs.push((await run(["status", receipt.request])).stdout);
-    expect(received?.env).toEqual({ SERVICE_TOKEN: "s1" });
-    // Relative arguments resolve from the folder the crewmate's shell ran the command in.
-    expect(received?.cwd).toBe(process.cwd());
-    await owner.approve(receipt.request, "fixture-fresh-auth");
-    const completed = await run(["status", receipt.request]);
-    expect(decode(completed.stdout)).toMatchObject({
-      receipt: { state: "completed", exitCode: 7 },
-    });
-    outputs.push(completed.stdout, (await run(args)).stdout);
-    expect(executions).toBe(1);
-    expect(captured).toBe("");
-    const next = await run(args.map((arg) => (arg === "staging-1" ? "staging-2" : arg)));
-    const cancelled = (decode(next.stdout) as { receipt: { request: string } }).receipt;
-    outputs.push((await run(["cancel", cancelled.request])).stdout);
-    await owner.approve(cancelled.request, "fixture-fresh-auth");
-    expect(owner.status(cancelled.request)?.state).toBe("cancelled");
-    expect(executions).toBe(1);
-    expect(outputs.join("\n")).not.toContain(value);
-    expect(outputs.join("\n")).not.toContain(Buffer.from(value).toString("base64"));
-    for (const op of ["get", "approve", "export"]) expect((await run([op])).exitCode).not.toBe(0);
-    expect((await run(["inject", "--unexpected"])).exitCode).toBe(2);
-    for (const mapping of [
-      '{"SERVICE_TOKEN":"s1","SERVICE_TOKEN":"s2"}',
-      '{"SERVICE_TOKEN":"s1","SERVICE_\\u0054OKEN":"s2"}',
-      '{"NODE_OPTIONS":"s1"}',
-      '{"SERVICE_TOKEN":null}',
-    ]) {
-      const malformed = await run(args.map((arg, i) => (i === 2 ? mapping : arg)));
-      expect(malformed.exitCode).toBe(2);
+
+    expect(cases).toHaveLength(22);
+
+    for (const c of cases) {
+      calls.length = 0;
+      const res = await shell(granted, [c.verb, ...c.argv], {}, c.command);
+      expect(res.exitCode, `${c.command} ${c.verb}: ${res.stdout}`).toBe(0);
+      expect(calls, `${c.command} ${c.verb}`).toEqual([{ tool: c.tool, params: c.expected }]);
+      // A success that answers its call points at no help (INF-13056's forgiving-calls part).
+      expect(res.stdout, `${c.command} ${c.verb}`).not.toContain("--help");
     }
 
-    const unavailable = channel.grant("ordinary-unmigrated-task", {});
-    expect((await shell(unavailable, [], {}, SECRETS_COMMAND)).stdout).toContain("NO_TOOL");
-  });
+    // Bare home view returns task state as TOON with help lines.
+    const home = await shell(granted, [], {}, "infinitary-task-axi");
+    expect(home.exitCode).toBe(0);
+    expect(decode(home.stdout)).toMatchObject({
+      command: "infinitary-task-axi",
+      task: "INF-9584",
+      from: "infinitary-task-axi",
+    });
 
-  // Intent: INF-1690's plan, piece 3, the captain's answer "With the crew. Every
-  // request is already checked before its card": the crew checks the exact run
-  // from its own shell's folder, hears which check failed in the host's words,
-  // and an inject that failed its checks says so instead of a bare refusal.
-  it("pre-checks the exact run from the shell's folder and names the failed check", async () => {
-    const channel = await openChannel();
-    const checked: unknown[] = [];
-    const owner = new SecretRequests({
-      list: async () => [{ ref: "s1", label: "Disposable staging", version: "1" }],
-      authenticate: async () => false,
-      check: async (input) => {
-        checked.push(input);
-        return input.argv[0] === "./missing.sh"
-          ? { problem: "program" }
-          : { decision: "ask", program: "/bin/sh", files: [], folder: input.cwd ?? "" };
-      },
-      prepare: async () => undefined,
-    });
-    const grant = channel.grant("checked-secrets", { secrets: owner });
-    const run = (args: string[]) => shell(grant, args, {}, SECRETS_COMMAND);
-    const check = (program: string) =>
-      run(["check", "--env", '{"SERVICE_TOKEN":"s1"}', "--", program]);
-    const missing = await check("./missing.sh");
-    expect(missing.exitCode).toBe(0);
-    expect(decode(missing.stdout)).toEqual({
-      check: { problem: "program" },
-      help: SECRETS_CHECK_WORDS.problem.program,
-    });
-    expect(decode((await check("/bin/sh")).stdout)).toEqual({
-      check: { decision: "ask", program: "/bin/sh", files: [], folder: process.cwd() },
-      help: SECRETS_CHECK_WORDS.decision.ask,
-    });
-    expect(checked).toEqual([
-      { env: { SERVICE_TOKEN: "s1" }, argv: ["./missing.sh"], cwd: process.cwd() },
-      { env: { SERVICE_TOKEN: "s1" }, argv: ["/bin/sh"], cwd: process.cwd() },
-    ]);
-    // A check asks no one and keeps nothing: no request exists afterwards.
-    expect(owner.receipts()).toEqual([]);
-    expect((await run(["check", "--env", '{"NODE_OPTIONS":"s1"}', "--", "/bin/sh"])).exitCode).toBe(
-      2,
+    // Refusal from tool owner exits 1.
+    const refused = await shell(
+      granted,
+      ["report", "--text", "REFUSE_ME"],
+      {},
+      "infinitary-task-axi",
     );
-    const refused = await run([
-      "inject",
-      "--env",
-      '{"SERVICE_TOKEN":"s1"}',
-      "--reason",
-      "Check staging",
-      "--id",
-      "staging-1",
-      "--",
-      "./missing.sh",
-    ]);
-    expect(decode(refused.stdout)).toMatchObject({
-      receipt: { state: "unavailable" },
-      help: SECRETS_CHECK_WORDS.refused,
-    });
-  });
+    expect(refused.exitCode).toBe(1);
+    expect(refused.stdout).toContain("Report refused by owner.");
+    expect(refused.stdout).toContain("code: REFUSED");
 
-  // Intent: INF-4239, direction A: a crewmate asks by name, place and reason,
-  // never a value, and hears at once that the card waits; several secrets ask
-  // on one card; cancel withdraws the ask by the id it asked with.
-  it("asks to keep secrets by name and place, and cancels the ask by its id", async () => {
-    const channel = await openChannel();
-    const owner = new SecretRequests({
-      list: async () => [],
-      authenticate: async () => false,
-      prepare: async () => undefined,
-    });
-    const asked: SecretAskInput[] = [];
-    const waiting = new Set<string>();
-    const grant = channel.grant("asking-secrets", {
-      secrets: {
-        list: owner.list.bind(owner),
-        receipts: owner.receipts.bind(owner),
-        check: owner.check.bind(owner),
-        inject: owner.inject.bind(owner),
-        cancel: owner.cancel.bind(owner),
-        status: owner.status.bind(owner),
-        ask: async (input) => {
-          asked.push(input);
-          waiting.add(input.id);
-          return { ask: input.id, state: "waiting" };
-        },
-        cancelAsk: (id) => waiting.delete(id),
-      },
-    });
-    const run = (args: string[]) => shell(grant, args, {}, SECRETS_COMMAND);
-    const one = await run([
-      "ask",
-      "--name",
-      "Stripe test key",
-      "--place",
-      "Test",
-      "--reason",
-      "Charge the test card",
-      "--id",
-      "stripe",
-    ]);
-    expect(one.exitCode).toBe(0);
-    expect(decode(one.stdout)).toEqual({
-      ask: { ask: "stripe", state: "waiting" },
-      help: SECRET_ASK_WORDS.waiting,
-    });
-    const many = await run([
-      "ask",
-      "--secrets",
-      '[{"name":"Webhook secret"},{"replace":"stripe-old"}]',
-      "--reason",
-      "Rotate the webhook",
-      "--id",
-      "rotate",
-    ]);
-    expect(many.exitCode).toBe(0);
-    expect(asked).toEqual([
-      {
-        id: "stripe",
-        reason: "Charge the test card",
-        secrets: [{ name: "Stripe test key", place: "Test" }],
-      },
-      {
-        id: "rotate",
-        reason: "Rotate the webhook",
-        secrets: [{ name: "Webhook secret" }, { replace: "stripe-old" }],
-      },
-    ]);
-    for (const args of [
-      ["ask", "--name", "Key", "--id", "a"],
-      ["ask", "--name", "Key", "--replace", "stripe-old", "--reason", "r", "--id", "a"],
-      ["ask", "--secrets", '[{"name":"Key","value":"sk_test_x"}]', "--reason", "r", "--id", "a"],
-    ])
-      expect((await run(args)).exitCode).toBe(2);
-    expect(asked).toHaveLength(2);
-    expect(decode((await run(["cancel", "stripe"])).stdout)).toEqual({
-      ask: { ask: "stripe", state: "withdrawn" },
-    });
-    expect(waiting.has("stripe")).toBe(false);
-  });
+    // Malformed call exits 2 naming the field and its help.
+    const malformed = await shell(
+      granted,
+      ["report", "--summary", "Missing text"],
+      {},
+      "infinitary-task-axi",
+    );
+    expect(malformed.exitCode).toBe(2);
+    expect(malformed.stdout).toContain("code: VALIDATION_ERROR");
+    expect(malformed.stdout).toContain("--text");
 
-  // Intent: INF-4718's plan, piece 1, approved by the captain: a crewmate
-  // brings secrets from another tool through its own shell and never sees a
-  // value - not in the bring's answer, its status or its cancel.
-  it("brings secrets from another tool by name, and the shell never receives a value", async () => {
-    const marker = "av_invented_channel_marker_4718";
-    const project = realpathSync(scratchDir("infinitary-axi-bring-"));
-    const av = join(project, "av");
-    writeFileSync(av, `#!/bin/sh\nprintf 'TOKEN=${marker}\\0'\necho '${marker}' >&2\n`);
-    chmodSync(av, 0o755);
-    const store = await ProtectedSecrets.open({
-      dir: scratchDir("infinitary-axi-bring-store-"),
-      custody: disposableCustody(),
-      initialize: true,
-      environment: () => hostEnv(),
-      authentication: { available: async () => true, confirm: async () => true },
-    });
-    const owner = new SecretRequests(store);
-    const cards: Omit<Card, "author" | "priority" | "status" | "createdAt">[] = [];
-    const brings = new SecretBrings({
-      owner: async () => store,
-      offered: true,
-      environment: () => hostEnv(),
-      raise: (card) => {
-        cards.push(card);
-      },
-      withdraw: () => {},
-      changed: () => {},
-      brought: () => {},
-    });
-    const channel = await openChannel();
-    const grant = channel.grant("bringing-secrets", {
-      secrets: {
-        list: owner.list.bind(owner),
-        receipts: owner.receipts.bind(owner),
-        check: owner.check.bind(owner),
-        inject: owner.inject.bind(owner),
-        cancel: owner.cancel.bind(owner),
-        status: owner.status.bind(owner),
-        ...brings.commandFor("bringing-secrets"),
-      },
-    });
-    const run = (args: string[]) => shell(grant, args, {}, SECRETS_COMMAND);
-    const from = (secrets: string) =>
-      `{"tool":"Automic Vault","source":{"run":["${av}","inject"]},"reads":"env0","secrets":${secrets}}`;
-    const outputs: string[] = [];
-    const asked = await run([
-      "bring",
-      "--from",
-      from('[{"name":"TOKEN","as":"Vault token"}]'),
-      "--reason",
-      "Move the vault token",
-      "--id",
-      "vault",
-    ]);
-    outputs.push(asked.stdout);
-    expect(asked.exitCode).toBe(0);
-    expect(decode(asked.stdout)).toEqual({
-      bring: { bring: "vault", state: "waiting" },
-      help: SECRET_BRING_WORDS.waiting,
-    });
-    const refused = await run([
-      "bring",
-      "--from",
-      from('[{"name":"TOKEN","value":"x"}]'),
-      "--reason",
-      "r",
-      "--id",
-      "other",
-    ]);
-    expect(refused.exitCode).toBe(2);
-    expect(cards).toHaveLength(1);
-    const card = cards[0];
-    const offer = card && secretBringRows({ ...card, author: "host" });
-    if (!offer) throw new Error("No rows on the card.");
-    expect(
-      await brings.bringInto({ pass: offer.pass, picked: offer.rows.map((row) => row.id) }),
-    ).toEqual({
-      brought: true,
-    });
-    const status = await run(["status", "vault"]);
-    outputs.push(status.stdout);
-    expect(decode(status.stdout)).toMatchObject({
-      bring: {
-        bring: "vault",
-        state: "kept",
-        secrets: [{ name: "Vault token", outcome: "kept", version: 1 }],
-      },
-    });
-    outputs.push((await run(["list"])).stdout);
-    outputs.push((await run(["cancel", "vault"])).stdout);
-    const said = outputs.join("\n");
-    expect(said).not.toContain(marker);
-    expect(said).not.toContain(Buffer.from(marker).toString("base64"));
-  });
+    // Host-side validateToolArgs enforces minLength and minItems, exiting 2 without running the tool.
+    calls.length = 0;
+    const emptyFile = await shell(
+      granted,
+      ["artifact", "--run-id", "1", "--artifact-id", "2", "--file", ""],
+      {},
+      "infinitary-forge-axi",
+    );
+    expect(emptyFile.exitCode).toBe(2);
+    expect(emptyFile.stdout).toContain("code: VALIDATION_ERROR");
+    const emptyFiles = await shell(
+      granted,
+      ["artifact", "--run-id", "1", "--artifact-id", "2", "--files-json", "[]"],
+      {},
+      "infinitary-forge-axi",
+    );
+    expect(emptyFiles.exitCode).toBe(2);
+    expect(emptyFiles.stdout).toContain("code: VALIDATION_ERROR");
+    expect(calls).toEqual([]);
 
-  it("gives a task on another computer the catalog alone: list and show answer, every use is unavailable", async () => {
-    // INF-1109's revision spec: "Treat all crewmates consistently ... send metadata only. Do not
-    // move values, grant remote execution or construct production custody as a shortcut."
+    // Forged key reaches nothing.
+    const forged = join(scratchDir("infinitary-bridge-forged-"), "k");
+    writeFileSync(forged, `x-infinitary-axi-key: ${"f".repeat(64)}\n`, { mode: 0o600 });
+    calls.length = 0;
+    const denied = await shell(
+      { env: { ...granted.env, INFINITARY_AXI_KEY: forged }, path: granted.path },
+      ["progress", "--text", "Should not reach"],
+      {},
+      "infinitary-task-axi",
+    );
+    expect(denied.exitCode).toBe(1);
+    expect(denied.stdout).toContain("code: NO_CHANNEL");
+    expect(calls).toEqual([]);
+
+    // Verb past Pi's shell cap answers `running:`, next call answers `BUSY`, then `earlier:`.
+    calls.length = 0;
+    const started = String(Date.now());
+    const slow = await shell(
+      granted,
+      ["read", "--path", "/slow"],
+      { [SHELL_CAP_ENV]: "900", [SHELL_STARTED_ENV]: started },
+      "infinitary-forge-axi",
+    );
+    expect(slow.exitCode).toBe(0);
+    expect(decode(slow.stdout)).toMatchObject({ running: "read" });
+
+    const busy = await shell(
+      granted,
+      [],
+      { [SHELL_CAP_ENV]: "900", [SHELL_STARTED_ENV]: String(Date.now()) },
+      "infinitary-forge-axi",
+    );
+    expect(busy.exitCode).toBe(1);
+    expect(busy.stdout).toContain("code: BUSY");
+
+    slowGate.resolve({ text: JSON.stringify({ status: 200, ok: true }) });
+    const earlier = await shell(granted, [], {}, "infinitary-forge-axi");
+    expect(earlier.exitCode).toBe(0);
+    expect(earlier.stdout).toContain("earlier:");
+    expect(earlier.stdout).toContain("status: 200");
+    expect(calls).toHaveLength(1);
+
+    // Remote work computer without panel tools: infinitary-panel-axi exits 1 with NO_TOOL.
+    const remoteGrant = channel.grantAppTools(
+      "remote-task",
+      boundTools.filter((t) => !t.name.endsWith("_panel")),
+    );
+    const noPanel = await shell(remoteGrant, ["lint", "--id", "p1"], {}, "infinitary-panel-axi");
+    expect(noPanel.exitCode).toBe(1);
+    expect(noPanel.stdout).toContain("code: NO_TOOL");
+
+    // A grant recorded under commands mode delivers that mode to command processes outside the ALS scope.
+    const commandsGrant = withAppToolWords("commands", () =>
+      channel.grant("commands-mode-task", { browser: standIn("Commands") }),
+    );
+    const cmdHelp = await shell(commandsGrant, ["click", "--help"], {}, "infinitary-browser-axi");
+    expect(cmdHelp.exitCode).toBe(0);
+    expect(cmdHelp.stdout).toContain("infinitary-card-axi emit");
+    expect(cmdHelp.stdout).not.toContain("emit_card");
+  });
+});
+
+// Intent: INF-9584's approved plan, part 6 (`switch`), and its review: a
+// command's answer names the app's tools in the words its task's grant
+// records, wherever in the call the browser words it.
+describe("a browser command's words", () => {
+  it("names the app's tools in its grant's words", async () => {
     const channel = await openChannel();
-    const staging = {
-      ref: "staging-db",
-      label: "Staging database password",
-      version: "2",
-      environment: "Staging",
-    };
-    let lists = 0;
-    const grant = channel.grant("placed-secrets", {
-      secretsCatalog: {
-        list: async () => {
-          lists++;
-          return [staging];
-        },
-      },
+    const withdrawing = (): CrewmateBrowser => ({
+      ...standIn("Sign in"),
+      close: async () => ({
+        text: `Withdrew your request. Close your request card with ${appTool("close_card")} if it is still up.`,
+      }),
     });
-    const run = (args: string[]) => shell(grant, args, {}, SECRETS_COMMAND);
-    expect(decode((await run(["list"])).stdout)).toEqual({ secrets: [staging], requests: [] });
-    expect(decode((await run(["show", "staging-db"])).stdout)).toEqual({ secret: staging });
-    expect(lists).toBe(2);
-    const inject = await run([
-      "inject",
-      "--env",
-      '{"DATABASE_PASSWORD":"staging-db"}',
-      "--reason",
-      "Run the staging migration",
-      "--id",
-      "migrate-staging",
-      "--",
-      "/bin/sh",
-      "./scripts/migrate.sh",
-    ]);
-    expect(decode(inject.stdout)).toEqual({ unavailable: true, help: SECRETS_ELSEWHERE_HELP });
-    for (const op of ["status", "cancel"]) {
-      expect(decode((await run([op, "migrate-staging"])).stdout)).toEqual({
-        unavailable: true,
-        help: SECRETS_ELSEWHERE_HELP,
-      });
-    }
-    // A use never even read the catalog: nothing past the list is reachable from there.
-    expect(lists).toBe(2);
+    const tools = channel.grant("tools-task", { browser: withdrawing() });
+    const commands = withAppToolWords("commands", () =>
+      channel.grant("commands-task", { browser: withdrawing() }),
+    );
+    const inTools = await shell(tools, ["stop"]);
+    const inCommands = await shell(commands, ["stop"]);
+    expect(inTools.stdout).toContain("with close_card if");
+    expect(inCommands.stdout).toContain("with infinitary-card-axi close if");
+    expect(inCommands.stdout).not.toContain("close_card");
   });
 });

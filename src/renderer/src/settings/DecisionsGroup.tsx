@@ -1,3 +1,4 @@
+import { decisionLastAnswerLine } from "@shared/decisionAnswerWords";
 import type {
   DecisionConsentText,
   DecisionModelId,
@@ -6,14 +7,16 @@ import type {
   DecisionsView,
 } from "@shared/decisions";
 import {
-  DECISION_MODEL_CATALOG,
   decisionAnswererFor,
+  decisionCheckLine,
   decisionConsent,
+  decisionModelGroups,
   decisionModelRow,
   decisionPrice,
   decisionProviderName,
   decisionProviderPick,
   decisionProvidersOf,
+  offeredDecisionModels,
   providerDecisionConsent,
   providerDecisionLine,
 } from "@shared/decisions";
@@ -27,7 +30,7 @@ import * as m from "@shared/i18n/messages.generated";
 import { modelNames } from "@shared/modelDisplayName";
 import type { ModelSlotsView } from "@shared/modelSlots";
 import { offeringKey } from "@shared/modelSlots";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Input, RowMenu, type RowMenuItem, StatusDot, type StatusDotTone } from "../design";
 import { ConsentDialog } from "../design/core/ConsentDialog";
 import { useOverflowTitle } from "../design/core/overflowTitle";
@@ -76,7 +79,8 @@ export function DecisionsGroup({
 }: {
   decisions: DecisionsView;
   slots: Pick<ModelSlotsView, "models" | "byName">;
-  onSetDecisions: (decisions: DecisionsSettings) => void;
+  /** Settles once the home answered, a provider pick's test question included. */
+  onSetDecisions: (decisions: DecisionsSettings) => unknown;
   onSetDecisionKey: (id: DecisionModelId, key: string) => Promise<boolean>;
   onRemoveDecisionKey: (id: DecisionModelId) => void;
   onSetDecisionUse: (request: DecisionUseRequest) => void;
@@ -86,6 +90,10 @@ export function DecisionsGroup({
   const [pickingProvider, setPickingProvider] = useState<string | null>(null);
   const [pickingDecisionModel, setPickingDecisionModel] = useState(false);
   const [consent, setConsent] = useState<Consent | null>(null);
+  /** The provider model whose test question is being asked, while the home asks it. */
+  const [checking, setChecking] = useState<{ provider: string; model: DecisionOffering } | null>(
+    null,
+  );
   /**
    * The key as it is being typed, and nowhere else. It is cleared the
    * moment it is submitted or the dialog is closed, and no state here ever
@@ -116,10 +124,11 @@ export function DecisionsGroup({
     consentedVersion: decisions.settings.egress[family]?.consentedVersion ?? screen,
   });
 
-  const natives = DECISION_MODEL_CATALOG.map((row) => {
+  const natives = offeredDecisionModels(decisions.natives).flatMap((row) => {
     const native = decisions.natives.find((entry) => entry.id === row.id);
+    if (!native) return [];
     const chosen = answerer.kind === "native" && answerer.id === row.id;
-    return { row, native, chosen, state: native?.keyStored ? native.state : ("absent" as const) };
+    return [{ row, native, chosen, state: native.keyStored ? native.state : ("absent" as const) }];
   });
 
   // A pick is named only while it is the model answering.
@@ -128,8 +137,13 @@ export function DecisionsGroup({
   const rejected = natives.find((entry) => entry.chosen && entry.state === "key-rejected");
 
   const providers = decisionProvidersOf(decisions);
+  const pick = decisionProviderPick(answerer);
+  /**
+   * A new pick is saved only once its test question came back a choice, so
+   * the list stays open, saying what the question came to, until it did.
+   */
   const chooseProvider = (provider: string, model: DecisionOffering, justApproved: boolean) => {
-    write({
+    const saving = write({
       ...decisions.settings,
       answerer: decisionAnswererFor(decisions, provider, model.id),
       egress: {
@@ -137,12 +151,21 @@ export function DecisionsGroup({
         [provider]: justApproved ? approved(provider) : kept(provider),
       },
     });
-    setPickingProvider(null);
+    if (pick?.provider === provider && pick.model === model.id) {
+      setPickingProvider(null);
+      return;
+    }
+    setChecking({ provider, model });
+    void Promise.resolve(saving).finally(() => setChecking(null));
   };
+  const pickKey = pick ? `${pick.provider}/${pick.model}` : null;
+  // The picked model answered its test question: the list has done its job.
+  useEffect(() => {
+    if (pickKey) setPickingProvider(null);
+  }, [pickKey]);
   const picking = providers.find(
     (entry) => entry.provider === pickingProvider && entry.models.length,
   );
-  const pick = decisionProviderPick(answerer);
   const pickRow = pick && providers.find((entry) => entry.provider === pick.provider);
   const pickModel = pick && pickRow?.models.find((model) => model.id === pick.model);
   const providerReady = pickModel && pickRow?.state === "ready";
@@ -245,6 +268,15 @@ export function DecisionsGroup({
         ? "ok"
         : "ring";
   const last = providerReady ? pickRow?.last : activeNative?.native?.last;
+  const lastUse = last?.use;
+  const lastLine = last
+    ? decisionLastAnswerLine(
+        last,
+        lastUse
+          ? (wordsOf(lastUse)?.name() ?? decisions.uses?.find((use) => use.id === lastUse)?.name)
+          : undefined,
+      )
+    : null;
 
   const switchUse = (use: DecisionUseView, on: boolean) => {
     if (use.kind === "always-on") return;
@@ -383,7 +415,7 @@ export function DecisionsGroup({
         line={line}
         tone={tone}
         danger={Boolean(rejected)}
-        last={last}
+        lastLine={lastLine}
         items={menu}
       />
       {picking && (
@@ -401,23 +433,71 @@ export function DecisionsGroup({
             gap: 4,
           }}
         >
-          {picking.models.map((model) => (
-            <Button
-              key={model.id}
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                if (picking.consented) chooseProvider(picking.provider, model, false);
-                else setConsent({ kind: "provider", provider: picking.provider, model });
-              }}
-            >
-              {m.settingsDecisionsModelPrice({
-                model: model.name,
-                vendor: model.vendor,
-                price: decisionPrice(model.inputPrice),
-              })}
-            </Button>
-          ))}
+          {/* Above the scrolled list, so the line stays in view beside a model picked far down it. */}
+          <ProviderCheckLine
+            checking={checking?.provider === picking.provider ? checking.model : undefined}
+            line={(() => {
+              const check = picking.check;
+              const model = check && picking.models.find((entry) => entry.id === check.model);
+              return check && model ? decisionCheckLine(check, model, picking.provider) : undefined;
+            })()}
+          />
+          <div
+            className="fm-subs-scroll"
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: 4,
+              maxHeight: CARD_MAX_ROWS_HEIGHT,
+              overflowY: "auto",
+            }}
+          >
+            {decisionModelGroups(picking.models).map((group) => (
+              <fieldset
+                key={group.vendor}
+                aria-label={group.vendor}
+                style={{
+                  border: 0,
+                  margin: 0,
+                  padding: 0,
+                  minWidth: 0,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 2,
+                }}
+              >
+                <span aria-hidden="true" style={{ ...LABEL_STYLE, padding: "6px 8px 2px" }}>
+                  {group.vendor}
+                </span>
+                {group.models.map((model) => (
+                  <Button
+                    key={model.id}
+                    variant="ghost"
+                    size="sm"
+                    disabled={Boolean(checking)}
+                    onClick={() => {
+                      if (picking.consented) chooseProvider(picking.provider, model, false);
+                      else setConsent({ kind: "provider", provider: picking.provider, model });
+                    }}
+                  >
+                    <span style={{ display: "flex", flexDirection: "column", alignItems: "start" }}>
+                      <span>
+                        {m.settingsDecisionsModelPrice({
+                          model: model.name,
+                          price: decisionPrice(model.inputPrice),
+                        })}
+                      </span>
+                      {model.refused && (
+                        <span style={{ fontSize: "var(--text-xs)", color: "var(--fg-3)" }}>
+                          {m.settingsDecisionsCannotAnswer()}
+                        </span>
+                      )}
+                    </span>
+                  </Button>
+                ))}
+              </fieldset>
+            ))}
+          </div>
         </fieldset>
       )}
       {pickingDecisionModel && (
@@ -504,6 +584,30 @@ export function DecisionsGroup({
   );
 }
 
+/** What a provider pick's test question is doing or came to, read out as it changes. */
+function ProviderCheckLine({
+  checking,
+  line,
+}: {
+  checking: DecisionOffering | undefined;
+  line: string | undefined;
+}) {
+  const text = checking ? m.settingsDecisionsChecking({ model: checking.name }) : line;
+  return (
+    <div
+      role="status"
+      style={{
+        fontFamily: "var(--font-mono)",
+        fontSize: "var(--text-xs)",
+        color: "var(--fg-2)",
+        padding: text ? "0 8px 4px" : 0,
+      }}
+    >
+      {text}
+    </div>
+  );
+}
+
 function DecisionUseRow({
   use,
   approvalFor,
@@ -553,31 +657,34 @@ function DecisionAnswerer({
   line,
   tone,
   danger,
-  last,
+  lastLine,
   items,
 }: {
   line: string;
   tone: StatusDotTone;
   danger: boolean;
-  last: { value: string; tokens: number } | null | undefined;
+  lastLine: string | null;
   items: RowMenuItem[];
 }) {
   const lineFit = useOverflowTitle(line);
   return (
     <div
       data-decision-row="answerer"
-      style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}
+      style={{ display: "flex", alignItems: "flex-start", gap: 10, minWidth: 0 }}
     >
       {/*
         Same columns as a slot-card model row (64 + flex): the StatusDot
         sits in the label column where a provider name would, and the
-        value column carries the answerer line.
+        value column carries the answerer line. The dot, the line and the
+        menu share the first line's height, so a last answer beneath the
+        line leaves them level.
       */}
       <span
         data-col="provider"
         style={{
           flexShrink: 0,
           width: 64,
+          height: "var(--space-5)",
           display: "flex",
           alignItems: "center",
           justifyContent: "flex-start",
@@ -587,32 +694,39 @@ function DecisionAnswerer({
       </span>
       <span
         data-col="value"
-        ref={lineFit.ref}
-        style={{
-          flex: 1,
-          minWidth: 0,
-          fontFamily: "var(--font-mono)",
-          fontSize: "var(--text-sm)",
-          color: danger ? "var(--danger)" : "var(--fg-2)",
-          whiteSpace: "nowrap",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-        }}
+        style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}
       >
-        {line}
-      </span>
-      {last && (
         <span
+          ref={lineFit.ref}
           style={{
-            flexShrink: 0,
+            lineHeight: "var(--space-5)",
             fontFamily: "var(--font-mono)",
-            fontSize: "var(--text-xs)",
-            color: "var(--fg-3)",
+            fontSize: "var(--text-sm)",
+            color: danger ? "var(--danger)" : "var(--fg-2)",
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
           }}
         >
-          {m.settingsDecisionsLastAnswer({ value: last.value, tokens: String(last.tokens) })}
+          {line}
         </span>
-      )}
+        {lastLine && (
+          // It names the use and each answer, longer than the row holds in
+          // a narrow window or a longer language, so it takes a line of its
+          // own and wraps rather than being cut.
+          <span
+            data-decision-last-answer
+            style={{
+              fontFamily: "var(--font-mono)",
+              fontSize: "var(--text-xs)",
+              color: "var(--fg-3)",
+              overflowWrap: "anywhere",
+            }}
+          >
+            {lastLine}
+          </span>
+        )}
+      </span>
       <RowMenu label={m.settingsDecisionsActions()} items={items} size={24} />
     </div>
   );
@@ -635,6 +749,10 @@ const USE_WORDS: Record<
   computer: {
     name: m.settingsDecisionUseComputerName,
     reads: m.settingsDecisionUseComputerReads,
+  },
+  awake: {
+    name: m.settingsDecisionUseAwakeName,
+    reads: m.settingsDecisionUseAwakeReads,
   },
   reviewer: {
     name: m.settingsDecisionUseReviewerName,
@@ -671,6 +789,11 @@ const USE_WORDS: Record<
       m.settingsDecisionUseInsideJobChoice(),
       m.settingsDecisionUseInsideJobCost(),
     ],
+  },
+  merge: { name: m.settingsDecisionUseMergeName, reads: m.settingsDecisionUseMergeReads },
+  "action-review": {
+    name: m.settingsDecisionUseActionReviewName,
+    reads: m.settingsDecisionUseActionReviewReads,
   },
 };
 

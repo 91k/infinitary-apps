@@ -3,8 +3,7 @@ import { CONTRIBUTION_MERGE_REFUSAL } from "@shared/contributions";
 import { branchComparePage, forgePlace } from "@shared/forge";
 import type { ForgeProject } from "@shared/forges";
 import type { PresentationDestination } from "@shared/presentationDestination";
-import type { NamingRule } from "@shared/runbooks";
-import { requireNamed } from "../../../workspace/naming";
+import type { PullReviewer } from "@shared/pullReview";
 import type { ForgeApi } from "../../api";
 import type { ForgeComment, ForgePullComment } from "../../forge";
 import {
@@ -20,11 +19,15 @@ import {
   type ForgeLocation,
   ForgeMergeUnconfirmed,
   type ForgePull,
+  type ForgePullOptions,
   type ForgeReadiness,
   ForgeWriteError,
   isFullCommitId,
   isSignInForgeFailure,
   type MergeAnswer,
+  SEND_DRAFT_OPERATION,
+  type WhichChange,
+  whichOf,
 } from "../../forge";
 import {
   BITBUCKET_PAGE_PARAM,
@@ -40,7 +43,12 @@ import {
   repositoryPathOf,
 } from "./contributions";
 import { BitbucketProjects } from "./projects";
-import { type CloudParticipantJson, cloudReview } from "./reviews";
+import {
+  bitbucketDraftAsks,
+  type CloudParticipantJson,
+  cloudReview,
+  cloudReviewers,
+} from "./reviews";
 import { BitbucketWorkflows } from "./workflows";
 
 /**
@@ -73,10 +81,7 @@ import { BitbucketWorkflows } from "./workflows";
  * maintainers'.
  */
 
-export type BitbucketForgeOptions = BitbucketOptions & {
-  /** The active naming runbook's rule, read at each merge; null when none is on. */
-  namingRule?: () => NamingRule | null;
-};
+export type BitbucketForgeOptions = BitbucketOptions;
 
 type Endpoint = {
   branch?: { name?: string };
@@ -100,6 +105,7 @@ type PullRequestJson = {
   merge_commit?: { hash?: string } | null;
   links?: { html?: { href?: string } };
   participants?: CloudParticipantJson[];
+  author?: { nickname?: string; username?: string } | null;
 };
 
 type StatusJson = {
@@ -281,8 +287,8 @@ export class BitbucketForge implements Forge {
   }
 
   /** The main branch's head and the build statuses on it, for the main-failure wake. */
-  async branchChecks(): Promise<{ sha: string; checks: ForgeChecks }> {
-    const branch = await this.defaultBranch();
+  async branchChecks(into?: string): Promise<{ sha: string; checks: ForgeChecks }> {
+    const branch = into ?? (await this.defaultBranch());
     const sha = await this.branchHead(branch);
     return { sha, checks: await this.checks({ branch, headSha: sha, url: null }) };
   }
@@ -357,8 +363,13 @@ export class BitbucketForge implements Forge {
     );
   }
 
-  async changeFor(branch: string): Promise<ForgeChange | null> {
-    const query = `source.branch.name="${branch.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
+  async changeFor(branch: string, which?: WhichChange): Promise<ForgeChange | null> {
+    const named = (field: string, value: string) =>
+      `${field}.branch.name="${value.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
+    const query = [
+      named("source", branch),
+      ...(which && "base" in which ? [named("destination", which.base)] : []),
+    ].join(" AND ");
     const listed = await this.read<{ values?: PullRequestJson[] } | null>(
       `${this.repositoryPath()}/pullrequests?state=OPEN&pagelen=50&q=${encodeURIComponent(query)}`,
     );
@@ -368,13 +379,17 @@ export class BitbucketForge implements Forge {
     // Another repository's pull request from a branch of the same name is
     // not this branch's: a contribution's comes from the person's fork,
     // every other from this repository.
-    const open = listed.values.find(
+    const ours = listed.values.filter(
       (request) =>
         request.source?.branch?.name === branch &&
         (request.source?.repository?.full_name === undefined
           ? !this.location.source
           : request.source.repository.full_name.toLowerCase() === from),
     );
+    const open = whichOf(ours, which, (request) => ({
+      number: request.id,
+      base: request.destination?.branch?.name,
+    }));
     return open ? this.changeOf(open) : null;
   }
 
@@ -464,14 +479,9 @@ export class BitbucketForge implements Forge {
         `No merge strategy was read for #${id} on ${this.place}, so nothing was sent.`,
         true,
       );
-    const title = requireNamed(
-      change.title ?? "",
-      // i18n-exempt: names the request in an error served to the crewmate
-      "pull request title",
-      this.options.namingRule?.() ?? null,
-    );
-    // A saved story squashes under its plain summary, never its rendered evidence (INF-228 F2).
-    const body = (change.squashMessage ?? change.body)?.trim() ?? "";
+    const title = change.squashSubject ?? change.title ?? "";
+    // An explicitly empty squash body must not fall back to the public description.
+    const body = change.squashMessage ?? change.body?.trim() ?? "";
     let answer: { status: number; body: unknown; location: string | null };
     // Whether the merge request left: a failure before it (the branch read,
     // the sign-in) sent nothing, and says so (`ForgeError.beforeSend`).
@@ -686,10 +696,11 @@ export class BitbucketForge implements Forge {
         "The prerequisite pull request changed; review its current version first.",
       );
     if (!current.draft) return current;
-    const updated = await this.client.request(
+    const updated = await this.client.write(
       "PUT",
       this.pullRequestPath(request.id),
       { draft: false },
+      SEND_DRAFT_OPERATION,
       beforeSend,
     );
     const ready = await this.changeOf(updated.body as PullRequestJson, request.id);
@@ -701,7 +712,7 @@ export class BitbucketForge implements Forge {
     return ready;
   }
 
-  async pull(number: number): Promise<ForgePull> {
+  async pull(number: number, options?: ForgePullOptions): Promise<ForgePull> {
     const request = await this.pullRequest(number);
     // Only a state Bitbucket names is a reading: an answer with none, or one
     // this app does not know, is unreadable, never closed, so it settles no
@@ -721,7 +732,15 @@ export class BitbucketForge implements Forge {
     const readiness = held?.readiness ?? "computing";
     // Only a pull request its merge checks block may be held by a review.
     const review =
-      readiness === "blocked" ? cloudReview(request.participants, held?.blocking ?? []) : undefined;
+      readiness === "blocked"
+        ? cloudReview(request.participants, held?.blocking ?? [])
+        : readiness === "draft"
+          ? await bitbucketDraftAsks(
+              cloudReviewers(request.participants),
+              request.author?.nickname ?? request.author?.username,
+              () => this.defaultReviewers(),
+            )
+          : undefined;
     return {
       number: request.id,
       ...(request.links?.html?.href ? { url: request.links.html.href } : {}),
@@ -736,6 +755,7 @@ export class BitbucketForge implements Forge {
       base: request.destination?.branch?.name ?? "",
       ...(request.source?.branch?.name ? { branch: request.source.branch.name } : {}),
       ...(request.title ? { title: request.title } : {}),
+      ...(options?.recipients ? { requestedReviewers: cloudReviewers(request.participants) } : {}),
       ...(headRepo ? { headRepo } : {}),
       readiness,
       ...(review ? { review } : {}),
@@ -818,7 +838,7 @@ export class BitbucketForge implements Forge {
     return change.url;
   }
 
-  async branchPage(branch: string): Promise<string | null> {
+  async branchPage(branch: string, into?: string): Promise<string | null> {
     const { owner, name, source } = this.location;
     if (source || !owner || !name) return null;
     return branchComparePage({
@@ -826,7 +846,7 @@ export class BitbucketForge implements Forge {
       host: this.host,
       owner,
       name,
-      base: await this.defaultBranch(),
+      base: into ?? (await this.defaultBranch()),
       branch,
     });
   }
@@ -954,6 +974,19 @@ export class BitbucketForge implements Forge {
 
   private async read<T>(path: string): Promise<T> {
     return this.client.get<T>(path);
+  }
+
+  /** The repository's default reviewers, its first page of 100 (Bitbucket's `effective-default-reviewers`). */
+  private async defaultReviewers(): Promise<PullReviewer[]> {
+    const page = await this.read<{ values?: { user?: CloudParticipantJson["user"] }[] }>(
+      `${this.repositoryPath()}/effective-default-reviewers?pagelen=100`,
+    );
+    if (!Array.isArray(page?.values))
+      throw new ForgeError("transient", "Bitbucket listed no default reviewers.");
+    return page.values.flatMap((item) => {
+      const name = item.user?.nickname ?? item.user?.username;
+      return name ? [{ name }] : [];
+    });
   }
 
   private repositoryPath(): string {

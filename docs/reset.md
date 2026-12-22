@@ -6,10 +6,10 @@ Purge task data, the row above it, removes tasks alone and keeps projects, sign-
 ## The row
 
 The row resets the computer whose window shows it, and on a computer that controls another's first mate it resets both ("From a computer that controls the first mate").
-Pressing Reset turns the row into its question, as Secrets' Forget does: what it deletes, including kept working files and their size when there are any (`docs/task-retention.md`, "Keeping working files longer"), how many open tasks stop (`inf:app:reset-scope`), and that projects in the person's own folders keep every file and commit, with Purge task data named for clearing tasks only.
+Pressing Reset turns the row into its question, as Secrets' Forget does: what it deletes, including kept working files and their size when there are any (`docs/task-retention.md`, "Keeping working files longer"), how many open card links end first and how many open tasks stop (`inf:app:reset-scope`), and that projects in the person's own folders keep every file and commit, with Purge task data named for clearing tasks only.
 Keep everything has focus, so Enter never resets; it changes nothing and gives focus back to Reset.
 The danger button, Reset Infinitary, asks the system's own confirmation of the person at this computer, the one Secrets uses: Touch ID or the account password on a Mac, Windows Hello, or the Linux system prompt.
-Cancelling it, or a confirmation that fails, changes nothing and gives focus back to Reset; where the system has none to ask, such as an isolated folder, the row's question alone confirms.
+Cancelling it, or a confirmation that fails, changes nothing and gives focus back to Reset; where the system has none to ask, such as an isolated folder, or a Windows PC without Windows Hello once an empty entry showed that its account has no password (`docs/secrets.md`, "Trusted approvals"), the row's question alone confirms.
 Once confirmed, the app quits and starts again.
 
 No agent can start a reset.
@@ -71,7 +71,7 @@ It refuses, changing nothing, where the system has no confirmation to ask, as on
 
 The window's program runs the reset (`runReset`, `src/main/reset/running.ts`) once the system confirmed the person, each step capped so a remote service never holds it up, and none stops the next:
 
-1. The first mate undoes what its own side set up elsewhere (`prepareReset`, `src/core/reset/prepare.ts`): it keeps a removal record of each paired computer no connection reaches now ("Computers out of reach"), then removes its paired phones and computers while the connection still runs, so a connected one hears it was removed; discards each open task, so its registered stops and keeps run, and waits for them and for the working copies those closes handed back to the worktree pool; removes each kept job with its own remove; undoes what it set in projects outside its folder ("Your projects"); signs out its accounts; and removes its integrations, revoking a sign-in where the service offers it.
+1. The first mate undoes what its own side set up elsewhere (`prepareReset`, `src/core/reset/prepare.ts`): it ends every open card link first, so its copy, votes and notes leave the share service (a link the service cannot be reached to end lasts until its days pass; `docs/card-links.md`, "Open links"); it keeps a removal record of each paired computer no connection reaches now ("Computers out of reach"), then removes its paired phones and computers while the connection still runs, so a connected one hears it was removed; discards each open task, so its registered stops and keeps run, and waits for them and for the working copies those closes handed back to the worktree pool; removes each kept job with its own remove; undoes what it set in projects outside its folder ("Your projects"); signs out its accounts; removes its integrations, revoking a sign-in where the service offers it; and signs the built-in Tailscale device out when enabled, expiring its key so it can no longer connect (its entry stays listed in the Tailscale admin console until someone removes it there).
 2. It writes the mark beside the folder, naming every outside kind still to clear, before anything that could end this program.
 3. On the person's own folder of a flavor, the program clears what it reaches outside the folder now ("Outside the folder"), and leaves the home this computer runs work for (`leaveWorkHome`, `src/main/reset/workHome.ts`): it stops the work's run, tells that home Leave, as a device's own Leave does, so the home takes this computer off its list instead of keeping it as out of reach, and removes what was set up here for it.
    The work's working copies sit inside the data folder, so the next start deletes them with it, unmerged work included.
@@ -94,7 +94,7 @@ It never touches another task's remote or branch mark, so another run of the app
 
 ## At the next start
 
-`finishResetAtStart` (`src/main/reset/atStart.ts`) runs from the main entry before anything of the start opens the folder, the compile cache included, and before Electron is ready (`finishReset`, `src/core/reset/finish.ts`).
+`finishResetAtStart` (`src/main/reset/atStart.ts`) runs from the main entry before anything of the start opens the folder, and before Electron is ready (`finishReset`, `src/core/reset/finish.ts`).
 It takes the reset's own lock, `<folder>.reset-lock`, by the move lock's rules, so a second start meanwhile quits quietly.
 Then, by the mark's stage:
 
@@ -139,7 +139,7 @@ Nothing answers a waiting computer while no first mate runs on this computer.
 
 Only a run on the person's own folder of a flavor reaches any of these, each by this flavor's own names (`src/main/reset/outside.ts`):
 
-- **The password store**: every slot of the flavor's Secrets, its standby lock and, on a Mac, its approval key, removed through the same native custody that keeps them (`SecretCustody.remove`).
+- **The password store**: every slot of the flavor's Secrets, its standby lock (with the key a computer that runs work seals its code-host sign-ins with) and, on a Mac, its approval key, removed through the same native custody that keeps them (`SecretCustody.remove`).
   Left there, Secrets beside the fresh folder would open as tampered ("Starting over", `docs/secrets.md`).
   A locked or unreachable store is left for the next start.
 - **Start entries**: the command's starter, let go for good; the start-at-boot entry, as `start-at-boot --off` removes it; the start-at-login item; and the background agent of work this computer runs for another home.

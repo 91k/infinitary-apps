@@ -82,8 +82,9 @@ test("a bare key works outside typing and cannot borrow a field, another frame o
   const settings = () => page.getByRole("tab", { name: "General", exact: true });
   // Electron injects a window key into the shell, not an out-of-process frame.
   // Witness it through the native owner, then deliver it to the focused frame through its key driver.
-  // Settings takes the cards and the side panels away, so a key that opens it
-  // comes up only once its frame is gone (`pressKeyTakingFrame`).
+  // Settings takes the cards away, so a key that opens it from a card comes
+  // up only once its frame is gone (`pressKeyTakingFrame`); the side panels'
+  // frames stay, folded away behind Settings (outside request #2080).
   const frameKey = async (target: Locator, key: string, frame: "stays" | "goes") => {
     await focusOn(target);
     await frameHoldsWindowFocus(target);
@@ -202,22 +203,10 @@ test("a bare key works outside typing and cannot borrow a field, another frame o
         await expect(settings()).toBeVisible();
         await home();
       }
-      // Find a task opens the Tasks dock, and beside a wide note this window
-      // folds the docks: the dock leaves the window once its slide ends, and
-      // the shell hands the focus its search held to the main message (run
-      // 43064436321). Tasks is searched as a person can here, with the notes
-      // put aside, and they come back for the next step.
-      const notes = Object.values(NOT_TYPING_TITLES);
-      for (const cardTitle of notes) await minimizeForLegacyView(page, cardTitle);
-      await expect(shownEntry(page)).toHaveCount(0);
+      await stagePrepared(page);
       await runFromSearch(app, page, "panel:now/find");
       await keepsLetter(nowFrame(page).locator("[data-now-query]"));
       await home();
-      await page.evaluate(async (titles: string[]) => {
-        for (const card of await window.infinitary.cards.list())
-          if (titles.includes(card.title)) await window.infinitary.cards.minimize(card.id, false);
-      }, notes);
-      await expect(pager(page, notes.length)).toBeVisible();
     });
 
     await test.step("a key pressed in a card's frame stays the frame's when the window page offers late", async () => {
@@ -304,7 +293,7 @@ test("a bare key works outside typing and cannot borrow a field, another frame o
       // out of Tasks between them (docs/e2e-contracts.md, `pressRow`).
       await expect(shownEntry(page)).toBeFocused();
       await focusFrameAfterStage(page, dockFrameElement(page, "now"));
-      await frameKey(nowRow(page, task.key), "s", "goes");
+      await frameKey(nowRow(page, task.key), "s", "stays");
       await expect(settings()).toBeVisible();
       await home();
       await showCard(page, NOT_TYPING_TITLES.served);

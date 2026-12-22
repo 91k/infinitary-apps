@@ -46,6 +46,8 @@ export function oneDisk(a: string, b: string): boolean {
 export type MoveSize = {
   /** Every file of the record. */
   record: number;
+  /** How many files the record holds, which the move's own list estimates its walk by. */
+  files?: number;
   /** Each project's packed objects, which cross as a bundle and are cloned again there. */
   projects: number;
   /** The record's databases, which the destination rewrites in place for its own paths. */
@@ -57,19 +59,23 @@ export type MoveSize = {
  * or null when it fits or nothing could be read. The record arrives once:
  * each file waits in the holding folder and is renamed into the data
  * folder, copied only across disks, and each project's bundle stands beside
- * its clone until the arrival ends.
+ * its clone until the arrival ends. What earlier unfinished moves left in
+ * the holding folder is room: the move takes what still matches, and the
+ * rest goes once it arrives.
  */
 export function spaceShort(
   size: MoveSize,
-  facts: Pick<HomeMoveFacts, "freeBytes" | "holdingFreeBytes">,
+  facts: Pick<HomeMoveFacts, "freeBytes" | "holdingFreeBytes" | "leftBytes">,
 ): { free: number; needs: number } | null {
   const { record, projects, database } = size;
   const placed = record + projects + database + MOVE_RESERVE_BYTES;
+  const left = facts.leftBytes ?? 0;
+  const roomy = (free: number | null) => (free === null ? null : free + left);
   const disks =
     facts.holdingFreeBytes === undefined
-      ? [{ free: facts.freeBytes, needs: placed + projects }]
+      ? [{ free: roomy(facts.freeBytes), needs: placed + projects }]
       : [
-          { free: facts.holdingFreeBytes, needs: record + projects },
+          { free: roomy(facts.holdingFreeBytes), needs: record + projects },
           { free: facts.freeBytes, needs: placed },
         ];
   let short: { free: number; needs: number } | null = null;

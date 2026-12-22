@@ -28,7 +28,7 @@
   list-style: none;
 }
 
-/* Under the open batch's row: its checks bar, a failed count and a fix. */
+/* Under the open batch's row while a check runs: its checks bar and count. */
 .fm-batches-panel-detail {
   display: flex;
   flex-wrap: wrap;
@@ -54,25 +54,15 @@
   background: var(--ok);
 }
 
+/* At least 3px, so one failed check of 80 still shows in the 72px bar. */
 .fm-batches-panel-bar > .fm-batches-panel-bar-failed {
+  flex-shrink: 0;
+  min-inline-size: 3px;
   background: var(--danger);
 }
 
-.fm-batches-panel-failed {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--fg-2);
-}
-
-.fm-batches-panel-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 0;
-  padding-block: 2px 6px;
-  padding-inline: 20px 6px;
-  list-style: none;
+.fm-batches-panel-count-failed {
+  color: var(--danger);
 }
 
 .fm-batches-panel-chip,
@@ -95,6 +85,12 @@
   color: var(--fg-1);
 }
 
+.fm-batches-panel-controls .fm-batches-panel-answer {
+  margin: 0;
+  padding: 1px 8px;
+  line-height: 1.6;
+}
+
 .fm-batches-panel-chip:hover,
 .fm-batches-panel-answer:hover {
   background: var(--bg-3);
@@ -113,6 +109,7 @@
   gap: 16px;
   color: var(--fg-2);
   font-size: var(--text-sm);
+  container-type: inline-size;
 }
 
 .fm-batches-details-repo {
@@ -180,8 +177,92 @@
   white-space: nowrap;
 }
 
+/* The changes waiting and left out: each fact in a column of its own, so a
+   long line reads down its states or its join times at a glance. The table
+   is as wide as its words, so its columns stay close on a wide card; the
+   title wraps rather than cut, and a state or a join time never wraps. */
+.fm-batches-details-changes {
+  margin: 0;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.fm-batches-details-changes th,
+.fm-batches-details-changes td {
+  padding-block: 4px;
+  padding-inline: 0 16px;
+  text-align: start;
+}
+
+.fm-batches-details-changes th {
+  padding-block: 0 2px;
+  color: var(--fg-3);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.fm-batches-details-changes td {
+  vertical-align: baseline;
+  border-block-start: 1px solid var(--line-1);
+}
+
+.fm-batches-details-changes th:last-child,
+.fm-batches-details-changes td:last-child {
+  padding-inline-end: 0;
+}
+
+.fm-batches-details-changes .fm-batches-details-key {
+  padding-inline-end: 10px;
+  white-space: nowrap;
+}
+
+.fm-batches-details-title {
+  color: var(--fg-1);
+}
+
+.fm-batches-details-state,
+.fm-batches-details-joins {
+  white-space: nowrap;
+}
+
+.fm-batches-details-joins {
+  font-variant-numeric: tabular-nums;
+}
+
+.fm-batches-details-key-words {
+  white-space: nowrap;
+}
+
+/* A left-out change's next step and why are sentences, which wrap. */
+.fm-batches-details-changes .fm-batches-details-sentence {
+  min-inline-size: 14em;
+  white-space: normal;
+}
+
+/* A card narrower than its wide size, dragged so or beside a thread, cannot hold the state and
+   joins on one line each beside a readable title, and its frame never scrolls sideways: there
+   they wrap too, and a left-out change's sentences keep a shorter measure. */
+@container (max-width: 619px) {
+  .fm-batches-details-changes .fm-batches-details-state,
+  .fm-batches-details-changes .fm-batches-details-joins {
+    white-space: normal;
+  }
+
+  .fm-batches-details-changes .fm-batches-details-sentence {
+    min-inline-size: 8em;
+  }
+}
+
 .fm-batches-details-why {
   color: var(--fg-3);
+}
+
+/* The 6px dot sits on the words' x-height, as a status line's does. */
+.fm-batches-details-dot {
+  display: inline-block;
+  margin-inline-end: 7px;
+  vertical-align: 0.15em;
+  line-height: 0;
 }
 
 .fm-batches-details-table {
@@ -200,6 +281,33 @@
 .fm-batches-details-table th {
   color: var(--fg-3);
   font-weight: 500;
+}
+
+/* The batch the panel's row was pressed for: the card opens on it. A mark draws
+   around its group and takes no room. */
+.fm-batches-details-group[aria-current="true"] {
+  align-self: stretch;
+  border-radius: var(--radius-xs);
+  box-shadow: 0 0 0 4px var(--accent-dim);
+  background: var(--accent-dim);
+}
+
+.fm-batches-details-table tr[aria-current="true"] td {
+  background: var(--accent-dim);
+}
+
+/* A table row draws no box shadow, and the card's frame clips at its edge, so its
+   focus ring is the ring's line as an outline inside the row; the first column's
+   start padding keeps it clear of the row's words. */
+.fm-batches-details-table th:first-child,
+.fm-batches-details-table td:first-child {
+  padding-inline-start: 4px;
+}
+
+.fm-batches-details-table tr:focus-visible {
+  outline: 1px solid var(--line-2);
+  outline-offset: -1px;
+  box-shadow: none;
 }
 
 /* Under a held batch's row: who has the hold, bright while it is not the
@@ -234,28 +342,6 @@
   -webkit-line-clamp: 2;
 }
 
-/* A failed check's name on one line, cut at its start so its end, which
-   names the job, shows. */
-.fm-batches-panel-failed {
-  flex: 1 1 100%;
-  min-inline-size: 0;
-}
-
-.fm-batches-panel-nowrap {
-  flex: none;
-  white-space: nowrap;
-}
-
-.fm-batches-panel-cut {
-  flex: 1 1 0;
-  min-inline-size: 0;
-  overflow: hidden;
-  direction: rtl;
-  text-align: end;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* The batch controls (docs/forge.md, "Batch controls"): quiet buttons under the row they act
    on, one leading when it is the captain's next step, and Stop's inline confirm. */
 .fm-batches-panel-controls {
@@ -267,8 +353,7 @@
   padding-inline: 20px 6px;
 }
 
-.fm-batches-panel-control,
-.fm-batches-panel-fold {
+.fm-batches-panel-control {
   margin: 0;
   padding: 1px 8px;
   border: 1px solid var(--line-1);
@@ -281,15 +366,17 @@
   cursor: pointer;
 }
 
-.fm-batches-panel-fold {
-  border-color: transparent;
-  padding-inline: 0;
-  color: var(--fg-2);
+.fm-batches-panel-control:hover {
+  background: var(--bg-3);
 }
 
-.fm-batches-panel-control:hover,
-.fm-batches-panel-fold:hover {
-  background: var(--bg-3);
+.fm-batches-panel-effect {
+  margin: 0;
+  padding-block: 0 4px;
+  padding-inline: 20px 6px;
+  color: var(--fg-3);
+  font-size: var(--text-xs);
+  line-height: 1.45;
 }
 
 .fm-batches-panel-control-lead {

@@ -1,6 +1,7 @@
 import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import { settingFrom } from "@shared/envSettings";
-import { backendForProvider, CLAUDE_PROVIDER_ID } from "@shared/providers";
+import { checksModelsFree, type ModelCheck, type ModelCheckList } from "@shared/modelCheck";
+import { backendForProvider, CLAUDE_PROVIDER_ID, CODEX_PROVIDER_ID } from "@shared/providers";
 import {
   type AntigravityOffers,
   antigravityAvailableModels,
@@ -12,8 +13,19 @@ import { PI_CATALOG_WINDOW_MS } from "../pi/modelRuntime";
 import { PiAccountBackend } from "../pi/piAccountBackend";
 import type { QuotaHttp } from "../quota/http";
 import { claudeListReader } from "./clientLists";
-import { codexListReader, grokListReader, railVerdict } from "./piAccountLists";
-import { type CatalogAccount, type ServedModel, ServedModels } from "./servedModels";
+import {
+  CODEX_CHATGPT_UNSUPPORTED,
+  codexClientVersion,
+  codexListReader,
+  grokListReader,
+  railVerdict,
+} from "./piAccountLists";
+import {
+  type CatalogAccount,
+  type CatalogReadSettled,
+  type ServedModel,
+  ServedModels,
+} from "./servedModels";
 
 /**
  * One computer's account store and the model lists its accounts serve
@@ -36,8 +48,7 @@ export type AccountStoreOptions = Omit<
   claudeList?: Pick<Parameters<typeof claudeListReader>[0], "read" | "clientVersion">;
   /**
    * The models this computer's Antigravity sessions found the program
-   * offering (`AntigravityOffers`); absent where no Antigravity account
-   * signs in, such as a computer that runs work.
+   * offering (`AntigravityOffers`), handed in by the shared account build.
    */
   antigravityOffers?: AntigravityOffers;
   /** The Codex and Grok list requests; the providers' own transport unless a test stands in its own. */
@@ -100,6 +111,16 @@ export type AccountStore = {
    */
   readAccount: (accountId: string) => Promise<void>;
   /**
+   * One account's read on the person's Check for new models, answering how
+   * it ended (docs/model-lists.md, "Checking one account now"): the read
+   * `readAccount` starts, except that a Pi account's catalog is asked of
+   * pi.dev even inside Pi's window, and failing it fails the check. Bedrock
+   * and custom connections, and an account that is gone or paused, have
+   * nothing to check. A Pi account's answer also says what the read found
+   * about a missing model (`ModelCheck.list`). Never rejects.
+   */
+  checkAccount: (accountId: string) => Promise<ModelCheck>;
+  /**
    * The read Settings opening starts (docs/model-lists.md): each enabled
    * account whose last try started `gapMs` or more ago, or never.
    */
@@ -133,15 +154,23 @@ export function createAccountStore(
     pi,
     modelsForAccount: ({ accountId, providerId }) => {
       const read = served?.read(accountId);
-      if (read)
-        return read.models.map((model) => ({
-          provider: providerId,
-          id: model.id,
-          ...(model.name ? { name: model.name } : {}),
-        }));
-      if (providerId === CLAUDE_PROVIDER_ID) return claudeAvailableModels();
-      if (providerId === ANTIGRAVITY_PROVIDER_ID) return antigravityAvailableModels();
-      return [];
+      const models: { provider: string; id: string; name?: string }[] = read
+        ? read.models.map((model) => ({
+            provider: providerId,
+            id: model.id,
+            ...(model.name ? { name: model.name } : {}),
+          }))
+        : providerId === CLAUDE_PROVIDER_ID
+          ? claudeAvailableModels()
+          : providerId === ANTIGRAVITY_PROVIDER_ID
+            ? antigravityAvailableModels()
+            : [];
+      if (providerId !== ANTIGRAVITY_PROVIDER_ID || !antigravityOffers) return models;
+      // Each model's own thinking menu, as the program last named it on this sign-in.
+      return models.map((model) => ({
+        ...model,
+        reasoningCapabilities: antigravityOffers.capabilities(accountId, model.id),
+      }));
     },
     ...(rail === "home"
       ? {}
@@ -171,7 +200,7 @@ export function createAccountStore(
         ...claudeList,
       }),
       ...(antigravityOffers ? { [ANTIGRAVITY_PROVIDER_ID]: antigravityOffers.reader() } : {}),
-      "openai-codex": codexListReader({
+      [CODEX_PROVIDER_ID]: codexListReader({
         resolveAuth,
         http,
         offline,
@@ -233,16 +262,74 @@ export function createAccountStore(
       ...clients,
     ]);
   };
-  const readAccount = async (accountId: string): Promise<void> => {
+  // Settles as the account's own list did; a Pi account with no list of its
+  // own settles once Pi's catalog has. On the schedule a catalog that did not
+  // land leaves the last one serving and the read goes on; a person's press
+  // (`force`) asks pi.dev inside Pi's window too, and there a catalog that
+  // did not land fails the read before its own list is read, since the press
+  // found out nothing new.
+  const readAccount = async (
+    accountId: string,
+    force = false,
+  ): Promise<CatalogReadSettled | undefined> => {
     const account = vault.list().find((entry) => entry.id === accountId && entry.enabled);
-    if (!account) return;
-    if (!isPi(account.providerId)) {
-      await ownLists.refresh(accountId);
-      return;
-    }
+    if (!account) return undefined;
+    if (!isPi(account.providerId)) return ownLists.refresh(accountId);
     piTried.set(accountId, now());
-    await pi.refreshCatalog({ accountId, providerId: account.providerId });
-    if (ownLists.reads(account.providerId)) await ownLists.refresh(accountId);
+    const landed = await pi.refreshCatalog(
+      { accountId, providerId: account.providerId },
+      { force },
+    );
+    if (force && !landed) return "failed";
+    return ownLists.reads(account.providerId) ? ownLists.refresh(accountId) : "ok";
+  };
+  // What a checked Pi account's read found about a missing model: the
+  // version Codex's list was asked as, when the catalog was published, and,
+  // for Codex alone, each model its list offers that the catalog lacks.
+  // Only Codex's list is gated by the version asked as; xAI's list names
+  // every kind of model a key may use, pictures and video included, so a
+  // Grok account gets the date alone.
+  const checkedList = async (accountId: string, providerId: string): Promise<ModelCheckList> => {
+    const catalogAt = await vault.piCatalogDate(accountId).catch(() => undefined);
+    if (providerId !== CODEX_PROVIDER_ID) return catalogAt !== undefined ? { catalogAt } : {};
+    const read = ownLists.read(accountId);
+    const catalog = read ? new Set(vault.piCatalogIds(accountId) ?? []) : undefined;
+    const offered =
+      read && catalog && catalog.size > 0
+        ? read.models
+            .filter((model) => !model.hidden && !catalog.has(model.id))
+            .map((model) => ({ id: model.id, ...(model.name ? { name: model.name } : {}) }))
+        : undefined;
+    const failsWithChatGpt = offered?.filter((model) => CODEX_CHATGPT_UNSUPPORTED.has(model.id));
+    const cannotRun = offered?.filter((model) => !CODEX_CHATGPT_UNSUPPORTED.has(model.id));
+    return {
+      clientVersion: codexClientVersion(),
+      ...(catalogAt !== undefined ? { catalogAt } : {}),
+      ...(cannotRun ? { cannotRun } : {}),
+      ...(failsWithChatGpt?.length ? { failsWithChatGpt } : {}),
+    };
+  };
+  const checkAccount = async (accountId: string): Promise<ModelCheck> => {
+    const account = vault.list().find((entry) => entry.id === accountId && entry.enabled);
+    if (!account || !checksModelsFree(account.providerId)) return { outcome: "none" };
+    const settled = await readAccount(accountId, true).catch(() => "failed" as const);
+    if (settled === "deferred") return { outcome: "busy" };
+    if (settled !== "failed") {
+      return isPi(account.providerId)
+        ? { outcome: "checked", list: await checkedList(accountId, account.providerId) }
+        : { outcome: "checked" };
+    }
+    const why = ownLists.lastFailure(accountId);
+    return {
+      outcome:
+        why === "signed_out"
+          ? "signed-out"
+          : why === "timeout"
+            ? "timed-out"
+            : why === "no_client"
+              ? "missing"
+              : "failed",
+    };
   };
   const readStale = async (gapMs: number): Promise<void> => {
     const at = now();
@@ -259,5 +346,12 @@ export function createAccountStore(
         .map((account) => readAccount(account.id)),
     );
   };
-  return { vault, served: ownLists, refreshCatalogs, readAccount, readStale };
+  return {
+    vault,
+    served: ownLists,
+    refreshCatalogs,
+    readAccount: (accountId) => readAccount(accountId).then(() => undefined),
+    checkAccount,
+    readStale,
+  };
 }

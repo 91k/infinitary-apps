@@ -5,14 +5,17 @@ import type React from "react";
 import { createContext, useContext, useEffect, useState } from "react";
 import { fixedKeys } from "../core/fixedKeys";
 import { IconButton } from "../core/IconButton";
-import { CardFindButton } from "./CardFind";
+import type { RowMenuItem } from "../core/MenuPanel";
+import { useCardFindRows } from "./CardFind";
+import { CardMenu } from "./CardMenu";
 
 /**
  * The shown card's size, lent by the stage to the card it shows (design
  * skill `components/cards/ResponseCard.prompt.md`, "Maximize"): whether it
  * is maximized, and the one control that maximizes and restores it. A card
- * the stage prepares or keeps drawn while it leaves, and a card drawn off the
- * stage, gets none, so it draws no size control.
+ * the stage keeps drawn while it leaves gets the same size, pressing nothing,
+ * so its corner stays as it was shown; a card the stage prepares, and a card
+ * drawn off the stage, gets none, so it draws no size control.
  */
 export type CardSize = {
   maximized: boolean;
@@ -36,14 +39,22 @@ export type CardSize = {
   /**
    * Maximizes or restores the card. `byKey` (Escape, a command) also puts
    * the keyboard's focus on the size control, ringed; a click leaves it on
-   * the control it pressed.
+   * the control it pressed. Absent where the card cannot change size, such
+   * as the conversation in its own column (docs/renderer.md, "Side-by-side
+   * views"): no size control is drawn.
    */
-  toggle: (byKey?: boolean) => void;
+  toggle?: (byKey?: boolean) => void;
   /** The key hint of the command that does the same (`cards.maximize`). */
   keys?: string | undefined;
   "aria-keyshortcuts"?: string | undefined;
   /** The command it runs, while that has a key, for the key reminder (`useCommandKeys`). */
   "data-key-command"?: AnyCommandId | undefined;
+  /**
+   * The card's ⋯ menu where the card adds rows of its own: Share, on a card that can be shared (docs/card-links.md,
+   * "The Share panel"). It draws the whole `CardMenu` with `before`, Find in this card where the stage lends it,
+   * first. Absent on every other entry, whose corner draws the menu with Find alone, or none.
+   */
+  menu?: (before: RowMenuItem[]) => React.ReactNode;
 };
 
 export const CardSizeContext = createContext<CardSize | null>(null);
@@ -81,7 +92,8 @@ const INWARD = (
 
 export function CardSizeToggle() {
   const size = useContext(CardSizeContext);
-  if (!size) return null;
+  if (!size?.toggle) return null;
+  const toggle = size.toggle;
   return (
     <IconButton
       data-card-size-toggle={size.maximized ? "restore" : "maximize"}
@@ -97,7 +109,7 @@ export function CardSizeToggle() {
           : size["aria-keyshortcuts"]
       }
       data-key-command={size["data-key-command"]}
-      onClick={() => size.toggle()}
+      onClick={() => toggle()}
     >
       {size.maximized ? INWARD : OUTWARD}
     </IconButton>
@@ -127,15 +139,19 @@ function useOptionHeld(): [boolean, (event: { altKey: boolean }) => void] {
 }
 
 /**
- * The only card corner: the magnifying glass where the stage lends finding,
- * maximize, then a minus that never ends work. With
- * ⌥ held the minus puts every card aside, and its label says so (INF-4002).
+ * The only card corner: Point at on a card whose field shows (`lead`), the
+ * card's ⋯ menu where it holds Find in this card or a row of the card's own,
+ * maximize, then a minus that never ends work. With ⌥ held the minus puts
+ * every card aside, and its label says so (INF-4002).
  */
 export function CardCorner({
   buttonRef,
+  lead,
   style,
 }: {
   buttonRef?: React.Ref<HTMLButtonElement> | undefined;
+  /** What comes first, before the menu: the card's Point at (INF-9039). */
+  lead?: React.ReactNode;
   style?: React.CSSProperties;
 }) {
   const size = useContext(CardSizeContext);
@@ -143,6 +159,10 @@ export function CardCorner({
   const [optionHeld, readOption] = useOptionHeld();
   const all = optionHeld ? size?.minimizeAll : undefined;
   const leave = all ?? size?.minimize;
+  const findRows = useCardFindRows();
+  const menu = size?.menu
+    ? size.menu(findRows)
+    : findRows.length > 0 && <CardMenu items={findRows} />;
   return (
     <span
       data-card-corner=""
@@ -156,7 +176,8 @@ export function CardCorner({
         ...style,
       }}
     >
-      <CardFindButton />
+      {lead}
+      {menu}
       <CardSizeToggle />
       <IconButton
         ref={buttonRef}

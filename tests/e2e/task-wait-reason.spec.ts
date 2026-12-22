@@ -30,6 +30,7 @@ import {
   recordCard,
   rowSummary,
 } from "./rails";
+import { minimizeForLegacyView } from "./stack";
 import {
   boardConfirm,
   boardEntry,
@@ -126,7 +127,10 @@ function fixture(): string {
     tasks.turns.recordReport(id, { text, summary: text, declared: { wait: { reason: text } } });
     tasks.placement.setGate(id, { kind: "captain" });
   }
-  // The durable watch reads a real head; no forge request is due during this journey.
+  // The durable watch reads a real head. Its first read stands an hour out, past the journey
+  // however slowly the machine runs: a read due within it would reach for a forge this fixture
+  // lacks, and the record would name the passed read as due on one clock and not yet on another.
+  const armed = Date.now();
   const git = (...args: string[]) =>
     execFileSync("git", args, {
       cwd: join(userDataDir, "worktrees", "checks"),
@@ -153,7 +157,7 @@ function fixture(): string {
     prNumber: 57,
     headSha: head,
     ci: "pending",
-    ciWatch: armWatch(undefined, head, Date.now()),
+    ciWatch: { ...armWatch(undefined, head, armed), nextAt: armed + 60 * 60_000 },
   });
   const note = {
     id: "past-note",
@@ -203,6 +207,10 @@ test("a cardless wait opens its record with the reported reason, while a real ch
   try {
     const { page } = app;
     await resizeWindow(app.app, page, { width: 1440, height: 1000 });
+    // The stage reads below read the crew's live picture, which the figures
+    // give back while a card covers them (docs/renderer.md, "When the figures
+    // can be seen"), so the real choice's card is put aside first.
+    await minimizeForLegacyView(page, "Which map should we use?");
     await expandDock(page, "now");
     const board = await page.evaluate(() => window.infinitary.tasks.board());
     const key = (id: string) => {
@@ -276,9 +284,17 @@ test("a cardless wait opens its record with the reported reason, while a real ch
       .find((task) => task.id === "checks")
       ?.waits?.find((wait) => wait.kind === "checks");
     if (!watch) throw new Error("Missing current check watch");
-    await expect(recordCard(page).locator("[data-task-watch]")).toHaveText(
-      taskWaitText(watch, Date.now(), true, zone),
-    );
+    if (watch.since === undefined) throw new Error("The check watch names no start");
+    // The record draws this line on the app's minute clock (useMinute), which never runs ahead
+    // of this test's clock and can trail it by a minute or more on a slow machine: it reads
+    // some moment from the watch's arming, before the app started, to now. The line must be
+    // the same at both ends of that range for one expected line to hold.
+    const watchLine = taskWaitText(watch, Date.now(), true, zone);
+    expect(
+      taskWaitText(watch, watch.since, true, zone),
+      "the watch line on the app's earliest possible clock reading",
+    ).toBe(watchLine);
+    await expect(recordCard(page).locator("[data-task-watch]")).toHaveText(watchLine);
     await expect(recordCard(page).locator("[data-record-status-reason]")).toHaveCount(0);
     if (dir) await regionShot(recordCard(page), join(dir, "checks-record.png"));
     expect(board.tasks.find((task) => task.id === "checks")?.workPosture).toEqual({

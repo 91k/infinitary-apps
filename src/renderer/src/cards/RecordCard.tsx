@@ -8,7 +8,7 @@ import { recordOffersCloseDone } from "@shared/recordCloseDone";
 import { recordProofDemo, recordProofPictures } from "@shared/recordProof";
 import { recordStartOf } from "@shared/recordStart";
 import { browserDriverOf } from "@shared/taskBrowser";
-import { taskFactsOf } from "@shared/taskFacts";
+import { taskFactsOf, taskPriorityWords } from "@shared/taskFacts";
 import type { TaskDetail } from "@shared/tasks";
 import { presentTask } from "@shared/taskWaiting";
 import { taskWaitStatus } from "@shared/taskWaits";
@@ -26,7 +26,7 @@ import { recordTemplate } from "../plugins/builtin";
 import { BUILTIN_PLUGIN_ID } from "../plugins/builtin/manifest";
 import { FrameMount } from "../plugins/frames/FrameMount";
 import { windowGesture } from "../plugins/frames/frameActivation";
-import { whenFrameHoldsFocus } from "../plugins/frames/frameFocus";
+import { whenFrameHeld } from "../plugins/frames/frameFocus";
 import { pluginHost } from "../plugins/host";
 import {
   knowledgeOpenSchema,
@@ -34,17 +34,21 @@ import {
   useKnowledgeHere,
 } from "../plugins/point/openKnowledge";
 import { appReadExecutor } from "../plugins/reads/appExecutor";
+import { CardRefusedLink } from "./CardRefusedLink";
 import { closeCardFindFrom } from "./cardFind";
 import { recordOpenSections, recordReadingPlaceId, useCardReadingPlace } from "./cardReadingPlace";
 import type { HtmlCardBody } from "./PrototypeBody";
 import { RecordCost } from "./RecordCost";
 import { RecordAttention, RecordDelivered, RecordGoal, RecordRelations } from "./RecordHead";
+import { RecordModelValue, RecordTierValue } from "./RecordModelMenu";
 import { RecordPaneChrome, RecordPaneFooter } from "./RecordPaneChrome";
 import { RecordTags } from "./RecordTags";
 import { recordPillToneOf } from "./recordFooter";
 import { useStageRole } from "./SurfaceReveal";
-import { KeyedText } from "./TaskKey";
+import { TaskFilesView } from "./TaskFilesView";
+import { KeyedText, RecordTaskKey } from "./TaskKey";
 import { TaskTabStrip } from "./TaskTabStrip";
+import { TaskTimelineView } from "./TaskTimelineView";
 import { taskKeyGesture, useTaskLinks } from "./taskLinks";
 import { taskTabFactsOf } from "./taskTabs";
 
@@ -175,7 +179,7 @@ export function RecordCard({
   view = "info",
 }: {
   taskId: string;
-  /** Which of the record's three tabs is shown: Info, Cards or Activity (INF-2261). */
+  /** Which of the record's own tabs is shown: Info, Timeline, Cards, Files or Activity (INF-2261). */
   view?: RecordView;
   theme: FrameTheme;
   onDrawn: () => void;
@@ -183,7 +187,9 @@ export function RecordCard({
 }) {
   const active = useStageRole() === "shown";
   const [detail, setDetail] = useState<TaskDetail | null>(null);
-  const [unreadable, setUnreadable] = useState(false);
+  /** How many times the record's read failed since it last answered. */
+  const [failures, setFailures] = useState(0);
+  const [bodyFailed, setBodyFailed] = useState(false);
   const [frameDrawn, setFrameDrawn] = useState(false);
   const modelName = useModelNames();
   const knowledge = useKnowledgeHere();
@@ -191,14 +197,18 @@ export function RecordCard({
 
   useEffect(() => {
     setDetail(null);
-    setUnreadable(false);
+    setFailures(0);
+    setBodyFailed(false);
     setFrameDrawn(false);
     return appReadExecutor().subscribe(
       "tasks.detail",
       { id: taskId },
       {
-        onValue: (value) => setDetail(value as TaskDetail),
-        onError: () => setUnreadable(true),
+        onValue: (value) => {
+          setDetail(value as TaskDetail);
+          setFailures(0);
+        },
+        onError: () => setFailures((n) => n + 1),
       },
     );
   }, [taskId]);
@@ -228,7 +238,18 @@ export function RecordCard({
   const recordBody = useRef<HTMLDivElement>(null);
   const factsDrawn = view === "info" && detail !== null;
   const bodyBelow = useBodyOutOfSight(recordBody, factsDrawn && !frameDrawn, taskId);
-  const loaded = (detail !== null && (frameDrawn || (factsDrawn && bodyBelow))) || unreadable;
+  // Files and Timeline are the window's own views, drawn from the facts
+  // alone; the frame stays mounted, unseen.
+  const ownView = view === "files" || view === "timeline";
+  const ownDrawn = ownView && detail !== null;
+  // A record that could not be read says so once, in its header, with the way
+  // to read it again: the frame's own read fails beside it and says the same,
+  // so the frame stays mounted, unseen, until the record is read.
+  const unread = detail === null && failures > 0;
+  const loaded =
+    (detail !== null && (frameDrawn || ownDrawn || (factsDrawn && bodyBelow))) ||
+    failures > 0 ||
+    bodyFailed;
   useEffect(() => {
     if (loaded) onDrawn();
   }, [loaded, onDrawn]);
@@ -274,6 +295,9 @@ export function RecordCard({
     }
     const cardId = (value as { id?: unknown } | null)?.id;
     if (id !== "open-card" || typeof cardId !== "string") return;
+    await openListedCard(cardId);
+  };
+  const openListedCard = async (cardId: string) => {
     const listed = detailRef.current?.cards.find((card) => card.id === cardId);
     if (!listed) return;
     if (listed.state === "open") useShellStore.getState().focusCard(cardId);
@@ -321,7 +345,6 @@ export function RecordCard({
     const timer = setInterval(() => setClock(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [shown?.startAttempt?.phase, shown?.activity, shown?.answerNoteId]);
-  const meta = shown ? shown.key : unreadable ? m.cardRecordUnreadable() : "";
   const start = useMemo(() => (shown ? recordStartOf(shown, clock) : null), [shown, clock]);
   // The crew summary's projection of the same read, so both say the same.
   const facts = useMemo(() => {
@@ -334,8 +357,20 @@ export function RecordCard({
     const reason = start?.reason ?? (partsSentenceSpeaks(shown) ? "" : base.status.reason);
     return reason === base.status.reason ? base : { ...base, status: { ...base.status, reason } };
   }, [shown, start, modelName, clock, minute]);
+  const [refusedState, setRefusedState] = useState<{ taskId: string; href: string } | null>(null);
+  const refusedLink = refusedState?.taskId === taskId ? refusedState.href : null;
   const openLink = (href: string) => {
-    if (isSafeCardHref(href)) void window.infinitary.app.openExternal(href).catch(() => {});
+    if (!isSafeCardHref(href)) {
+      setRefusedState({ taskId, href });
+      return;
+    }
+    void window.infinitary.app
+      .openExternal(href)
+      .then((result) => {
+        if (!result.ok && result.refused) setRefusedState({ taskId, href });
+        else setRefusedState(null);
+      })
+      .catch(() => {});
   };
 
   const bodyRef = useCardReadingPlace(recordReadingPlaceId(taskId));
@@ -364,16 +399,25 @@ export function RecordCard({
   // A parent that never runs leaves out the facts of a run: Now, Delivery,
   // Runs on and Use; Spend stays (INF-6805's plan, run_facts: hidden).
   const quiet = shown ? partsDoTheWork(shown) : false;
+  const bodyUnseen = ownView || unread;
   return (
     <ResponseCard
       bodyRef={bodyRef}
+      attachment={
+        refusedLink !== null ? (
+          <CardRefusedLink href={refusedLink} onDismiss={() => setRefusedState(null)} />
+        ) : undefined
+      }
       recordTaskId={taskId}
       width="100%"
       chrome={
         <RecordPaneChrome
           reading={facts?.status ?? null}
+          startInFlight={start?.inFlight ?? false}
           pillTone={shown ? recordPillToneOf(shown) : "neutral"}
-          taskKey={meta || null}
+          failures={failures}
+          taskKey={shown?.key ?? null}
+          keyLink={shown?.key ? <RecordTaskKey task={shown} /> : undefined}
           title={facts?.title ?? ""}
           pin={
             shown?.key
@@ -423,6 +467,15 @@ export function RecordCard({
               offered: recordOffersCloseDone(shown),
               close: () => window.infinitary.task.closeDone(taskId),
             }}
+            {...(shown.modelSwitch
+              ? {
+                  modelSwitch: {
+                    view: shown.modelSwitch,
+                    keep: () => window.infinitary.task.switchModel(taskId, null),
+                    switchNow: () => window.infinitary.task.switchModel(taskId, "now"),
+                  },
+                }
+              : {})}
           />
         )
       }
@@ -466,11 +519,36 @@ export function RecordCard({
                 onOpenChange={openLink}
                 focusable
                 why
+                {...(facts.model
+                  ? {
+                      modelValue: (
+                        <RecordModelValue
+                          taskId={taskId}
+                          model={facts.model}
+                          tier={facts.tier}
+                          modelSwitch={shown.modelSwitch}
+                          switchable={shown.modelSwitchable === true}
+                        />
+                      ),
+                    }
+                  : {})}
+                {...(facts.tier
+                  ? {
+                      tierValue: (
+                        <RecordTierValue tier={facts.tier} modelSwitch={shown.modelSwitch} />
+                      ),
+                    }
+                  : {})}
                 more={
                   <>
                     {!quiet && deliveryWordsOf(shown) && (
                       <RecordCell label={m.cardRecordDelivery()} data-record-cell="delivery">
                         {deliveryWordsOf(shown)}
+                      </RecordCell>
+                    )}
+                    {taskPriorityWords(shown.priority) && (
+                      <RecordCell label={m.uiTaskFactsPriority()} data-record-cell="priority">
+                        {taskPriorityWords(shown.priority)}
                       </RecordCell>
                     )}
                     {!quiet && shown.runsOn && (
@@ -486,15 +564,36 @@ export function RecordCard({
             </div>
           </div>
         )}
+        {view === "files" && shown && (
+          <TaskFilesView
+            detail={shown}
+            onOpenCard={(cardId) => void openListedCard(cardId)}
+            onPicture={onPicture}
+          />
+        )}
+        {view === "timeline" && shown?.time && <TaskTimelineView time={shown.time} />}
         {/* The body frame reaches past the card's edges by the room its rows'
             hover tint takes, and pads it back (record.html), so the rows'
             labels start on the card's one left edge with Now and Progress
             (FI3-1159). */}
-        <div ref={recordBody} data-record-body="" style={{ margin: `0 -${RECORD_ROW_BLEED_PX}px` }}>
+        <div
+          ref={recordBody}
+          data-record-body=""
+          // Unseen on Files and Timeline, and while the record is unread, the frame takes no
+          // focus, Tab stop or word cursor.
+          inert={bodyUnseen}
+          aria-hidden={bodyUnseen || undefined}
+          style={{
+            margin: `0 -${RECORD_ROW_BLEED_PX}px`,
+            // On Files and Timeline the frame keeps its place in the record, unseen, so Info,
+            // Cards and Activity come back without drawing it again.
+            ...(bodyUnseen ? { height: 0, overflow: "hidden" } : {}),
+          }}
+        >
           <FrameMount
             key={`${taskId}:${knowledge ? "knowledge" : ""}`}
             onMountError={() => {
-              setUnreadable(true);
+              setBodyFailed(true);
               onDrawn();
             }}
             title={m.cardRecordBodyTitle()}
@@ -510,7 +609,7 @@ export function RecordCard({
               // first, as one in a card's body does, and only while the page
               // holds focus (../plugins/frames/frameFocus); otherwise it does nothing.
               onEscape: () =>
-                whenFrameHoldsFocus(
+                whenFrameHeld(
                   () => recordBody.current?.querySelector("iframe") ?? null,
                   () => void closeCardFindFrom(recordBody.current),
                 ),
@@ -519,7 +618,7 @@ export function RecordCard({
               onImage: (index, pictures, frame) => {
                 const set = recordProofPictures(detailRef.current?.liveValidation, index, pictures);
                 if (set)
-                  whenFrameHoldsFocus(
+                  whenFrameHeld(
                     () => frame ?? null,
                     () => onPicture?.(set, frame ?? null, detailRef.current?.title),
                   );
@@ -531,22 +630,22 @@ export function RecordCard({
                   windowGesture(),
                 );
                 if (set)
-                  whenFrameHoldsFocus(
+                  whenFrameHeld(
                     () => frame ?? null,
                     () => onPicture?.(set, frame ?? null, detailRef.current?.title),
                   );
               },
               taskKeys: links.keys,
               litKey: links.lit,
-              onTask: (gesture, key, box, frame) => {
+              onTask: (point, frame) => {
                 const run = () =>
-                  taskKeyGesture(gesture, key, box, {
+                  taskKeyGesture(point, {
                     frame: frame ?? null,
                     links,
                     admitted: true,
                   });
                 // Opening a task takes the stage: only the captain's own click or Enter.
-                if (gesture === "open") whenFrameHoldsFocus(() => frame ?? null, run);
+                if (point.gesture === "open") whenFrameHeld(() => frame ?? null, run);
                 else run();
               },
             }}

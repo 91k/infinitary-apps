@@ -1,4 +1,6 @@
 import type { AccountView } from "@shared/accounts";
+import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
+import * as m from "@shared/i18n/messages.generated";
 import type { AuthPromptView } from "@shared/providers";
 import {
   type ComputerSignIns,
@@ -8,6 +10,7 @@ import {
   type SignInStep,
   signInOrders,
 } from "@shared/signIns";
+import { ANTIGRAVITY_ON_COMPUTERS } from "../antigravity/placedContract";
 import type { SavedResetReach } from "../codex/savedReset";
 import {
   redeemOwnSavedReset,
@@ -17,8 +20,10 @@ import {
 } from "../codex/savedResets";
 import { signInsReport } from "../computers/signInsReport";
 import { contractChange, listsChange } from "../connection/contractChanges";
+import { sealedSignInValues } from "../forge/signInValues";
 import type { HostKeychain } from "../host";
 import type { AuthInteractionBridge } from "../pi/piAuth";
+import type { SecretCustody } from "../secrets/custody";
 import {
   type ComputerAccounts,
   type ComputerAccountsOptions,
@@ -56,26 +61,37 @@ type Running = {
 
 /** The home reads which login a Claude account uses (`claude-login-on-account-rows.md`). */
 const CLAUDE_LOGIN_ROWS = contractChange("claude-login-on-account-rows");
-/** The home reads which side a Claude account's plan is on (`claude-plan-side-on-rows.md`). */
-const CLAUDE_PLAN_SIDE_ROWS = contractChange("claude-plan-side-on-rows");
+/** The home reads which projects each account may serve (`account-use-on.md`). */
+const ACCOUNT_USE_ON = contractChange("account-use-on");
+/** The home reads a move onto one Antigravity account (`antigravity-moved-on-sign-ins.md`). */
+const ANTIGRAVITY_MOVED = contractChange("antigravity-moved-on-sign-ins");
+/** The home reads the models held on an account's credits (`model-holds-on-rows.md`). */
+const MODEL_HOLD_ROWS = contractChange("model-holds-on-rows");
 
 /**
  * This computer's account rows as its home reads them: which login a Claude
- * account uses and which side its plan is on go only to a home that lists
- * each change. That `claudeLogin` is there at all tells the home this
- * computer keeps each Claude account in a folder of its own.
+ * account uses, which projects each account may serve and which of its
+ * models are held go only to a home that lists each change. That
+ * `claudeLogin` is there at all tells the home this computer keeps each
+ * Claude account in a folder of its own. A plan's kind is never sent
+ * (`account-use-on`).
  */
 export function rowsForHome(
   views: readonly AccountView[],
   homeChanges: readonly string[] | null | undefined,
 ): AccountView[] {
   const login = listsChange(homeChanges, CLAUDE_LOGIN_ROWS);
-  const side = listsChange(homeChanges, CLAUDE_PLAN_SIDE_ROWS);
-  return views.map(({ claudeLogin, planSide, ...view }) => ({
-    ...view,
-    ...(login && claudeLogin ? { claudeLogin } : {}),
-    ...(side && planSide ? { planSide } : {}),
-  }));
+  const useOnRows = listsChange(homeChanges, ACCOUNT_USE_ON);
+  const holds = listsChange(homeChanges, MODEL_HOLD_ROWS);
+  const antigravity = listsChange(homeChanges, ANTIGRAVITY_ON_COMPUTERS);
+  return views
+    .filter((view) => antigravity || view.providerId !== ANTIGRAVITY_PROVIDER_ID)
+    .map(({ claudeLogin, planSide: _never, useOn, modelHolds, ...view }) => ({
+      ...view,
+      ...(login && claudeLogin ? { claudeLogin } : {}),
+      ...(useOnRows && useOn ? { useOn } : {}),
+      ...(holds && modelHolds ? { modelHolds } : {}),
+    }));
 }
 
 export type SignInHostOptions = {
@@ -113,13 +129,26 @@ export class SignInHost {
   /** What this computer can sign in to and is signed in to, with its allowance. */
   list(): Promise<ComputerSignIns> {
     const { accounts, forges } = this.options;
+    const changes = this.options.homeChanges?.();
+    const showsAntigravity = listsChange(changes, ANTIGRAVITY_ON_COMPUTERS);
+    const canRead = (providerId: string) =>
+      showsAntigravity || providerId !== ANTIGRAVITY_PROVIDER_ID;
     return signInsReport({
       ...accounts,
       forges: forges.view,
-      // Which login a Claude account uses (`AccountView.claudeLogin`) goes
-      // only to a home that reads it; that it is there at all tells the
-      // home this computer keeps each Claude account in a folder of its own.
-      rows: (views) => rowsForHome(views, this.options.homeChanges?.()),
+      rows: (views) => rowsForHome(views, changes),
+      providers: () => accounts.providers().filter((provider) => canRead(provider.id)),
+      allowance: () => {
+        const quota = accounts.allowance();
+        return quota && !showsAntigravity
+          ? { ...quota, providers: quota.providers.filter((row) => row.provider !== "antigravity") }
+          : quota;
+      },
+      servedProvider: canRead,
+      // An older home is sent none: it has no card to raise.
+      antigravityMoved: listsChange(changes, ANTIGRAVITY_MOVED)
+        ? accounts.antigravityMoved
+        : () => undefined,
     });
   }
 
@@ -220,6 +249,12 @@ export class SignInHost {
           this.forge(signInId, (step) => this.options.forges.startBrowser(input, step));
         return { ok: true };
       }
+      case "inf:sign-ins:commit-identity": {
+        const [host, identity, revision] =
+          request as SignInOrderRequest<"inf:sign-ins:commit-identity">;
+        this.options.forges.setCommitIdentity(host, identity, revision);
+        return { ok: true };
+      }
       case "inf:sign-ins:forge-out": {
         const [out] = request as SignInOrderRequest<"inf:sign-ins:forge-out">;
         // The rows it changed reach the home as its sign-ins, whole.
@@ -280,18 +315,41 @@ export class SignInHost {
       }
       case "inf:sign-ins:keep-going": {
         const [keep] = request as SignInOrderRequest<"inf:sign-ins:keep-going">;
-        const { vault } = this.options.accounts;
-        if (!vault.get(keep.accountId))
+        if (!this.options.accounts.vault.get(keep.accountId))
           throw new Error("This computer has no account with that id.");
         // Saved only here; the vault refuses a provider that sells no credits.
-        vault.setKeepGoingOnCredits(keep.accountId, keep.on);
-        // A spent allowance held after a refusal ends when the provider says
-        // its credits answer: the switch is what was missing.
-        const row = this.options.accounts
-          .allowance()
-          ?.providers.find((provider) => provider.accountId === keep.accountId);
-        if (keep.on && row?.credits?.state === "available")
-          vault.noteCreditsAvailable(keep.accountId);
+        this.options.accounts.setKeepGoingOnCredits(keep.accountId, keep.on);
+        void this.report();
+        return { ok: true };
+      }
+      case "inf:sign-ins:allowance-reader": {
+        const [set] = request as SignInOrderRequest<"inf:sign-ins:allowance-reader">;
+        this.ownAccount(set.accountId);
+        // Saved only here; the vault refuses an account that is not Claude.
+        const save = this.options.accounts.setAllowanceReader;
+        if (!save) throw new Error("This computer reads no allowance with a reader.");
+        save(set.accountId, set.command ?? undefined);
+        void this.report();
+        return { ok: true };
+      }
+      case "inf:sign-ins:allowance-reader-check": {
+        const [check] = request as SignInOrderRequest<"inf:sign-ins:allowance-reader-check">;
+        const run = this.options.accounts.checkReader;
+        if (!run) throw new Error("This computer reads no allowance with a reader.");
+        return run(check.command);
+      }
+      case "inf:sign-ins:use-on": {
+        const [use] = request as SignInOrderRequest<"inf:sign-ins:use-on">;
+        this.ownAccount(use.accountId);
+        // Saved only here; the home reads it from this computer's rows.
+        this.options.accounts.vault.setUseOn(use.accountId, use.projects);
+        void this.report();
+        return { ok: true };
+      }
+      case "inf:sign-ins:allow-new-project": {
+        const [choice] = request as SignInOrderRequest<"inf:sign-ins:allow-new-project">;
+        this.ownAccount(choice.accountId);
+        this.options.accounts.vault.allowNewProject(choice.accountId, choice.projectId);
         void this.report();
         return { ok: true };
       }
@@ -307,6 +365,21 @@ export class SignInHost {
         this.ownAccount(set.accountId);
         // A paused account keeps its sign-in; the home's routing skips it.
         this.options.accounts.vault.setEnabled(set.accountId, set.enabled);
+        void this.report();
+        return { ok: true };
+      }
+      case "inf:sign-ins:hold-refused": {
+        const [hold] = request as SignInOrderRequest<"inf:sign-ins:hold-refused">;
+        this.ownAccount(hold.accountId);
+        // The home's routing reads the refusal from this computer's rows.
+        this.options.accounts.vault.noteCutOff(hold.accountId, { class: "refused" });
+        void this.report();
+        return { ok: true };
+      }
+      case "inf:sign-ins:try-again": {
+        const [attempt] = request as SignInOrderRequest<"inf:sign-ins:try-again">;
+        this.ownAccount(attempt.accountId);
+        this.options.accounts.vault.tryAgain(attempt.accountId);
         void this.report();
         return { ok: true };
       }
@@ -399,10 +472,25 @@ export class SignInHost {
       start.signInId,
       async (bridge) => {
         let accountId = start.accountId;
+        const provider = accountId ? vault.get(accountId)?.providerId : start.providerId;
+        if (
+          provider === ANTIGRAVITY_PROVIDER_ID &&
+          !listsChange(this.options.homeChanges?.(), ANTIGRAVITY_ON_COMPUTERS)
+        )
+          throw new Error(m.commandHomeUpdate());
         if (accountId) {
           if (!vault.get(accountId)) throw new Error("This computer has no account with that id.");
-          await vault.signIn(accountId, bridge);
-        } else accountId = (await vault.add(start.providerId, start.type, bridge)).id;
+          // With `another`, the provider's own sign-in runs at once (`computer-sign-in-another.md`).
+          await vault.signIn(accountId, bridge, start.another === true);
+        } else
+          accountId = (
+            await vault.add(
+              start.providerId,
+              start.type,
+              bridge,
+              start.enterpriseHost ? { enterpriseHost: start.enterpriseHost } : {},
+            )
+          ).id;
         return { kind: "ended", outcome: "signed-in", accountId };
       },
       async (ended) => {
@@ -539,12 +627,20 @@ export async function startSignIns(options: {
   forges?: (options: ComputerForgesOptions) => HeldForges;
   /** The contract changes its home listed (`SignInHostOptions.homeChanges`). */
   homeChanges?: () => readonly string[] | null | undefined;
+  /**
+   * This computer's native custody, the standby lock's: its sign-ins' tokens
+   * are sealed under a key it keeps (docs/helper.md, "Its own sign-ins").
+   * Absent where this computer has no native store, and each file keeps its
+   * own token, as before.
+   */
+  custody?: SecretCustody;
 }): Promise<HeldSignIns> {
   let host: SignInHost | undefined;
   const version = options.appVersion ?? "0.0.0";
   const accounts = await (options.accounts ?? startComputerAccounts)({
     dataDir: options.dataDir,
     packaged: options.packaged,
+    clientVersion: version,
     // A new reading is news to the home.
     onAllowance: () => void host?.report(),
     // A settled model list is news too: OpenRouter's models arrive with it.
@@ -559,6 +655,7 @@ export async function startSignIns(options: {
     // A sign-in made or gone, or its health, is news to the home.
     onChange: () => void host?.report(),
     log: options.log,
+    ...(options.custody ? { values: sealedSignInValues(options.custody) } : {}),
   });
   host = new SignInHost({
     accounts,

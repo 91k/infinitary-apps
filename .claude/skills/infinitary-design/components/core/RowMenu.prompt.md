@@ -22,10 +22,22 @@ It is a `menuitemradio` with `aria-checked`; a pick, by click, Enter or Space, m
 A choice that cannot hold now stays listed, dim, with its `detail` saying why, as any dim item.
 Use it when a row would otherwise carry three or more controls; the one action that must stay inline is the one nothing moves without (a "Sign in" on a row that needs it).
 In a row of chrome whose other controls are words, a word may stand in for the kebab as a small ghost Button (`word="More"`, a task's browser view); the popover is the same, right-aligned under it.
+An item whose state a mark says (a first mate's reach in the top line's switcher) passes it as `leading`, drawn before its label, centered on the label line, `8px` from it; the mark is decorative there, since its `detail` says the same in words.
 An item that cannot run now stays listed, dim (`--fg-3`), with its `detail` saying why, and a pick on it does nothing; any item may carry a `detail` sub-line in `--text-xs` (`--fg-3`) under its label saying what it does ("Asks once").
 Where its row opens the menu by a key of its own (a task board tile's Space), the kebab leaves the Tab order (`triggerTabIndex={-1}`) and shows on the row's hover or focus, and focus returns to the row on close (`restoreFocus`).
 Where a command opens the menu too (the task board's Move the selected task), the kebab passes that command's key as `keys`, which its label draws after the words as an icon button's does (`IconButton.prompt.md`), and names it in `aria-keyshortcuts`.
 It passes the command itself as `data-key-command` too, so a mouse click on the kebab shows the key reminder (`KeyReminder.prompt.md`).
+
+**A submenu.**
+Where a menu's items are groups each holding their own choices (the record's Model value: each Difficulty level holds Auto and the models placed there), an item opens a submenu instead of running: a caret at its end (Lucide `chevron-right` at 14px in `--fg-3`, turned with the text in a right-to-left language), after the check `chosen` draws while the submenu holds the current choice.
+It is a `menuitem` with `aria-haspopup="menu"` and `aria-expanded`, tinted `--bg-3` while its submenu is open.
+The submenu is the same `--bg-2` panel, beside its item toward the end of the line with its first item level with it, flipped to the other side where a narrow window has no room, and shifted up to stay inside the window.
+The pointer opens a submenu at once by resting on its item while none is open; while one is, the pointer must rest a quarter second on another item before the submenu switches or closes, so a diagonal move toward the open submenu never closes it.
+A pick in the submenu runs and closes both panels; a pick of the item already checked only closes them.
+The keyboard: the up and down arrows walk a panel, the arrow toward the end of the line (or `Enter` or `Space`) opens a submenu with focus on its first item, the other arrow closes it with focus back on its item, and `Esc` closes both panels with focus back on the trigger.
+A menu with submenus opens under a trigger of words (the Model value with a chevron), left-aligned with it, flipped above where it would run past the window's bottom edge; focus lands on the group holding the current choice.
+One level deep only: a submenu's items never open another.
+In the app this is `MenuCascade` (`src/renderer/src/design/core/MenuCascade.tsx`), sharing the panel and items with the kebab's (`MenuPanel.tsx`; an item's `submenu` and `expanded`).
 
 **A right-click opening.**
 Where a right-click on a thing means "what can I do with this" (the picture viewer's picture), the same panel opens at the pointer instead of under a kebab: its top left corner at the press, kept `8px` inside the window, flipped to the left of the press or above it where it would run past the right or bottom edge.

@@ -248,6 +248,13 @@ describe("CrewSupervisor", () => {
     expect(() =>
       supervisor.closeCard(owned.id, { kind: "firstmate" }, "answered by the captain"),
     ).toThrow(/not yours to close/);
+    // INF-13256 piece 3: a note shows no Decline, so the refusal names none to use.
+    expect(() => supervisor.closeCard(owned.id, { kind: "firstmate" })).toThrow(
+      /it has no Decline/,
+    );
+    expect(() => supervisor.closeCard(owned.id, { kind: "firstmate" })).not.toThrow(
+      /Decline ends it/,
+    );
     await tick();
     expect(cards().find((card) => card.id === owned.id)).toBeDefined();
     expect(cardStore.chosenAction(owned.id)).toBeUndefined();
@@ -1037,7 +1044,7 @@ describe("CrewSupervisor: a card reaches the stage at its author's close-out", (
         "crewmate",
         "Checking how this change meets the warm pool of ready working copies before I answer.",
       ],
-      ["host", "revised: fix(work): retire a closed task's working copy"],
+      ["host", "Changed “What changed” and “Checked”"],
       ["crewmate", answer],
     ]);
     expect(awaiting()).toBe("close-out");

@@ -46,7 +46,15 @@ function fromRow(row: Row): TaskReference {
 export class TaskReferenceStore {
   private present = false;
 
-  constructor(private readonly db: AppDatabase) {}
+  /**
+   * `shared` is each task's references as the current synchronous read has
+   * read them, or undefined outside one; a write hides it from its own reads
+   * and empties it when the write ends.
+   */
+  constructor(
+    private readonly db: AppDatabase,
+    private readonly shared: () => Map<string, TaskReference[]> | undefined = () => undefined,
+  ) {}
 
   /** Whether this database has the table yet; migration tests read an older schema. */
   private exists(): boolean {
@@ -89,10 +97,29 @@ export class TaskReferenceStore {
   /** A task's references, in `TASK_REFERENCE_KINDS` order. */
   list(taskId: string): TaskReference[] {
     if (!this.exists()) return [];
+    const shared = this.shared();
+    const known = shared?.get(taskId);
+    if (known) return [...known];
     const rows = prepared(this.db, "SELECT * FROM task_references WHERE task_id = ?").all(
       taskId,
     ) as Row[];
-    return rows.map(fromRow).sort(byKind);
+    const references = rows.map(fromRow).sort(byKind);
+    shared?.set(taskId, references);
+    return [...references];
+  }
+
+  /**
+   * Reads these tasks' references into the current synchronous read in one
+   * statement, where `list` finds them; outside such a read it reads nothing.
+   * A task's references are one per kind (the table's key), so the batch
+   * sorts each list as `list` does.
+   */
+  prime(taskIds: readonly string[]): void {
+    const shared = this.shared();
+    if (!shared) return;
+    const missing = taskIds.filter((id) => !shared.has(id));
+    const read = this.listFor(missing);
+    for (const id of missing) shared.set(id, read.get(id) ?? []);
   }
 
   listFor(taskIds: readonly string[]): Map<string, TaskReference[]> {
@@ -125,11 +152,62 @@ export class TaskReferenceStore {
     const rows = prepared(
       this.db,
       `SELECT task_id, trim(ref) AS trimmed, upper(trim(ref)) AS named FROM task_references
-       WHERE kind = ? AND upper(trim(ref)) IN (upper(?), ?) AND task_id != ?`,
+       WHERE kind = ? AND upper(trim(ref)) IN (upper(?), ?) AND task_id != ? ORDER BY rowid`,
     ).all(kind, id, named, id) as { task_id: string; trimmed: string; named: string }[];
     return rows
       .filter((row) => row.trimmed === id || (named !== "" && row.named === named))
       .map((row) => row.task_id);
+  }
+
+  /**
+   * `taskIdsNaming` of every kind for each of these tasks, in one read: each
+   * task's list holds the same tasks in the same order, its kinds together.
+   */
+  namingEach(
+    tasks: readonly { id: string; key: string | null }[],
+  ): Map<string, { kind: TaskReferenceKind; taskId: string }[]> {
+    const byTask = new Map<string, { kind: TaskReferenceKind; taskId: string }[]>(
+      tasks.map((task) => [task.id, []]),
+    );
+    if (tasks.length === 0 || !this.exists()) return byTask;
+    const names = [
+      ...new Set(
+        tasks.flatMap((task) => [
+          task.id.toUpperCase(),
+          ...(task.key ? [task.key.toUpperCase()] : []),
+        ]),
+      ),
+    ];
+    const rows = prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      `SELECT task_id, kind, trim(ref) AS trimmed, upper(trim(ref)) AS named FROM task_references
+       WHERE kind IN ('basis', 'retry-of', 'branch-source')
+       AND upper(trim(ref)) IN (SELECT value FROM json_each(?)) ORDER BY rowid`,
+    ).all(JSON.stringify(names)) as {
+      task_id: string;
+      kind: TaskReferenceKind;
+      trimmed: string;
+      named: string;
+    }[];
+    const position = new Map(rows.map((row, at) => [row, at] as const));
+    const byName = new Map<string, typeof rows>();
+    for (const row of rows) byName.set(row.named, [...(byName.get(row.named) ?? []), row]);
+    for (const task of tasks) {
+      const named = (task.key ?? "").toUpperCase();
+      const found = [
+        ...(byName.get(task.id.toUpperCase()) ?? []),
+        ...(named !== "" && named !== task.id.toUpperCase() ? (byName.get(named) ?? []) : []),
+      ];
+      const list = byTask.get(task.id) ?? [];
+      for (const row of found.sort((a, b) => (position.get(a) ?? 0) - (position.get(b) ?? 0)))
+        if (
+          row.task_id !== task.id &&
+          (row.trimmed === task.id || (named !== "" && row.named === named))
+        )
+          list.push({ kind: row.kind, taskId: row.task_id });
+    }
+    return byTask;
   }
 
   deleteFor(taskId: string): void {

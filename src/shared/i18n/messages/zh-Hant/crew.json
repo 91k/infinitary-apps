@@ -1,7 +1,8 @@
 {
   "crewAPart": "一個部分",
   "crewFirstmateLabel": "大副 - {state}",
-  "crewModelNames": "船員的模型名稱",
+  "crewLabelReview": "審查：{name}",
+  "crewLabels": "船員標籤",
   "crewNextComputers": "下一組電腦",
   "crewNextProjects": "下一組專案",
   "crewOrbitLabel": "船員 - {working} 位工作中，{idle} 位閒置",
@@ -15,6 +16,7 @@
   "crewStateWorking": "工作中",
   "crewSummaryAnotherTask": "另一項任務",
   "crewSummaryBlockedBy": "被擋住，原因是",
+  "crewSummaryFirstmate": "大副",
   "crewSummaryPartOf": "隸屬於",
   "crewSummaryParts": "部分",
   "crewSummaryReviewing": "審查中",

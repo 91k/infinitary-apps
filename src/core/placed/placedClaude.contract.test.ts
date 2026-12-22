@@ -3,6 +3,7 @@ import { chmodSync, cpSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { join, sep } from "node:path";
 import { Type } from "typebox";
 import { afterEach, expect, it, vi } from "vitest";
+import { keepCrewGroupsOff } from "../../../tests/helpers/crewGroupsOff";
 import { PI_CONTRACT_MODEL, piContractWorld } from "../../../tests/helpers/piContractWorld";
 import { piStubRuntime } from "../../../tests/helpers/piStubRuntime";
 import {
@@ -27,11 +28,22 @@ import {
   type WorkOrderResponse,
   workOrders,
 } from "../../shared/work";
+import { changesWithout } from "../connection/contractChanges";
 import { createCrewmateTranscriptResolver } from "../observe/transcriptSource";
 import { crewmateSessionSpec } from "../orchestrator/crewSession";
 import { crewmateSessionsDir } from "../paths";
+import type { SessionEvent } from "../session/session";
 import { boundTool } from "../session/tools";
 import { CrewTranscripts } from "../tasks/crewTranscript";
+
+keepCrewGroupsOff();
+
+/**
+ * A computer from before #1997, whose copy still sends its staged skills
+ * home: the cases about the home's staged copies run against one, since a
+ * current computer sends none (`record-copy-leaves-staged.md`).
+ */
+const BEFORE_1997 = changesWithout("record-copy-leaves-staged");
 
 /**
  * The session contract for a crewmate's conversation held on a computer that
@@ -678,7 +690,11 @@ it("reads a placed Claude record's own files once per check however many calls i
     // The last call's result reaches the transcript late, so the check holds the loop.
     beforeResultRecord: () => (calls === CALLS ? held : Promise.resolve()),
   });
-  const world = await placedContractWorld(inner, { now: () => now, schedule });
+  const world = await placedContractWorld(inner, {
+    now: () => now,
+    schedule,
+    changes: BEFORE_1997,
+  });
   const { tasks, paths, devices } = world.placement;
   // The working copy's own skills, which the session stages beside its record there.
   cpSync(
@@ -775,9 +791,9 @@ it("reads a placed Claude record's own files once per check however many calls i
 /**
  * What the home reads from disk over one step of a placed Claude turn that
  * already ended `calls` calls: from the step's events arriving, through the
- * live copy of the record they start, to the check after it. Each read is
- * told by its kind and where it reads, with paths under the home's own folder
- * and the record's staged skills named by what they are.
+ * live copy of the record they start, to the check after it. Only reads in
+ * the home's own folder count, each told by its kind and where in that folder
+ * it reads, with the record's staged skills named by what they are.
  */
 async function homeReadsOverOneStep(calls: number) {
   let now = 0;
@@ -804,7 +820,11 @@ async function homeReadsOverOneStep(calls: number) {
     beforeTool: () =>
       started++ < calls ? Promise.resolve() : new Promise((go) => waiting.push(go)),
   });
-  const world = await placedContractWorld(inner, { now: () => now, schedule });
+  const world = await placedContractWorld(inner, {
+    now: () => now,
+    schedule,
+    changes: BEFORE_1997,
+  });
   const { tasks, paths, devices } = world.placement;
   // The working copy's own skills, which the session stages beside its record there.
   cpSync(
@@ -813,22 +833,24 @@ async function homeReadsOverOneStep(calls: number) {
     { recursive: true },
   );
   const recordDir = crewmateSessionsDir(paths, CREWMATE_TASK);
-  // The computer's own reads, and its client's, are its own work, not the home's.
-  const theirs = [world.computerDir, inner.clientDir];
+  // The computer runs in this process too, and its reads are its own work:
+  // its folders, its client's, and on a Linux runner its crew memory watch's
+  // cgroup files, read on a real-time timer that a step can land on.
+  const inHome = (path: string) =>
+    path === paths.userData || path.startsWith(`${paths.userData}${sep}`);
   let sessionId = "";
   const where = (path: string) => {
     const named = sessionId ? path.replaceAll(sessionId, "<session>") : path;
     if (named.startsWith(join(recordDir, "staged"))) return "record:staged";
     if (named.startsWith(recordDir)) return `record${named.slice(recordDir.length)}`;
-    if (named.startsWith(paths.userData)) return `home${named.slice(paths.userData.length)}`;
-    return named;
+    return `home${named.slice(paths.userData.length)}`;
   };
   // Over the step: each read by its kind and place, the bytes the reads took, and the bytes copied home.
   let reads: Record<string, number> | undefined;
   let bytesRead = 0;
   let bytesCopied = 0;
   fsReads.listen = (kind, path, took) => {
-    if (!reads || theirs.some((dir) => path.startsWith(dir))) return;
+    if (!reads || !inHome(path)) return;
     const key = `${kind} ${where(path)}`;
     reads[key] = (reads[key] ?? 0) + 1;
     bytesRead += took ?? 0;
@@ -991,7 +1013,11 @@ it("keeps a placed record's copy home up to date however many files the home's c
   const inner = await scriptedClaudeWorld({
     beforeTool: () => (started++ < 1 ? Promise.resolve() : new Promise((go) => waiting.push(go))),
   });
-  const world = await placedContractWorld(inner, { now: () => now, schedule });
+  const world = await placedContractWorld(inner, {
+    now: () => now,
+    schedule,
+    changes: BEFORE_1997,
+  });
   const { tasks, paths, devices } = world.placement;
   // The working copy's own skills, which each session stages beside its record there.
   cpSync(
@@ -1088,6 +1114,124 @@ it("keeps a placed record's copy home up to date however many files the home's c
   }
 });
 
+// #1997: the home's copy of a work computer's record wrote each session's
+// linked skill folders as whole files, 28 times their size there, and kept
+// every earlier session's for good.
+it("brings a placed record home without the skills its session staged there", async () => {
+  let now = 0;
+  const scheduled = new Set<{ due: number; run: () => void }>();
+  const schedule = (ms: number, run: () => void) => {
+    const timer = { due: now + ms, run };
+    scheduled.add(timer);
+    return () => {
+      scheduled.delete(timer);
+    };
+  };
+  const fireNext = () => {
+    const timer = scheduled.values().next().value;
+    if (!timer) return;
+    scheduled.delete(timer);
+    now = Math.max(now, timer.due);
+    timer.run();
+  };
+  let started = 0;
+  const waiting: (() => void)[] = [];
+  const inner = await scriptedClaudeWorld({
+    beforeTool: () => (started++ < 1 ? Promise.resolve() : new Promise((go) => waiting.push(go))),
+  });
+  const world = await placedContractWorld(inner, { now: () => now, schedule });
+  const { tasks, paths, devices } = world.placement;
+  // The working copy's own skills, which the session stages beside its record there.
+  cpSync(
+    join(process.cwd(), ".claude", "skills", "infinitary-design"),
+    join(world.homeDir, ".claude", "skills", "infinitary-design"),
+    { recursive: true },
+  );
+  const recordDir = crewmateSessionsDir(paths, CREWMATE_TASK);
+  const theirs = placedTaskFolders(join(world.computerDir, "tasks"), CREWMATE_TASK).sessions;
+  // What an earlier version's copies left here: a session's staged skills and the shared folder before those.
+  const leftSession = join(
+    recordDir,
+    "staged",
+    randomUUID(),
+    "project-skills",
+    "infinitary-design",
+  );
+  cpSync(join(process.cwd(), ".claude", "skills", "infinitary-design"), leftSession, {
+    recursive: true,
+  });
+  cpSync(
+    join(process.cwd(), ".claude", "skills", "infinitary-design"),
+    join(recordDir, "project-skills", "infinitary-design"),
+    { recursive: true },
+  );
+  const ask = devices.ask.bind(devices);
+  let copying = 0;
+  const copied: string[] = [];
+  const sent = vi.spyOn(devices, "ask").mockImplementation(async (device, channel, args) => {
+    if (channel !== "inf:session:copy") return ask(device, channel, args);
+    copying += 1;
+    try {
+      const answer = (await ask(device, channel, args)) as WorkOrderResponse<"inf:session:copy">;
+      copied.push(...answer.files.map((file) => file.name));
+      return answer;
+    } finally {
+      copying -= 1;
+    }
+  });
+  const session = await world.factory.open({
+    ...crewmateSessionSpec(
+      paths,
+      { taskId: CREWMATE_TASK, machineId: world.machine, cwd: world.homeDir, model: world.model },
+      world.binding,
+    ),
+    tools: [
+      boundTool({
+        name: CONTRACT_TOOL,
+        label: "Look up",
+        description: "Look the contract answer up.",
+        parameters: Type.Object({}),
+        run: async () => ({ text: "Looked up." }),
+      }),
+    ],
+  });
+  tasks.turns.setSessionFile(CREWMATE_TASK, session.sessionId);
+  const events: string[] = [];
+  session.subscribe((event) => {
+    events.push(event.type);
+  });
+  const count = (type: string) => events.filter((each) => each === type).length;
+  inner.answer("loop");
+  const asking = session.prompt("Run the footer check on Mac mini, file by file.");
+  try {
+    await expect
+      .poll(() => ({ ended: count("tool_end"), waiting: waiting.length }), { timeout: 10_000 })
+      .toEqual({ ended: 1, waiting: 1 });
+    await expect.poll(() => scheduled.size).toBe(1);
+    fireNext();
+    await expect.poll(() => copied.length > 0 && copying === 0, { timeout: 5_000 }).toBe(true);
+    await new Promise((resolve) => setImmediate(resolve));
+    const record = (files: Record<string, string>) =>
+      Object.fromEntries(
+        Object.entries(files).filter(([name]) => !/^(staged|project-skills)\//.test(name)),
+      );
+    // The session staged its skills there, and they stayed there.
+    expect(Object.keys(filesOf(theirs))).toContainEqual(
+      expect.stringMatching(/^staged\/.+\/infinitary-design\/SKILL\.md$/),
+    );
+    expect(copied.filter((name) => !(name in record(filesOf(theirs))))).toEqual([]);
+    // Here the record is whole, and no staged skills are left, earlier versions' included.
+    expect(filesOf(recordDir)).toEqual(record(filesOf(theirs)));
+  } finally {
+    for (const go of waiting.splice(0)) go();
+    await session.abort();
+    await asking;
+    session.dispose();
+    await session.closed();
+    sent.mockRestore();
+  }
+});
+
 // INF-4240: a copy that computer refused was asked again every second while
 // a call's result was still missing here: 858 refusals in one six-hour run.
 it.skipIf(process.getuid?.() === 0)(
@@ -1115,7 +1259,11 @@ it.skipIf(process.getuid?.() === 0)(
       writeResult = resolve;
     });
     const inner = await scriptedClaudeWorld({ beforeResultRecord: () => resultHeld });
-    const world = await placedContractWorld(inner, { now: () => now, schedule });
+    const world = await placedContractWorld(inner, {
+      now: () => now,
+      schedule,
+      changes: BEFORE_1997,
+    });
     const { tasks, paths, devices } = world.placement;
     // The working copy's own skills, which the session stages beside its record there.
     cpSync(
@@ -1400,6 +1548,36 @@ it("tells the home's session when the placed Claude conversation folds", async (
     expect(events).not.toContain("context_compacted");
     claude.fold();
     await expect.poll(() => events).toContain("context_compacted");
+  } finally {
+    session.dispose();
+    await session.closed();
+  }
+});
+
+// INF-8738 (INF-8661's plan, disagreement 14): the crew steers a fold into a
+// turn that goes on, or whose backend cannot tell, at once, wherever the
+// conversation is held - so the home's session hears what the computer's
+// session said of the turn, as it hears its own.
+it("tells the home's session whether the turn goes on after a placed fold", async () => {
+  const claude = await scriptedClaudeWorld();
+  const world = await placedContractWorld(claude);
+  const { paths, deviceId } = world.placement;
+  const session = await world.factory.open(
+    crewmateSessionSpec(
+      paths,
+      { taskId: CREWMATE_TASK, machineId: deviceId, cwd: world.homeDir, model: world.model },
+      world.binding,
+    ),
+  );
+  const folds: SessionEvent[] = [];
+  session.subscribe((event) => {
+    if (event.type === "context_compacted") folds.push(event);
+  });
+  try {
+    await session.prompt("Read the footer.");
+    claude.fold();
+    // A Claude session cannot tell whether the turn goes on after its fold.
+    await expect.poll(() => folds).toEqual([{ type: "context_compacted", turn: "unknown" }]);
   } finally {
     session.dispose();
     await session.closed();

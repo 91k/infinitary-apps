@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import type { CostLimit } from "@shared/costLimit";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { AT, FINISHED, GROK, row, snapshot } from "../../../tests/helpers/placedWorkRecord";
 import { bundleRecordProcess } from "../../../tests/helpers/recordProcessBundle";
@@ -6,14 +7,15 @@ import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { outsideCensus } from "../../../tests/helpers/statementCheck";
 import { PlacedWorkScores } from "../routing/placedWork";
 import { forkChildProcess } from "../sql/forkChildProcess";
+import { CostLimitStore } from "../storage/costLimitStore";
 import { openDatabase } from "../storage/db";
 import { DecisionStore } from "../storage/decisionStore";
-import { usageReads } from "../storage/homeUsage";
+import { homeUsage, usageReads } from "../storage/homeUsage";
 import { SettingsStore } from "../storage/settingsStore";
-import { UsageStore } from "../storage/usageStore";
+import { FIRSTMATE_USAGE_TASK_ID, UsageStore } from "../storage/usageStore";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
-import { RecordReader } from "./recordReader";
+import { RECORD_READER_TIMEOUTS, RecordReader } from "./recordReader";
 
 let entry: string;
 beforeAll(async () => {
@@ -23,6 +25,7 @@ beforeAll(async () => {
 // Finding A's audit counted 6,630 tasks and nine concurrent starts.
 const AUDIT_RECORD_TASKS = 6_630;
 const AUDIT_STARTS = 9;
+const DAY = 86_400_000;
 // The long-record check measured 7.4 s: five times that, rounded up to 5 s.
 vi.setConfig({ testTimeout: 40_000 });
 
@@ -152,7 +155,7 @@ describe("finding A: the actual background record reader", () => {
     }
   });
 
-  // INF-6716: while Settings → Usage is open its three reads run again after
+  // INF-6716: while Settings → Usage is open its reads run again after
   // every board update and model reply; on the core's thread each held the
   // window for 15 to 200 ms on a long record.
   it("answers Settings → Usage's reads in the record process, with usage the core recorded since the last read", async () => {
@@ -188,6 +191,7 @@ describe("finding A: the actual background record reader", () => {
         vi.spyOn(UsageStore.prototype, "summary"),
         vi.spyOn(UsageStore.prototype, "tasks"),
         vi.spyOn(UsageStore.prototype, "taskCosts"),
+        vi.spyOn(UsageStore.prototype, "wrappedBasis"),
       ];
       let parentTurns = 0;
       let progress: ReturnType<typeof setImmediate> | undefined;
@@ -196,10 +200,11 @@ describe("finding A: the actual background record reader", () => {
         progress = setImmediate(tick);
       };
       progress = setImmediate(tick);
-      const [summary, recent, costs] = await Promise.all([
+      const [summary, recent, costs, wrapped] = await Promise.all([
         background.summary(summaryQuery),
         background.tasks({ period: "30d", scope: "all", limit: 10 }),
         background.taskCosts({ period: "30d" }),
+        background.wrapped({ period: "30d" }),
       ]).finally(() => clearImmediate(progress));
       for (const spy of onParent) expect(spy).not.toHaveBeenCalled();
       expect(parentTurns).toBeGreaterThan(0);
@@ -214,9 +219,223 @@ describe("finding A: the actual background record reader", () => {
       expect(summary).toEqual(await here.summary(summaryQuery));
       expect(recent).toEqual(await here.tasks({ period: "30d", scope: "all", limit: 10 }));
       expect(costs).toEqual(await here.taskCosts({ period: "30d" }));
+      // Wrapped agrees with the summary it stands beside (INF-8916's plan).
+      expect(wrapped.finished).toBe(summary.finished);
+      expect(wrapped.cost).toBe(summary.total.cost);
+      expect(wrapped).toEqual(await here.wrapped({ period: "30d" }));
     } finally {
       now.mockRestore();
       vi.restoreAllMocks();
+      await reader.dispose();
+      db.close();
+    }
+  });
+
+  it("orders Recent tasks by cost before the limit in the record process", async () => {
+    const dir = scratchDir("infinitary-record-usage-sort-");
+    const db = openDatabase(dir);
+    const reader = new RecordReader(forkChildProcess(entry), join(dir, "firstmate.db"));
+    const now = vi.spyOn(Date, "now").mockReturnValue(AT);
+    try {
+      let created = AT - 7_200_000;
+      const tasks = new TaskService({ db, now: () => created });
+      const usage = new UsageStore(db);
+      seedTask(tasks, { id: "expensive", title: "Build the report", status: "queued" });
+      created += 3_600_000;
+      seedTask(tasks, { id: "recent", title: "Review the report", status: "queued" });
+      usage.record({
+        taskId: "expensive",
+        usage: { input: 1000, cost: 4, costSource: "listed-prices" },
+        at: AT,
+      });
+      usage.record({
+        taskId: "recent",
+        usage: { input: 500, cost: 1, costSource: "listed-prices" },
+        at: AT,
+      });
+      const background = usageReads(usage, { view: () => ({ models: [], byName: [] }) }, reader);
+      const onParent = vi.spyOn(UsageStore.prototype, "tasks");
+      const result = await background.tasks({
+        period: "30d",
+        scope: "all",
+        limit: 1,
+        sort: "highest-cost",
+      });
+      expect(result.tasks.map((row) => row.task.title)).toEqual(["Build the report"]);
+      expect(result.matching).toBe(2);
+      expect(onParent).not.toHaveBeenCalled();
+    } finally {
+      now.mockRestore();
+      vi.restoreAllMocks();
+      await reader.dispose();
+      db.close();
+    }
+  });
+
+  // Issue #1144: Settings → Intelligence's cost limit row counted the task
+  // families of the last 30 days on the core's thread, reading every usage
+  // record in them; on a long record each read held the window past 50 ms.
+  describe("the cost limit row's count of recent task families", () => {
+    const limit = { current: { usd: 50 } as CostLimit };
+    const facts = {
+      appLimit: () => limit.current,
+      projectLimit: () => null,
+      isTask: () => true,
+      hearEvents: () => {},
+    };
+    /**
+     * A plan with a piece and the piece's review ($54.35), a task alone
+     * ($45.80 and an unpriced response), a program's two parts ($52.90), a
+     * task 40 days back and the first mate's own conversation, which is no
+     * task family: at $50, two of the three recent families would have asked.
+     */
+    function costLedger(dir: string) {
+      const db = openDatabase(dir);
+      const tasks = new TaskService({ db, now: () => AT - 41 * DAY });
+      const usage = new UsageStore(db);
+      const task = (id: string, parentId?: string) =>
+        seedTask(tasks, { id, title: id, status: "idle", ...(parentId ? { parentId } : {}) });
+      task("plan");
+      task("piece", "plan");
+      task("review", "piece");
+      task("alone");
+      task("program");
+      task("part-one", "program");
+      task("part-two", "program");
+      task("old");
+      const spend = (taskId: string, cost: number | undefined, at: number) =>
+        usage.record({
+          taskId,
+          accountId: "mini-grok",
+          model: GROK,
+          usage: {
+            input: 120_000,
+            output: 4_000,
+            ...(cost !== undefined ? { cost, costSource: "listed-prices" as const } : {}),
+          },
+          at,
+        });
+      spend("plan", 24.2, AT - 3 * DAY);
+      spend("piece", 21.78, AT - 2 * DAY);
+      spend("review", 8.37, AT - DAY);
+      spend("alone", 45.8, AT - 5 * DAY);
+      spend("alone", undefined, AT - 5 * DAY);
+      spend("part-one", 29.22, AT - 10 * DAY);
+      spend("part-two", 23.68, AT - 9 * DAY);
+      spend("old", 126.02, AT - 40 * DAY);
+      spend(FIRSTMATE_USAGE_TASK_ID, 100.63, AT - DAY);
+      return { db, spend };
+    }
+
+    it("counts them in the record process, with usage the core recorded since the last read", async () => {
+      const dir = scratchDir("infinitary-record-cost-limit-");
+      const { db, spend } = costLedger(dir);
+      const reader = new RecordReader(forkChildProcess(entry), join(dir, "firstmate.db"));
+      const now = vi.spyOn(Date, "now").mockReturnValue(AT);
+      try {
+        const background = homeUsage(db, { ...facts, records: reader });
+        const here = homeUsage(db, facts);
+        const onParent = vi.spyOn(CostLimitStore.prototype, "recent");
+        let parentTurns = 0;
+        let progress: ReturnType<typeof setImmediate> | undefined;
+        const tick = () => {
+          parentTurns++;
+          progress = setImmediate(tick);
+        };
+        progress = setImmediate(tick);
+        const view = await background.appCostLimitView().finally(() => clearImmediate(progress));
+        expect(onParent).not.toHaveBeenCalled();
+        expect(parentTurns).toBeGreaterThan(0);
+        expect(view).toEqual({ limit: { usd: 50 }, recent: { asked: 2, tasks: 3, days: 30 } });
+        expect(view).toEqual(await here.appCostLimitView());
+
+        // Written after that read: the task alone reaches $54.17.
+        spend("alone", 8.37, AT - 1_000);
+        onParent.mockClear();
+        expect((await background.appCostLimitView()).recent).toEqual({
+          asked: 3,
+          tasks: 3,
+          days: 30,
+        });
+        limit.current = { none: true };
+        expect((await background.appCostLimitView()).recent).toEqual({
+          asked: 0,
+          tasks: 3,
+          days: 30,
+        });
+        expect(onParent).not.toHaveBeenCalled();
+      } finally {
+        limit.current = { usd: 50 };
+        now.mockRestore();
+        vi.restoreAllMocks();
+        await reader.dispose();
+        db.close();
+      }
+    });
+
+    it("counts them on the core's thread when the record process cannot answer", async () => {
+      const dir = scratchDir("infinitary-record-cost-limit-failed-");
+      const { db } = costLedger(dir);
+      // A record the process cannot open: its read fails as a stopped process's would.
+      const reader = new RecordReader(forkChildProcess(entry), join(dir, "missing.db"));
+      const now = vi.spyOn(Date, "now").mockReturnValue(AT);
+      const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        const onParent = vi.spyOn(CostLimitStore.prototype, "recent");
+        const view = await homeUsage(db, { ...facts, records: reader }).appCostLimitView();
+        expect(view).toEqual({ limit: { usd: 50 }, recent: { asked: 2, tasks: 3, days: 30 } });
+        expect(onParent).toHaveBeenCalledTimes(1);
+        expect(warned).toHaveBeenCalledTimes(1);
+      } finally {
+        now.mockRestore();
+        vi.restoreAllMocks();
+        await reader.dispose();
+        db.close();
+      }
+    });
+  });
+
+  // INF-14715's plan, part record-reads-lighter: the process goes when idle,
+  // and allowance readings come five minutes apart, so each would otherwise
+  // reach a fresh process that starts the cycle again and never learns a price.
+  it("learns an allowance price across a reading that reaches a process started again after the idle spell", async () => {
+    const dir = scratchDir("infinitary-record-idle-");
+    const db = openDatabase(dir);
+    const reader = new RecordReader(forkChildProcess(entry), join(dir, "firstmate.db"), {
+      ...RECORD_READER_TIMEOUTS,
+      idleMs: 50,
+    });
+    const gone = (pid: number) => {
+      try {
+        process.kill(pid, 0);
+        return false;
+      } catch {
+        return true;
+      }
+    };
+    try {
+      const settings = new SettingsStore(db);
+      const scores = new PlacedWorkScores(db, settings, (input) => reader.placed(input));
+      scores.observe("mini", snapshot(AT - 1000, [row("grok", "mini-grok", 22)]));
+      await scores.prepare([], AT - 1000);
+      const first = reader.pid;
+      if (!first) throw new Error("the first reading started no process");
+      await expect.poll(() => reader.pid === undefined && gone(first)).toBe(true);
+
+      new UsageStore(db).record({
+        taskId: FIRSTMATE_USAGE_TASK_ID,
+        accountId: "mini-grok",
+        model: GROK,
+        usage: { cost: 60, costSource: "listed-prices" },
+        at: AT - 500,
+      });
+      scores.observe("mini", snapshot(AT, [row("grok", "mini-grok", 19)]));
+      await scores.prepare([], AT);
+      expect(reader.pid).toBeDefined();
+      expect(reader.pid).not.toBe(first);
+      // Three points dropped over $60 since the first reading.
+      expect(Object.values(settings.getAllowancePrices())).toEqual([3 / 60]);
+    } finally {
       await reader.dispose();
       db.close();
     }

@@ -303,21 +303,17 @@ describe("Flagship", () => {
     expect(flagship.sibling("acct_a", "measured")).toEqual({ id: "acct_c", label: "Personal C" });
   });
 
-  // The captain's claude-seat-mix answer: the seat never moves by itself
-  // between a work seat and a personal plan.
-  it("never moves the seat by itself to a sibling on the other side, work or personal", () => {
-    const sides: Record<string, "work" | "personal"> = {
-      acct_a: "personal",
-      acct_b: "work",
-      acct_c: "personal",
-    };
+  // The captain's account Use on ask: the first mate's seat, tied to no
+  // project, never moves by itself onto an account limited to some projects.
+  it("never moves the seat by itself to a sibling whose Use on is Selected projects", () => {
+    const useOns: Record<string, string[]> = { acct_b: ["proj_work"] };
     const vault = {
       ...vaultOf([
         { id: "acct_a", providerId: "openai-codex", label: "Own Max", enabled: true },
         { id: "acct_b", providerId: "openai-codex", label: "Work seat", enabled: true },
         { id: "acct_c", providerId: "openai-codex", label: "Own Pro", enabled: true },
       ]),
-      planSideSync: (accountId: string) => sides[accountId],
+      limitedToSync: (accountId: string) => useOns[accountId],
     };
     const quota = (c: number) => ({
       latest: () =>
@@ -656,10 +652,9 @@ describe("a Claude account seats the Firstmate on the machine's login (W1 S12)",
   });
 });
 
-// INF-4104 piece 2: Keep going on credits, as the first mate's seat reads it.
-describe("an Antigravity account seats the Firstmate through the installed program", () => {
-  // Intent: the captain's ask to fully support a Google AI plan through
-  // Antigravity, the first mate's seat included.
+describe("an Antigravity account never seats the Firstmate", () => {
+  // Intent: INF-11256's approved plan - Antigravity runs crewmates only, on
+  // the program as Google ships it, and never the first mate's seat.
   const antigravity = (overrides: Partial<FakeAccount> = {}): FakeAccount => ({
     id: "acct_google",
     providerId: "google-antigravity",
@@ -672,32 +667,23 @@ describe("an Antigravity account seats the Firstmate through the installed progr
 
   function flagshipOver(pool: FakeAccount[]) {
     const settings = settingsOf();
-    const vault = vaultOf(pool);
-    return {
-      settings,
-      vault,
-      flagship: new Flagship({ vault, settings, quota: { latest: () => undefined }, baseRuntime }),
+    const vault = {
+      ...vaultOf(pool),
+      pinnedAccount: (providerId: string) =>
+        pool.find((account) => account.providerId === providerId)?.id,
     };
+    return new Flagship({ vault, settings, quota: { latest: () => undefined }, baseRuntime });
   }
 
-  it("is eligible on the program's own sign-in alone, and binds the seat without a runtime", async () => {
-    const { flagship, settings, vault } = flagshipOver([antigravity()]);
-    expect(flagship.isEligible("acct_google")).toBe(true);
-    expect(await flagship.resolveBinding("google-antigravity")).toEqual({
-      backend: "antigravity",
-      accountId: "acct_google",
-    });
-    expect(settings.getFirstmateAccount()).toBe("acct_google");
-    expect(vault.runtimes).toEqual([]);
-    // Another binding than the program's sign-in is not the one its seat stands on.
-    expect(
-      flagshipOver([antigravity({ via: "pi-runtime" })]).flagship.isEligible("acct_google"),
-    ).toBe(false);
-    expect(
-      flagshipOver([antigravity({ withheld: "client_missing" })]).flagship.isEligible(
-        "acct_google",
-      ),
-    ).toBe(false);
+  it("is never eligible, on the program's own sign-in or the account's folder, and says why", () => {
+    for (const via of ["antigravity-login", "antigravity-folder"] as const) {
+      const flagship = flagshipOver([antigravity({ via })]);
+      expect(flagship.isEligible("acct_google")).toBe(false);
+      expect(flagship.servesFirstmate("google-antigravity")).toBe(false);
+      expect(flagship.ineligibilityReason("acct_google")).toBe(
+        "Antigravity accounts cannot run your first mate.",
+      );
+    }
   });
 });
 

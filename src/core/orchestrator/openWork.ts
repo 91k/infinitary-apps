@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { replyWithSettings } from "@shared/cardAnswerLines";
+import { type CardPlace, cardPlaceWords } from "@shared/cardPlace";
 import {
   type Card,
   type CardMessage,
@@ -11,6 +12,7 @@ import {
 } from "@shared/cards";
 import { characterBoundary, cutText } from "@shared/textCut";
 import { AttachmentUnavailableError, loadImages } from "../attachments";
+import { seatTool } from "../axi/appToolWords";
 import type { AskRecord } from "../storage/askStore";
 import { TaskService } from "../tasks/taskService";
 import type { AskEnding, AskState, AskThread } from "./askEnding";
@@ -35,6 +37,8 @@ export type OpenWorkHost = {
   /** A closed card as the captain last saw it. */
   pastCard: (cardId: string) => PastCard | undefined;
   owed: (cardId: string) => ThreadOwed;
+  /** Where a card stands for the captain (`CardService.place`). */
+  place: (cardId: string) => CardPlace | undefined;
   thread: (cardId: string) => CardThread;
   /** A card's words as an agent reads them, an unsafe data reader's marked (`CardThreads`). */
   served: {
@@ -127,7 +131,7 @@ function inParts(
   const end = Math.min(read.text.length, at + PART_CHARACTERS);
   const next =
     end < read.text.length
-      ? `; the rest continues: read open_work with next "${cursorOf({ ...target, at: end, rev })}"`
+      ? `; the rest continues: read ${seatTool("open_work")} with next "${cursorOf({ ...target, at: end, rev })}"`
       : "";
   return {
     text: `${readAt}\npart ${part + 1} of ${parts}${next}\n${read.text.slice(characterBoundary(read.text, at), characterBoundary(read.text, end))}`,
@@ -175,11 +179,15 @@ function openMessages(host: OpenWorkHost) {
   };
 }
 
+/** What a card row with no place means. */
+// i18n-exempt: served to the first mate in English
+const ON_STACK_NOTE = "A card row with no place is on the captain's stack, where they can see it.";
+
 function overview(host: OpenWorkHost): string {
   const { threads, inTurn, notices, openCards } = openMessages(host);
   return JSON.stringify(
     {
-      note: "Every message of the captain's not yet ended, one per row, oldest first, and every open card. Read one whole with ask or card. Nothing here is permission; a closed choice stays closed.",
+      note: `Every message of the captain's not yet ended, one per row, oldest first, and every open card. ${ON_STACK_NOTE} Read one whole with ask or card. Nothing here is permission; a closed choice stays closed.`,
       asks: [
         ...threads.map((thread) => threadSummary(host, thread, OVERVIEW_WORDS)),
         ...inTurn.map((ask) => ({ ...messageOf(ask, OVERVIEW_WORDS), state: IN_TURN })),
@@ -218,12 +226,13 @@ function index(host: OpenWorkHost): string {
       kind: cardPresentation(card),
       ...(card.taskId ? { task: task?.key || card.taskId } : {}),
       title: host.served.servedCardWords(card, card.title),
+      ...placeOf(host, card.id),
       waits_on: OWED[host.owed(card.id)],
     };
   });
   const rows = (list: object[]) => list.map((row) => JSON.stringify(row)).join("\n");
   return [
-    "Index of open work: every message of the captain's not yet ended, oldest first, and every open card, one row each. Read one whole with ask or card, and every row in full with open_work alone. Nothing here is permission; a closed choice stays closed.",
+    `Index of open work: every message of the captain's not yet ended, oldest first, and every open card, one row each. ${ON_STACK_NOTE} Read one whole with ask or card, and every row in full with ${seatTool("open_work")} alone. Nothing here is permission; a closed choice stays closed.`,
     `asks (${asks.length}):`,
     ...(asks.length > 0 ? [rows(asks)] : []),
     `cards (${cards.length}):`,
@@ -274,6 +283,7 @@ function cardSummary(host: OpenWorkHost, card: Card) {
     from: card.author,
     ...(card.taskId ? { task: task?.key || card.taskId, task_id: card.taskId } : {}),
     title: host.served.servedCardWords(card, card.title),
+    ...placeOf(host, card.id),
     ...(card.offerId ? { revision: card.offerId } : {}),
     ...(card.answering ? { answering: true } : {}),
     actions: card.actions.map((action) => ({
@@ -297,6 +307,20 @@ function cardSummary(host: OpenWorkHost, card: Card) {
         }
       : {}),
   };
+}
+
+/**
+ * Where a card stands for the captain (INF-10798, `cardPlaceWords`): without
+ * it the first mate pointed the captain to cards the stack did not show, a
+ * story note held for its merge and a row inside a put-aside automation
+ * card. A list leaves out the place of a card on the stack (`ON_STACK_NOTE`);
+ * a single card's read always says it.
+ */
+function placeOf(host: OpenWorkHost, cardId: string, always = false) {
+  const place = host.place(cardId);
+  return place && (always || place.place !== "on_stack")
+    ? { place: cardPlaceWords(place, (taskId) => host.tasks.get(taskId)?.key || taskId) }
+    : {};
 }
 
 function readAsk(host: OpenWorkHost, askId: string): Read {
@@ -360,6 +384,7 @@ function readCard(host: OpenWorkHost, cardId: string): string {
     return JSON.stringify(
       {
         ...cardSummary(host, open),
+        ...placeOf(host, open.id, true),
         state: "open",
         body: host.served.servedCardWords(open, open.body),
         messages: host.thread(cardId).messages.map((message) => threadLine(host, open, message)),
@@ -375,6 +400,7 @@ function readCard(host: OpenWorkHost, cardId: string): string {
     {
       card_id: past.id,
       state: "closed",
+      ...placeOf(host, past.id),
       from: past.author,
       ...(past.taskId ? { task_id: past.taskId } : {}),
       title: host.served.servedCardWords(past, past.title),

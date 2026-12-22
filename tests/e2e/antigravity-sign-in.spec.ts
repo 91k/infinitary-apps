@@ -1,11 +1,10 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { ANTIGRAVITY_MODELS } from "../../src/core/antigravity/antigravityModels";
 import { ANTIGRAVITY_PROVIDER_ID, ANTIGRAVITY_SIGN_IN_WORDS } from "../../src/shared/antigravity";
 import * as m from "../../src/shared/i18n/messages.generated";
 import { scratchDir } from "../helpers/scratchDirs";
 import { seedAccountRegistry, seedAccountStore } from "./accountFixtures";
-import { agyHome, standInAgy } from "./agyStandIn";
+import { ANTIGRAVITY_ON, agyHome, standInAgy } from "./agyStandIn";
 import { expectClaudeConnected, launchSignedInClaude } from "./claudeAccount";
 import { resizeWindow } from "./layout";
 import { writeMockClaudeClient } from "./mockClaudeClient";
@@ -14,16 +13,14 @@ import { focusOn, pressKey } from "./windowKeys";
 
 /**
  * Connecting a Google AI plan through the installed Antigravity (INF-3776,
- * the captain's approved plan, its second pull request): the chip in
- * Settings → Intelligence shows what Google's terms and FAQ say before
+ * the captain's approved plan; per-account folders in INF-9071 part 2): the
+ * chip in Settings → Intelligence shows what Google's terms and FAQ say before
  * anything starts, "Not now" starts nothing, and "Sign in with Google" runs
- * the program's own sign-in, whose success adds the one Antigravity
- * account. Sign in with Google first asks the program whether it is signed
- * in already (INF-8539's approved plan, the captain's answer A): a
- * signed-out program goes on to its own sign-in, and a signed-in one adds
- * the account with no Google page, its row naming the plan tier, and its
- * row menu offers "Sign in with another Google account". Driven by keys
- * (docs/keyboard.md, "A new feature").
+ * `agy acp --login` into the account's own folder (`AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1`),
+ * whose success adds the Antigravity account. Checking models on that folder
+ * account opens a session with no Google page and names the plan tier on its
+ * row, and its row menu offers "Sign in with another Google account" into that
+ * row's own folder. Driven by keys (docs/keyboard.md, "A new feature").
  *
  * Its data is a fresh profile and HOME with a signed-in Claude account, so
  * the first-launch gate is down, and a stand-in `agy` in that HOME's
@@ -32,9 +29,10 @@ import { focusOn, pressKey } from "./windowKeys";
  * used. It shares no sign-in, keychain, account or folder with another
  * journey and needs no Mac. Its completion signal is the Antigravity
  * account's row in the tab, with the stand-in's log holding the one sign-in
- * the person started, the code they pasted and the one allowance read that
- * follows it, whose Gemini weekly limit becomes the account's allowance,
- * and the first mate's model picker offering the account's model.
+ * the person started, the code they pasted, the read of what the new
+ * sign-in offers and the one allowance read that follows it, each of whose model groups' weekly limits becomes a meter of the account's allowance,
+ * and the first mate's model picker, once loaded, never offering the
+ * account's model, since Antigravity runs crewmates only (INF-11256's plan).
  */
 
 const CLAUDE_PERSONAL = "acct_claude_antigravity";
@@ -58,6 +56,9 @@ const started = (log: { args?: string[]; code?: string }[]) =>
 
 /** The plan tier the program 1.5.20 named for a signed-in Google AI plan. */
 const TIER = "Antigravity Starter Quota";
+
+/** Another Google account's plan tier. */
+const OTHER_TIER = "Google AI Pro";
 
 function seedClaude(userDataDir: string) {
   seedAccountStore(userDataDir, "anthropic-claude", CLAUDE_PERSONAL, {
@@ -99,6 +100,7 @@ test("an Antigravity chip shows Google's terms first, and Sign in with Google ad
     userDataDir,
     prepareHome: agyHome(agy),
     env: {
+      ...ANTIGRAVITY_ON,
       // Dummy credentials never reach the provider's allowance endpoint.
       INFINITARY_CLAUDE_USAGE_URL: "http://127.0.0.1:9/usage",
       INFINITARY_CLAUDE_CLI: writeMockClaudeClient(scratchDir("infinitary-claude-stub-")),
@@ -173,16 +175,29 @@ test("an Antigravity chip shows Google's terms first, and Sign in with Google ad
       const row = list.locator(`[data-account-row="${account?.id}"]`);
       await expect(row).toBeVisible();
       await expect(list.locator('[data-settings-error="sign-in"]')).toHaveCount(0);
-      // The program keeps one login for the computer: a second account cannot be added.
-      await expect(chip).toHaveAttribute("aria-disabled", "true");
-      // The check the person's press started, which met a signed-out
-      // program, the program's own sign-in, the code handed to it, then the
-      // one allowance read the finished sign-in asks for
+      // Each Antigravity account keeps its own folder: Add account offers Antigravity again.
+      await expect(chip).not.toHaveAttribute("aria-disabled", "true");
+      await expect(chip).toHaveAttribute(
+        "aria-label",
+        m.accountsConnectAddAnother({ provider: "Antigravity" }),
+      );
+      // A new folder account starts in an empty private folder, so Sign in with
+      // Google asks the program its version, runs `agy acp --login`, reads the
+      // pasted code, asks the folder what the new sign-in offers, then reads
+      // the account's allowance, its sign-in check first
       // (docs/antigravity-client.md, "Signing in" and "The allowance").
       await expect
         .poll(() => started(agy.log()))
-        .toEqual([["acp", "--gemini-dir"], ["acp", "--login"], { code: CODE }, ["-p", "/usage"]]);
-      // The report's Gemini weekly limit, 98% left, is the account's allowance.
+        .toEqual([
+          ["acp", "--gemini-dir"],
+          ["acp", "--login"],
+          { code: CODE },
+          ["acp", "--gemini-dir"],
+          ["usage", "--json"],
+          ["-p", "/usage"],
+        ]);
+      // Each model group's weekly limit in the report is a meter of its own (#982):
+      // Gemini at 98% left, Claude and GPT at 100%.
       await expect
         .poll(async () => {
           const snapshot = await page.evaluate(() => window.infinitary.quota.snapshot());
@@ -192,29 +207,50 @@ test("an Antigravity chip shows Google's terms first, and Sign in with Google ad
             Math.round(window.percentRemaining ?? -1),
           ]);
         })
-        .toEqual([["seven_day", 98]]);
+        .toEqual([
+          ["model:claude+gpt:7d", 100],
+          ["model:gemini:7d", 98],
+        ]);
       await regionShot(list, picture("antigravity-connected"));
     });
 
-    await test.step("the first mate's model picker offers the account's model at once", async () => {
-      // The captain's ask to fully support a Google AI plan through
-      // Antigravity: its first mate seat is offered as soon as the sign-in
-      // ends, with Settings still open.
+    await test.step("the first mate's model picker never offers the account's model", async () => {
       const picker = page.locator('[data-setting="firstmate-model"]').getByRole("combobox");
       const offered = () =>
         picker
           .getByRole("option")
           .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value));
+      const available = () =>
+        page.evaluate(async () =>
+          (await window.infinitary.models.available()).map(
+            (model) => `${model.provider}/${model.id}`,
+          ),
+        );
+      // The picker filters this list, so it must hold the account's models first.
       await expect
-        .poll(offered)
-        .toContain(`${ANTIGRAVITY_PROVIDER_ID}/${ANTIGRAVITY_MODELS[0]?.id}`);
+        .poll(async () =>
+          (await available()).some((key) => key.startsWith(`${ANTIGRAVITY_PROVIDER_ID}/`)),
+        )
+        .toBe(true);
+      // Leaving the tab and coming back mounts the picker again, so it reads
+      // the list afresh, after the account's models joined it; it has drawn
+      // that read once it offers every other model in it.
+      await page.getByRole("tab", { name: "General" }).click();
+      await page.getByRole("tab", { name: "Intelligence" }).click();
+      const others = (await available()).filter(
+        (key) => !key.startsWith(`${ANTIGRAVITY_PROVIDER_ID}/`),
+      );
+      await expect.poll(offered).toEqual(expect.arrayContaining(others));
+      expect(
+        (await offered()).filter((value) => value.startsWith(`${ANTIGRAVITY_PROVIDER_ID}/`)),
+      ).toEqual([]);
     });
   } finally {
     await launched.close();
   }
 });
 
-test("a signed-in Antigravity connects with no Google page, and its row signs in with another account", async () => {
+test("a folder Antigravity account checks offers with no Google page, and its row signs in with another account", async () => {
   test.setTimeout(2 * 60_000);
   const userDataDir = scratchDir("infinitary-e2e-");
   seedClaude(userDataDir);
@@ -230,6 +266,7 @@ test("a signed-in Antigravity connects with no Google page, and its row signs in
     userDataDir,
     prepareHome: agyHome(agy),
     env: {
+      ...ANTIGRAVITY_ON,
       INFINITARY_CLAUDE_USAGE_URL: "http://127.0.0.1:9/usage",
       INFINITARY_CLAUDE_CLI: writeMockClaudeClient(scratchDir("infinitary-claude-stub-")),
     },
@@ -254,12 +291,17 @@ test("a signed-in Antigravity connects with no Google page, and its row signs in
     const warning = list.locator(`[data-sign-in-warning="${ANTIGRAVITY_PROVIDER_ID}"]`);
     let accountId: string | undefined;
 
-    await test.step("Sign in with Google uses the program's sign-in with no Google page", async () => {
+    await test.step("Sign in with Google signs into the account's folder and checks offers with no second Google page", async () => {
       await expect(chip).toBeVisible({ timeout: 20_000 });
       await pressKey(chip, "Enter");
       const go = warning.getByRole("button", { name: ANTIGRAVITY_SIGN_IN_WORDS.go });
       await focusOn(go);
       await pressKey(go, "Enter");
+      await expect.poll(opened).toEqual([SIGN_IN_LINK]);
+      const code = list.getByPlaceholder("paste the code");
+      await expect(code).toBeFocused();
+      await code.fill(CODE);
+      await pressKey(code, "Enter");
       await expect
         .poll(
           async () =>
@@ -272,27 +314,46 @@ test("a signed-in Antigravity connects with no Google page, and its row signs in
       const accounts = await page.evaluate(() => window.infinitary.accounts.list());
       accountId = accounts.find((each) => each.providerId === ANTIGRAVITY_PROVIDER_ID)?.id;
       const row = list.locator(`[data-account-row="${accountId}"]`);
-      // A new account opens its rename field in place of the line that names
-      // its plan; the person keeps the offered name.
+      // Save keeps All projects so the account remains unrestricted for the rest of this journey.
+      const useOn = list.locator("[data-use-on]");
+      await pressKey(
+        useOn.getByRole("button", { name: m.projectsPickerSave(), exact: true }),
+        "Enter",
+      );
+      await expect(useOn).toHaveCount(0);
+      // The rename field replaces the plan line that the tier check reads.
       const keep = row.getByRole("button", { name: m.settingsSubscriptionsRenameCancel() });
       await focusOn(keep);
       await pressKey(keep, "Enter");
+      // Check for new models runs against the folder with no Google page and reads the plan tier.
+      const kebab = row.getByRole("button", {
+        name: m.settingsSubscriptionsRowActions({ account: "Personal" }),
+      });
+      await focusOn(kebab);
+      await pressKey(kebab, "Enter");
+      const checkModels = page.getByRole("menuitem", {
+        name: new RegExp(m.settingsSubscriptionsMenuCheckModels()),
+      });
+      await focusOn(checkModels);
+      await pressKey(checkModels, "Enter");
       // The row names the plan tier the program reported, never a Google address.
-      await expect(row).toContainText(TIER);
-      expect(await opened()).toEqual([]);
+      await expect(row).toContainText(TIER, { timeout: 20_000 });
+      expect(await opened()).toEqual([SIGN_IN_LINK]);
       await expect(list.getByPlaceholder("paste the code")).toHaveCount(0);
+      // The sign-in asked the program's version before Google's page and
+      // what the new sign-in offers after it; that read and the check each
+      // opened a conversation and closed it, and sent no prompt.
       await expect
-        .poll(() => started(agy.log()))
+        .poll(() => agy.log().flatMap((entry) => (entry.method ? [entry.method] : [])))
         .toEqual([
-          ["acp", "--gemini-dir"],
-          ["-p", "/usage"],
+          "initialize",
+          "initialize",
+          "session/new",
+          "session/close",
+          "initialize",
+          "session/new",
+          "session/close",
         ]);
-      // The check opened a conversation and closed it, and sent no prompt.
-      expect(agy.log().flatMap((entry) => (entry.method ? [entry.method] : []))).toEqual([
-        "initialize",
-        "session/new",
-        "session/close",
-      ]);
       await regionShot(list, picture("antigravity-connected-signed-in"));
     });
 
@@ -309,17 +370,32 @@ test("a signed-in Antigravity connects with no Google page, and its row signs in
       await expect(another).toBeVisible();
       await expect(another).toContainText(m.settingsSubscriptionsMenuSignInAnotherDetail());
       await regionShot(page.getByRole("menu"), picture("antigravity-row-menu"));
+      const beforeAnother = started(agy.log()).length;
       await focusOn(another);
       await pressKey(another, "Enter");
-      await expect.poll(opened).toEqual([SIGN_IN_LINK]);
+      await expect.poll(opened).toEqual([SIGN_IN_LINK, SIGN_IN_LINK]);
       const code = list.getByPlaceholder("paste the code");
       await expect(code).toBeFocused();
+      // The other Google account, signed in on Google's page, has another plan.
+      writeFileSync(
+        agy.scenarioPath,
+        JSON.stringify({
+          acp: { tier: OTHER_TIER, turns: [] },
+          login: { stdout: SIGN_IN_WORDS, readCode: true, exit: 0 },
+        }),
+      );
       await code.fill(CODE);
       await pressKey(code, "Enter");
       await expect
-        .poll(() => started(agy.log()).slice(2, 4))
-        .toEqual([["acp", "--login"], { code: CODE }]);
-      // The tier the check read named the earlier sign-in, so the row forgets it.
+        .poll(() => started(agy.log()).slice(beforeAnother))
+        .toEqual([
+          ["acp", "--gemini-dir"],
+          ["acp", "--login"],
+          { code: CODE },
+          ["acp", "--gemini-dir"],
+        ]);
+      // The tier the check read named the earlier sign-in; the row names the new one's.
+      await expect(row).toContainText(OTHER_TIER, { timeout: 20_000 });
       await expect(row).not.toContainText(TIER);
     });
   } finally {

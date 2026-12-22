@@ -5,7 +5,11 @@ import type { AutomationList } from "@shared/automation";
 import type { RunbookView } from "@shared/runbooks";
 import { expect, test, vi } from "vitest";
 import { startPhoneHome } from "./helpers/phoneHome";
-import { PHONE_SETTINGS_ACCOUNTS, PHONE_SETTINGS_PROJECTS } from "./helpers/phoneSettings";
+import {
+  PHONE_PROJECT_RUNBOOKS,
+  PHONE_SETTINGS_ACCOUNTS,
+  PHONE_SETTINGS_PROJECTS,
+} from "./helpers/phoneSettings";
 import { scratchDir } from "./helpers/scratchDirs";
 
 // INF-3563 puts Intelligence, Automation, Usage, Projects and Runbooks in the phone's Settings, each
@@ -17,8 +21,9 @@ import { scratchDir } from "./helpers/scratchDirs";
 // as a paired phone reads it, over the published contract, so an answer a phone may not ask refuses
 // here. The script is the committed file the phone ships, run with nothing but the language itself,
 // as the phone runs it.
-// Budget: one local TLS home with two small git folders and a paired client; the Mac's slowest of
-// three runs took 1.7 s.
+// Budget: one local TLS home with two small git folders and a paired client, and the first mate's turn
+// on the reminder, which starts only after the inbox's fixed 3 s gathering window; the Mac's fastest
+// of ten runs took 5.8 s and its slowest 10.0 s.
 const HOME = "Test Mac mini";
 
 // What this file reads of each page the script answers (src/renderer/src/settings/phonePages.ts owns the whole).
@@ -30,6 +35,7 @@ type PhoneIntelligence = {
     rows: {
       id: string;
       signIn?: string;
+      state?: { text: string };
       meters: { label: string; text: string; reset?: string; stale: boolean }[];
     }[];
   }[];
@@ -59,11 +65,24 @@ type PhoneUsage = {
 };
 type PhoneProjects = {
   summary: string;
-  projects: { id: string; delivery: { choices: Choice[] } }[];
+  projects: {
+    id: string;
+    delivery: { choices: Choice[] };
+    decisionCards?: { choices: (Choice & { label: string })[] };
+  }[];
 };
 type PhoneRunbooks = {
   summary: string;
-  groups: { books: { id: string; enabled: boolean }[] }[];
+  groups: {
+    label: string;
+    books: {
+      id: string;
+      enabled: boolean;
+      from?: string;
+      notes?: string[];
+      apply?: { commit: string; label: string };
+    }[];
+  }[];
 };
 
 test("the phone's Settings pages say what the computer holds, in the computer's words", async () => {
@@ -140,10 +159,12 @@ test("the phone's Settings pages say what the computer holds, in the computer's 
     });
 
     const { intelligence } = pages;
-    expect(intelligence.summary).toBe("3 accounts · 1 needs a sign-in");
+    expect(intelligence.summary).toBe("4 accounts · 1 needs a sign-in");
     expect(intelligence.groups).toHaveLength(1);
-    const [personal, work, team] = intelligence.groups[0]?.rows ?? [];
-    expect([personal?.id, work?.id, team?.id]).toEqual(Object.values(PHONE_SETTINGS_ACCOUNTS));
+    const [personal, work, team, metered] = intelligence.groups[0]?.rows ?? [];
+    expect([personal?.id, work?.id, team?.id, metered?.id]).toEqual(
+      Object.values(PHONE_SETTINGS_ACCOUNTS),
+    );
     expect(personal).toMatchObject({
       provider: "Codex",
       name: "Personal",
@@ -160,6 +181,10 @@ test("the phone's Settings pages say what the computer holds, in the computer's 
     expect(work?.signIn).toBe(`Sign in on ${HOME}.`);
     expect(team).toMatchObject({ provider: "Grok", dot: "warn", verdict: { tone: "warn" } });
     expect(team?.meters).toMatchObject([{ text: "57%", stale: true }]);
+    // INF-10022: a pay-per-use account with no allowance reader says its month, its replies with no price counted.
+    expect(metered?.state?.text).toBe(
+      "API key set · Infinitary doesn't read the allowance for this provider. About $0.0036 this month, estimated · 1 reply had no price",
+    );
 
     // Automation: each rule's state and the one thing the phone may do to it.
     const { automation, rules } = pages;
@@ -211,7 +236,9 @@ test("the phone's Settings pages say what the computer holds, in the computer's 
     expect(rules["Morning summary"]?.history.runs).toEqual([]);
 
     const { tokens, dollars } = pages;
-    expect(tokens.readouts.map((readout) => readout.value)).toEqual(["19.00M", "8", "1"]);
+    // Three models: the two the fixture booked, and the first mate's own, booked with no tokens by
+    // its turn on the reminder, which fails on the invented sign-in and ends before the phone reads.
+    expect(tokens.readouts.map((readout) => readout.value)).toEqual(["19.00M", "8", "3"]);
     expect(dollars.readouts[0]?.value).toBe("$29.54");
     expect(tokens.empty).toBeUndefined();
     expect(tokens.daily.bars).toHaveLength(30);
@@ -230,9 +257,16 @@ test("the phone's Settings pages say what the computer holds, in the computer's 
       name: "Website",
       delivery: { value: "direct-pr" },
       asks: { asksFirst: true, fixed: false },
+      // Every project starts at Ask me (the approved plan for issue #287).
+      decisionCards: { value: "ask" },
       rigor: { value: "standard" },
       cost: { value: "follow" },
     });
+    expect(
+      project(PHONE_SETTINGS_PROJECTS.website)?.decisionCards?.choices.map(
+        (choice) => choice.label,
+      ),
+    ).toEqual(["Ask me", "Recommend defaults", "Decide automatically"]);
     expect(
       project(PHONE_SETTINGS_PROJECTS.website)?.delivery.choices.map((choice) => choice.value),
     ).toEqual(["local-only", "direct-pr"]);
@@ -247,6 +281,28 @@ test("the phone's Settings pages say what the computer holds, in the computer's 
     ).toEqual(books.map((book) => [book.id, book.enabled]));
     const on = books.filter((book) => book.enabled).length;
     expect(runbooks.summary).toContain(`${on} on`);
+    // INF-14675's approved plan, part 1, done-when 7: a project's own runbooks are a group of their
+    // own, each naming its repository and commit, and one whose change waits carries Apply at it.
+    const waiting = books.find((book) => book.id === PHONE_PROJECT_RUNBOOKS.release)?.project;
+    const commit = waiting?.waiting?.commit ?? "";
+    expect(commit).toMatch(/^[0-9a-f]{40}$/);
+    expect(runbooks.groups.at(-1)?.label).toBe("From your projects: Website");
+    const [release, review] = runbooks.groups.at(-1)?.books ?? [];
+    expect(release).toMatchObject({
+      id: PHONE_PROJECT_RUNBOOKS.release,
+      enabled: true,
+      from: `From Website at ${waiting?.commit?.slice(0, 7)}`,
+      notes: [
+        `Its folder changed at ${commit.slice(0, 7)} in a change you did not merge. The version you added serves until you apply this change.`,
+        ".infinitary/runbooks/release/crew.md changed",
+        // Apply on the phone serves this text, so the phone shows it, as the desktop does.
+        "Before\nTag each release from main.\n",
+        "After\nTag each release from main after its checks pass.\n",
+      ],
+      apply: { commit, label: "Apply" },
+    });
+    expect(review).toMatchObject({ id: PHONE_PROJECT_RUNBOOKS.review, enabled: false });
+    expect(review).not.toHaveProperty("apply");
   } finally {
     await home.close();
     vi.unstubAllEnvs();

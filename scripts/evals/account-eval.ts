@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { defaultUserDataDir } from "../dispatch-corpus/userData.ts";
@@ -19,6 +19,7 @@ const { values } = parseArgs({
     "builder-account": { type: "string" },
     "builder-provider": { type: "string" },
     "builder-model": { type: "string" },
+    arm: { type: "string", default: "tools" },
     help: { type: "boolean", default: false },
   },
 });
@@ -28,11 +29,15 @@ if (values.help) {
   --firstmate-account ID --firstmate-provider PROVIDER --firstmate-model MODEL
     Omit all three to read only the two Firstmate settings rows.
   --builder-account ID --builder-provider PROVIDER --builder-model MODEL
+  --arm tools|commands
+    How the crew reaches the app's tools: as typed tools, or as task commands with the switch on.
+    The arm is part of the run sheet.
   --live --approved-hash HASH
     Only after the captain approves that exact sheet. Never permission to merge.
   --claude-crew-turn
     Run from a Claude crewmate's own shell and hold the turn until the run exits.
     The runner refuses to start, or stops, when it is not under that crewmate's client.
+    Each Claude role names the account that crewmate runs on; its sessions open in that account's folder.
 Review responses.json independently, then use approval-handoff.ts --responses.`);
 } else {
   const runner = await openModuleRunner();
@@ -66,10 +71,27 @@ Review responses.json independently, then use approval-handoff.ts --responses.`)
       if (path === ".." || path.startsWith(`..${sep}`))
         throw new Error("Evaluation modules must belong to the committed version");
     }
+    const { toolArmOf } = await runner.import<typeof import("./toolArm.ts")>(
+      join(REPO_ROOT, "scripts/evals/toolArm.ts"),
+    );
+    const arm = toolArmOf(values.arm);
     const evaluation = values.module
       ? (await runner.import<{ evaluation: Eval.EvaluationModule }>(resolve(values.module)))
           .evaluation
       : undefined;
+    if (values.module && !evaluation) throw new Error("The evaluation module has no configured cases");
+    if (evaluation?.comparison) {
+      const main = execFileSync("git", ["ls-remote", "origin", "refs/heads/main"], {
+        cwd: REPO_ROOT, env: hostEnv(), encoding: "utf8", timeout: 30_000,
+      }).trim().split(/\s+/)[0];
+      const continuation = evaluation.comparison.continuation;
+      const ancestor = continuation && !!main && spawnSync("git", ["merge-base", "--is-ancestor", version, main], {
+        cwd: REPO_ROOT, env: hostEnv(), stdio: "ignore", timeout: 30_000,
+      }).status === 0;
+      if (main !== version && !ancestor) throw new Error(continuation
+        ? "Fetch origin/main and check out the round's first version; it must still be in main history"
+        : "Compare from current origin/main, then regenerate the run sheet");
+    }
     const result = await module.runEvaluation(
       {
         out: resolve(values.out),
@@ -80,6 +102,7 @@ Review responses.json independently, then use approval-handoff.ts --responses.`)
         live: values.live,
         approvedHash: values["approved-hash"],
         claudeCrewTurn: values["claude-crew-turn"],
+        arm,
       },
       { module: evaluation },
     );
@@ -90,7 +113,7 @@ Review responses.json independently, then use approval-handoff.ts --responses.`)
   } catch {
     // Never print a provider's exception: it can contain headers or credentials.
     console.error(
-      "Evaluation refused or stopped. Check explicit model/account fields, the approved hash, the Claude crewmate's client and clean version. No automatic retry.",
+      "Evaluation refused or stopped. Check explicit model/account fields, the approved hash, the Claude crewmate's client and the account it runs on, and clean version. No automatic retry.",
     );
     process.exitCode = 2;
   } finally {

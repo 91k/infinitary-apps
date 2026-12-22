@@ -16,6 +16,7 @@ import { basename, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hostEnv } from "../src/core/hostEnv";
+import { pathWithOwnPython } from "./helpers/ownPython";
 import {
   loadYamlFile,
   PUBLICATION_TOKEN,
@@ -69,7 +70,8 @@ describe("the signed channel workflow", () => {
       "update",
       "signed-installer",
     ];
-    expect(upload.needs).toEqual(before);
+    // INF-14511's goal: the release adds the shared card page's archive to its record, so the upload waits for it.
+    expect(upload.needs).toEqual([...before, "share-page"]);
     expect(publish.needs).toEqual([...before, "upload"]);
     // INF-4243's pick, "on every alpha", and INF-6684's piece 1, Windows on
     // stable: the release's Windows installer check must pass before
@@ -78,7 +80,9 @@ describe("the signed channel workflow", () => {
     const ready = (channel: string, windows: string) => ({
       needs: {
         resolve: { result: "success", outputs: { channel, verify_required: "false" } },
-        ...Object.fromEntries(["notes", "linux", "phone", "release"].map((name) => [name, passed])),
+        ...Object.fromEntries(
+          ["notes", "linux", "phone", "release", "share-page"].map((name) => [name, passed]),
+        ),
         verify: { result: "skipped" },
         update: { result: "skipped" },
         upload: passed,
@@ -92,6 +96,13 @@ describe("the signed channel workflow", () => {
         expect(workflowValue(job.if ?? "", ready(channel, "skipped"))).toBe(false);
       }
     }
+    // Nothing uploads unless the shared card page's archive was built.
+    for (const result of ["failure", "cancelled", "skipped"]) {
+      const { needs } = ready("alpha", "success");
+      expect(
+        workflowValue(upload.if ?? "", { needs: { ...needs, "share-page": { result } } }),
+      ).toBe(false);
+    }
     const affected = ready("alpha", "success");
     Object.assign(affected.needs.resolve.outputs, { installer_source: "merged release source" });
     for (const result of ["success", "failure", "cancelled", "skipped"]) {
@@ -99,9 +110,10 @@ describe("the signed channel workflow", () => {
       expect(workflowValue(upload.if ?? "", { needs })).toBe(result === "success");
       expect(workflowValue(publish.if ?? "", { needs })).toBe(result === "success");
     }
-    // The windows job, as the linux job, runs whenever the notes it needs ran.
+    // The windows job, as the linux job, runs whenever the notes and the
+    // phone check it needs passed.
     expect(jobOf(release, "windows").if).toBeUndefined();
-    expect(jobOf(release, "windows").needs).toEqual(["resolve", "notes"]);
+    expect(jobOf(release, "windows").needs).toEqual(["resolve", "notes", "phone"]);
     for (const dryRun of ["false", "true"]) {
       const contexts = { needs: { resolve: { outputs: { dry_run: dryRun } } }, vars: {} };
       expect(workflowString(upload["runs-on"] ?? "", contexts)).toBe("ubuntu-24.04");
@@ -114,6 +126,7 @@ describe("the signed channel workflow", () => {
       linux: { result: "success" },
       windows: { result: "success" },
       phone: { result: "success" },
+      "share-page": { result: "success" },
     });
     for (const result of ["success", "failure", "cancelled", "skipped"]) {
       for (const cancelled of [false, true]) {
@@ -150,37 +163,14 @@ describe("the signed channel workflow", () => {
         }
       }
     }
-    // The update check runs on the signing job's handoff once it and every
-    // check succeeded, only where verification is required.
-    const update = jobOf(release, "update");
-    expect(update.needs).toEqual([
-      "resolve",
-      "notes",
-      "verify",
-      "mac-retry",
-      "linux",
-      "phone",
-      "release",
-    ]);
-    for (const required of ["true", "false"]) {
-      for (const result of ["success", "failure", "skipped"]) {
-        const needs = {
-          resolve: {
-            result: "success",
-            outputs: { verify_required: required },
-          },
-          ...checks(required),
-          release: { result },
-        };
-        expect(
-          workflowValue(
-            update.if ?? "",
-            { needs },
-            { success: result === "success", failure: false, always: true, cancelled: false },
-          ),
-        ).toBe(required === "true" && result === "success");
-      }
-    }
+    // The velocity review's fix 3, the captain's pick "start the update check
+    // from the zip": the update check starts from the signing job's zip, as the
+    // zip job finds it, and never waits for the disk image the signing job
+    // still builds; the upload waits for both. When each runs is held in
+    // tests/release-workflows-verification.test.ts.
+    expect(jobOf(release, "update").needs).toEqual(["resolve", "zip"]);
+    expect(jobOf(release, "zip").needs).not.toContain("release");
+    expect(upload.needs).toEqual(expect.arrayContaining(["release", "update"]));
     // Their checkouts keep no credential, and each holds only the access its
     // moves need: the upload job writes the record, the virtual Mac only reads.
     for (const first of [uploadSteps[0], publishSteps[0]])
@@ -290,6 +280,7 @@ describe("the signed channel workflow", () => {
       [`${prefix}APP_STORE_CONNECT_ISSUER_ID`]: "69a6de70-03db-47e3-e053-5b8c7c11a4d1",
       [`${prefix}APP_STORE_CONNECT_API_KEY`]: Buffer.from(pem).toString("base64"),
     };
+    const path = pathWithOwnPython(process.env.PATH);
     // A step with no `steps` context is one that runs after the restore
     // stopped before writing its output, as a cancel can leave it.
     const run = (found: Step) => {
@@ -307,7 +298,7 @@ describe("the signed channel workflow", () => {
         cwd: scratch,
         encoding: "utf8",
         env: {
-          PATH: process.env.PATH,
+          PATH: path,
           HOME: home,
           RUNNER_TEMP: temp,
           GITHUB_OUTPUT: output,
@@ -526,6 +517,7 @@ describe("the signed channel workflow", () => {
         resolve?: Record<string, string>;
         job?: Record<string, string>;
         github?: Record<string, string>;
+        update?: { result: string; outputs?: Record<string, string> };
       } = {},
     ) => {
       const temp = scratchDir("infinitary-handoff-publication-");
@@ -539,6 +531,7 @@ describe("the signed channel workflow", () => {
         needs: {
           resolve: { outputs: resolve },
           release: { outputs: { ...produced.job, ...options.job } },
+          update: options.update ?? { result: "skipped", outputs: {} },
         },
         github: { run_id: runId, run_attempt: "1", sha: workflowSha, ...options.github },
       };
@@ -760,6 +753,24 @@ describe("the signed channel workflow", () => {
       refused(consume(produced, { job: { handoff_manifest: "" } }), /manifest is not the one/);
     });
 
+    // The velocity review's fix 3, the captain's pick "start the update check
+    // from the zip": the update check tests the zip before the signing job
+    // ends, so the upload publishes only the zip it tested. A signing job run
+    // again in a later attempt builds another zip.
+    it("publishes only the zip the update check tested", () => {
+      const produced = produce({});
+      const tested = (sha256: string) => ({ result: "success", outputs: { zip_sha256: sha256 } });
+      accepted(consume(produced, { update: tested(produced.job.sha256 ?? "") }));
+      refused(
+        consume(produced, { update: tested("0".repeat(64)) }),
+        /its zip is not the one the update check tested \(0{64}\); re-run all jobs/,
+      );
+      refused(
+        consume(produced, { update: { result: "success", outputs: {} } }),
+        /not the one the update check tested \(none named\)/,
+      );
+    });
+
     /**
      * The upload job's own steps after it accepted the handoff, in order, as
      * Actions runs them: each step whose condition holds, with the job's and
@@ -780,18 +791,28 @@ describe("the signed channel workflow", () => {
         packages?: Record<string, Buffer | string>;
         /** The installer the artifact holds, when it differs from the one the windows job built. */
         windows?: Buffer | string;
+        /** The zip the artifact holds, when it differs from the one the windows job built. */
+        windowsZip?: Buffer | string;
       } = {},
     ) => {
       const temp = consumed.temp;
-      const packages = join(temp, "linux-packages");
-      mkdirSync(packages);
-      for (const name of linuxPackages)
-        writeFileSync(join(packages, name), options.packages?.[name] ?? bytes);
-      const windowsSums = `${shaOf(windowsBytes)} *${windowsName}`;
+      const packagesX64 = join(temp, "linux-packages-x64");
+      const packagesArm64 = join(temp, "linux-packages-arm64");
+      mkdirSync(packagesX64);
+      mkdirSync(packagesArm64);
+      for (const name of linuxPackagesX64)
+        writeFileSync(join(packagesX64, name), options.packages?.[name] ?? bytes);
+      for (const name of linuxPackagesArm64)
+        writeFileSync(join(packagesArm64, name), options.packages?.[name] ?? bytes);
+      const windowsSums = `${shaOf(windowsBytes)} *${windowsName}\n${shaOf(windowsZipBytes)} *${windowsZipName}`;
       const download = join(temp, "windows-download");
       mkdirSync(download);
       writeFileSync(join(download, windowsName), options.windows ?? windowsBytes);
+      writeFileSync(join(download, windowsZipName), options.windowsZip ?? windowsZipBytes);
       writeFileSync(join(download, "SHA256SUMS"), `${windowsSums}\n`);
+      const sharePage = join(temp, "share-page-release");
+      mkdirSync(sharePage);
+      writeFileSync(join(sharePage, `share-page-${produced.resolve.version}.tar.gz`), bytes);
       const tooling = join(temp, "workflow-tooling");
       const checkout = uploadSteps.find((candidate) => candidate.with?.path === ".release-tooling");
       for (const pattern of String(checkout?.with?.["sparse-checkout"]).trim().split("\n"))
@@ -880,12 +901,20 @@ describe("the signed channel workflow", () => {
     const deb = `infinitary-${version}-linux-amd64.deb`;
     // INF-5230's piece 1: the Windows installer the alpha's Windows check built and tested.
     const windowsName = `Infinitary-${version}-windows-x64-setup.exe`;
+    const windowsZipName = `Infinitary-${version}-windows-x64.zip`;
     const windowsBytes = Buffer.concat([bytes, Buffer.from("windows")]);
-    const linuxPackages = [
+    const windowsZipBytes = Buffer.concat([bytes, Buffer.from("windows-zip")]);
+    const linuxPackagesX64 = [
       deb,
       `infinitary-${version}-linux-x86_64.rpm`,
-      `Infinitary-${version}-linux-x86_64.AppImage`,
+      `infinitary-${version}-linux-x86_64.AppImage`,
     ];
+    const linuxPackagesArm64 = [
+      `infinitary-${version}-linux-arm64.deb`,
+      `infinitary-${version}-linux-aarch64.rpm`,
+      `infinitary-${version}-linux-arm64.AppImage`,
+    ];
+    const linuxPackages = [...linuxPackagesX64, ...linuxPackagesArm64];
     const shaOf = (bytes: Buffer | string) => createHash("sha256").update(bytes).digest("hex");
     /** Each published file's bytes on a place, its checksum sidecars aside. */
     const held = (files: Record<string, string | Buffer> | null) =>
@@ -919,16 +948,31 @@ describe("the signed channel workflow", () => {
       });
       // The list the virtual Mac checks every copy against.
       const files = JSON.parse(outputs.files?.files ?? "{}") as Record<string, string>;
-      expect(Object.keys(files).slice(0, 3)).toEqual([zipName, dmgName, windowsName]);
+      expect(Object.keys(files).slice(0, 4)).toEqual([
+        zipName,
+        dmgName,
+        windowsName,
+        windowsZipName,
+      ]);
       expect(files[zipName]).toBe(produced.job.sha256);
       expect(files[dmgName]).toBe(sha(produced.dmg));
       expect(files[windowsName]).toBe(shaOf(windowsBytes));
+      expect(files[windowsZipName]).toBe(shaOf(windowsZipBytes));
       expect(Object.keys(files)).toEqual(expect.arrayContaining([...linuxPackages, "SHA256SUMS"]));
       // Every place holds exactly those bytes: the record and Cloudflare the
-      // disk image and the Windows installer too, the taps the zip and the
-      // Linux files.
-      const { [dmgName]: _image, [windowsName]: _installer, ...tapFiles } = files;
-      expect(held(releaseFiles(places, recordRepository, tag))).toEqual(files);
+      // disk image, the Windows installer and the Windows zip too, the taps
+      // the Mac zip and the Linux files.
+      const {
+        [dmgName]: _image,
+        [windowsName]: _installer,
+        [windowsZipName]: _windowsZip,
+        ...tapFiles
+      } = files;
+      // The record alone also keeps the shared card page's archive (docs/card-links.md, "The page's bundle").
+      expect(held(releaseFiles(places, recordRepository, tag))).toEqual({
+        ...files,
+        [`share-page-${version}.tar.gz`]: shaOf(bytes),
+      });
       expect(held(releaseFiles(places, tapRepository, tapTag))).toEqual(tapFiles);
       expect(held(releaseFiles(places, oldTapRepository, oldTapTag))).toEqual(tapFiles);
       const stored = cloudflare(consumed);
@@ -1177,6 +1221,21 @@ describe("the signed channel workflow", () => {
       expect(Object.keys(cloudflare(consumed))).toEqual([`releases/v${version}/${windowsName}`]);
     });
 
+    it("refuses a held Windows zip that is not the one this run's Windows check built, before any write", () => {
+      const places = standInGh(source);
+      const produced = produce({ record: places });
+      const consumed = consume(produced);
+      seedCloudflare(consumed, { [windowsZipName]: "zip from an earlier build" });
+      const uploaded = uploadAfterChecks(produced, consumed, places);
+      expect(uploaded.results["windows-file"]?.status).toBe(0);
+      expect(uploaded.results.adopt?.status).not.toBe(0);
+      expect(uploaded.results.adopt?.stderr).toMatch(
+        /cloudflare holds Infinitary-.*-windows-x64\.zip with sha256 [0-9a-f]{64}, not the [0-9a-f]{64} this run's Windows check built and checked/,
+      );
+      expect(uploaded.results.private).toBeUndefined();
+      expect(places.published(recordRepository, tag)).toBeNull();
+    });
+
     it("refuses before any write when two places hold different bytes", () => {
       const places = standInGh(source);
       places.seed(recordRepository, tag, source, { [deb]: "deb from one attempt" });
@@ -1208,6 +1267,7 @@ describe("the signed channel workflow", () => {
       expect(files[zipName]).toBe(produced.job.sha256);
       expect(files[dmgName]).toBe(sha(produced.dmg));
       expect(files[windowsName]).toBe(shaOf(windowsBytes));
+      expect(files[windowsZipName]).toBe(shaOf(windowsZipBytes));
       expect(Object.keys(files)).toEqual(expect.arrayContaining([...linuxPackages, "SHA256SUMS"]));
     });
 
@@ -1220,6 +1280,20 @@ describe("the signed channel workflow", () => {
       expect(uploaded.results["windows-file"]?.status).not.toBe(0);
       expect(uploaded.results["windows-file"]?.stderr).toMatch(
         /Infinitary-.*-windows-x64-setup\.exe has sha256 [0-9a-f]{64}, not the [0-9a-f]{64} the windows job built and checked/,
+      );
+      expect(uploaded.results.private).toBeUndefined();
+      expect(places.published(recordRepository, tag)).toBeNull();
+      expect(cloudflare(consumed)).toEqual({});
+    });
+
+    it("refuses a Windows zip that is not the one the windows job built, before any upload", () => {
+      const places = standInGh(source);
+      const produced = produce({ record: places });
+      const consumed = consume(produced);
+      const uploaded = uploadAfterChecks(produced, consumed, places, { windowsZip: "altered zip" });
+      expect(uploaded.results["windows-file"]?.status).not.toBe(0);
+      expect(uploaded.results["windows-file"]?.stderr).toMatch(
+        /Infinitary-.*-windows-x64\.zip has sha256 [0-9a-f]{64}, not the [0-9a-f]{64} the windows job built and checked/,
       );
       expect(uploaded.results.private).toBeUndefined();
       expect(places.published(recordRepository, tag)).toBeNull();
@@ -1404,7 +1478,10 @@ describe("the publication job's fetch-back", () => {
     for (const name of [
       debName,
       `infinitary-${version}-linux-x86_64.rpm`,
-      `Infinitary-${version}-linux-x86_64.AppImage`,
+      `infinitary-${version}-linux-x86_64.AppImage`,
+      `infinitary-${version}-linux-arm64.deb`,
+      `infinitary-${version}-linux-aarch64.rpm`,
+      `infinitary-${version}-linux-arm64.AppImage`,
     ])
       writeFileSync(join(packages, name), `the package ${name}`);
     const rendered = spawnSync(
@@ -1428,6 +1505,7 @@ describe("the publication job's fetch-back", () => {
       [dmgName]: Buffer.from("the disk image"),
       // INF-5230's piece 1: an alpha's Windows installer, on the record and Cloudflare only.
       [`Infinitary-${version}-windows-x64-setup.exe`]: Buffer.from("the Windows installer"),
+      [`Infinitary-${version}-windows-x64.zip`]: Buffer.from("the Windows app zip"),
       ...Object.fromEntries(linuxNames.map((name) => [name, readFileSync(join(linux, name))])),
     };
     // The upload job's list and the Linux names, as the job's earlier step writes them.
@@ -1501,13 +1579,14 @@ describe("the publication job's fetch-back", () => {
     return { status, output, outcomes, gated: gated(), linux: join(temp, "linux-release") };
   }
 
-  /** The files a place holds: the disk image and Windows installer only on the record and Cloudflare. */
+  /** The files a place holds: the disk image, Windows installer and Windows zip only on the record and Cloudflare. */
+  const windowsZipName = `Infinitary-${version}-windows-x64.zip`;
   const heldBy = (place: Place) =>
     Object.keys(files).filter(
       (name) =>
         place === "record" ||
         place === "cloudflare" ||
-        (name !== dmgName && !name.endsWith(".exe")),
+        (name !== dmgName && name !== windowsZipName && !name.endsWith(".exe")),
     );
 
   /** Each Mac gate that ran, with the folder it read, whatever order the places ran in. */
@@ -1551,11 +1630,17 @@ describe("the publication job's fetch-back", () => {
         expect(asked).toContain(`${places[place]}/${name}`);
         expect(asked).toContain(`${places[place]}/${name}.sha256`);
       }
-    // No tap carries the Windows installer, so neither tap's check asks for it.
-    for (const place of ["tap", "old-tap"] as const)
+    // No tap carries the Windows installer or the Windows app zip, so neither tap's check asks for them.
+    for (const place of ["tap", "old-tap"] as const) {
       expect(
         asked.filter((path) => path.startsWith(`${places[place]}/`) && /\.exe/.test(path)),
       ).toEqual([]);
+      expect(
+        asked.filter(
+          (path) => path.startsWith(`${places[place]}/`) && path.includes(windowsZipName),
+        ),
+      ).toEqual([]);
+    }
     expect(output.match(new RegExp(`${zipName.replaceAll(".", "\\.")}: OK`, "g"))).toHaveLength(4);
     // The Mac gates ran on what came back from each place but Firstmate 3000's.
     expect(gatesRun(gated)).toEqual(everyGate);

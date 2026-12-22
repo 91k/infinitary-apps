@@ -12,9 +12,10 @@ import {
 } from "../../src/core/claude/claudeModelCatalog";
 import { keychainServiceFor } from "../../src/core/claude/claudeQuota";
 import { type HomeConnection, startConnection } from "../../src/core/connection/connection";
+import type { CoreServices } from "../../src/core/coreServices";
 import { DeviceSignIns } from "../../src/core/devices/deviceSignIns";
 import { DevicePairing } from "../../src/core/devices/pairing";
-import type { CoreDispatch } from "../../src/core/dispatcher";
+import { type CoreDispatch, createCoreDispatcher } from "../../src/core/dispatcher";
 import { CoreEventBus } from "../../src/core/events";
 import type { GitHubCli } from "../../src/core/forge";
 import { startComputerAccounts } from "../../src/core/helper/accounts";
@@ -23,11 +24,13 @@ import { joinHome } from "../../src/core/helper/join";
 import { type HelperRun, type StartHelperOptions, startHelper } from "../../src/core/helper/run";
 import { type HeldSignIns, startSignIns } from "../../src/core/helper/signIns";
 import type { HostKeychain, HostKeychainQuery } from "../../src/core/host";
-import { configureGitSignIn } from "../../src/core/hostEnv";
+import { configureGitRoute } from "../../src/core/hostEnv";
 import { catalogRefreshesSettled } from "../../src/core/pi/modelRuntime";
 import { WorkDevices } from "../../src/core/placed/workDevices";
+import { SaidPolicies } from "../../src/core/policy/computerPolicies";
 import type { QuotaHttp } from "../../src/core/quota/http";
 import { ModelSlots } from "../../src/core/routing/modelSlots";
+import type { StandbyLockHost } from "../../src/core/standby/lock";
 import { openInMemoryDatabase } from "../../src/core/storage/db";
 import { SettingsStore } from "../../src/core/storage/settingsStore";
 import { claimedPort } from "./claimedPort";
@@ -370,7 +373,7 @@ afterEach(async () => {
   await catalogRefreshesSettled();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
-  configureGitSignIn(undefined);
+  configureGitRoute(undefined);
 });
 
 /**
@@ -383,7 +386,7 @@ export async function joined(
   options: {
     /** Whether the terminal's own Claude login there is signed in. */
     claudeLogin?: "live" | "absent";
-    gitAskpass?: string;
+    gitHelper?: string;
     keychain?: HostKeychain;
     /** That computer's saved passwords, where Claude Code keeps each folder's login. */
     savedPasswords?: ReturnType<typeof standInSavedPasswords>;
@@ -399,6 +402,8 @@ export async function joined(
     onStep?: (signInId: string, step: SignInStep) => void;
     /** The Codex CLI there; none by default, so no test starts the real one. */
     codex?: ReturnType<typeof standInCodex>;
+    /** That computer's native custody, the standby lock's; none by default, so its sign-ins stay in their files. */
+    standbyLock?: StandbyLockHost;
   } = {},
 ) {
   const homeDir = scratchDir("infinitary-signins-home-");
@@ -435,8 +440,21 @@ export async function joined(
     protectedIds: (providerId) => slots.protectedIds(providerId),
   });
   homes.push(signIns);
-  // The home's core as far as a computer's sign-ins reach it.
+  // What the computer says of its administrator's policy, answered by the
+  // home's own dispatcher; a restarted home starts with none heard.
+  let policies = new SaidPolicies();
+  const policyDispatch = createCoreDispatcher({
+    services: {
+      get saidPolicies() {
+        return policies;
+      },
+    } as unknown as CoreServices,
+    host: { app: { version: "1.0.0", platform: "darwin" }, openExternal: async () => {} } as never,
+    emit: () => {},
+  });
+  // The home's core as far as a computer's sign-ins and policy reach it.
   const dispatch = (async (channel, rawArgs, actor) => {
+    if (channel === "inf:work:policy") return policyDispatch(channel, rawArgs as never, actor);
     if (actor?.kind !== "device") throw new Error(`Rejected ${channel}`);
     const [request] = parseInvokeRequest(channel, rawArgs) as [never];
     if (channel === "inf:work:sign-in") return signIns.step(actor.deviceId, request);
@@ -444,15 +462,19 @@ export async function joined(
     throw new Error(`Rejected ${channel}`);
   }) as CoreDispatch;
   const port = await claimedPort();
-  const connection = startConnection({
-    dispatch,
-    events: new CoreEventBus(),
-    devices: pairing,
-    port,
-    name: () => "MacBook Pro",
-  });
-  connections.push(connection);
-  work.attach(connection);
+  const listen = () => {
+    const started = startConnection({
+      dispatch,
+      events: new CoreEventBus(),
+      devices: pairing,
+      port,
+      name: () => "MacBook Pro",
+    });
+    connections.push(started);
+    work.attach(started);
+    return started;
+  };
+  let connection = listen();
   const { link } = pairing.invite({ kind: "work", at: `127.0.0.1:${port}` });
   await connection.settled();
 
@@ -504,8 +526,9 @@ export async function joined(
     retryMs: [20],
     ...(options.dial ? { dial: options.dial } : {}),
     log: (line) => logs.push(line),
-    ...(options.gitAskpass ? { gitAskpass: options.gitAskpass } : {}),
+    ...(options.gitHelper ? { gitHelper: options.gitHelper } : {}),
     ...(keychain ? { keychain } : {}),
+    ...(options.standbyLock ? { standbyLock: options.standbyLock } : {}),
     signIns: (start) => {
       held = startSignIns({
         ...start,
@@ -628,10 +651,19 @@ export async function joined(
       .toBe(true);
     return steps(signInId).find((step) => step.kind === "ended");
   };
+  // Each step reaches the home as its own message, so a poll can land after a
+  // notice and before the prompt sent beside it, when the newest prompt is
+  // still the one already answered (#1148). Each prompt is handed out once.
+  const handedOut = new Set<string>();
   const prompt = async (signInId: string) => {
-    await expect.poll(() => steps(signInId).some((step) => step.kind === "prompt")).toBe(true);
-    const step = steps(signInId).findLast((entry) => entry.kind === "prompt");
+    const waiting = () =>
+      steps(signInId).findLast(
+        (entry) => entry.kind === "prompt" && !handedOut.has(entry.prompt.promptId),
+      );
+    await expect.poll(() => waiting() !== undefined).toBe(true);
+    const step = waiting();
     if (step?.kind !== "prompt") throw new Error("no prompt");
+    handedOut.add(step.prompt.promptId);
     return step.prompt;
   };
   const group = () => signIns.view().find((device) => device.deviceId === deviceId);
@@ -645,6 +677,15 @@ export async function joined(
     signIns,
     connection,
     work,
+    /** What the home heard the computer say of its administrator's policy. */
+    policies: () => policies,
+    /** The home quits and starts again on the same port, remembering no policy it heard. */
+    restartHome: async () => {
+      await connection.close();
+      policies = new SaidPolicies();
+      connection = listen();
+      await connection.settled();
+    },
     emitted,
     events,
     allowance,

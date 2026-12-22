@@ -44,6 +44,11 @@ const CLICK = {
   written: "start them later, not now",
   title: "Filed the picked card improvements",
 };
+const REPLY = {
+  card: "Release notes draft is ready",
+  words: "update this with the new keyboard section",
+  title: "Updated the release notes draft",
+};
 const FROM = {
   parent: "Cut tonight's alpha and report slow and new failures",
   title: "The slow journey now waits on its own signal",
@@ -52,6 +57,38 @@ const LONG_TITLE = "Yes: a card you replied under keeps its place";
 
 const linesShown = (element: HTMLElement) =>
   Math.round(element.clientHeight / Number.parseFloat(getComputedStyle(element).lineHeight));
+
+/** A person's drag across the first line of the bubble's words, as they select text to copy it. */
+async function dragAcrossFirstLine(words: HTMLElement): Promise<void> {
+  const { width } = words.getBoundingClientRect();
+  const y = Number.parseFloat(getComputedStyle(words).lineHeight) / 2;
+  await userEvent.dragAndDrop(words, words, {
+    sourcePosition: { x: 1, y },
+    targetPosition: { x: width - 1, y },
+    steps: 8,
+    force: true,
+  });
+}
+
+/** A person's drag across the letters `from` up to `to` of the bubble's words. */
+async function dragAcrossLetters(words: HTMLElement, from: number, to: number): Promise<void> {
+  const text = words.firstChild as Text;
+  const letter = (at: number) => {
+    const range = document.createRange();
+    range.setStart(text, at);
+    range.setEnd(text, at + 1);
+    return range.getBoundingClientRect();
+  };
+  const box = words.getBoundingClientRect();
+  const first = letter(from);
+  const last = letter(to - 1);
+  await userEvent.dragAndDrop(words, words, {
+    sourcePosition: { x: first.left + 1 - box.x, y: first.top + first.height / 2 - box.y },
+    targetPosition: { x: last.right - 1 - box.x, y: last.top + last.height / 2 - box.y },
+    steps: 8,
+    force: true,
+  });
+}
 
 async function shownCard(title: string): Promise<void> {
   await expect.element(page.getByRole("region", { name: title, exact: true })).toBeVisible();
@@ -64,6 +101,7 @@ test("a card shows the message it answers, folding a long one to two lines", asy
     long: { ask: LONG_ASK, title: LONG_TITLE },
     automation: AUTOMATION,
     click: CLICK,
+    reply: REPLY,
     from: FROM,
   });
   const bridge = fakeBridge(home);
@@ -78,6 +116,8 @@ test("a card shows the message it answers, folding a long one to two lines", asy
     askedWords(SHORT_ASK, false),
   );
   expect((inShown("[data-question-bubble]") as HTMLButtonElement).disabled).toBe(true);
+  await dragAcrossFirstLine(inShown("[data-question-bubble-words]"));
+  expect(getSelection()?.toString()).toBe(SHORT_ASK);
   await userEvent.click(cardLeave());
 
   await shownCard(LONG_TITLE);
@@ -89,6 +129,20 @@ test("a card shows the message it answers, folding a long one to two lines", asy
   expect(toggle.getAttribute("aria-expanded")).toBe("false");
   expect(linesShown(words)).toBe(2);
   expect(words.scrollHeight > words.clientHeight).toBe(true);
+  await dragAcrossFirstLine(words);
+  expect(LONG_ASK.startsWith(getSelection()?.toString() ?? "")).toBe(true);
+  expect(getSelection()?.toString().length).toBeGreaterThan(20);
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  const shownWords = words.textContent ?? "";
+  const once = shownWords.indexOf("the ");
+  const again = shownWords.indexOf("the ", once + 1);
+  getSelection()?.removeAllRanges();
+  await dragAcrossLetters(words, once, once + 3);
+  expect(getSelection()?.toString()).toBe("the");
+  await dragAcrossLetters(words, again, again + 3);
+  expect(getSelection()?.toString()).toBe("the");
+  expect(getSelection()?.anchorOffset).toBe(again);
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
 
   await userEvent.click(toggle);
   await expect.element(toggle).toHaveAccessibleName(ASKED_SHOW_LESS);
@@ -119,14 +173,45 @@ test("a card shows the message it answers, folding a long one to two lines", asy
   await close();
 
   // Work filed from a click shows the button's words and what was written with
-  // it, and names the card the click was on (INF-2744).
+  // it, and names the card the click was on (INF-2744); activating the label
+  // opens that source card (issue #618).
   await shownCard(CLICK.title);
-  expect(inShown("[data-card-asked-label]").textContent).toMatch(
+  const clickLabel = inShown("[data-card-asked-label]");
+  expect(clickLabel.textContent).toMatch(
     new RegExp(`^${ASKED_LABELS.chose} on “${CLICK.card}” · `),
   );
+  expect(clickLabel.getAttribute("data-card-asked-open")).toBe("card-plan");
   expect(inShown("[data-question-bubble-words]").textContent).toContain(
     `${CLICK.choice} · ${CLICK.written}`,
   );
+  await userEvent.click(clickLabel);
+  await shownCard(CLICK.card);
+  await close();
+  await shownCard(CLICK.title);
+  await close();
+
+  // Issue #618: work started from a reply typed under a card names that source
+  // card and focuses it on the live stack when activated from the keyboard.
+  await shownCard(REPLY.title);
+  const replyLabel = inShown("[data-card-asked-label]");
+  expect(replyLabel.textContent).toMatch(
+    new RegExp(`^${ASKED_LABELS.replied} on “${REPLY.card}” · `),
+  );
+  expect(replyLabel.getAttribute("data-card-asked-open")).toBe("card-draft");
+  expect(inShown("[data-question-bubble-words]").textContent).toContain(REPLY.words);
+  // Reach the origin button via real Tab navigation rather than synthetic focus().
+  (document.activeElement as HTMLElement | null)?.blur();
+  let reachedReplyLabel = false;
+  for (let i = 0; i < 12; i += 1) {
+    await userEvent.keyboard("{Tab}");
+    if (document.activeElement === replyLabel) {
+      reachedReplyLabel = true;
+      break;
+    }
+  }
+  expect(reachedReplyLabel).toBe(true);
+  await userEvent.keyboard("{Enter}");
+  await shownCard(REPLY.card);
   await close();
 
   await shownCard(FROM.title);

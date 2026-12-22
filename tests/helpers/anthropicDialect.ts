@@ -65,6 +65,12 @@ export function finishAnthropicStream(
 }
 
 export function writeAnthropicText(res: ServerResponse, index: number, text: string): void {
+  writeAnthropicTextStart(res, index, text);
+  writeAnthropicTextEnd(res, index, "");
+}
+
+/** A text block opened with its first words, left open for `writeAnthropicTextEnd`. */
+export function writeAnthropicTextStart(res: ServerResponse, index: number, text: string): void {
   writeAnthropicEvent(res, "content_block_start", {
     type: "content_block_start",
     index,
@@ -75,6 +81,16 @@ export function writeAnthropicText(res: ServerResponse, index: number, text: str
     index,
     delta: { type: "text_delta", text },
   });
+}
+
+/** The rest of an open text block's words, and its close. */
+export function writeAnthropicTextEnd(res: ServerResponse, index: number, text: string): void {
+  if (text)
+    writeAnthropicEvent(res, "content_block_delta", {
+      type: "content_block_delta",
+      index,
+      delta: { type: "text_delta", text },
+    });
   writeAnthropicEvent(res, "content_block_stop", { type: "content_block_stop", index });
 }
 
@@ -220,4 +236,32 @@ export function answerText(request: { n: number }, res: ServerResponse, text: st
   beginAnthropicStream(res, 42, request.n);
   writeAnthropicText(res, 0, text);
   finishAnthropicStream(res, "end_turn", 7);
+}
+
+/**
+ * A whole, non-streamed Messages answer, as the client's auto-mode reviewer
+ * asks for one: it sends no `stream`, stops at `</block>`, and reads the
+ * verdict from the text before that stop.
+ */
+export function answerMessage(
+  request: { n: number },
+  res: ServerResponse,
+  text: string,
+  stop: { reason: "end_turn" } | { reason: "stop_sequence"; sequence: string } = {
+    reason: "end_turn",
+  },
+): void {
+  res.writeHead(200, { "content-type": "application/json" });
+  res.end(
+    JSON.stringify({
+      id: `msg_${request.n}`,
+      type: "message",
+      role: "assistant",
+      model: "claude-stub",
+      content: [{ type: "text", text }],
+      stop_reason: stop.reason,
+      stop_sequence: stop.reason === "stop_sequence" ? stop.sequence : null,
+      usage: { input_tokens: 42, output_tokens: 7 },
+    }),
+  );
 }

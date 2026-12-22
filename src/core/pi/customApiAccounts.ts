@@ -11,18 +11,20 @@ import {
   type CustomApiInput,
   type CustomApiReview,
   type CustomApiView,
+  type CustomListedLevel,
   type CustomListedModel,
   customApiConnectInputSchema,
   customApiInputSchema,
   customDefaultCacheRetention,
-  customExactProfile,
   withListedLimits,
 } from "@shared/customApi";
 import type { CustomFileDefinition, CustomHomeConnection } from "@shared/customApiFile";
 import { customCheckRetry, customChecksAtOnce, runCustomChecks } from "@shared/customCheckPool";
+import type { WebSocket } from "ws";
 import type { AccountRef } from "../accounts/accountBackend";
 import {
   approvedCustomApiCertificates,
+  reviewCustomApiCertificateChoice,
   reviewCustomApiCertificates,
 } from "./customApiCertificates";
 import {
@@ -64,6 +66,7 @@ import {
 } from "./customApiTransport";
 import { setCustomCacheRetention, setCustomCompaction } from "./customCompaction";
 import { createModelRuntime } from "./modelRuntime";
+import { OPENAI_API_URL, type OpenAiVoice, openOpenAiVoiceSocket } from "./openAiVoiceSocket";
 
 // This owner alone may read/write a custom key or secret header. Pi receives only an in-memory
 // availability marker; the literal credential never goes through its config
@@ -82,6 +85,12 @@ type Draft = Stored & {
   failures: Map<string, CustomApiError>;
   /** The models whose check is in flight; several run at once (`runCustomChecks`). */
   checking: Set<string>;
+  /**
+   * The reasoning levels this draft's last reading of the server's list named,
+   * by model: what Find tries on a level field. A model the list did not name,
+   * or a draft that read no list, has none.
+   */
+  listedLevels?: Map<string, CustomListedLevel[]>;
   /**
    * The checks an unchanged Save set aside to check every model again. Fetch
    * prepares a draft too, so until this draft runs a check, the next Save from
@@ -113,6 +122,8 @@ type Live = {
   ready?: ModelRuntime;
   waiters: Set<() => void>;
   active: number;
+  /** Its live voice connections, which end with it. */
+  voices?: Set<WebSocket>;
   /** Its fresh check in flight (`recheck`); Disconnect aborts it. */
   rechecking?: AbortController;
   /**
@@ -127,6 +138,7 @@ type Live = {
 export class CustomApiAccountOwner {
   private readonly drafts = new Map<string, Draft>();
   private readonly live = new Map<string, Live>();
+  private readonly limitListeners = new Set<(accountId: string) => void>();
 
   /**
    * `resolve` stands in for DNS in tests, for the address and the model list; policy still classifies every answer.
@@ -138,6 +150,8 @@ export class CustomApiAccountOwner {
       want: async () => {},
       models: () => customCatalog(),
     },
+    /** A stand-in for OpenAI's live voice address, on an unpackaged run alone. */
+    private readonly openAiVoiceUrl?: string,
   ) {}
 
   /**
@@ -217,6 +231,11 @@ export class CustomApiAccountOwner {
       if (this.drafts.get(draft.id) !== draft) throw new CustomApiError("cancelled");
       // Only a blank limit is filled, and a line with a blank limit holds no check that counts.
       draft.input.models = withListedLimits(draft.input.models, listed);
+      draft.listedLevels = new Map(
+        listed.flatMap((entry) =>
+          entry.reasoningLevels ? [[entry.id, entry.reasoningLevels]] : [],
+        ),
+      );
       if (draft.home) draft.home.listed = new Set(listed.map((entry) => entry.id));
       return { view: this.viewStored(draft, false, undefined, draft), listed };
     } catch (error) {
@@ -267,12 +286,12 @@ export class CustomApiAccountOwner {
   }
 
   review(baseUrl: string, mode: CustomApiInput["mode"], pem?: string): CustomApiReview {
-    const certificates = pem?.trim() ? reviewCustomApiCertificates(pem) : [];
+    const file = pem?.trim() ? reviewCustomApiCertificateChoice(pem) : { certificates: [] };
     try {
-      return { destination: normalizeCustomApiBase(baseUrl, mode).baseUrl, certificates };
+      return { destination: normalizeCustomApiBase(baseUrl, mode).baseUrl, ...file };
     } catch (error) {
       if (error instanceof CustomApiError && error.baseSuggestion)
-        return { destination: "", certificates, suggestion: error.baseSuggestion };
+        return { destination: "", ...file, suggestion: error.baseSuggestion };
       throw error;
     }
   }
@@ -300,6 +319,8 @@ export class CustomApiAccountOwner {
       previous.baseUrl === input.baseUrl && previous.mode === input.mode;
     const previous = source?.input ?? original?.stored.input;
     if (input.tokenCommand && (input.key || input.noKey)) throw new CustomApiError("credential");
+    // An allowance reader runs under the approval its token command's Save gives.
+    if (input.allowanceReader && !input.tokenCommand) throw new CustomApiError("credential");
     if (!input.tokenCommand && !input.noKey && !input.key) {
       if (!previous || !sameAddress(previous)) throw new CustomApiError("credential");
       input.key = previous.key;
@@ -404,7 +425,7 @@ export class CustomApiAccountOwner {
       proofs,
       capabilities: Object.fromEntries(
         input.models.flatMap((model) => {
-          const snapshot = capabilitiesOf(input.protocol, model, catalog);
+          const snapshot = capabilitiesOf(input, model, catalog);
           return snapshot ? [[model.id, snapshot]] : [];
         }),
       ),
@@ -456,14 +477,16 @@ export class CustomApiAccountOwner {
     try {
       const candidate = this.candidate(draft, modelId);
       const model = draft.input.models.find((entry) => entry.id === modelId);
+      // Find on a line whose model has an exact profile is the person's own
+      // pick: the form never makes it the default there.
       const findReasoning =
         model?.reasoningChoice === "find" &&
         !candidate.capabilities &&
         !draft.input.file &&
-        !draft.input.home &&
-        !customExactProfile(customCapabilityProfiles(this.catalog()), candidate.protocol, modelId);
+        !draft.input.home;
+      const listedLevels = findReasoning ? draft.listedLevels?.get(modelId) : undefined;
       const { discoveredReasoning, ...proof } = await checkCustomApiModel(
-        { ...candidate, findReasoning },
+        { ...candidate, findReasoning, ...(listedLevels ? { listedLevels } : {}) },
         draft.abort.signal,
       );
       if (this.drafts.get(draftId) !== draft || draft.abort.signal.aborted)
@@ -620,6 +643,38 @@ export class CustomApiAccountOwner {
     const live = this.requireLive(accountId);
     return { ...this.viewStored(live.stored, enabled, accountId), label };
   }
+  /**
+   * The credential settings `view` gives a saved connection, from its saved
+   * settings alone. A view builds the model catalog, and the home's sign-ins
+   * read, which every run of task writes repeats, needs only these
+   * (`readerlessOf`, outside issue #2067).
+   */
+  credentialFacts(
+    accountId: string,
+    enabled: boolean,
+  ): Pick<CustomApiView, "accountId" | "enabled" | "tokenCommand" | "allowanceReader"> {
+    const { tokenCommand, allowanceReader } = this.requireLive(accountId).stored.input;
+    return {
+      accountId,
+      enabled,
+      ...(tokenCommand ? { tokenCommand } : {}),
+      ...(allowanceReader ? { allowanceReader } : {}),
+    };
+  }
+  /** The saved connection's allowance reader, if its Save carried one. */
+  allowanceReader(accountId: string): string | undefined {
+    return this.live.get(accountId)?.stored.input.allowanceReader;
+  }
+  /**
+   * A turn on a saved connection was refused with a 429 (`rate-limit`): its
+   * allowance reader may say whether the hub's allowance is spent
+   * (docs/custom-api.md, "An allowance reader"). A model check's refusal is
+   * not a turn and calls nothing.
+   */
+  onLimitRefused(listener: (accountId: string) => void): () => void {
+    this.limitListeners.add(listener);
+    return () => this.limitListeners.delete(listener);
+  }
   /** Whether it serves now: a connection the file holds serves nothing until approved again. */
   checked(accountId: string, modelId?: string): boolean {
     const live = this.live.get(accountId);
@@ -694,6 +749,44 @@ export class CustomApiAccountOwner {
     return this.live.get(accountId)?.enabled === true;
   }
 
+  /** Whether it is on and holds a key for OpenAI's own address, which OpenAI's live voices take. */
+  openAiVoices(accountId: string): boolean {
+    const live = this.live.get(accountId);
+    if (!live || live.closed || !live.enabled || held(live)) return false;
+    const { baseUrl, key, tokenCommand } = live.stored.input;
+    return baseUrl === OPENAI_API_URL && Boolean(key) && !tokenCommand;
+  }
+
+  /** Opens a live voice connection with this connection's own key, which never leaves this owner. */
+  async openAiVoiceSocket(accountId: string, voice: OpenAiVoice): Promise<WebSocket> {
+    const live = this.requireLive(accountId);
+    if (!this.openAiVoices(accountId)) throw new CustomApiError("closed");
+    live.active++;
+    let socket: WebSocket;
+    try {
+      const { key, headers } = live.stored.input;
+      socket = await openOpenAiVoiceSocket({
+        voice,
+        key,
+        headers,
+        resolve: this.resolve,
+        standIn: this.openAiVoiceUrl,
+      });
+    } catch (error) {
+      live.active--;
+      throw error;
+    }
+    live.voices ??= new Set();
+    live.voices.add(socket);
+    socket.once("close", () => {
+      live.active--;
+      live.voices?.delete(socket);
+    });
+    // Disconnected while the address was looked up: nothing may be sent on it.
+    if (live.closed) socket.terminate();
+    return socket;
+  }
+
   /**
    * What it was approved from, if anything: the connection file's key for
    * it, or the first mate's computer's account id for its own connection.
@@ -763,7 +856,7 @@ export class CustomApiAccountOwner {
       try {
         const snapshot = sameReasoning
           ? live.stored.capabilities?.[model.id]
-          : capabilitiesOf(input.protocol, model, catalog);
+          : capabilitiesOf(input, model, catalog);
         const retention = model.cacheRetention ?? customDefaultCacheRetention(input.protocol);
         if (
           !(snapshot?.cacheRetentions ?? customCacheRetentions(input.protocol)).includes(retention)
@@ -831,6 +924,7 @@ export class CustomApiAccountOwner {
     setCustomCacheRetention(live.ref.providerId, []);
     live.rechecking?.abort();
     live.transport?.close();
+    for (const socket of live.voices ?? []) socket.terminate();
     live.stored.input.key = "";
     live.stored.input.headers = [];
     for (const wake of [...live.waiters]) wake();
@@ -894,43 +988,50 @@ export class CustomApiAccountOwner {
       api: input.protocol,
       baseUrl: input.baseUrl,
       apiKey: "firstmate-custom-availability-only",
-      streamSimple: customApiStream(async (modelId, signal) => {
-        live.active++;
-        try {
-          await this.admit(live, signal);
-          if (!this.proofMatches(live.stored, modelId)) throw new CustomApiError("incompatible");
-          const candidate = this.candidate(live.stored, modelId);
-          live.transport ??= createCustomApiTransport({
-            ...candidate,
-            generation: "turn",
-            onTokenState: (failed) => {
-              live.tokenCommandFailed = failed;
-            },
-          });
-          let released = false;
-          return {
-            transport: live.transport,
-            release: () => {
-              if (!released) {
-                released = true;
-                live.active--;
-              }
-            },
-            generation: {
-              protocol: candidate.protocol,
-              model: modelId,
-              limits: candidate.limits,
-              storage: candidate.storage,
-              readsPictures: live.stored.proofs[modelId]?.readsPictures === true,
-              capabilities: candidate.capabilities,
-              cacheRetention: candidate.cacheRetention,
-            },
-          };
-        } catch (error) {
-          live.active--;
-          throw error;
-        }
-      }),
+      streamSimple: customApiStream(
+        async (modelId, signal) => {
+          live.active++;
+          try {
+            await this.admit(live, signal);
+            if (!this.proofMatches(live.stored, modelId)) throw new CustomApiError("incompatible");
+            const candidate = this.candidate(live.stored, modelId);
+            live.transport ??= createCustomApiTransport({
+              ...candidate,
+              generation: "turn",
+              onTokenState: (failed) => {
+                live.tokenCommandFailed = failed;
+              },
+            });
+            let released = false;
+            return {
+              transport: live.transport,
+              release: () => {
+                if (!released) {
+                  released = true;
+                  live.active--;
+                }
+              },
+              generation: {
+                protocol: candidate.protocol,
+                model: modelId,
+                limits: candidate.limits,
+                storage: candidate.storage,
+                readsPictures: live.stored.proofs[modelId]?.readsPictures === true,
+                capabilities: candidate.capabilities,
+                requestFields: candidate.requestFields,
+                cacheRetention: candidate.cacheRetention,
+              },
+            };
+          } catch (error) {
+            live.active--;
+            throw error;
+          }
+        },
+        (error) => {
+          if (error.category !== "rate-limit") return;
+          for (const listener of this.limitListeners) listener(live.ref.accountId);
+        },
+      ),
       models: input.models
         .filter((model) => this.proofMatches(live.stored, model.id))
         .map((model) => {
@@ -947,6 +1048,7 @@ export class CustomApiAccountOwner {
             limits: { context: model.context, output: model.output },
             readsPictures: live.stored.proofs[model.id]?.readsPictures,
             capabilities: live.stored.capabilities?.[model.id],
+            requestFields: model.requestFields,
             cost: customModelCost(model.cost, known?.cost),
           });
         }),
@@ -998,6 +1100,7 @@ export class CustomApiAccountOwner {
       model: modelId,
       limits: { context: model.context, output: model.output },
       capabilities: stored.capabilities?.[modelId],
+      ...(model.requestFields ? { requestFields: model.requestFields } : {}),
       cacheRetention: model.cacheRetention ?? customDefaultCacheRetention(input.protocol),
       ...(model.input && !model.input.includes("image") ? { textOnly: true } : {}),
       storage: input.allowStorageDefault
@@ -1025,6 +1128,14 @@ export class CustomApiAccountOwner {
     const input = stored.input;
     const followedState = () =>
       (accountId ? this.live.get(accountId)?.followed : undefined) ?? "current";
+    const catalog = this.catalog();
+    const unpriced = (model: CustomApiInput["models"][number]) => {
+      const cost = customModelCost(
+        model.cost,
+        catalog.find((entry) => entry.id === model.id)?.cost,
+      );
+      return !Number.isFinite(cost?.input) || !Number.isFinite(cost?.output);
+    };
     return {
       ...(draft ? { draftId: draft.id } : {}),
       ...(accountId ? { accountId } : {}),
@@ -1034,6 +1145,7 @@ export class CustomApiAccountOwner {
       protocol: input.protocol,
       keyPresent: !input.noKey && Boolean(input.key),
       ...(input.tokenCommand ? { tokenCommand: input.tokenCommand } : {}),
+      ...(input.allowanceReader ? { allowanceReader: input.allowanceReader } : {}),
       ...(accountId && this.live.get(accountId)?.tokenCommandFailed
         ? { tokenCommandFailed: true }
         : {}),
@@ -1063,6 +1175,7 @@ export class CustomApiAccountOwner {
           ...(checked && stored.proofs[model.id]?.checkedOn === "home"
             ? { checkedOnHome: true }
             : {}),
+          ...(unpriced(model) ? { unpriced: true } : {}),
           state: draft?.checking.has(model.id)
             ? "checking"
             : failure
@@ -1078,6 +1191,8 @@ export class CustomApiAccountOwner {
           ...(failure?.status !== undefined ? { status: failure.status } : {}),
           ...(failure?.reason ? { reason: failure.reason } : {}),
           ...(failure?.retryAfterMs !== undefined ? { retryAfterMs: failure.retryAfterMs } : {}),
+          ...(failure?.settingsRefused ? { settingsRefused: true as const } : {}),
+          ...(failure?.timedOutAt ? { timedOutAt: { ...failure.timedOutAt } } : {}),
         };
       }),
     };
@@ -1134,6 +1249,7 @@ function checkedLine(
     model.cacheRetention ?? customDefaultCacheRetention(protocol),
     model.input ?? null,
     model.statedReasoning ?? null,
+    ...(model.requestFields ? [model.requestFields] : []),
   ]);
 }
 /**
@@ -1154,11 +1270,16 @@ function homeAnchor(draft: Draft): string | undefined {
   if (!home || !draft.input.home) return undefined;
   return draft.input.models.find((model) => home.checks.has(model.id))?.id;
 }
-/** The connection's name, compaction and every model line with its name and prices. */
+/**
+ * The connection's name, compaction, allowance reader and every model line
+ * with its name and prices: a Save that changes one of them saves it, and
+ * checks again only what its credential or line changed.
+ */
 function namedLinesOf(input: CustomApiInput): string {
   return JSON.stringify([
     input.label,
     input.compaction ?? null,
+    input.allowanceReader ?? null,
     input.models.map((model) => [
       checkedLine(input.protocol, model),
       model.name ?? null,
@@ -1167,15 +1288,15 @@ function namedLinesOf(input: CustomApiInput): string {
     ]),
   ]);
 }
-/** A capability snapshot for a model line: its catalog profile's, the file's stated reasoning, or none. */
+/** A capability snapshot for a model line: its catalog profile's for the connection's address, the file's stated reasoning, or none. */
 function capabilitiesOf(
-  protocol: CustomApiInput["protocol"],
+  { protocol, baseUrl }: Pick<CustomApiInput, "protocol" | "baseUrl">,
   model: CustomApiInput["models"][number],
   catalog: ReturnType<typeof customCatalog>,
 ): CustomCapabilities | undefined {
   const retention = model.cacheRetention ?? customDefaultCacheRetention(protocol);
   const snapshot = model.reasoningProfile
-    ? customCapabilities(protocol, model.reasoningProfile, catalog)
+    ? customCapabilities(protocol, model.reasoningProfile, catalog, baseUrl)
     : model.statedReasoning
       ? customStatedCapabilities(protocol, model.statedReasoning)
       : undefined;

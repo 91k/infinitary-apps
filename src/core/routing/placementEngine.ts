@@ -1,4 +1,9 @@
-import type { ComputerReach, DeviceChip, DeviceSystem } from "@shared/devices";
+import {
+  type ComputerReach,
+  type DeviceChip,
+  type DeviceSystem,
+  isPhoneSystem,
+} from "@shared/devices";
 import {
   PLACEMENT_DEMANDS,
   type PlacementDemand,
@@ -10,7 +15,9 @@ import {
   type PlacementSystem,
   placementFloorHold,
   publishedSystems,
+  ROOM_REJECTIONS,
   type WorkSystem,
+  waitRejections,
 } from "@shared/placement";
 import {
   RESOURCE_MAX_AGE_MS,
@@ -52,7 +59,7 @@ export function resolvePlacementRequirements(input: {
   const systems = intersect<WorkSystem>(
     project?.systems,
     task?.systems,
-    home.system && home.system !== "ios" ? [home.system] : [],
+    home.system && !isPhoneSystem(home.system) ? [home.system] : [],
   );
   const chips = intersect(project?.chips, task?.chips, home.chip ? [home.chip] : []);
   const requestedProfile = task?.profile ?? project?.profile ?? "standard";
@@ -97,6 +104,10 @@ export type PlacementCandidate = {
   tools: Readonly<Record<string, PlacementFact>>;
   /** Access to the particular project being evaluated, not merely a forge login. */
   projectAccess: PlacementFact;
+  /** The host whose sign-in this computer lacks for that project (`PlacementFacts.projectSignIn`). */
+  projectSignIn?: string;
+  /** Its project read ran out of time before the host answered (`PlacementFacts.projectUnanswered`). */
+  projectUnanswered?: boolean;
   /** Known physical sharing group. No name/address/OS heuristic may supply this. */
   physicalComputerId: string | null;
   resources: ComputerResourceReading;
@@ -164,17 +175,24 @@ export function evaluatePlacement(input: {
   reservations: readonly PlacementReservation[];
   /** Explicit task/parent/review/local-only binding, resolved by the existing owner. */
   boundComputer?: { computerId: string | null };
+  /**
+   * The computers whose start can read the approved version a part starts
+   * on (`TaskGraph.approvedBase`), resolved by its owner; every other is
+   * bound elsewhere, whatever its room or the pick.
+   */
+  approvedBaseReaders?: readonly (string | null)[];
   /** Soft locality, applied only among fully admitted candidates at the best model preference. */
   basisComputer?: { computerId: string | null };
   /**
    * The decision model's pick among the computers that can run the task
    * (`src/core/placed/computerChoice.ts`). `start` starts there on its own
    * best model even when it is busy, as naming it does; `wait` starts
-   * there once it has room, and waits while it is busy or out of reach.
-   * A pick any other check refuses is no longer possible: the ordinary
-   * rules choose.
+   * there once it has room, and waits while it is busy or out of reach;
+   * `hold` waits whatever its room, since the person's directions keep the
+   * task off every computer now. A start or wait pick any other check
+   * refuses is no longer possible: the ordinary rules choose.
    */
-  pick?: { computerId: string | null; mode: "start" | "wait" };
+  pick?: { computerId: string | null; mode: "start" | "wait" | "hold" };
 }): PlacementDecision {
   const { requirements } = input;
   const groups = new Map<string, PlacementDemand>();
@@ -194,7 +212,10 @@ export function evaluatePlacement(input: {
     if (!candidate.inReach)
       rejections.push(candidate.olderFirstmate ? "older-firstmate" : "out-of-reach");
     if (!candidate.workEnabled) rejections.push("work-disabled");
-    if (input.boundComputer && candidate.computerId !== input.boundComputer.computerId)
+    if (
+      (input.boundComputer && candidate.computerId !== input.boundComputer.computerId) ||
+      (input.approvedBaseReaders && !input.approvedBaseReaders.includes(candidate.computerId))
+    )
       rejections.push("bound-elsewhere");
     if (
       !candidate.system ||
@@ -259,6 +280,13 @@ export function evaluatePlacement(input: {
       score: null,
     };
   });
+  // A name that is the whole key on one computer and only another model's
+  // own id on another names the key: the own-id computer is not serving
+  // the named model, so neither ranking nor a pick ever starts it there.
+  if (evaluations.some((candidate) => candidate.model?.named?.exact))
+    for (const candidate of evaluations)
+      if (candidate.model?.named?.served && !candidate.model.named.exact)
+        candidate.rejections.push("model-unavailable");
   // Preserve the best model preference among compatible, fresh computers BEFORE
   // looking at admission space. A busy requested model waits, never silently
   // downgrades to an idle computer. Stale/unknown/incompatible computers cannot win.
@@ -277,6 +305,19 @@ export function evaluatePlacement(input: {
       candidate.remaining.cpu / requirements.demand.cpu,
       candidate.remaining.memoryBytes / requirements.demand.memoryBytes,
     );
+  }
+  // A computer kept out only by a project read that ran out of time is
+  // compared for room too, so its wait reads room while room also refuses it
+  // (`waitRejections`); it stays refused, since an unanswered read never
+  // starts a task. No other computer is refused both for project access
+  // unknown and for room.
+  for (const [index, candidate] of evaluations.entries()) {
+    if (!input.candidates[index]?.projectUnanswered || !candidate.remaining) continue;
+    if (candidate.rejections.length !== 1 || candidate.rejections[0] !== "project-unknown")
+      continue;
+    if (candidate.remaining.cpu < requirements.demand.cpu) candidate.rejections.push("cpu-busy");
+    if (candidate.remaining.memoryBytes < requirements.demand.memoryBytes)
+      candidate.rejections.push("memory-busy");
   }
   const ranked = compatible
     .filter((candidate) => candidate.rejections.length === 0)
@@ -341,9 +382,12 @@ export function pickable(evaluation: Pick<PlacementEvaluation, "rejections">): b
 /** How a pick decides now, from the picked computer's own checks; undefined when it no longer can. */
 function pickOutcome(
   evaluations: readonly PlacementEvaluation[],
-  pick: { computerId: string | null; mode: "start" | "wait" } | undefined,
+  pick: { computerId: string | null; mode: "start" | "wait" | "hold" } | undefined,
 ): "start" | "wait" | undefined {
   if (!pick) return undefined;
+  // A hold never starts anything, even once the computer it names is gone:
+  // the next comparison asks again or reads the answer against what is left.
+  if (pick.mode === "hold") return "wait";
   const row = evaluations.find((candidate) => candidate.computerId === pick.computerId);
   if (!row) return undefined;
   if (pick.mode === "start") return pickable(row) ? "start" : undefined;
@@ -503,6 +547,35 @@ export function floorHold(candidates: readonly PlacementEvaluation[]): RouteResu
         a.preferenceRank - b.preferenceRank,
     );
   return held[0]?.result;
+}
+
+/**
+ * The computer a task no computer took waits on for its own sign-in where
+ * the project lives (INF-9012): one refused for that sign-in, and otherwise
+ * only for room, this computer first, then the first other in order.
+ * Undefined while a computer that needs no sign-in waits only for room,
+ * since that one takes the task with nothing from the captain.
+ */
+export function signInHold(
+  candidates: readonly PlacementCandidate[],
+  evaluations: readonly PlacementEvaluation[],
+): { computerId: string | null; host: string } | undefined {
+  const room = (reasons: readonly PlacementRejection[]) =>
+    waitRejections(reasons).every((reason) => ROOM_REJECTIONS.includes(reason));
+  const rows = evaluations.flatMap((row) => {
+    const host = candidates.find((each) => each.computerId === row.computerId)?.projectSignIn;
+    return row.rejections.length > 0 ? [{ row, host }] : [];
+  });
+  if (rows.some(({ row, host }) => !host && room(row.rejections))) return undefined;
+  const held = rows
+    .filter(
+      ({ row, host }) =>
+        host &&
+        row.rejections.includes("project-unavailable") &&
+        room(row.rejections.filter((reason) => reason !== "project-unavailable")),
+    )
+    .sort((a, b) => Number(a.row.computerId !== null) - Number(b.row.computerId !== null))[0];
+  return held?.host ? { computerId: held.row.computerId, host: held.host } : undefined;
 }
 
 function resourceRejection(reading: ComputerResourceReading): PlacementRejection | null {

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { DeviceView } from "@shared/devices";
 import { englishOf } from "@shared/i18n/said";
@@ -16,6 +16,9 @@ import {
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { Computers } from "../devices/computers";
 import { removeFromHome } from "../helper/fromHome";
+import { SettingsStore } from "../storage/settingsStore";
+import { HANDOVER_IN_DIR_NAME } from "../tasks/handoverFiles";
+import { KeptFilesElsewhere } from "../tasks/keptFilesElsewhere";
 import { seedTask } from "../tasks/seedTask";
 import { git } from "../workspace/git";
 import { keptRefFor } from "../workspace/workspaceService";
@@ -44,6 +47,8 @@ vi.setConfig({ testTimeout: 10_000 });
 vi.mock("../utilityQos", async (importOriginal) =>
   (await import("../../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),
 );
+
+const DAY = 24 * 60 * 60 * 1000;
 
 /** The home's one clock: the wall clock, moved on when a case waits out a backoff. */
 let ahead = 0;
@@ -505,6 +510,125 @@ describe("a closed task's files on a computer that runs work", () => {
     expect(asked).not.toHaveBeenCalled();
   });
 
+  // INF-9323's plan, part open-tasks-in-memory: the computer's resource sample
+  // reads its open tasks from memory, so a close the conversations save there
+  // must reach that list at once, and a restart finds it again from the folders.
+  it("takes a closed task off the open tasks its resource sample reads, and finds the same after a restart", async () => {
+    const at = await world();
+    const home = at.home();
+    model([{ text: "Started on the footer." }, { text: "Started on the header." }]);
+    await at.start("t-first");
+    await expect.poll(() => home.tasks.get("t-first")?.activity).toBe("idle");
+    // The first read scans the folders; the next task joins the list as its folder is made.
+    expect(at.openTasks()).toEqual(["t-first"]);
+    await at.start("t-open");
+    await expect.poll(() => home.tasks.get("t-open")?.activity).toBe("idle");
+    expect(at.openTasks()).toEqual(["t-first", "t-open"]);
+
+    home.tasks.close("t-open", { status: "dropped", reason: "cancelled", actor: "host" });
+
+    await expect.poll(() => at.openTasks()).toEqual(["t-first"]);
+    await at.restartComputer();
+    await expect.poll(() => at.openTasks()).toEqual(["t-first"]);
+    expect(at.holds().tasks).toEqual(["t-first", "t-open"]);
+  });
+
+  // INF-8658's plan, part 2: while the person keeps working files longer, the same orders carry a
+  // keep, the computer moves the files into its own kept folder, and they leave only on the
+  // home's order once the chosen time after the close ends.
+  it("keeps a closed task's files apart there on a keep, and deletes them only on the home's order", async () => {
+    const at = await world();
+    const home = at.home();
+    model([{ text: "Started on the footer." }]);
+    await at.start("t-kept");
+    await expect.poll(() => home.tasks.get("t-kept")?.activity).toBe("idle");
+    await expect.poll(() => home.tasks.get("t-kept")?.shape?.home_copy).toBeDefined();
+    const folders = at.folders("t-kept");
+    writeFileSync(join(folders.temp, "bulk.txt"), "bulk working material\n");
+    mkdirSync(join(folders.temp, "answers"));
+    writeFileSync(join(folders.temp, "answers", "long.txt"), "a long tool answer\n");
+    mkdirSync(join(folders.temp, HANDOVER_IN_DIR_NAME), { recursive: true });
+    writeFileSync(join(folders.temp, HANDOVER_IN_DIR_NAME, "sheet.csv"), "from outside\n");
+    writeFileSync(join(folders.evidence, "proof.txt"), "a picture's stand-in\n");
+    home.tasks.close("t-kept", { status: "dropped", reason: "cancelled", actor: "host" });
+    const closed = home.tasks.get("t-kept");
+    if (!closed) throw new Error("t-kept is not on the record");
+    const closedAt = closed.closedAt as number;
+    const keep = {
+      key: closed.key,
+      title: closed.title,
+      closedAt,
+      until: closedAt + 30 * DAY,
+      at: now(),
+      outside: ["sheet.csv"],
+    };
+    const kept = join(at.dataDir, "kept-files", closed.key);
+
+    // The computer's hello listed the change, so the home may send the keep.
+    const settings = new SettingsStore(home.db);
+    const elsewhereAt = (computers: () => string[] | null = () => [at.deviceId]) =>
+      new KeptFilesElsewhere({
+        work: home.devices,
+        computers,
+        length: () => "30-days",
+        removals: { last: () => undefined },
+        saved: {
+          read: () => settings.getKeptFilesThere(),
+          write: (held) => settings.setKeptFilesThere(held),
+        },
+        tasks: home.tasks,
+        now,
+      });
+    let elsewhere = elsewhereAt();
+    expect(elsewhere.keepsThere(at.deviceId)).toBe(true);
+    await expect(home.placed.removeClosedTaskTemp(closed, keep)).resolves.toEqual({
+      status: "removed",
+      bytes: expect.any(Number),
+      kept: true,
+    });
+    expect(existsSync(folders.temp)).toBe(false);
+    expect(readFileSync(join(kept, "temp", "bulk.txt"), "utf8")).toBe("bulk working material\n");
+    expect(existsSync(join(kept, "temp", "answers"))).toBe(false);
+    expect(existsSync(join(kept, "temp", HANDOVER_IN_DIR_NAME, "sheet.csv"))).toBe(false);
+    expect(readFileSync(join(kept, "ABOUT THESE FILES.txt"), "utf8")).toContain(closed.key);
+    expect(statSync(join(at.dataDir, "kept-files")).mode & 0o777).toBe(0o700);
+
+    const files = await home.placed.removeClosedTaskFiles(closed, { ...keep, outside: undefined });
+    expect(files.keptFiles).toContain("evidence");
+    expect(readFileSync(join(kept, "evidence", "proof.txt"), "utf8")).toBe(
+      "a picture's stand-in\n",
+    );
+    expect(existsSync(join(folders.evidence, "proof.txt"))).toBe(false);
+
+    // A pass before the chosen time ends keeps them and counts them for the row.
+    await elsewhere.sweep();
+    expect(elsewhere.heldBy().get(at.deviceId)).toEqual([
+      { task: "t-kept", key: closed.key, closedAt, bytes: expect.any(Number) },
+    ]);
+    expect(existsSync(kept)).toBe(true);
+    // The captain's answer on INF-8667's review (unheard-count: remember): after a restart,
+    // before that computer answers again, its last answer still counts its kept files.
+    elsewhere = elsewhereAt();
+    expect(elsewhere.heldBy().get(at.deviceId)).toEqual([
+      { task: "t-kept", key: closed.key, closedAt, bytes: expect.any(Number) },
+    ]);
+    // INF-8667's review: a start while the home's list of devices is unreadable (it holds no
+    // device yet loses none) keeps every saved answer for when the list reads again.
+    await elsewhereAt(() => null).sweep();
+    expect(settings.getKeptFilesThere()[at.deviceId]).toEqual([
+      { task: "t-kept", key: closed.key, closedAt, bytes: expect.any(Number) },
+    ]);
+    // Once it ends on the home's clock, the next pass deletes them there and says so here.
+    ahead += 30 * DAY;
+    await elsewhere.sweep();
+    expect(existsSync(kept)).toBe(false);
+    expect(elsewhere.heldBy().get(at.deviceId)).toEqual([]);
+    expect(settings.getKeptFilesThere()).toEqual({ [at.deviceId]: [] });
+    expect(
+      home.tasks.timeline("t-kept").filter((event) => event.data?.keptRemoved === closedAt),
+    ).toHaveLength(1);
+  });
+
   // The re-review of INF-3447's piece 1: the close before a moved task's
   // working copy there is retired is the same close order as any other -
   // it carries when the task started and its report goes on the timeline
@@ -535,12 +659,20 @@ describe("a closed task's files on a computer that runs work", () => {
           : answer;
       });
 
-    await home.placed.retireMoved(at.deviceId, "t-moved");
+    // The move it retires, as its record's `computer_move.at` names it on each try.
+    const moveAt = 1_797_600_000_000;
+    await home.placed.retireMoved(at.deviceId, "t-moved", moveAt);
     const closes = asked.mock.calls
       .filter(([, channel]) => channel === "inf:session:close")
       .map(([, , request]) => (request as unknown[])[0]);
+    // The task is still open, so the close keeps its kept jobs running there (INF-15290).
     expect(closes).toEqual([
-      { orderId: expect.stringMatching(/^move-close:t-moved:/), task: "t-moved", startedAt },
+      {
+        orderId: `move-close:t-moved:${moveAt}`,
+        task: "t-moved",
+        startedAt,
+        keeps: "keep",
+      },
     ]);
     expect(
       home.tasks

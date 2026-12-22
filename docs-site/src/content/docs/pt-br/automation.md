@@ -1,5 +1,31 @@
 ---
-source: 2f7263374f0ddb33
+source:
+  start:
+    "09458f6a717028f5"
+  "#where-automations-live":
+    "4d752cdec814c83c"
+  "#make-an-automation":
+    "84dbb4621596ed55"
+  "#when-it-runs":
+    "b5d239e3eb4521b1"
+  "#turn-it-on":
+    "daad71929ed133a3"
+  "#pause-change-or-delete":
+    "efd7220e4a5e77e2"
+  "#automations-from-a-projects-files":
+    "b5be092a38a745e0"
+  "#when-infinitary-is-closed":
+    "75c517d6a88b9a2d"
+  "#history":
+    "2bf386bd4c89b88d"
+  "#what-its-tasks-bring-you":
+    "d3bb156750640d67"
+  "#notes":
+    "5f18c1eb44373f41"
+  "#kept-running":
+    "573c0cd70aaa461d"
+  "#the-automation-panel":
+    "1b9072414d50d0fb"
 title: Automação
 description: Dê ao seu imediato um pedido que roda em um horário marcado ou quando algo acontece, e pause, mude ou releia qualquer um deles em Ajustes.
 ---
@@ -87,14 +113,9 @@ Uma automação que se repete e que o seu imediato cria por conta própria esper
 
 Um projeto pode guardar automações ao lado do código, numa pasta `.infinitary` na raiz do repositório.
 Cada automação são dois arquivos em `.infinitary/rules`: um arquivo `.json` com o nome e quando ela roda, e um arquivo `.md` com a mensagem.
-O Infinitary os lê do branch padrão do projeto e os mostra em **Ajustes → Automação**, com o arquivo e a versão de onde vieram.
-
-- Uma automação nova dos arquivos de um projeto começa como rascunho e só roda depois que você a ativa.
-- Para mudar o nome, os horários ou a mensagem, mude os arquivos no branch padrão.
-  **Configuração** mostra os arquivos, mas não os edita.
-- Uma mudança que você mesmo mesclou vale na hora.
-  Qualquer outra mudança espera: a automação mostra **Antes**, **Depois** e **Aplicar**, e continua rodando o que você aprovou até você escolher **Aplicar**.
-- Um arquivo que o Infinitary não consegue usar aparece na página do projeto em **Ajustes → Projetos**, e a automação que ele declara mantém a última versão aplicada.
+O Infinitary os lê do branch padrão do projeto e os lista aqui como rascunhos, que só rodam depois que você os ativa.
+Para mudar uma, mude os arquivos dela: uma mudança que o Infinitary não mesclou espera por **Aplicar** na página da automação.
+Veja [Arquivos do projeto](/pt-br/project-files/#automations) para um exemplo, todos os horários e os seus limites.
 
 ## Quando o Infinitary está fechado {#when-infinitary-is-closed}
 
@@ -142,7 +163,7 @@ Elas são conselhos, nunca instruções.
 
 ## Continua rodando {#kept-running}
 
-Embaixo da lista, **Continua rodando** mostra trabalhos que um tripulante configurou a seu pedido e que continuam rodando depois que a tarefa deles foi encerrada.
+Embaixo da lista, **Continua rodando** mostra trabalhos que um tripulante configurou a seu pedido e que continuam rodando depois que a tarefa deles foi encerrada ou foi para outro computador.
 **Verificar** confere se um trabalho ainda roda, e **Remover** o tira dali.
 
 ## O painel Automação {#the-automation-panel}

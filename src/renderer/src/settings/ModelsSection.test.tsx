@@ -1,10 +1,11 @@
-import type { DecisionsView } from "@shared/decisions";
+import type { DecisionLastAnswer, DecisionsView } from "@shared/decisions";
 import { DEFAULT_DECISIONS } from "@shared/decisions";
 import {
   DECISION_APPROVAL_VERSION,
   DECISION_FIRST_APPROVAL_VERSION,
   decisionUsesView,
 } from "@shared/decisionUses";
+import { inLanguage } from "@shared/i18n/current";
 import type { ModelSlotsView } from "@shared/modelSlots";
 import type { RoutingSettings } from "@shared/quota";
 import { reasoningWord } from "@shared/reasoning";
@@ -146,7 +147,7 @@ describe("ModelsSection - slot taglines", () => {
     // An ask for premium waits rather than running lower on its own
     // (crewSupervisor's reasoning wait), so the empty level says so.
     expect(hint("premium")).toContain(
-      "Empty. Work that asks for premium waits until you add a model here or choose to run it lower.",
+      "Empty. Work that asks for an on demand model waits until you add a model here or choose to run it lower.",
     );
     expect(html).not.toContain("Everyday work");
     expect(html).not.toContain("Quick fixes, triage");
@@ -346,6 +347,69 @@ describe("ModelsSection - the decision row names only the model answering", () =
   });
 });
 
+// Intent: #683 - after Jev's reader check answered, the row read "last answer
+// fails · 2222 tokens", an untranslated option id that also read like a failed
+// call. It names the use and each reading in the window's language instead.
+describe("ModelsSection - the decision row's last answer", () => {
+  const slots: ModelSlotsView = {
+    models: [
+      {
+        provider: "openai-codex",
+        providerLabel: "Codex",
+        id: "gpt-6-luna",
+        label: "GPT-6 Luna",
+        slots: ["low"],
+      },
+    ],
+    byName: [],
+    usingDefaults: false,
+  };
+  const jevAnswered = (last: DecisionLastAnswer): DecisionsView => ({
+    ...DECISIONS,
+    settings: {
+      ...DEFAULT_DECISIONS,
+      answerer: { kind: "native", id: "jev" },
+      egress: { jev: { enabled: true, consentedVersion: DECISION_APPROVAL_VERSION } },
+    },
+    natives: DECISIONS.natives.map((native) => ({
+      ...native,
+      state: "ready",
+      keyStored: true,
+      consented: true,
+      last,
+    })),
+  });
+  const readerCheck: DecisionLastAnswer = {
+    value: "fails",
+    tokens: 2222,
+    at: Date.parse("2026-12-12T16:09:00.000Z"),
+    use: "card-reader",
+    answers: [
+      { question: "clear-sentences", value: "fails" },
+      { question: "effect-stated", value: "passes" },
+    ],
+  };
+  const lastLine = (html: string) =>
+    html.match(/data-decision-last-answer[^>]*>([^<]*)</)?.[1]?.replaceAll("&#x27;", "'");
+
+  it("names the use and each reading in words", () => {
+    expect(lastLine(render(slots, jevAnswered(readerCheck)))).toBe(
+      "last answer · Reader check on cards: sentences too long and opening says what it means · 2,222 tokens",
+    );
+  });
+
+  it("says it in the window's language", () => {
+    expect(lastLine(inLanguage("zh-Hans", () => render(slots, jevAnswered(readerCheck))))).toBe(
+      "上次回答 · 卡片读者检查：句子太长和开头说明了对你的意义 · 2,222 个 token",
+    );
+  });
+
+  it("says the tokens alone for a home that does not name the use", () => {
+    const { use: _use, answers: _answers, ...older } = readerCheck;
+    expect(lastLine(render(slots, jevAnswered(older)))).toBe("last answer · 2,222 tokens");
+  });
+});
+
 describe("inline reasoning capability states", () => {
   const model = {
     provider: "test",
@@ -529,7 +593,7 @@ describe("ModelsSection - muted provider display", () => {
         `<span>${provider}</span><span class="fm-models-chip-label">${label}</span>`,
       );
     }
-    expect(html).toContain('aria-label="Remove Claude Fable 5.1 from premium tasks"');
+    expect(html).toContain('aria-label="Remove Claude Fable 5.1 from on demand tasks"');
   });
 
   it("renders a provider-only label once without empty model text and retains its pinned star", () => {

@@ -49,13 +49,13 @@ public enum PhoneFormats {
     }
 
     /// Items joined as one list (`formatList`, src/shared/i18n/format.ts): `a, b and c` in English, as the Mac has
-    /// always written them, and the phone language's own form otherwise.
-    public static func list(_ items: [String], locale: Locale = locale) -> String {
+    /// always written them, and the phone language's own form otherwise; `or` joins choices: `a, b or c`.
+    public static func list(_ items: [String], or: Bool = false, locale: Locale = locale) -> String {
         guard PhoneWords.language != "en" else {
             guard let last = items.last, items.count > 1 else { return items.joined() }
-            return "\(items.dropLast().joined(separator: ", ")) and \(last)"
+            return "\(items.dropLast().joined(separator: ", ")) \(or ? "or" : "and") \(last)" // i18n-exempt: English's own list form, as formatList writes it
         }
-        return items.formatted(.list(type: .and, width: .standard).locale(locale))
+        return items.formatted(.list(type: or ? .or : .and, width: .standard).locale(locale))
     }
 
     public static func time(_ date: Date, locale: Locale = locale) -> String {
@@ -71,7 +71,12 @@ public enum PhoneFormats {
     public static func since(_ date: Date, now: Date = Date(), locale: Locale = locale) -> String {
         Calendar.current.isDate(date, inSameDayAs: now)
             ? time(date, locale: locale)
-            : date.formatted(Date.FormatStyle(locale: locale).month(.abbreviated).day().hour().minute())
+            : monthDayTime(date, locale: locale)
+    }
+
+    /// The month, the day and the time of day: `Oct 5, 3:12 PM`.
+    public static func monthDayTime(_ date: Date, locale: Locale = locale) -> String {
+        date.formatted(Date.FormatStyle(locale: locale).month(.abbreviated).day().hour().minute())
     }
 
     public static func monthDay(_ date: Date, locale: Locale = locale) -> String {

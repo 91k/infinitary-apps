@@ -1,13 +1,11 @@
 import { type Card, cardTakesReplies, FIRSTMATE_CARD_META } from "@shared/cards";
+import { CLAUDE_ACCESS_TRY_AGAIN_LABEL } from "@shared/claudeAccess";
 import { NEEDS_REAUTH_CONSEQUENCE, restoreAccountEffect } from "@shared/credentialHealth";
-import {
-  deviceForgeSignInBody,
-  deviceForgeSignInCardId,
-  deviceForgeSignInTitle,
-} from "@shared/deviceSetup";
+import { deviceForgeSignInBody } from "@shared/deviceSetup";
 import {
   forgeCliRefusedText,
   forgeRefusedText,
+  forgeSignInCardId,
   forgeSignInTitle,
   LOCAL_PROJECTS_UNAFFECTED,
 } from "@shared/forges";
@@ -169,6 +167,50 @@ describe("host cards", () => {
     cards.dispose();
   });
 
+  // INF-8749's spec: a crewmate's or the first mate's sign-in card lands on
+  // the account its turn was served by, by the key its row is found by, and
+  // keeps Move as the default beside it.
+  it("lands a turn's sign-in card on its account's row, with Move still the default", () => {
+    const { make } = setup();
+    const cards = make();
+    const move = { arg: "t1:codex", modelName: "Codex" };
+    cards.hostCards.addAuthDecisionCard("card-auth-t1", "A task", "<p>Sign in.</p>", {
+      taskId: "t1",
+      account: "acct-claude@mini",
+      move,
+    });
+    cards.hostCards.addAuthDecisionCard("card-auth-t2", "A task", "<p>Renew access.</p>", {
+      taskId: "t2",
+      account: "acct-access",
+      access: "organization",
+    });
+    expect(cards.get("card-auth-t1")?.actions).toEqual([
+      {
+        id: "move-task",
+        label: moveLabel("Codex"),
+        variant: "primary",
+        default: true,
+        effect: { kind: "host", op: "move-task", arg: "t1:codex" },
+      },
+      {
+        id: "sign-in",
+        label: "Sign in",
+        variant: "secondary",
+        effect: restoreAccountEffect("acct-claude@mini"),
+      },
+    ]);
+    // Access set up for Claude Code says Try again, as the row's own button does.
+    expect(cards.get("card-auth-t2")?.actions).toEqual([
+      {
+        id: "sign-in",
+        label: CLAUDE_ACCESS_TRY_AGAIN_LABEL,
+        variant: "primary",
+        effect: restoreAccountEffect("acct-access"),
+      },
+    ]);
+    cards.dispose();
+  });
+
   it("keeps the first sign-in card under its id and takes it down once the sign-in recovers", () => {
     const { cardStore, make } = setup();
     const cards = make();
@@ -198,9 +240,9 @@ describe("host cards", () => {
     cards.hostCards.addForgeSignInCard("card-forge-first", "gitlab.com", "GitLab", 2, {
       reauth: false,
     });
-    const signIn = (label: string, host = "github.com") => [
+    const signIn = (label: string, host = "github.com", id = "sign-in") => [
       {
-        id: "sign-in",
+        id,
         label,
         variant: "primary",
         effect: { kind: "open", target: "projects", signIn: host },
@@ -228,11 +270,12 @@ describe("host cards", () => {
       body: `<p>${forgeCliRefusedText("GitHub")} One pull request is waiting on it.</p><p>${LOCAL_PROJECTS_UNAFFECTED}</p>`,
       actions: signIn(INTEGRATIONS_WORDS.open),
     });
-    // A first sign-in names the task waiting for it, not a refusal.
+    // A first sign-in names the task waiting for it, not a refusal, and its
+    // action marks it as that task's card, which a saved stack keeps (#2089).
     expect(face(cards.get("card-forge-first"))).toMatchObject({
       title: forgeSignInTitle("GitLab", false),
       body: `<p>A task for a project on GitLab is waiting for your sign-in. 2 pull requests are waiting on it.</p><p>Once you sign in, your first mate will retry starting the task. ${LOCAL_PROJECTS_UNAFFECTED}</p>`,
-      actions: signIn("Sign in to GitLab", "gitlab.com"),
+      actions: signIn("Sign in to GitLab", "gitlab.com", "sign-in-waiting"),
     });
     cards.hostCards.addForgeSignInCard("card-forge-0", "github.com", "GitHub", 5);
     expect(cards.get("card-forge-0")?.body).not.toContain("5 pull requests");
@@ -249,21 +292,25 @@ describe("host cards", () => {
       project: "meter",
       place: { label: "on Mac mini", where: "Mac mini", who: "your Mac mini" },
     };
-    cards.hostCards.addDeviceForgeSignInCard(input);
-    cards.hostCards.addDeviceForgeSignInCard({ ...input, project: "other" });
-    const id = deviceForgeSignInCardId("github.com", "dev-mini");
+    const id = forgeSignInCardId("github.com", "dev-mini");
+    const ask = (project: string) =>
+      cards.hostCards.addForgeSignInCard(id, input.host, input.name, 0, {
+        there: { deviceId: input.deviceId, project, place: input.place },
+      });
+    ask(input.project);
+    ask("other");
     expect(face(cards.get(id))).toEqual({
       id,
       taskId: undefined,
       author: "host",
       priority: HOST_CARD_PRIORITY,
-      title: deviceForgeSignInTitle("Mac mini", "GitHub"),
+      title: forgeSignInTitle("GitHub", false, "Mac mini"),
       meta: "on Mac mini",
       body: deviceForgeSignInBody("meter", input.place, "GitHub"),
       actions: [
         {
           id: "sign-in",
-          label: deviceForgeSignInTitle("Mac mini", "GitHub"),
+          label: forgeSignInTitle("GitHub", false, "Mac mini"),
           variant: "primary",
           effect: {
             kind: "open",

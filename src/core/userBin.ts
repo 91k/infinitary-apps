@@ -1,8 +1,9 @@
 import { execFile, spawn } from "node:child_process";
 import { accessSync, constants, statSync } from "node:fs";
+import { access, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { delimiter, join, posix, win32 } from "node:path";
-import { hostPlatformProfile } from "./platform";
+import { hostPlatform, hostPlatformProfile } from "./platform";
 
 /**
  * Finding a tool the person installed, from an app macOS opened from the
@@ -50,12 +51,29 @@ export function programFiles(
   return [bare, ...endings.map((ending) => `${bare}${ending.toLowerCase()}`)];
 }
 
-/** Whether program `name` is on the search path, as `programFiles` names its files. */
-export function onSearchPath(name: string, env: NodeJS.ProcessEnv, platform: string): boolean {
+/** Every file program `name` may be on the search path, in the order a lookup tries them. */
+function searchPathFiles(name: string, env: NodeJS.ProcessEnv, platform: string): string[] {
   return (env.PATH ?? "")
     .split(platform === "win32" ? win32.delimiter : posix.delimiter)
     .filter(Boolean)
-    .some((dir) => programFiles(dir, name, env, platform).some(isExecutable));
+    .flatMap((dir) => programFiles(dir, name, env, platform));
+}
+
+/** Whether program `name` is on the search path, as `programFiles` names its files. */
+export function onSearchPath(name: string, env: NodeJS.ProcessEnv, platform: string): boolean {
+  return searchPathFiles(name, env, platform).some(isExecutable);
+}
+
+/** `onSearchPath` without holding the thread while each file is checked. */
+export async function onSearchPathLater(
+  name: string,
+  env: NodeJS.ProcessEnv,
+  platform: string,
+): Promise<boolean> {
+  for (const file of searchPathFiles(name, env, platform)) {
+    if (await isExecutableLater(file)) return true;
+  }
+  return false;
 }
 
 export function findOnPath(name: string, env: NodeJS.ProcessEnv): string | undefined {
@@ -65,6 +83,72 @@ export function findOnPath(name: string, env: NodeJS.ProcessEnv): string | undef
     if (isExecutable(candidate)) return candidate;
   }
   return undefined;
+}
+
+async function isExecutableLater(path: string): Promise<boolean> {
+  try {
+    await access(path, constants.X_OK);
+    return (await stat(path)).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/** `findOnPath` without holding the thread while each folder is checked. */
+export async function findOnPathLater(
+  name: string,
+  env: NodeJS.ProcessEnv,
+): Promise<string | undefined> {
+  for (const entry of (env.PATH ?? "").split(delimiter)) {
+    if (!entry) continue;
+    const candidate = join(entry, name);
+    if (await isExecutableLater(candidate)) return candidate;
+  }
+  return undefined;
+}
+
+/** How long a kept lookup's answer stands before a read checks it again in the background. */
+export const PROGRAM_LOOKUP_KEPT_MS = 60_000;
+
+/**
+ * `findOnPath` for a program a view asks about on every build, such as the
+ * sign-in list asking for GitHub CLI. Its synchronous checks of each search
+ * path folder run on the core's main thread, where a busy disk once held
+ * them for seconds, so the answer is kept: looked up again at once only
+ * when PATH changes, and otherwise checked again off the thread once it is
+ * `PROGRAM_LOOKUP_KEPT_MS` old, so a program installed or removed later is
+ * seen by a read after that check ends; `changed` hears when that check
+ * answers differently, so a view that asked can be drawn again.
+ */
+export function keptProgramLookup(
+  name: string,
+  options: { now?: () => number; changed?: () => void } = {},
+): (env: NodeJS.ProcessEnv) => string | undefined {
+  const now = options.now ?? Date.now;
+  let kept: { path: string; found: string | undefined; at: number } | undefined;
+  let checking = false;
+  return (env) => {
+    const path = env.PATH ?? "";
+    if (kept?.path !== path) {
+      kept = { path, found: findOnPath(name, env), at: now() };
+      return kept.found;
+    }
+    if (!checking && now() - kept.at >= PROGRAM_LOOKUP_KEPT_MS) {
+      checking = true;
+      const asked = now();
+      void findOnPathLater(name, env)
+        .then((found) => {
+          if (kept?.path !== path) return;
+          const before = kept.found;
+          kept = { path, found, at: asked };
+          if (found !== before) options.changed?.();
+        })
+        .finally(() => {
+          checking = false;
+        });
+    }
+    return kept.found;
+  };
 }
 
 /**
@@ -104,15 +188,33 @@ export function pathWithDir(dir: string, env: NodeJS.ProcessEnv): string {
 }
 
 /**
+ * The person's home folders, in the order worth looking in. On Windows the
+ * profile (`%USERPROFILE%`) comes first, since Windows' installers, Anthropic's
+ * for Claude Code among them, and Node's `homedir()` use it whatever HOME
+ * says; HOME follows when it names another folder, as Git for Windows, MSYS2
+ * and Cygwin users often set it. Elsewhere HOME is the home.
+ */
+export function homeFolders(env: NodeJS.ProcessEnv = process.env): string[] {
+  const home = env.HOME?.trim();
+  if (hostPlatform() !== "win32") return [home || homedir()];
+  const profile = env.USERPROFILE?.trim() || homedir();
+  return home && home.toLowerCase() !== profile.toLowerCase() ? [profile, home] : [profile];
+}
+
+/**
  * Where the installers put command-line programs on a Mac, worth a look
  * after PATH misses: Homebrew on Apple silicon, Homebrew and the official
- * installers on Intel, a hand install under the home directory, then
- * MacPorts. Generic on purpose - any locator and the host environment
- * (`hostEnv.ts`) read the same list.
+ * installers on Intel, a hand install under each home folder
+ * (`homeFolders`), then MacPorts. Generic on purpose - any locator and the
+ * host environment (`hostEnv.ts`) read the same list.
  */
 export function installerDirs(env: NodeJS.ProcessEnv = process.env): string[] {
-  const home = env.HOME?.trim() || homedir();
-  return ["/opt/homebrew/bin", "/usr/local/bin", join(home, ".local", "bin"), "/opt/local/bin"];
+  return [
+    "/opt/homebrew/bin",
+    "/usr/local/bin",
+    ...homeFolders(env).map((home) => join(home, ".local", "bin")),
+    "/opt/local/bin",
+  ];
 }
 
 /** How a login shell is asked: `-ilc` also reads the interactive startup files. */

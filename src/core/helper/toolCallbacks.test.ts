@@ -1,9 +1,13 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { inflateRawSync } from "node:zlib";
 import { PLACED_COPY_CHUNK_BYTES, workRequests } from "@shared/work";
 import { describe, expect, it } from "vitest";
+import { MAP_DATA } from "../../../tests/helpers/architectureMap";
+import { storyFixture } from "../../../tests/helpers/savedStory";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { packStoryMap } from "../forge/storyMap";
 import { HANDOVER_OUT_DIR_NAME } from "../tasks/handoverFiles";
 import { PlacedTasks } from "./placedTasks";
 import { integrationsCommand, type TaskAsks, toolCallbacks } from "./toolCallbacks";
@@ -101,6 +105,103 @@ describe("toolCallbacks", () => {
     });
     expect(await newer.onPrepareChange?.(story)).toBe("prepared");
     expect(asked.map((fields) => fields.input)).toEqual([story]);
+  });
+
+  // story-map-packing.md (INF-16025): an older home's strict story schema
+  // refuses a map's packing, so its story's map goes deflated raw, as that
+  // home's merge card reads it, and a home that lists the change gets it as packed.
+  it("sends a home without the map packing its story's map deflated raw", async () => {
+    const tasks = new PlacedTasks(scratchDir("infinitary-tool-callbacks-"));
+    const folders = tasks.ensure(TASK);
+    const asked: { channel: string; input: unknown }[] = [];
+    const asks: TaskAsks = {
+      task: TASK,
+      call: async (channel, fields) => {
+        asked.push({ channel, input: (fields as { input: unknown }).input });
+        return { text: "kept" };
+      },
+      withDeadline: (_channel, run, toolSignal) => run(toolSignal ?? new AbortController().signal),
+      log: () => {},
+    };
+    const story = {
+      title: "fix: link the turn to its cards",
+      views: [
+        {
+          id: "map",
+          caption: "What this change moves on the map",
+          kind: "changed",
+          ...packStoryMap(JSON.stringify(MAP_DATA)),
+          before: [],
+          after: [],
+        },
+      ],
+      pictures: [],
+      assets: [],
+    } as unknown as Parameters<NonNullable<ReturnType<typeof toolCallbacks>["onPrepareChange"]>>[0];
+    type Sent = { views: { map: string; mapPacking?: string }[] };
+
+    const older = toolCallbacks(asks, folders, { tasks, homeChanges: () => ["story-sections"] });
+    await older.onPrepareChange?.(story);
+    await older.onShowMergeCard?.({ story, card: { id: "merge-turn-links" } });
+    const [prepared, shown] = asked.map(({ input }) =>
+      "story" in (input as object) ? (input as { story: Sent }).story : (input as Sent),
+    );
+    for (const sent of [prepared, shown]) {
+      expect(sent?.views[0]).not.toHaveProperty("mapPacking");
+      expect(
+        JSON.parse(inflateRawSync(Buffer.from(sent?.views[0]?.map ?? "", "base64")).toString()),
+      ).toEqual(MAP_DATA);
+    }
+
+    asked.length = 0;
+    const newer = toolCallbacks(asks, folders, {
+      tasks,
+      homeChanges: () => ["story-map-packing"],
+    });
+    await newer.onPrepareChange?.(story);
+    expect(asked).toEqual([{ channel: "inf:work:prepare-change", input: story }]);
+  });
+
+  // Issue #755: an older home must not silently publish a story or accept a reconciliation without its commit words.
+  it("forwards the author's squash text and reconciliation only to a home that can keep them", async () => {
+    const tasks = new PlacedTasks(scratchDir("infinitary-tool-callbacks-"));
+    const folders = tasks.ensure(TASK);
+    const sent: unknown[] = [];
+    const asks: TaskAsks = {
+      task: TASK,
+      call: async (channel, fields) => {
+        if (channel === "inf:work:prepare-change" || channel === "inf:work:open-change")
+          sent.push(workRequests[channel].request.parse([{ task: TASK, ...fields }])[0].input);
+        else throw new Error(`Unexpected request: ${channel}`);
+        return { text: "kept" };
+      },
+      withDeadline: (_channel, run, toolSignal) => run(toolSignal ?? new AbortController().signal),
+      log: () => {},
+    };
+    const { taskId: _task, revision, destination: _place, ...story } = storyFixture();
+    const squash = { subject: "APP-42 Keep the reviewed login fix", body: "Refs: APP-42" };
+    const staged = { ...story, squash };
+    const input = {
+      title: story.title,
+      presentation: revision,
+      recovery: {
+        squash: {
+          ...squash,
+          reading: createHash("sha256").update("The reviewed description").digest("hex"),
+        },
+      },
+    };
+    const older = toolCallbacks(asks, folders, { tasks, homeChanges: () => ["story-sections"] });
+    expect(await older.onPrepareChange?.(staged)).toContain("Nothing was sent");
+    expect(await older.onOpenChange?.(input)).toContain("Nothing was sent");
+    expect(sent).toEqual([]);
+    const current = toolCallbacks(asks, folders, {
+      tasks,
+      homeChanges: () => ["story-squash-text"],
+    });
+    await current.onPrepareChange?.(staged);
+    await current.onOpenChange?.(input);
+    expect(sent).toEqual([staged, input]);
   });
 
   // github-read-fields.md: an older home drops fields it does not know and

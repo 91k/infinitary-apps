@@ -27,7 +27,9 @@ export type TaskWait = DependencyWait & { kind: "baseline" | "blocks" };
 export type DependencySteersHost = {
   tasks: TaskService;
   inbox: InboxStore;
-  /** A project's batch record, where it keeps one. */
+  stackDisposition?: import("../batches/batches").Batches["stackDisposition"];
+  /** A change's place in its project's batch line, its `behind` named by key. */
+  batchStanding?: import("../batches/batches").Batches["standing"];
   batchOf?: (repoId: string) => BatchRecord | undefined;
   steer(taskId: string, message: TypedWake): Promise<unknown>;
 };
@@ -91,7 +93,7 @@ export class DependencySteers {
    * and "Following the part under it"), hearing once for each fact: the
    * part's approval ended while it is live, so its own merge waits; the
    * part is approved at a newer version than the recorded base, so it
-   * replays its own commits onto that version; or the part closed without
+   * replays its own commits unless its approved batch handles the move; or the part closed without
    * merging, so it reports to the first mate. Each steer is named so the
    * inbox queues it once, even across a restart. Returns the earlier part
    * when its close was told here, so its wait's own close steer is not sent.
@@ -123,7 +125,18 @@ export class DependencySteers {
     // A part told to rebuild on a batch carrying that version, or rebuilt on one, reaches it there.
     const batch = record.repoId ? this.host.batchOf?.(record.repoId) : undefined;
     const carrier = batch && rebuiltOnCarrier(batch, record.id, { taskId: base.id, head: newest });
-    if (newest !== builtOn.head && !carrier)
+    if (newest !== builtOn.head && !carrier) {
+      const own = record.delivery?.mergeAuthorization;
+      if (own?.status === "standing" && record.repoId) {
+        const decision = this.host.stackDisposition?.(
+          record.repoId,
+          record.id,
+          candidateHead(own),
+          base.id,
+          newest,
+        );
+        if (decision && decision !== "recover") return undefined;
+      }
       this.steerOnce(
         record.id,
         baseMovedWake({
@@ -133,6 +146,7 @@ export class DependencySteers {
           to: newest,
         }),
       );
+    }
     return undefined;
   }
 
@@ -207,11 +221,14 @@ export class DependencySteers {
     if (this.resumesTried.has(tried) || this.host.inbox.woken(record.id, once)) return;
     this.resumesTried.add(tried);
     this.host.tasks.turns.endIdle(record.id);
+    const head = candidateHead(waiting.approval);
+    const place =
+      waiting.line === "queue" && record.repoId
+        ? this.host.batchStanding?.(record.repoId, record.id, head)
+        : undefined;
+    const behind = place?.state === "waiting" ? place.behind : undefined;
     void this.host
-      .steer(
-        record.id,
-        mergeLineWake(waiting.approval, waiting.line, candidateHead(waiting.approval)),
-      )
+      .steer(record.id, mergeLineWake(waiting.approval, waiting.line, head, behind))
       .catch((caught: unknown) => {
         // No conversation to resume: the line still holds the ladder quiet.
         console.warn("[crew] a kept merge's line steer not delivered:", caught);

@@ -13,6 +13,7 @@ import {
   type LinuxObservation,
   laneOf,
   linuxParts,
+  onProjectMac,
   type ReportSuite,
   readJourneyTimes,
   readLinuxObservations,
@@ -130,6 +131,35 @@ describe("INF-1763 journey placement", () => {
     const result = budget(asked, times, tagged, true);
     expect(result.mac).toEqual(files);
     expect(linuxFiles(result).toSorted()).toEqual(files);
+  });
+
+  // INF-10719's fix 2, the captain's pick "run journey requests' Mac parts on
+  // GitHub's Macs": a request's tagged Mac part runs on GitHub's Mac unless it
+  // holds a journey that runs too close to a fixed line there, which keeps
+  // the project's Mac as the swept batch's sixth desktop group does.
+  it("sends a request's Mac part to the project's Mac only for a journey GitHub's Mac runs too close to its line", () => {
+    const placed = (file: string) =>
+      budget(
+        new Map([[file, ["the request names this journey"]]]),
+        times,
+        tagged,
+        false,
+        [],
+        false,
+        "both",
+      ).mac;
+    expect(placed("tests/e2e/window-wash.spec.ts")).toEqual(["tests/e2e/window-wash.spec.ts"]);
+    expect(onProjectMac(placed("tests/e2e/window-wash.spec.ts"))).toBe(false);
+    expect(placed("tests/e2e/ambient-music.spec.ts")).toEqual(["tests/e2e/ambient-music.spec.ts"]);
+    expect(onProjectMac(placed("tests/e2e/ambient-music.spec.ts"))).toBe(true);
+    // mac_once and mac_all place an untagged file on the Mac too.
+    const freeze = budget(
+      new Map([["tests/e2e/main-thread-freeze.spec.ts", ["the request names this journey"]]]),
+      times,
+      tagged,
+      true,
+    ).mac;
+    expect(onProjectMac(freeze)).toBe(true);
   });
 
   it("keeps a modest overflow in six-minute groups, fewer than one job per PC place", () => {
@@ -503,8 +533,72 @@ describe("INF-8593 hosted journey parts", () => {
   const place = (files: Map<string, string[]>, readings = hosted) =>
     budget(files, times, () => false, false, [], false, "linux", readings);
 
+  // INF-15142, approved fix 3: budget the runner's two extra rounds for edited files only.
+  it("fits the extra rounds of every edited subset, using separate worker slots each round", () => {
+    const taskMove = "tests/e2e/task-move.spec.ts";
+    const desktop = [taskMove, "tests/e2e/task-load.spec.ts"];
+    const parallel = ["tests/e2e/add-project.spec.ts", "tests/e2e/app-close.spec.ts"];
+    const files = [...desktop, ...parallel];
+    const selected = new Map(files.map((file) => [file, ["requested by name"]]));
+    for (let mask = 0; mask < 1 << files.length; mask++) {
+      const edited = files.filter((_, index) => mask & (1 << index));
+      for (const hostedReadings of [[], hosted]) {
+        const result = budget(
+          selected,
+          times,
+          tagged,
+          false,
+          [],
+          false,
+          "linux",
+          hostedReadings,
+          edited,
+        );
+        expect(linuxFiles(result).toSorted()).toEqual(files.toSorted());
+        for (const part of result.linux) {
+          const members = part.files.split(" ");
+          const estimate = (round: string[]) => {
+            if (!hostedReadings.length) {
+              return (
+                round.reduce(
+                  (total, file) => total + (times.get(file) ?? middleReading(part.lane)),
+                  0,
+                ) / (part.lane === "desktop" ? 0.6 : 1)
+              );
+            }
+            const durations = round.map((file) => reading.get(file) ?? 0);
+            // The two selected parallel files fit in the four recorded workers.
+            return part.lane === "parallel"
+              ? Math.max(0, ...durations)
+              : durations.reduce((a, b) => a + b, 0);
+          };
+          expect(
+            part.estimatedMs,
+            `edited mask ${mask}, ${result.timingSource}, ${part.files}`,
+          ).toBeCloseTo(
+            estimate(members) + 2 * estimate(members.filter((file) => edited.includes(file))),
+          );
+        }
+        if (hostedReadings.length && edited.includes(taskMove)) {
+          // Three task-move rounds exceed six minutes on their own; the other desktop file no longer fits.
+          expect(result.linux.filter((part) => part.lane === "desktop")).toHaveLength(2);
+        }
+      }
+    }
+  });
+
   it("reads every one of the batch's nine hosted groups", () => {
     expect(hosted).toHaveLength(9);
+  });
+
+  // INF-9124: moving a file changes its own timing compatibility, not its old neighbors'.
+  it("keeps a single requested journey's hosted reading only in its recorded lane", () => {
+    for (const { report } of hosted) {
+      for (const file of report.selectedFiles.filter((name) => name.startsWith("tests/e2e/"))) {
+        const expectedMissing = laneOf(file) === report.lane ? [] : [file];
+        expect(hostedPlacement([file], hosted)?.missing, file).toEqual(expectedMissing);
+      }
+    }
   });
 
   it("splits the request's serial lane into parts by the batch's hosted times", () => {

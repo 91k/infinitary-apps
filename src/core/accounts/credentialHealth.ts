@@ -62,8 +62,7 @@ export type CredentialHealth = {
   /** Access-token expiry in ms, when the backend can observe it. */
   expiresAt?: number;
   authType?: "oauth" | "api_key";
-  /** `side`: whether the plan is a work seat or personal, when the backend can say (Claude). */
-  identity?: { label?: string; plan?: string; side?: "work" | "personal"; organization?: string };
+  identity?: { label?: string; plan?: string; organization?: string };
   /**
    * Where a Claude account's access comes from when it is not a
    * subscription sign-in: a token command an organization or the person set
@@ -79,6 +78,8 @@ export type CredentialHealth = {
   sentThrough?: string;
   /** Which login a Claude subscription uses: its own folder's, or the Terminal's (`AccountView.claudeLogin`). */
   claudeLogin?: "own-folder" | "terminal";
+  /** Which login an Antigravity account uses: its own folder's, or the Terminal's (`AccountView.antigravityLogin`). */
+  antigravityLogin?: "own-folder" | "terminal";
   /**
    * What the store and its client look like from outside, when the backend
    * can say: the stamp a cut-off is recorded under, so it clears only when

@@ -1,3 +1,4 @@
+import { DECISION_CARDS_WORDS } from "@shared/decisionCards";
 import { languageLocale } from "@shared/i18n/current";
 import { formatNumber } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
@@ -81,6 +82,7 @@ export function recordWords(home?: string): RecordWords {
       recordFactCrewmate: m.recordFactCrewmate(),
       recordCrewmateOnModel: m.recordCrewmateOnModel({ crewmate: "{crewmate}", model: "{model}" }),
       recordFactBranch: m.recordFactBranch(),
+      recordFactGoesInto: m.recordFactGoesInto(),
       recordModeDirectPr: m.recordModeDirectPr(),
       recordModeQueuePr: m.recordModeQueuePr(),
       recordModeLocalOnly: m.recordModeLocalOnly(),
@@ -102,6 +104,9 @@ export function recordWords(home?: string): RecordWords {
       recordMergingAsksFirst: m.recordMergingAsksFirst(),
       recordFactCare: m.recordFactCare(),
       recordFactRunsOn: m.recordFactRunsOn(),
+      recordFactDecisionCards: DECISION_CARDS_WORDS.title,
+      recordDecisionCardsChoose: DECISION_CARDS_WORDS.label("choose"),
+      recordDecisionCardsRecommend: DECISION_CARDS_WORDS.label("recommend"),
       recordFactPersonal: m.recordFactPersonal(),
       recordPersonalVersion: m.recordPersonalVersion({
         version: "{version}",
@@ -120,6 +125,7 @@ export function recordWords(home?: string): RecordWords {
       recordMoreKnowledge: plural(m.recordMoreKnowledge),
       recordMoreValidation: m.recordMoreValidation(),
       recordMoreBranch: m.recordMoreBranch(),
+      recordMoreGoesInto: m.recordMoreGoesInto(),
       recordMoreComputerChoice: m.recordMoreComputerChoice(),
       recordMoreDelivery: m.recordMoreDelivery(),
       recordValidationScenario: m.recordValidationScenario(),

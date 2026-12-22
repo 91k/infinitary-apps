@@ -57,7 +57,7 @@ Hide sits in that corner on every tab of the task's card, in every state of the 
     No suggestions or history.
     An address that does not open says why on the line under the row, in the same size and colour as a blocked page's line: `Type a web address, such as example.com or localhost:5173.` for words, or `Infinitary did not open 192.168.1.1, an address on a private network. …`, naming the host alone.
     A public website the field read as https that did not answer there reads `example.com did not answer over https. Over plain http, anyone on the network between can read or change the page.` with the same `Open over http` Button.
-- Point at, an IconButton after the address field, the card's own control and key (`AnnotationControls`, the same arrow glyph, ⇧⌘A), offered where a note has somewhere to leave from: a card docked beside the page or the Crewmate column.
+- Point at, an IconButton after the address field, the card's own control and key (`PointAtButton`, the same arrow glyph, ⇧⌘A), offered where a note has somewhere to leave from: a card docked beside the page or the Crewmate column.
   While it is on, its two tools sit before it as in the picture viewer (`PictureViewer.prompt.md`): the box and the freehand line, the chosen one pressed.
 - More, a small ghost Button, last in the row.
 
@@ -76,7 +76,7 @@ The foot line's caption reads `temporary · returning control shares this page`,
 `Return control` hands back with one press, without another confirmation or Keep control button.
 While the captain holds a crewmate's browser, a violet row under the chrome shows `Returning control lets the crewmate read and use this browser, including signed-in pages.` in `--text-sm --fg-1`, wrapping at narrow widths.
 Below it, a browser in the kept profile (a crewmate's sign-in request) asks the site's rule for later tasks on one wrapping line in `--text-xs --fg-2`: the legend `Your aurora.example sign-in stays on this computer. Later tasks:`, naming the whole site the sign-in is kept under (`aurora.example` for a page at `login.aurora.example`), then two radios, `Use it without asking` (first, and checked for a site not yet listed) and `Ask me each time`, `--space-3` apart, each radio in `--accent` and `--space-1` from its words, the chosen one's words in `--fg-1`.
-A site the computer the browser runs on already lists starts at its rule there, and a small ghost `Manage` button follows, which opens Signed-in sites in Settings → Secrets, or Website sign-ins in Settings → General where the Secrets tab is not offered.
+A site the computer the browser runs on already lists starts at its rule there, and a small ghost `Manage` button follows, which opens Signed-in sites in Settings → Secrets.
 Outside the kept profile the notice is at least as tall as the browser toolbar and site permission row, growing if the text wraps.
 A browser outside the kept profile asks nothing about saved sign-ins: what the captain signs in to there goes when the browser stops.
 A failed or unsupported save says why under the foot line even if control returned successfully.
@@ -126,8 +126,20 @@ It reads `127.0.0.1:52011 asks to use your camera.`, `… your microphone.`, `�
 A passkey the site asks for in Chrome, with the captain's window on the computer Chrome runs on, takes the same row with `Use passkey` (primary) and `Not now` (secondary), and the words `site asks for a passkey. Using it brings Chrome's window onto your screen.`; Use passkey brings Chrome's window to the front for the system's own prompt, and the row then reads `site asks for a passkey. Chrome shows its prompt in its own window.` with one primary Button, `Show Chrome window`.
 Chrome's window goes back when the site has its answer.
 Anywhere else, a passkey request ends at once and one line under the chrome tells the captain why, in the 32 px notice style of "From a card": `site asked for a passkey. This browser has no passkeys, so it told the site none is available. Look on the page for a password or a code.`, or, away from Chrome's computer, `… Chrome shows a passkey only on the computer it runs on, so it told the site none is available. …`.
+The same line tells the captain holding the page that the browser refused a page's move to another app, such as a sign-in's desktop authenticator: `site tried to open another app, which this browser never does. Sign in another way, such as a code.` It shows while that site is on the page, gives way to the next ask, and goes at Return control.
 That line goes when control changes hands.
 While the crewmate drives, nothing shows: every ask is answered no.
+
+**A page's dialog.**
+While the captain has control, a page's `alert`, `confirm` or `prompt` waits over the page's picture for the captain's answer, as in a person's browser (the app's `docs/task-browser.md`, "A page's dialog").
+A scrim of `--bg-0` at 60% covers the page's area, which takes no press while it shows, and keeps the picture in sight under it; Return control stays usable and answers the dialog Cancel.
+On it, `--space-4` from the top, sits a panel `5 × --space-9` wide at most: `--bg-2`, a `--line-2` hairline, `--radius-l`, `--shadow-2`, `--space-5` inside and `--space-3` between its parts.
+It reads `127.0.0.1:52011 says` in `--text-md` at weight 500, then the page's message in `--text-sm --fg-1` with its own line breaks, scrolling inside the panel when long; a prompt adds an Input labelled `Your answer` holding the page's own filled-in answer.
+Its foot, at the end, holds `Cancel` (ghost, with its `Esc` key) and `OK` (primary), `--space-2` apart; an alert has `OK` alone.
+Enter is OK and Escape is Cancel; the panel takes focus from the page (the prompt's field, else OK) and gives it back to the page when it goes.
+An answer the page no longer waits for says why in one `--text-sm --fg-2` status line above the buttons (`The page no longer shows that dialog.`).
+While a dialog waits, a press on the picture does nothing, and a key or input the page cannot take is refused in words (`Answer the page's dialog first.`).
+While the crewmate drives, nothing shows: the page's dialog is answered Cancel and the crewmate is told.
 
 **A move the browser refused.**
 The browser never sends a form twice, so Reload on a page that answers a form that was sent - a payment's confirmation or its error - is refused rather than sent again.
@@ -142,14 +154,10 @@ When a crewmate asks for help on a site the computer lists and its browser may n
 That click opens the page in the kept profile, signed in, hands it back to the crewmate, and opens this view, where the row reads `the crewmate is driving · fresh look at the page`; the captain never takes control and types nothing.
 `Sign in myself` is the ordinary handoff above.
 
-Settings → Secrets lists them last, under the micro label `SIGNED-IN SITES`, after Protected secrets, in every storage state (`components/secrets/SecretsTab`, "Signed-in sites").
-Where the window offers no Secrets tab - a build without protected storage, or a computer that controls another - Settings → General lists them instead, after Sharing.
-One `--text-sm --fg-2` line leads: "Sites you signed in to in a task's browser.
-Each computer keeps its own in its own browser profile.
-For each site, later tasks use it without asking or ask you each time."
-In Secrets it goes on: "They stay in that computer's browser profile, not in protected storage."
+Settings → Secrets lists them last, under the micro label `SIGNED-IN SITES`, after Protected secrets, in every storage state and on every window (`components/secrets/SecretsTab`, "Signed-in sites"); a build without protected storage offers the tab for them alone.
+One `--text-sm --fg-2` line leads: "They stay in that computer's browser profile, not in protected storage."
 With other computers, each computer's list has its own `--text-xs --fg-2` heading, `On this computer` first, then `On Mac mini`; a computer that could not be asked shows one `--text-sm --fg-3` line saying so in place of its list.
-Each list is one box (`--bg-1`, `--line-1` hairline, `--radius-m`) with a row per site, `--space-3` by `--space-4`, a `--line-1` hairline between rows: the site in mono `--text-sm` `--fg-1`, then when the captain signed in there - `signed in today`, `signed in yesterday` or the day, `signed in Oct 4` - in `--text-xs` `--fg-3`, then `Later tasks` in `--text-xs --fg-2` with a select of `Ask me each time` and `Use it without asking` (`--bg-2`, `--line-2`, `--radius-s`, `--space-1` by `--space-2`), and a small secondary Button `Remove`.
+Each list uses the Protected secrets list styling, a row per site: the site in mono `--text-sm` `--fg-1`, then when the captain signed in there - `signed in today`, `signed in yesterday` or the day, `signed in Oct 4` - in `--text-xs` `--fg-3`, and the site's rule at the end; opening the row offers `Later tasks` in `--text-xs --fg-2` with a select of `Ask me each time` and `Use it without asking` (`--bg-2`, `--line-2`, `--radius-s`, `--space-1` by `--space-2`), and a small secondary Button `Remove`.
 Below the lists, `--text-xs --fg-3`: "A rule applies to tasks across all projects on that computer.
 Use it without asking never covers a payment or a final submission; Remove signs the site out there."
 Changing a rule to `Ask me each time` leaves a browser already using the site signed in; Remove takes the row away at once and signs that computer's kept profile out of the site, every task browser using it with it; there is no undo, and signing in again adds it anew.

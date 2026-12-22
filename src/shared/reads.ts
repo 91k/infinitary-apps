@@ -1,6 +1,10 @@
 import { z } from "zod";
-import { TASK_KEYS_PER_READ } from "./channels/tasks";
-import type { CrewLive, CrewTranscript } from "./crewTranscript";
+import {
+  type CrewLive,
+  type CrewTranscript,
+  type CrewTranscriptRead,
+  transcriptAfter,
+} from "./crewTranscript";
 import type { FmEvent } from "./events";
 import { changesFeed } from "./feed";
 import type { CoreInvokeChannel, CorePushChannel, InvokeRequest, InvokeResponse } from "./ipc";
@@ -17,8 +21,17 @@ import {
 import { panelSettingNamesSchema } from "./panelSettingNames";
 import { RESOURCE_DEMAND_RENEW_MS } from "./resources";
 import { sameSqlAnswer, sqlQuerySchema } from "./sql";
-import { applyTaskBoardDelta, type TaskBoard, type TaskBoardDelta } from "./tasks";
+import {
+  applyTaskBoardDelta,
+  boardDeltaMovesRecord,
+  responseMovesRecord,
+  TASK_KEYS_PER_READ,
+  type TaskBoard,
+  type TaskBoardDelta,
+  type TaskDetail,
+} from "./tasks";
 import { usageQuerySchema, usageTaskCostsQuerySchema, usageTasksQuerySchema } from "./usage";
+import { usageWrappedQuerySchema, WRAPPED_POLL_MS } from "./usageWrapped";
 
 /**
  * The read catalog (v0 in phase 1 of the UI plugin system, docs/ui-plugins.md;
@@ -44,8 +57,18 @@ import { usageQuerySchema, usageTaskCostsQuerySchema, usageTasksQuerySchema } fr
  */
 
 export type ReadInvalidation<A> = {
-  events?: (event: FmEvent, args: A) => boolean;
+  /** `held` is the value the readers hold, undefined until the first read lands. */
+  events?: (event: FmEvent, args: A, held?: unknown) => boolean;
   pushes?: readonly Exclude<CorePushChannel, "inf:event">[];
+  /**
+   * A push that re-runs the read only when `moves` says its payload may
+   * move the value the readers hold; `held` is undefined until the first
+   * read lands, and `moves` then decides with nothing held.
+   */
+  pushesWhen?: readonly {
+    channel: Exclude<CorePushChannel, "inf:event">;
+    moves: (payload: unknown, args: A, held: unknown) => boolean;
+  }[];
   /**
    * A push whose payload IS this read's value: the host hands it to every
    * subscriber as it arrives instead of re-reading (no second coalescing
@@ -78,12 +101,15 @@ export type ReadInvalidation<A> = {
 
 /**
  * What the HOST adds to a read on a plugin's behalf, from the plugin's
- * manifest - never from the subscriber, whose args are strict. Today one
- * grant: the views a plugin may query (`capabilities.sql`, or a personal
- * manifest's `sql`). A read that takes no grant ignores it.
+ * manifest - never from the subscriber, whose args are strict: the views a
+ * plugin may query (`capabilities.sql`, or a personal manifest's `sql`), and
+ * `panel`, which every frame but the app's own carries (`FrameSubscriptions`),
+ * so its feed and task record name each Claude account without its sign-in
+ * email (`panelReadSchema`). A read that takes no grant ignores it.
  */
 export type ReadGrant = {
   sql?: readonly string[];
+  panel?: true;
 };
 
 /**
@@ -103,8 +129,27 @@ export type ReadEntry<C extends CoreInvokeChannel, A extends z.ZodType> = {
   channel: C;
   /** What a subscriber may pass; strict, so a stray key is a refusal. */
   args: A;
-  toRequest: (args: z.infer<A>, grant: ReadGrant) => InvokeRequest<C>;
+  /** `held` is what `held.of` read from the value the reader holds, on a re-read. */
+  toRequest: (args: z.infer<A>, grant: ReadGrant, held?: string) => InvokeRequest<C>;
   invalidate: ReadInvalidation<z.infer<A>>;
+  /**
+   * A read whose channel can answer in terms of the value its reader holds:
+   * each re-read names that value's revision (`of`), and `after` reads the
+   * answer against it - the held value itself when it still stands, which
+   * is not delivered again, the new value, or null when the answer does not
+   * fit it, so the next read goes without a revision. A value that did not
+   * move never crosses whole, and one that moved crosses only what moved.
+   */
+  held?: {
+    of: (current: unknown) => string;
+    after: (current: unknown, answer: unknown) => unknown;
+  };
+  /**
+   * Readers of the same request share one run and one held value, as a
+   * pushed read's readers do: its invalidations keep that value current for
+   * each of them, so a second reader adds no read of its own.
+   */
+  shared?: true;
   /**
    * Readers that ask for less of a pushed value share one value with the
    * readers that ask for all of it: it is read with `args` while every
@@ -345,7 +390,7 @@ export const readCatalog = {
     invalidate: { pollMs: 60_000 },
     // i18n-exempt: served only to the first mate, as the read's description (src/core/pi/appReads.ts).
     description:
-      "The host the usage report sends every model's work to, from a company's Claude Code reporting setup; claudeOnly when only Claude's own records go there, such as a setup over gRPC; null when no host is known, which includes Claude's own client reporting straight to a company setup this app cannot read; connection is the host of the reporting connection the person added in Settings → Intelligence, which gets the same work too; connectionRefusal is why that connection's last send did not get through (unreachable, secure-connection or refused), until a send does or the person saves it again.",
+      "The host the usage report sends every model's work to, from a company's Claude Code reporting setup; claudeOnly, set only by older builds, when only Claude's own records go there; null when no host is known, which includes Claude's own client reporting straight to a company setup this app cannot read; connection is the host of the reporting connection the person added in Settings → Intelligence, which gets the same work too; connectionRefusal is why that connection's last send did not get through (unreachable, secure-connection or refused), until a send does or the person saves it again.",
   }),
   "usage.tasks": entry({
     channel: "inf:usage:tasks",
@@ -357,7 +402,7 @@ export const readCatalog = {
       pushes: ["inf:tasks", "inf:tasks:delta"],
     },
     description:
-      "The newest tasks with recorded usage by period and kind of work, and their count.",
+      "Tasks with recorded usage by period and kind of work, ordered by creation time or estimated cost, and their count.",
   }),
   "usage.taskCosts": entry({
     channel: "inf:usage:task-costs",
@@ -371,6 +416,21 @@ export const readCatalog = {
     // i18n-exempt: served only to the first mate, as the read's description (src/core/pi/appReads.ts).
     description:
       "Each task finished in a period, and in the week before it, with what it and its reviews spent in tokens and estimated dollars.",
+  }),
+  // Usage's Wrapped numbers also count answered cards and merged changes,
+  // so a card's answer re-reads them too.
+  "usage.wrapped": entry({
+    channel: "inf:usage:wrapped",
+    args: usageWrappedQuerySchema,
+    toRequest: (args) => [args],
+    // Read on open and on a period change, then slowly: it scans the period's
+    // ledger records and resolved cards (tests/helpers/statementWalks.ts), too
+    // much to repeat after every response, and a picture to post needs no
+    // up-to-the-minute count.
+    invalidate: { pollMs: WRAPPED_POLL_MS },
+    // i18n-exempt: served only to the first mate, as the read's description (src/core/pi/appReads.ts).
+    description:
+      "What the crew did over a period (this year, the last 30 days or all time), counts and measures only: tasks finished, changes merged, decisions the captain made and how many kept or changed the recommended choice, the weekday with most tasks finished, each model's whole-percent share of crew time, tokens, the estimated dollars Usage shows, estimated crew time, the most tasks working at once, the longest run of days with a finished task, and tasks finished each day. A number with nothing recorded is absent.",
   }),
   // The captain's own panels, as the app has them mounted right now
   // (talk-to-personalize Step 5). Observe's Panels group: not a session -
@@ -395,7 +455,7 @@ export const readCatalog = {
   "feed.recent": entry({
     channel: "inf:feed:recent",
     args: noArgs,
-    toRequest: () => [],
+    toRequest: (_args, grant) => (grant.panel ? [{ panel: true }] : []),
     invalidate: { events: changesFeed },
     description: "The persisted activity feed, oldest first.",
   }),
@@ -456,8 +516,8 @@ export const readCatalog = {
         if (held.seq !== read.seq) return held.seq > read.seq;
         return held.closedLeftOut === undefined || read.closedLeftOut !== undefined;
       },
-      // Above the measured trigger the core pushes what changed (P5); the
-      // executor folds it onto the board it holds, and a gap re-reads.
+      // After the first push the core pushes what changed; the executor
+      // folds it onto the board it holds, and a gap re-reads.
       deltaFromPush: {
         channel: "inf:tasks:delta",
         apply: (current, delta) =>
@@ -470,19 +530,32 @@ export const readCatalog = {
   "tasks.detail": entry({
     channel: "inf:tasks:detail",
     args: taskArgs,
-    toRequest: (args) => [args.id],
+    toRequest: (args, grant) => (grant.panel ? [args.id, { panel: true }] : [args.id]),
+    // A shown record has two readers, the record card and its body's frame.
+    shared: true,
     invalidate: {
       presentation: true,
       // A card closing or leaving changes the record's Cards row too.
-      pushes: ["inf:tasks", "inf:tasks:delta", "inf:cards"],
+      pushes: ["inf:tasks", "inf:cards"],
+      // Most board changes are other tasks'; a record re-reads on those
+      // that touch a row it names (`boardDeltaMovesRecord`).
+      pushesWhen: [
+        {
+          channel: "inf:tasks:delta",
+          moves: (delta, args, held) =>
+            boardDeltaMovesRecord(delta as TaskBoardDelta, args.id, held as TaskDetail | undefined),
+        },
+      ],
       // Its own browser's fact moves on every command the crewmate runs,
       // and so does its Now line, which a card's thread shows while the
-      // crewmate works on the captain's reply (INF-990 friction 3).
-      events: (event, args) =>
+      // crewmate works on the captain's reply (INF-990 friction 3). Its
+      // family spend moves on a model response of a task under it, and
+      // every crewmate's model request ends a turn (`responseMovesRecord`).
+      events: (event, args, held) =>
         event.type === "personalized" ||
         event.type === "repo_configured" ||
-        event.type === "turn_end" ||
-        (event.type === "tool_end" && event.usage !== undefined) ||
+        ((event.type === "turn_end" || (event.type === "tool_end" && event.usage !== undefined)) &&
+          responseMovesRecord(event.taskId, args.id, held as TaskDetail | undefined)) ||
         ((event.type === "task_changed" ||
           event.type === "task_event" ||
           event.type === "task_browser" ||
@@ -495,12 +568,21 @@ export const readCatalog = {
   // The task card's Crewmate tab (docs/task-card-tabs.md, "The Crewmate
   // tab"): the crewmate's sessions as a transcript, re-read when the task
   // or its crewmate's calls move, and each second while it shows, since a
-  // call's result lands in the session after the call's own event. An
-  // answer whose sessions and record did not move is not delivered again.
+  // call's result lands in the session after the call's own event. A
+  // re-read names the revision it holds, so an answer whose sessions and
+  // record did not move carries no lines and is not delivered again, and
+  // one that moved carries only the lines from the first that differs; a
+  // home without those answers sends the whole transcript, which
+  // `sameValue` drops when it did not move.
   "tasks.crewmate": entry({
     channel: "inf:tasks:crewmate",
     args: taskArgs,
-    toRequest: (args) => [args.id],
+    toRequest: (args, _grant, held) => (held === undefined ? [args.id] : [args.id, held]),
+    held: {
+      of: (current) => (current as CrewTranscript).revision,
+      after: (current, answer) =>
+        transcriptAfter(current as CrewTranscript, answer as CrewTranscriptRead),
+    },
     invalidate: {
       events: (event, args) => CREWMATE_EVENTS.has(event.type) && taskIdOf(event) === args.id,
       pollMs: 1_000,

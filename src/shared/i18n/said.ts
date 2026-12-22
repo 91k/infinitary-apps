@@ -48,6 +48,7 @@ type FillsOf<N extends MessageName, Part> = {
 type Args<N extends MessageName, Part> = InputOf<N> extends undefined ? [] : [FillsOf<N, Part>];
 
 /** A fact naming a catalog message, its fills checked against the message's own blanks. */
+/* @__NO_SIDE_EFFECTS__ */
 export function said<N extends MessageName>(m: N, ...args: Args<N, SaidPart>): Said {
   const [a] = args as [Said["a"]?];
   return a && Object.keys(a).length ? { m, a } : { m };
@@ -101,6 +102,7 @@ export function saidWords(byLanguage: Readonly<Record<string, string>>): Said {
 }
 
 /** A message to fill another fact's blank with: filled only with strings, counts and times. */
+/* @__NO_SIDE_EFFECTS__ */
 export function saidPart<N extends MessageName>(m: N, ...args: Args<N, never>): SaidPart {
   const [a] = args as [SaidPart["a"]?];
   return a && Object.keys(a).length ? { m, a } : { m };
@@ -141,7 +143,14 @@ export function wordSaid(fact: Said | SaidPart): string | undefined {
   return word(input);
 }
 
-/** A fact's English, the sentence saved beside it. */
+/**
+ * A fact's English, the sentence saved beside it. The annotation, here and
+ * on `said` and `saidPart`, tells the bundler a call has no effect outside its
+ * answer (the language it switches is put back), so a constant worded at load
+ * that a bundle never reads, as in the preload, leaves the whole message
+ * catalog out of that bundle.
+ */
+/* @__NO_SIDE_EFFECTS__ */
 export function englishOf(fact: Said): string {
   return inLanguage(SOURCE_LANGUAGE, () => wordSaid(fact)) ?? "";
 }
@@ -263,18 +272,26 @@ const CARD_WORDS = new RegExp(`${CARD_WORDS_MARK}="([^"]*)"`);
 const cardWordsSchema = z.array(z.strictObject({ text: z.string(), said: saidSchema }));
 
 /**
+ * The fact a card's saved title or button label was worded from, when its
+ * body carries one for those words (`cardWordsMark`).
+ */
+export function cardTextSaid(text: string, body: string | undefined): Said | undefined {
+  const raw = body?.includes(CARD_WORDS_MARK) ? CARD_WORDS.exec(body)?.[1] : undefined;
+  if (raw === undefined) return undefined;
+  try {
+    const parsed = cardWordsSchema.safeParse(JSON.parse(unescapeHtml(raw)));
+    return parsed.success ? parsed.data.find((entry) => entry.text === text)?.said : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * A card's saved title or button label in the process's language, when its
- * body carries the fact it was saved from (`cardWordsMark`); otherwise, or
+ * body carries the fact it was saved from (`cardTextSaid`); otherwise, or
  * when this catalog cannot word that fact, the words as saved.
  */
 export function wordedCardText(text: string, body: string | undefined): string {
-  const raw = body?.includes(CARD_WORDS_MARK) ? CARD_WORDS.exec(body)?.[1] : undefined;
-  if (raw === undefined) return text;
-  try {
-    const parsed = cardWordsSchema.safeParse(JSON.parse(unescapeHtml(raw)));
-    const line = parsed.success ? parsed.data.find((entry) => entry.text === text) : undefined;
-    return line ? wordedLine(line) : text;
-  } catch {
-    return text;
-  }
+  const said = cardTextSaid(text, body);
+  return said ? wordedLine({ text, said }) : text;
 }

@@ -18,7 +18,8 @@ Only the pull request's author can accept, and a new version of the agreement as
 
 Material that is not your own work goes in a separate submission (section 3 of the agreement): keep the copyright and license information it came with, and in the pull request's description write "Submission containing materials of a third party:" followed by the third party's name and any licenses or other restrictions you know of.
 
-Each run of the project's checks on an outside pull request is approved before it starts, by a maintainer, or by the maintainers' crew under the maintainer's standing direction for an author whose checks a maintainer already let run here and a change that leaves the check files alone, and every one of them runs on GitHub's machines; how an outside pull request is checked and merged is in `docs/public-ci.md`, "Outside contributors".
+The maintainers' crew reviews an outside pull request only when it answers an issue labeled `accepted` or `pr-welcome`, or fixes a problem the crew confirms on `main`, so open an issue first for anything else.
+The project's checks run on an outside pull request only after the crew has read the change and a maintainer has approved its runs, for each new version, and every one of them runs on GitHub's machines; how an outside pull request is checked and merged is in `docs/public-ci.md`, "Outside contributors".
 A pull request adds a release note under `release-notes/changes/` when people using the app will notice the change, or an exclusion with a reason when they will not; a note for a feature, improvement or removal also names the docs site pages the pull request updated in `docsSite`, or says why none needs to in `noDocsSite`. The release-note check fails until it has them (`docs/release-notes.md`).
 
 ## Infinitary's Careful review
@@ -37,15 +38,16 @@ An issue opened from a form or with `/feedback`, and a new pull request from you
 
 The answer says what happens next, with a label:
 
-- `accepted`: the project takes it on. A problem is reproduced before it is fixed, so it is accepted only once the maintainers' crew has made it happen on the version named in the answer; until then its first answer says it was read and keeps `needs triage`. An idea that rests on a number, such as lower cost or fewer tokens, is measured first: its first answer asks you what you measured and on what, unless you already said, and it is accepted only once the maintainers' crew has reproduced that measurement on the project's own records and the maintainers chose to build on it. If the maintainers later stop the work without shipping it, a new answer says so and closes the issue as declined.
+- `accepted`: the project takes it on. A problem is reproduced before it is fixed, so it is accepted only once the maintainers' crew has made it happen on the version named in the answer; until then its first answer says it was read and keeps `needs triage`. An idea that rests on a number, such as lower cost or fewer tokens, is measured first: its first answer asks you what you measured and on what, unless you already said, and it is accepted only once the maintainers' crew has reproduced that measurement on the project's own records and the maintainers chose to build on it. If the maintainers later stop the work without shipping it, a new answer says so, takes `accepted` off and closes the issue as declined.
 - `released`: the release named in the answer holds the work, and the answer thanks you and closes the issue if it is still open.
+- `pr-welcome`: the maintainers will not plan the issue themselves, but a pull request for it is welcome; the issue stays open.
 - `waiting on author`: the answer asks you for something, such as more detail, the steps for a problem that did not happen when the maintainers' crew tried it, or a change. Your reply, or a new version of your pull request, puts it back in line.
 - `duplicate`, declined or answered: the issue or pull request is closed, and the answer says why.
 
 A pull request also waits on you while its "Contributor License Agreement" or "PR raised with Infinitary's Careful review" check fails; each check's comment says what it needs.
 Once a maintainer approves its runs, a check that fails on your version labels it `waiting on author` with one automatic comment linking each failed check's log; the comment says when `main` is failing too, so a failure may not be yours. A new push, or a rerun that passes, puts it back in line.
 When every check that failed also fails on `main`, the comment says so and nothing waits on you: a maintainer can run them again once `main` passes.
-Leave "Allow edits by maintainers" on: once your pull request is accepted and every check passed, the maintainers' crew may bring it up to date with `main` on your own branch, so it still merges as yours. The crew does this only when the update leaves your change's behavior as it was, says what it changed in a comment first, and the "PR raised with Infinitary's Careful review" check reads that comment, so you need not raise the update again. Anything more comes back to you as a request.
+Leave "Allow edits by maintainers" on: the crew reviews a pull request only when it is on, and once your pull request is accepted, the maintainers' crew may bring it up to date with `main` on your own branch, so it still merges as yours. The crew does this only when the update leaves your change's behavior as it was, says what it changed in a comment first, and the "PR raised with Infinitary's Careful review" check reads that comment, so you need not raise the update again. Anything more comes back to you as a request.
 Once a maintainer approves your pull request, it may wait for the project's next batch of changes: you see the approving review at once, the batch's own pull request links yours, and yours reads merged once that batch merges, with your commits on `main` unchanged under a merge commit. A push after the approval leaves the approved commits in the batch and the newer ones in your pull request for a new review.
 Something that waits on you gets one reminder after 14 days, and closes 14 days after that reminder; you are welcome to pick it up again in a new one that links the old.
 Each account without write access to the project may have at most 3 pull requests open at a time, drafts not counted, so please finish or close one before opening a fourth.
@@ -63,6 +65,14 @@ Each account without write access to the project may have at most 3 pull request
   Infinitary-authored new pull and merge requests share the completion card's saved story (`docs/forge.md`, "Saved change stories"): public GitHub and GitLab carry native attachments, while other description hosts carry text and keep media on the card.
   Plain branches and local-only changes keep the same story on their completion card; existing PRs that predate stories keep the five-heading format.
   Evidence files are never committed; release-note hero pictures remain part of the change.
+
+## Translations
+
+The maintainers' crew writes every catalog language for each change that adds or rewords English, in the app catalog and on the docs site (`docs/i18n.md`, "Translating").
+Native speakers are welcome to send corrections as pull requests touching only their language's lines (under `src/shared/i18n/messages/<tag>/` or `docs-site/src/content/docs/<tag>/`) and its glossary (`.claude/skills/infinitary-design/copy/glossary/<tag>.md`).
+When a correction changes a term in the glossary, update every place that uses that term in the same pull request so the wording stays consistent.
+A new language is welcome as one pull request once its issue is accepted: its catalog folder, its docs site pages and words, its phone strings and its glossary (`docs/i18n.md`, "Adding a language").
+The maintainers' crew keeps that pull request up to date with `main`, writing your language for whatever `main` added meanwhile, and writes it in every later change once it merges (`docs/outside-intake.md`, "Carrying it to the merge").
 
 ## Reporting a security issue
 

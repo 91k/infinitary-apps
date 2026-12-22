@@ -1,11 +1,16 @@
+import type { CutOff } from "@shared/authFailure";
 import { BATCH_CHECK, BATCH_STATUS_WORDS, BATCH_WAITING_WORDS } from "@shared/batches";
+import { threadWaitWords } from "@shared/threadWait";
 import { describe, expect, it } from "vitest";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { openInMemoryDatabase } from "../storage/db";
+import type { TaskRecord } from "../storage/taskRecords";
 import type { RunWatch } from "../storage/taskRecordTypes";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
-import { deriveWorkPosture } from "./workPosture";
+import type { TaskRuntime } from "./crewRuntime";
+import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
+import { deriveWorkPosture, WorkPostures } from "./workPosture";
 
 const base = {
   threadAwaitingAuthor: false,
@@ -359,6 +364,173 @@ describe("pending batch presentation", () => {
       expect(deriveWorkPosture({ ...marked, status: "done" }, () => base)).toEqual({
         state: "idle",
         reason: "inactive",
+      });
+    } finally {
+      fixture.db.close();
+    }
+  });
+});
+
+// A running task's wait carries when its background work started, as the first
+// mate's "running since" line reads it, so the record header can say so.
+describe("the wait facts of background work", () => {
+  const hostStart = Date.parse("2026-11-28T01:05:00Z");
+  const clientStart = Date.parse("2026-11-28T00:51:15Z");
+  function postures(runtime: Partial<TaskRuntime>, host: { running?: boolean }) {
+    const options = {
+      tasks: {
+        projectedFact: (_record: unknown, _key: symbol, read: () => unknown) => read(),
+        graph: { flagsOf: () => ({ blocked: false }) },
+      },
+      inbox: { stuck: () => false, outage: () => ({ failures: 0 }) },
+      hasRunningJobs: () => host.running === true,
+      oldestRunningJob: () =>
+        host.running ? { jobId: "j1", command: "pnpm test", startedAt: hostStart } : undefined,
+    } as unknown as CrewSupervisorOptions;
+    return new WorkPostures(options, {
+      now: () => Date.parse("2026-11-28T01:13:00Z"),
+      witnesses: () => ({}),
+      heldBy: () => undefined,
+      runtime: () =>
+        ({
+          turn: { busy: false },
+          session: { controlProfile: { backgroundWork: "host" } },
+          ...runtime,
+        }) as TaskRuntime,
+    } as never);
+  }
+  const active = (r: TaskRecord) => ({ ...r, status: "active" as const });
+
+  it("carries the client's start time while only the client reports background work", () => {
+    const fixture = record();
+    try {
+      const facts = postures({ clientJobs: 1, clientJobsSince: clientStart }, {}).workWaitFacts(
+        active(fixture.record),
+      );
+      expect(facts).toMatchObject({ job: true, jobSince: clientStart });
+    } finally {
+      fixture.db.close();
+    }
+  });
+  it("carries the earlier of the host's job and the client's work", () => {
+    const fixture = record();
+    try {
+      const facts = postures(
+        { clientJobs: 1, clientJobsSince: clientStart },
+        {
+          running: true,
+        },
+      ).workWaitFacts(active(fixture.record));
+      expect(facts).toMatchObject({ job: true, jobSince: clientStart });
+      const hostOnly = postures({}, { running: true }).workWaitFacts(active(fixture.record));
+      expect(hostOnly).toMatchObject({ job: true, jobSince: hostStart });
+    } finally {
+      fixture.db.close();
+    }
+  });
+  it("takes the host's job start when it began before the client's work", () => {
+    const fixture = record();
+    try {
+      const later = hostStart + 600_000;
+      const facts = postures(
+        { clientJobs: 1, clientJobsSince: later },
+        {
+          running: true,
+        },
+      ).workWaitFacts(active(fixture.record));
+      expect(facts).toMatchObject({ job: true, jobSince: hostStart });
+    } finally {
+      fixture.db.close();
+    }
+  });
+  it("ignores an earlier client start left over after its work ended while a host job runs", () => {
+    const fixture = record();
+    try {
+      const facts = postures(
+        { clientJobs: 0, clientJobsSince: clientStart },
+        {
+          running: true,
+        },
+      ).workWaitFacts(active(fixture.record));
+      expect(clientStart).toBeLessThan(hostStart);
+      expect(facts).toMatchObject({ job: true, jobSince: hostStart });
+    } finally {
+      fixture.db.close();
+    }
+  });
+  it("names no start when a client job runs but none of its time is known, or nothing runs", () => {
+    const fixture = record();
+    try {
+      const unknown = postures({ clientJobs: 1 }, {}).workWaitFacts(active(fixture.record));
+      expect(unknown.job).toBe(true);
+      expect("jobSince" in unknown).toBe(false);
+      const stale = postures({ clientJobs: 0, clientJobsSince: clientStart }, {}).workWaitFacts(
+        active(fixture.record),
+      );
+      expect(stale.job).toBe(false);
+      expect("jobSince" in stale).toBe(false);
+    } finally {
+      fixture.db.close();
+    }
+  });
+  it("names no start when no job runs", () => {
+    const fixture = record();
+    try {
+      const facts = postures({ clientJobs: 0 }, {}).workWaitFacts(active(fixture.record));
+      expect(facts.job).toBe(false);
+      expect("jobSince" in facts).toBe(false);
+    } finally {
+      fixture.db.close();
+    }
+  });
+});
+
+describe("a held model group's wait words", () => {
+  const now = Date.parse("2026-12-16T18:00:00Z");
+  const resetsAt = Date.parse("2026-12-20T18:00:00Z");
+  function heldOn(cutOff: CutOff) {
+    const options = {
+      tasks: {
+        projectedFact: (_record: unknown, _key: symbol, read: () => unknown) => read(),
+        graph: { flagsOf: () => ({ blocked: false }) },
+      },
+      inbox: { stuck: () => false, outage: () => ({ failures: 0 }) },
+      serveability: { providerName: () => "Antigravity" },
+    } as unknown as CrewSupervisorOptions;
+    return new WorkPostures(options, {
+      now: () => now,
+      witnesses: () => ({}),
+      heldBy: () => ({ account: "acct_agy", cutOff }),
+      runtime: () => undefined,
+    } as never);
+  }
+
+  // INF-11388 review: a spent group limit resets like the plan's allowance, so
+  // the thread names that reset, never usage credits.
+  it("names the group's reset, and keeps the credits words for a model hold with no group", () => {
+    const fixture = record();
+    try {
+      const active = { ...fixture.record, status: "active" as const };
+      const group = heldOn({
+        class: "no_headroom",
+        model: "claude-sonnet-5-5",
+        limit: "Claude and GPT models",
+        resetsAt,
+      }).workWaitFacts(active).hold;
+      expect(group).toEqual({ class: "no_headroom", provider: "Antigravity", resetsAt });
+      expect(threadWaitWords({ on: "account", hold: group }, "crewmate 3", now)).toContain(
+        "your Antigravity plan's allowance is used up and resets",
+      );
+      const credits = heldOn({
+        class: "no_headroom",
+        model: "claude-opus-5-5",
+        resetsAt,
+      }).workWaitFacts(active).hold;
+      expect(credits).toEqual({
+        class: "no_headroom",
+        provider: "Antigravity",
+        resetsAt,
+        model: "claude-opus-5-5",
       });
     } finally {
       fixture.db.close();

@@ -4,6 +4,7 @@ import { INTEGRATION_KIND_NAMES, INTEGRATIONS_SIGN_IN_HOST } from "@shared/integ
 import { z } from "zod";
 import type { GithubReadInput, GithubWriteInput } from "../../forge";
 import { type ApiDialect, apiDialectAt } from "../../forge/api";
+import { forgeSignInKey } from "../../forge/signIns";
 import type { IntegrationActionSpec, IntegrationBinding } from "../binding";
 import { forgeScope } from "../scopes";
 import { GITHUB_RELEASE_EVENTS, lookForReleases, RELEASE_PUBLISHED } from "./githubReleases";
@@ -17,7 +18,7 @@ import { GITHUB_RUN_EVENTS, lookForRuns, type MovedRepositories } from "./github
  * per-action approval owner. Project delivery keeps the forge's rules.
  */
 
-const GITHUB_ID = "github";
+export const GITHUB_ID = "github";
 
 /** The gateway's calls through the github.com sign-in, whoever asks. */
 export type GithubIntegrationGateway = {
@@ -172,6 +173,11 @@ export function githubIntegration(
   const moved: MovedRepositories = new Map();
   return {
     kind: "github",
+    one: {
+      // i18n-exempt: why the binding holds one connection, read by the contract test that keeps the several-accounts rule, never shown
+      why: "The forge keeps one sign-in for each host, which every project's fetch, push and pull requests there use, so a second account needs a sign-in of its own for each project first.",
+      until: "code-host-accounts",
+    },
     identity: { id, name },
     connections: () => {
       const health = options.signIns.stateOf(host);
@@ -179,6 +185,7 @@ export function githubIntegration(
       return [
         {
           id,
+          forgeSignIn: forgeSignInKey(host),
           account: options.signIns.loginOf(host),
           health,
           actions,

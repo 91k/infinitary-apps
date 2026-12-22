@@ -96,6 +96,9 @@ export async function firstmateClipDrawn(page: Page, clip: string): Promise<void
 export async function waitForFirstmateIdle(page: Page, timeout = 30_000): Promise<void> {
   // The canvas mounts reading idle before its first frame starts the opening
   // greet, so a label on a character that has drawn nothing is not an idle.
+  // A character that cannot be seen, behind a card, gives back its canvas's
+  // pixels on its first step (character/motion.ts, `releaseCanvas`): a
+  // 0-wide canvas has stepped, so its label is current.
   await expect
     .poll(
       () =>
@@ -107,9 +110,8 @@ export async function waitForFirstmateIdle(page: Page, timeout = 30_000): Promis
               const blank = document.createElement("canvas");
               blank.width = canvas.width;
               blank.height = canvas.height;
-              return canvas.toDataURL() === blank.toDataURL()
-                ? "undrawn"
-                : canvas.getAttribute("aria-label");
+              const drawn = canvas.toDataURL() !== blank.toDataURL();
+              return drawn || canvas.width === 0 ? canvas.getAttribute("aria-label") : "undrawn";
             }),
           ),
       { timeout, intervals: [100] },
@@ -158,6 +160,35 @@ export async function emberRing(page: Page): Promise<{ ember: number; ring: numb
       return !p.ember && d > 12 && d < 34;
     }).length;
     return { ember: embers.length, ring };
+  });
+}
+
+/**
+ * How many crewmates the stage paints ember, as painted: ember ink grouped by
+ * crewmate, ink within 70 css px of a group's first pixel being one crewmate.
+ * The ember rule is `emberRing`'s.
+ */
+export async function emberCrew(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const seeds: { x: number; y: number }[] = [];
+    for (const layer of ["far", "near"]) {
+      const canvas = document.querySelector<HTMLCanvasElement>(
+        `canvas[data-crew-layer="${layer}"]`,
+      );
+      const ctx = canvas?.getContext("2d");
+      if (!canvas || !ctx) throw new Error(`crew ${layer} layer missing`);
+      const scale = canvas.width / Math.max(1, canvas.clientWidth);
+      const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      for (let i = 0; i < data.length; i += 4) {
+        const [r = 0, g = 0, b = 0, a = 0] = [data[i], data[i + 1], data[i + 2], data[i + 3]];
+        if (a < 40 || !(r - b > 90 && r > g)) continue;
+        const p = i / 4;
+        const point = { x: (p % canvas.width) / scale, y: Math.floor(p / canvas.width) / scale };
+        if (!seeds.some((seed) => Math.hypot(seed.x - point.x, seed.y - point.y) < 70))
+          seeds.push(point);
+      }
+    }
+    return seeds.length;
   });
 }
 

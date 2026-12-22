@@ -4,6 +4,7 @@ import type { MachineLoginOutcome } from "@shared/accounts";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import { CLAUDE_FOLDER_FILE, MADE_LOGIN_FILE } from "../claude/claudeAuth";
 import { HOME_ADDRESSES_FILE, JoinedHome } from "../devices/joinedHome";
+import { DISPLAY_KEY_FILE, isDisplayKeyPart } from "../displayKey";
 import { HOME_ARRIVING_DIR } from "../homeMove/arriving";
 import { removeAll } from "../removeWhole";
 import { STANDBY_DIR } from "../standby/keeper";
@@ -16,7 +17,8 @@ import {
   stopInBackground,
 } from "./background";
 import { HomeRoute, ROUTE_FILE } from "./route";
-import { cancelTrialForRemoval, trialPathOf } from "./updateTrial";
+import { cancelTrialForRemoval, packageRoutePath, trialPathOf } from "./updateTrial";
+import { isWindowsCopy, removeCopyAfterExit, sweepWindowsCopies } from "./windowsCopy";
 import { WorkingCopies } from "./workingCopies";
 
 /**
@@ -86,11 +88,16 @@ const ALWAYS = [
   "pi-agent",
   "pi-base",
   "tasks",
+  // A closed task's working files kept apart; no home sends their removal order after this one lets go.
+  "kept-files",
   "bundles",
   "artifacts",
   "worktree-pool",
+  "worktree-seeds",
   "worktree-trash",
   "task-channel",
+  // The branches the home named for each task, which only this computer's git endpoint reads.
+  "task-branches",
   HOME_ARRIVING_DIR,
   "personal",
   STANDBY_DIR,
@@ -101,15 +108,17 @@ const CLONES = ["repos", "default-workspace"] as const;
 
 /**
  * What a finished removal also takes, beside the route the home's SSH
- * connection published: the logs, Electron's own files, and the
+ * connection published: the logs, the `logs/` folder's records, Electron's own files, the
+ * display's key with any part file a start left beside it (`isDisplayKeyPart`), and the
  * `launch-fact.json` protocol 9.0 kept, which nothing reads now. None of it
  * is the person's.
  */
 const LEFTOVERS = [
   "work.log",
   "service.log",
+  "logs",
   "chromium",
-  "display.auth",
+  DISPLAY_KEY_FILE,
   "launch-fact.json",
 ] as const;
 
@@ -202,7 +211,8 @@ export async function cleanUp(options: CleanUpOptions): Promise<CleanUpResult> {
   } catch {
     unremoved.push(join(dataDir, ROUTE_FILE));
   }
-  for (const name of LEFTOVERS) remove(join(dataDir, name));
+  for (const name of [...LEFTOVERS, ...namesIn(dataDir).filter(isDisplayKeyPart)])
+    remove(join(dataDir, name));
   // The agent, and the copy it starts, go only once the rest is gone: until
   // then its next run is what finishes the removal. Its file goes first, in
   // one step, so one that stays still has the copy it starts.
@@ -210,8 +220,27 @@ export async function cleanUp(options: CleanUpOptions): Promise<CleanUpResult> {
   const installed = readInstalled(dataDir);
   if (installed.service && finished())
     for (const file of serviceFiles(installed.service)) remove(file);
-  if (installed.app && finished()) {
+  const background = options.background;
+  const windowsCopies = background && "schtasks" in background ? background.copies : undefined;
+  if (
+    installed.app &&
+    finished() &&
+    windowsCopies &&
+    background &&
+    isWindowsCopy(windowsCopies, background.flavor, dataDir, installed.app)
+  ) {
+    // A Windows PC's own copies (docs/helper.md, "A Windows PC's own copy"):
+    // every one this folder keeps goes; Windows keeps the files of the one a
+    // program runs from, which goes once that program ended. Awaited: the
+    // PowerShell that starts the waiting script is this run's child, and
+    // ending the run's Task Scheduler entry below ends it before it started
+    // the script outside the entry.
+    sweepWindowsCopies(windowsCopies, background.flavor, dataDir, null);
+    if (existsSync(dirname(installed.app))) await removeCopyAfterExit(windowsCopies, installed.app);
+  } else if (installed.app && finished()) {
     remove(installed.app);
+    // What a kept AppImage saved to go back to its package goes with it.
+    remove(packageRoutePath(dataDir));
     try {
       if (readdirSync(dirname(installed.app)).length === 0) remove(dirname(installed.app));
     } catch {

@@ -1,8 +1,9 @@
 import { automationEventFilterSchema } from "@shared/automation";
 import { Type } from "typebox";
+import { seatTool } from "../axi/appToolWords";
 import { localTimeZone } from "../orchestrator/calendar";
 import { scheduleText } from "../orchestrator/scheduler";
-import { boundTool, stringEnum } from "../session/tools";
+import { boundTool, parseWithZodRefusal, stringEnum } from "../session/tools";
 import type { ScheduleRecord, ScheduleSpec } from "../storage/scheduleStore";
 
 /**
@@ -68,8 +69,8 @@ export function createScheduleTools(delegate: ScheduleDelegate) {
       return {
         text:
           record.state === "draft"
-            ? `Saved ${record.id} as a draft - ${scheduleText(record.spec)}. It runs only once turned on, which needs the captain: in Settings → Automation, or app_change automation-edit enable when asked. Cancel with cancel_schedule.`
-            : `Scheduled ${record.id} - ${scheduleText(record.spec)}. Cancel with cancel_schedule.`,
+            ? `Saved ${record.id} as a draft - ${scheduleText(record.spec)}. It runs only once turned on, which needs the captain: in Settings → Automation, or ${seatTool("app_change")} automation-edit enable when asked. Cancel with ${seatTool("cancel_schedule")}.`
+            : `Scheduled ${record.id} - ${scheduleText(record.spec)}. Cancel with ${seatTool("cancel_schedule")}.`,
       };
     },
   });
@@ -130,7 +131,11 @@ function specFrom(params: {
       integration,
       event,
       ...(params.event_filter
-        ? { filter: automationEventFilterSchema.parse(params.event_filter) }
+        ? {
+            filter: parseWithZodRefusal(automationEventFilterSchema, params.event_filter, {
+              prefix: "event_filter",
+            }),
+          }
         : {}),
       ...(params.event_waits_for?.trim() ? { waitsFor: params.event_waits_for.trim() } : {}),
     };

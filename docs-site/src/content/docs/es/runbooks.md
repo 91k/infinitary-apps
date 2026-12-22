@@ -1,5 +1,27 @@
 ---
-source: 5fd224ac58250390
+source:
+  start:
+    "363a59988a0fbe60"
+  "#where-runbooks-live":
+    "7581826fda5a4a25"
+  "#turn-a-runbook-on-or-off":
+    "4a743c64bda75e82"
+  "#the-built-in-runbooks":
+    "c2a98d4013104fb3"
+  "#read-a-runbook":
+    "24bd42779c54ae45"
+  "#make-your-own":
+    "e8f69a71c316a9d6"
+  "#make-a-built-in-runbook-yours":
+    "33383ed4e56637b8"
+  "#add-a-runbook-someone-shared":
+    "6959af2be494a9d1"
+  "#a-runbook-from-a-project":
+    "ce40ee6e52aa7420"
+  "#from-another-computer":
+    "c3b48cdcab31fb00"
+  "#use-the-keyboard":
+    "5a468dbc69944e02"
 title: Manuales
 description: La guía escrita que siguen tu primer oficial y tu tripulación para tipos de trabajo, y cómo activarla o desactivarla, leerla y crear o agregar la tuya.
 ---
@@ -16,10 +38,11 @@ Infinitary trae sus propios manuales, y puedes crear o agregar más.
 Abre **Configuración** y luego **Manuales**.
 También puedes buscar **Abrir Manuales** en la búsqueda de comandos.
 
-La sección tiene tres grupos:
+La sección tiene estos grupos:
 
 - **Incluidos** enumera los manuales que vienen con Infinitary.
 - **Tuyos** enumera los manuales que agregaste o hiciste con tu primer oficial.
+- **De tus proyectos** enumera los manuales que tus proyectos guardan en sus propios archivos, por proyecto, cuando alguno los tiene.
 - **Crea los tuyos** tiene **Tu carpeta de manuales** y ejemplos de lo que puedes pedir.
 
 Cada fila muestra el nombre de un manual, para qué sirve y su interruptor.
@@ -46,7 +69,7 @@ Seis empiezan desactivados hasta que los activas: **Batched pull requests**, **P
 - **Rigor levels**: lo que cada nivel pide de un cambio: **Rápido**, **Predeterminado** y **Cuidadoso**.
   Consulta [Cuidado](/es/tasks-and-crewmates/#rigor).
 - **Commit and PR naming**: cómo se nombran las confirmaciones, las solicitudes de incorporación de cambios y las ramas de trabajo.
-  Si está desactivado, y ningún manual tuyo las nombra, Infinitary no comprueba ningún nombre.
+  La tripulación sigue primero las instrucciones del proyecto y las indicaciones permanentes aplicables. El manual aporta valores predeterminados; los patrones de manuales anteriores no rechazan nombres.
 - **Programs**: para el trabajo que un script puede dividir, un tripulante escribe un script corto que anota cada parte como una tarea propia.
 - **Casual projects**: cómo configura tu primer oficial proyectos pequeños por diversión o para uso personal.
   Consulta [Lo que puedes pedir](/es/what-you-can-ask-for/#a-small-project-for-fun).
@@ -60,6 +83,7 @@ Seis empiezan desactivados hasta que los activas: **Batched pull requests**, **P
   Hace por sí mismo las correcciones claras, y te trae las dudosas como una elección.
 - **Outside work items**: cuando un trabajo responde a una incidencia, un ticket o una solicitud guardada fuera de Infinitary, una tarea propia responde a ese elemento y lo cierra cuando el trabajo se publica.
   Cada respuesta o cierre espera tu clic, salvo que lo hayas permitido.
+  También define qué puede proponer un tripulante que lee una incidencia y las opciones que te da su tarjeta, como **Dar la bienvenida a una solicitud de incorporación de cambios** en una idea: no se anota nada, y el tripulante pide responder, a la manera del proyecto, que una solicitud de incorporación de cambios es bienvenida.
   Consulta [Un paso que espera al trabajo](/es/tasks-and-crewmates/#a-step-that-waits-on-work).
 - **Heartbeat**: cuando un trabajo empieza a esperar sin nada que lo mencione, o tras un largo rato de calma, tu primer oficial revisa el trabajo en espera, lo hace avanzar o te pregunta una vez.
   Trae una automatización que puedes pausar en Configuración → **Automatización**, y desactivar el manual la quita.
@@ -70,6 +94,8 @@ Seis empiezan desactivados hasta que los activas: **Batched pull requests**, **P
 - **Moving secrets in**: cómo un tripulante pasa secretos de otra herramienta a **Secretos** sin que ningún agente vea un valor.
   Un tripulante solo lo lee durante ese traslado.
   Consulta [Secretos](/es/secrets/).
+- **Migrar desde kunchenguid/firstmate**: cómo tu primer oficial y un tripulante migran proyectos, trabajo en cola, preferencias fijas y archivos de secretos desde una carpeta de `kunchenguid/firstmate` a Infinitary sin modificar esa carpeta.
+  Consulta [Migrar desde kunchenguid/firstmate](/es/from-firstmate/).
 - **Feedback**: escribe `/feedback` y unas palabras en cualquier cuadro de mensaje, y un tripulante redacta una incidencia para el creador de Infinitary que tú lees y publicas.
   Lleva datos sobre la app y tu sistema, nunca tus nombres, rutas ni proyectos.
 - **Advanced architecture**: traza un mapa de las partes de un proyecto y de cómo se conectan, y muestra lo que un cambio mueve en ese mapa.
@@ -141,10 +167,22 @@ Un manual incluido que desactivó se queda desactivado hasta que lo vuelvas a ac
 
 Un manual de **Tuyos** que Infinitary no puede leer muestra por qué, sin interruptor, y no guía a nadie hasta que se corrija.
 
+## Un manual de un proyecto {#a-runbook-from-a-project}
+
+Un repositorio puede guardar manuales para su propio proyecto en su carpeta `.infinitary` (consulta [Archivos del proyecto](/es/project-files/#runbooks)).
+Cada uno aparece en **De tus proyectos**, con el repositorio y la versión de los que viene, y empieza desactivado.
+
+Al activarlo, primero te pregunta una tarjeta, como «¿Agregar Release?».
+Nombra el repositorio y la versión, a qué llega y cualquier manual incluido que desactiva para ese proyecto.
+**Agregar** lo activa; desde entonces guía a tu primer oficial, y solo a la tripulación de las tareas de ese proyecto.
+
+Un cambio en él que fusionaste con su tarjeta de fusión surte efecto por sí solo.
+Cualquier otro cambio aparece bajo el manual con cada archivo cambiado, **Antes** y **Después**, y **Aplicar**; la versión que agregaste sigue guiando hasta que aplicas el cambio.
+
 ## Desde otra computadora {#from-another-computer}
 
 En una computadora que controla a tu primer oficial desde otro lugar, los interruptores cambian los manuales donde vive tu primer oficial.
-**Ver** y **Abrir carpeta** solo funcionan en esa computadora, y la fila de la carpeta la nombra.
+**Ver** y **Abrir carpeta** muestran los archivos de esa computadora para que puedas leerlos en esta ventana sin modificarlos.
 Consulta [Tus otras computadoras](/es/your-other-computers/).
 
 ## Usar el teclado {#use-the-keyboard}

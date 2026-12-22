@@ -1,19 +1,28 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   appendFileSync,
   chmodSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
   type PathLike,
   readFileSync,
   rmSync,
+  statSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { HOME_MOVE_MANIFEST } from "@shared/homeMove";
 import {
   STANDBY_APPLY_ORDER,
+  STANDBY_DROP_ORDER,
   STANDBY_FULL_ORDER,
+  STANDBY_HELLO_ORDER,
+  STANDBY_LACKS_ORDER,
+  STANDBY_PACK_ORDER,
+  STANDBY_PIECE_ORDER,
+  type StandbyChange,
   type StandbyOrderChannel,
   type StandbyView,
 } from "@shared/standby";
@@ -23,12 +32,14 @@ import { recordDigest } from "../../../tests/helpers/recordDigest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { DeviceOutOfReachError } from "../connection/connection";
 import { createKeyIdentity } from "../devices/identity";
+import { PACK_BYTES, packBytes, sha256Of } from "../homeMove/packs";
+import { listRecord } from "../homeMove/record";
 import { openDatabase } from "../storage/db";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
 import { readStandbyState, STANDBY_COPY, STANDBY_DIR, StandbyKeeper } from "./keeper";
 import { StandbyPeers } from "./peers";
-import { StandbyStream, type StandbyStreamHost } from "./stream";
+import { STANDBY_TIMES_FILE, StandbyStream, type StandbyStreamHost } from "./stream";
 import {
   askTakeOver,
   phoneOffer,
@@ -55,11 +66,22 @@ import { TAKE_OVER_WORDS } from "./words";
  */
 const watching = vi.hoisted(() => ({ silent: null as string | null }));
 
+/**
+ * While `seen` is set, it hears each path the main thread measures. The
+ * record's thread (`LookThread`) loads its own `node:fs`, which this mock
+ * never reaches, so a walk there is never heard.
+ */
+const measuring = vi.hoisted(() => ({ seen: null as ((path: string) => void) | null }));
+
 vi.mock("node:fs", async (load) => {
   const actual = await load<typeof import("node:fs")>();
   const watch = ((path: PathLike, ...rest: unknown[]) =>
     Reflect.apply(actual.watch, actual, [watching.silent ?? path, ...rest])) as typeof actual.watch;
-  return { ...actual, watch };
+  const lstatSync = ((path: PathLike, ...rest: unknown[]) => {
+    measuring.seen?.(String(path));
+    return Reflect.apply(actual.lstatSync, actual, [path, ...rest]);
+  }) as typeof actual.lstatSync;
+  return { ...actual, watch, lstatSync };
 });
 
 /** Until the test ends, every watch the stream starts names nothing, so a change reaches it only through `rescan` or `flush`. */
@@ -78,6 +100,7 @@ const opened: { close: () => void }[] = [];
 afterEach(() => {
   for (const each of opened.splice(0).reverse()) each.close();
   watching.silent = null;
+  measuring.seen = null;
 });
 
 function home(): Home {
@@ -104,6 +127,25 @@ type Computer = {
   loseApplyAnswer?: boolean;
   /** Every order fails there with something other than being out of reach. */
   failing?: boolean;
+  /** Its version is from before `standby-copy-packs`. */
+  older?: boolean;
+  /** The first order is answered only once another is on its way, which only a window of several orders sends. */
+  holdFirst?: boolean;
+  /** Each order as the computer heard it. */
+  orders: { channel: string; args: unknown }[];
+  /** Orders on their way there now, each from the moment it is heard, and the most at once. */
+  inFlight: number;
+  mostInFlight: number;
+  /** Runs as each order reaches the computer, before it is answered. */
+  onOrder?: (channel: string) => void;
+  /**
+   * While set, each order heard waits here before the computer takes it, in
+   * the order heard, as on a link that carries one order after another; one
+   * still waiting once the computer is out of reach is lost.
+   */
+  gate?: Promise<void>;
+  /** Each order's channel in the order the computer took it. */
+  landed: string[];
 };
 
 function computer(id: string, addresses?: () => string[]): Computer {
@@ -113,6 +155,10 @@ function computer(id: string, addresses?: () => string[]): Computer {
     workDir,
     reach: true,
     asks: [],
+    orders: [],
+    inFlight: 0,
+    mostInFlight: 0,
+    landed: [],
     keeper: new StandbyKeeper({ workDir, log: () => {}, ...(addresses ? { addresses } : {}) }),
   };
 }
@@ -122,7 +168,7 @@ function stream(
   computers: Computer[],
   takeOver?: Pick<
     StandbyStreamHost,
-    "speaksTakeOver" | "homeFacts" | "nameOf" | "addressesChanged"
+    "speaksTakeOver" | "homeFacts" | "nameOf" | "addressesChanged" | "walkSliceMs" | "step"
   >,
 ) {
   const listeners = new Set<(deviceId: string) => void>();
@@ -145,10 +191,31 @@ function stream(
         there.asks.push(channel);
         if (there.failing) throw new Error("the computer could not answer");
         // As over the connection: the order and its answer cross as JSON.
-        const answer = await there.keeper.answer(
-          channel as StandbyOrderChannel,
-          JSON.parse(JSON.stringify(args)),
-        );
+        const order = JSON.parse(JSON.stringify(args));
+        there.orders.push({ channel, args: order });
+        there.inFlight += 1;
+        there.mostInFlight = Math.max(there.mostInFlight, there.inFlight);
+        let answer: unknown;
+        try {
+          there.onOrder?.(channel);
+          const gate = there.gate;
+          if (gate) {
+            await gate;
+            if (!there.reach) throw new DeviceOutOfReachError();
+          }
+          if (
+            there.holdFirst &&
+            channel !== STANDBY_HELLO_ORDER &&
+            channel !== STANDBY_LACKS_ORDER
+          ) {
+            there.holdFirst = false;
+            while (there.inFlight < 2) await new Promise((resolve) => setTimeout(resolve, 5));
+          }
+          there.landed.push(channel);
+          answer = await there.keeper.answer(channel as StandbyOrderChannel, order);
+        } finally {
+          there.inFlight -= 1;
+        }
         if (channel === STANDBY_APPLY_ORDER && there.loseApplyAnswer) {
           there.loseApplyAnswer = false;
           throw new Error("the answer was lost on the way back");
@@ -162,6 +229,7 @@ function stream(
     },
     inReach: (deviceId) => computers.find((each) => each.id === deviceId)?.reach ?? false,
     speaksCopy: (deviceId) => computers.find((each) => each.id === deviceId)?.reach ?? false,
+    speaksPacks: (deviceId) => !computers.find((each) => each.id === deviceId)?.older,
     onReach: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -484,7 +552,7 @@ describe("keeping a copy on other computers", () => {
     reach(one, false);
     await until(() => state("one")?.state === "away", "away");
     // More changed pages than the whole record holds.
-    const record = s.fullCopyBytes();
+    const record = await s.fullCopyBytes();
     let written = 0;
     while (written < record * 2 + 8 * 1024 * 1024) {
       at.knowledge.transaction(() => {
@@ -572,6 +640,474 @@ const facts = (at: Home) => ({
   homeNumber: 1,
 });
 
+/**
+ * A crew's folders as a record holds them: each task's conversation as JSON
+ * lines, a card body and an evidence note, a few KB to tens of KB each.
+ */
+function crewFolders(at: Home, tasks: number): number {
+  let files = 0;
+  for (let task = 0; task < tasks; task++) {
+    const folder = join(at.userData, "crewmates", `task-${task}`);
+    mkdirSync(join(folder, "card-bodies"), { recursive: true });
+    mkdirSync(join(folder, "evidence"), { recursive: true });
+    const lines: string[] = [];
+    for (let turn = 0; turn < 10 + (task % 40); turn++)
+      lines.push(
+        JSON.stringify({
+          type: turn % 2 ? "assistant" : "user",
+          turn,
+          text: `Turn ${turn} of task ${task}: read src/core/standby/stream.ts and ran the standby tests, ${turn * task} passed.`,
+        }),
+      );
+    writeFileSync(join(folder, "transcript.jsonl"), `${lines.join("\n")}\n`);
+    writeFileSync(join(folder, "card-bodies", "outcome.html"), `<p>Task ${task} is done.</p>`);
+    writeFileSync(join(folder, "evidence", "run.log"), `task ${task}: ok\n`.repeat(20 + task));
+    files += 3;
+  }
+  return files;
+}
+
+/** Each order of `channel` the computer heard, as it was asked. */
+function ordersOf(there: Computer, channel: string): Record<string, unknown>[] {
+  return there.orders
+    .filter((order) => order.channel === channel)
+    .map((order) => (order.args as Record<string, unknown>[])[0] as Record<string, unknown>);
+}
+
+/**
+ * INF-7300: starting to keep a copy, at every start of a home that names
+ * one, and a full copy's size before one was measured, listed the whole
+ * record in one turn. The same walk held a home for 32 s on a large record,
+ * and a computer that runs work drops a home that misses a 10 s ping. The
+ * listing, each look and that size read now walk the record on its own
+ * thread, never the main thread (docs/devices.md, "One numbered stream").
+ */
+describe("listing the record without holding the home", () => {
+  const FILES = 200;
+
+  /** `FILES` small files of one task, and their folder. */
+  function manyFiles(at: Home): string {
+    const dir = join(at.userData, "crewmates", "t1", "many");
+    mkdirSync(dir, { recursive: true });
+    for (let index = 0; index < FILES; index++)
+      writeFileSync(join(dir, `${index}.jsonl`), '{"line":1}\n');
+    return dir;
+  }
+
+  /** Every path in `dir` the main thread measures from now on. */
+  function measuredHere(dir: string): string[] {
+    const measured: string[] = [];
+    measuring.seen = (path) => {
+      if (path.startsWith(dir)) measured.push(path);
+    };
+    return measured;
+  }
+
+  it("starting to keep a copy lists the record, and looks it over, with the main thread measuring none of its files", async () => {
+    const at = home();
+    const dir = manyFiles(at);
+    const one = computer("one");
+    // Away while the record is listed: a full copy measures the record's
+    // files on the main thread, so one under way would be counted too.
+    one.reach = false;
+    // A watch that names a file has the main thread measure it.
+    unwatched();
+    const { s, state, reach } = stream(at, [one]);
+    s.start();
+    const measured = measuredHere(dir);
+    s.name("one", true);
+    // A look starts only once the first listing has ended.
+    await s.rescan();
+    expect(measured).toEqual([]);
+    reach(one, true);
+    await until(() => state("one")?.state === "in-sync", "in sync");
+    expect(recordDigest(copyOf(one))).toEqual(recordDigest(at.userData));
+  });
+
+  it("a home that starts with a copy named lists the record, and looks it over, with the main thread measuring none of its files", async () => {
+    const at = home();
+    const dir = manyFiles(at);
+    const one = computer("one");
+    unwatched();
+    const first = stream(at, [one]);
+    first.s.start();
+    first.s.name("one", true);
+    await until(() => first.state("one")?.state === "in-sync", "in sync");
+    await first.stop();
+    one.reach = false;
+    const again = stream(at, [one]);
+    const measured = measuredHere(dir);
+    again.s.start();
+    await again.s.rescan();
+    expect(measured).toEqual([]);
+    again.reach(one, true);
+    await until(() => again.state("one")?.state === "in-sync", "in sync again");
+  });
+
+  it("a full copy's size, before one was measured, is read with the main thread measuring none of the record's files", async () => {
+    const at = home();
+    const dir = manyFiles(at);
+    const { s } = stream(at, []);
+    const measured = measuredHere(dir);
+    const bytes = await s.fullCopyBytes();
+    expect(measured).toEqual([]);
+    measuring.seen = null;
+    expect(bytes).toBe(
+      listRecord(at.userData, null, { kinds: false }).reduce((sum, entry) => sum + entry.size, 0),
+    );
+  });
+
+  it("a look asked for while the record is still being listed sends nothing that did not change", async () => {
+    const at = home();
+    manyFiles(at);
+    const one = computer("one");
+    unwatched();
+    const { s, state } = stream(at, [one], { walkSliceMs: 0 });
+    s.start();
+    s.name("one", true);
+    await s.rescan();
+    s.flush();
+    await until(() => state("one")?.state === "in-sync", "in sync");
+    await s.rescan();
+    s.flush();
+    await until(() => state("one")?.state === "in-sync", "in sync after the look");
+    expect(one.asks.filter((ask) => ask === STANDBY_APPLY_ORDER)).toEqual([]);
+    writeFileSync(join(at.userData, "crewmates", "t1", "many", "0.jsonl"), '{"line":2}\n');
+    await s.rescan();
+    s.flush();
+    await until(() => state("one")?.state === "in-sync", "in sync after the change");
+    expect(one.asks.filter((ask) => ask === STANDBY_APPLY_ORDER)).toHaveLength(1);
+    expect(recordDigest(copyOf(one))).toEqual(recordDigest(at.userData));
+  });
+});
+
+// INF-13481's approved plan: "Keep the 60 s rhythm, starting the next look
+// only after the last one ends". A look over a large record took longer
+// than the minute between looks, so looks ran back to back.
+describe("the minute between looks over the record", () => {
+  it("starts the next look a minute after the last one ended, never while one runs", async () => {
+    const MINUTE = 60_000;
+    const at = home();
+    const one = computer("one");
+    // Away, so nothing asks it: only the stream's timer runs.
+    one.reach = false;
+    let looks = 0;
+    let endLook = () => {};
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const { s } = stream(at, [one], {
+        step: <T>(name: string, run: () => T): T => {
+          if (name !== "standby-rescan") return run();
+          looks += 1;
+          return new Promise<void>((resolve) => {
+            endLook = resolve;
+          }) as T;
+        },
+      });
+      s.start();
+      s.name("one", true);
+      await vi.advanceTimersByTimeAsync(MINUTE - 1);
+      expect(looks).toBe(0);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(looks).toBe(1);
+      // A look that runs three minutes holds the next one back.
+      await vi.advanceTimersByTimeAsync(3 * MINUTE);
+      expect(looks).toBe(1);
+      endLook();
+      await vi.advanceTimersByTimeAsync(MINUTE - 1);
+      expect(looks).toBe(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(looks).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("a full copy's files in packs", () => {
+  // docs/devices.md, "A full copy": the files a copy lacks cross many to an
+  // order and several orders at once, so a first copy of a record of many
+  // small files pays the round trip once for many files (INF-9988, part copy-packs).
+  it("a record of many small files crosses in a few packs on their way at once, and the copy compares equal", async () => {
+    const at = home();
+    const crew = crewFolders(at, 400);
+    // A long conversation crosses in compressed pieces of its own.
+    const long = join(at.userData, "crewmates", "task-0", "long.jsonl");
+    writeFileSync(long, '{"type":"assistant","text":"a long answer"}\n'.repeat(250_000));
+    const one = computer("one");
+    one.holdFirst = true;
+    const { s, state } = stream(at, [one]);
+    s.start();
+    s.name("one", true);
+    await until(() => state("one")?.state === "in-sync", "in sync");
+    expect(recordDigest(copyOf(one))).toEqual(recordDigest(at.userData));
+
+    const packs = ordersOf(one, STANDBY_PACK_ORDER);
+    const packed = packs.flatMap((order) => (order.files as { path: string }[] | undefined) ?? []);
+    // Every crew file lacking there crossed in a pack, and no order crossed alone per file.
+    expect(packed.filter((file) => file.path.startsWith("crewmates/task-")).length).toBe(crew);
+    expect(packs.filter((order) => order.files).length).toBeLessThan(crew / 100);
+    expect(ordersOf(one, STANDBY_PIECE_ORDER)).toEqual([]);
+    expect(one.mostInFlight).toBeGreaterThan(1);
+    const pieces = packs.filter((order) => order.piece);
+    expect(pieces.length).toBeGreaterThanOrEqual(Math.ceil(statSync(long).size / PACK_BYTES));
+    expect(pieces.every((order) => order.deflated)).toBe(true);
+    expect(pieces.reduce((sum, order) => sum + String(order.data).length, 0)).toBeLessThan(
+      statSync(long).size / 10,
+    );
+  });
+
+  it("a copy whose version is from before packs takes its full copy in pieces, and compares equal", async () => {
+    const at = home();
+    crewFolders(at, 20);
+    const one = computer("one");
+    one.older = true;
+    const { s, state } = stream(at, [one]);
+    s.start();
+    s.name("one", true);
+    await until(() => state("one")?.state === "in-sync", "in sync");
+    expect(recordDigest(copyOf(one))).toEqual(recordDigest(at.userData));
+    expect(ordersOf(one, STANDBY_PACK_ORDER)).toEqual([]);
+    expect(ordersOf(one, STANDBY_PIECE_ORDER).length).toBeGreaterThan(60);
+  });
+
+  it("a file written after the copy listed it crosses whole as it was read, under the hash the full copy names", async () => {
+    const at = home();
+    crewFolders(at, 5);
+    const transcript = join(at.userData, "crewmates", "task-3", "transcript.jsonl");
+    const one = computer("one");
+    unwatched();
+    one.onOrder = (channel) => {
+      if (channel !== STANDBY_LACKS_ORDER) return;
+      one.onOrder = undefined;
+      appendFileSync(transcript, '{"type":"user","text":"one more turn"}\n');
+    };
+    const { s, state } = stream(at, [one]);
+    s.start();
+    s.name("one", true);
+    await until(() => state("one")?.state === "in-sync", "in sync");
+    const now = readFileSync(transcript);
+    const sha256 = createHash("sha256").update(now).digest("hex");
+    const named = ordersOf(one, STANDBY_FULL_ORDER)
+      .flatMap((order) => order.files as { path: string; size: number; sha256: string }[])
+      .find((file) => file.path === "crewmates/task-3/transcript.jsonl");
+    expect(named).toEqual({ path: "crewmates/task-3/transcript.jsonl", size: now.length, sha256 });
+    expect(readFileSync(join(copyOf(one), "crewmates", "task-3", "transcript.jsonl"))).toEqual(now);
+    // The first full copy took: none was refused and taken again.
+    expect(one.asks.filter((ask) => ask === STANDBY_HELLO_ORDER)).toHaveLength(1);
+  });
+
+  it("a pack with one file not as its hash says is refused whole, and the copy keeps none of it", async () => {
+    const there = computer("one");
+    const first = Buffer.from('{"type":"user","text":"first"}\n');
+    const second = Buffer.from('{"type":"user","text":"second"}\n');
+    const files = [
+      { path: "crewmates/t1/a.jsonl", size: first.length, sha256: sha256Of(first) },
+      { path: "crewmates/t1/b.jsonl", size: second.length, sha256: sha256Of(second) },
+    ];
+    const altered = Buffer.concat([
+      first,
+      Buffer.from(second.toString().replace("second", "secont")),
+    ]);
+    await expect(
+      there.keeper.answer(STANDBY_PACK_ORDER, [{ files, ...(await packBytes(altered)) }]),
+    ).rejects.toThrow("crewmates/t1/b.jsonl did not arrive whole.");
+    const lacks = await there.keeper.answer(STANDBY_LACKS_ORDER, [{ files }]);
+    expect(lacks).toEqual({ lacks: [0, 1] });
+    const whole = Buffer.concat([first, second]);
+    expect(
+      await there.keeper.answer(STANDBY_PACK_ORDER, [{ files, ...(await packBytes(whole)) }]),
+    ).toEqual({ kept: 2 });
+    expect(await there.keeper.answer(STANDBY_LACKS_ORDER, [{ files }])).toEqual({ lacks: [] });
+  });
+
+  it("a pack's blob that a restart found cut short is read again and asked for, never put in the copy", async () => {
+    // A pack's blobs are not flushed to disk as they are written, so a power
+    // cut may leave one shorter than its name says (docs/devices.md, "A full copy").
+    const there = computer("one");
+    const bytes = Buffer.from('{"type":"assistant","text":"kept before the cut"}\n');
+    const files = [{ path: "crewmates/t1/a.jsonl", size: bytes.length, sha256: sha256Of(bytes) }];
+    await there.keeper.answer(STANDBY_PACK_ORDER, [{ files, ...(await packBytes(bytes)) }]);
+    const blob = join(there.workDir, STANDBY_DIR, "blobs", sha256Of(bytes));
+    writeFileSync(blob, bytes.subarray(0, 10));
+    const restarted = new StandbyKeeper({ workDir: there.workDir, log: () => {} });
+    expect(await restarted.answer(STANDBY_LACKS_ORDER, [{ files }])).toEqual({ lacks: [0] });
+    expect(existsSync(blob)).toBe(false);
+  });
+});
+
+describe("a full copy of a database larger than one read holds", () => {
+  // INF-13021: a home's firstmate.db of 3.4 GB failed every full copy with
+  // "Out of memory": SQLite holds no database over 2 GiB in one allocation,
+  // and Node reads no file over 2 GiB whole (docs/devices.md, "A full copy").
+  afterEach(() => vi.restoreAllMocks());
+
+  it("a database SQLite refuses to hold whole in memory still reaches the copy, in one full copy", async () => {
+    // SQLite refuses only past 2 GiB, more than a test writes on every change,
+    // so here it refuses every database, with the error it gave the home.
+    vi.spyOn(Database.prototype, "serialize").mockImplementation(() => {
+      throw new Error("Out of memory");
+    });
+    const at = home();
+    at.knowledge
+      .prepare("INSERT INTO notes (text) VALUES (?)")
+      .run("the captain keeps a copy on the Mac mini");
+    seedTask(at.tasks, { id: "task-1", title: "Task 1", status: "queued" });
+    const one = computer("one");
+    const { s, state } = stream(at, [one]);
+    s.start();
+    s.name("one", true);
+    await until(() => state("one")?.state === "in-sync", "in sync");
+    expect(recordDigest(copyOf(one))).toEqual(recordDigest(at.userData));
+    expect(one.asks.filter((ask) => ask === STANDBY_FULL_ORDER)).toHaveLength(1);
+  });
+
+  it("a database copied over many turns reaches the copy as of the change its full copy names, though the home saves meanwhile", async () => {
+    const at = home();
+    const note = at.knowledge.prepare("INSERT INTO notes (text) VALUES (?)");
+    // About 16 MB, so its copy takes several of the home's turns.
+    at.knowledge.transaction(() => {
+      for (let index = 0; index < 4_000; index++)
+        note.run(
+          `Note ${index}: ${"what the captain told the first mate about the project. ".repeat(70)}`,
+        );
+    })();
+    const pages = Number(at.knowledge.pragma("page_count", { simple: true }));
+    const pageSize = Number(at.knowledge.pragma("page_size", { simple: true }));
+    expect(pages * pageSize).toBeGreaterThan(3 * 4 * 1024 * 1024);
+    const meanwhile = "saved while the full copy was taken";
+    let saving = false;
+    let saved = 0;
+    const save = () => {
+      if (!saving) return;
+      note.run(meanwhile);
+      saved += 1;
+      setImmediate(save);
+    };
+    // From the turn the full copy starts copying a database until the copy is asked what it lacks.
+    const backup = Database.prototype.backup;
+    vi.spyOn(Database.prototype, "backup").mockImplementation(function (
+      this: Database.Database,
+      ...args: Parameters<Database.Database["backup"]>
+    ) {
+      if (!saving && saved === 0) {
+        saving = true;
+        setImmediate(save);
+      }
+      return backup.apply(this, args);
+    });
+    const one = computer("one");
+    let asFullCopy: { integrity: unknown; notes: number; meanwhile: number } | null = null;
+    one.onOrder = (channel) => {
+      if (channel === STANDBY_LACKS_ORDER) saving = false;
+      if (channel !== STANDBY_APPLY_ORDER || asFullCopy) return;
+      // The copy as its full copy left it, before the first change after it.
+      const read = join(scratchDir("infinitary-standby-full-read-"), "knowledge.db");
+      copyFileSync(join(copyOf(one), "knowledge", "knowledge.db"), read);
+      const db = new Database(read, { readonly: true });
+      try {
+        const count = (where: string, value: string) =>
+          db.prepare(`SELECT count(*) FROM notes WHERE ${where}`).pluck().get(value) as number;
+        asFullCopy = {
+          integrity: db.pragma("integrity_check", { simple: true }),
+          notes: count("text LIKE ?", "Note %"),
+          meanwhile: count("text = ?", meanwhile),
+        };
+      } finally {
+        db.close();
+      }
+    };
+    const { s, state } = stream(at, [one]);
+    s.start();
+    s.name("one", true);
+    await until(() => asFullCopy !== null && state("one")?.state === "in-sync", "in sync");
+    expect(saved).toBeGreaterThan(1);
+    expect(asFullCopy).toEqual({ integrity: "ok", notes: 4_000, meanwhile: 0 });
+    expect(one.asks.filter((ask) => ask === STANDBY_FULL_ORDER)).toHaveLength(1);
+    expect(recordDigest(copyOf(one))).toEqual(recordDigest(at.userData));
+  });
+
+  it("a blob larger than Node reads whole is kept once its last piece arrives", async () => {
+    const there = computer("one");
+    // 2 GiB and one page; the pieces between the first and the last are
+    // zeros the file never stores, so the test writes almost nothing to disk.
+    const size = 2 ** 31 + 4096;
+    const first = Buffer.from("SQLite format 3\0");
+    const last = Buffer.alloc(4096, 7);
+    const hash = createHash("sha256").update(first);
+    const zeros = Buffer.alloc(64 * 1024 * 1024);
+    for (let at = first.length; at < size - last.length; at += zeros.length)
+      hash.update(zeros.subarray(0, Math.min(zeros.length, size - last.length - at)));
+    const sha256 = hash.update(last).digest("hex");
+    const piece = async (offset: number, data: Buffer) =>
+      there.keeper.answer(STANDBY_PACK_ORDER, [
+        { piece: { sha256, size, offset }, ...(await packBytes(data)) },
+      ]);
+    expect(await piece(0, first)).toEqual({ kept: 0 });
+    expect(await piece(size - last.length, last)).toEqual({ kept: 1 });
+    expect(statSync(join(there.workDir, STANDBY_DIR, "blobs", sha256)).size).toBe(size);
+  });
+});
+
+describe("a file that only grew", () => {
+  // docs/devices.md, "One numbered stream": the home keeps what each copy
+  // holds of a file as its size and hash alone, so a file that grew after
+  // its full copy is told from its start read once more, then from its end.
+  it("sends each copy only what a file added, again and again, and nothing for one touched but unchanged", async () => {
+    const at = home();
+    const transcript = join(at.userData, "crewmates", "t1", "transcript.jsonl");
+    const one = computer("one");
+    const two = computer("two");
+    unwatched();
+    const { s, state } = stream(at, [one, two]);
+    s.start();
+    s.name("one", true);
+    s.name("two", true);
+    const looked = async () => {
+      await s.rescan();
+      s.flush();
+      await until(
+        () => state("one")?.state === "in-sync" && state("two")?.state === "in-sync",
+        "in sync",
+      );
+    };
+    await looked();
+    const changesOf = (there: Computer) =>
+      ordersOf(there, STANDBY_APPLY_ORDER)
+        .flatMap((order) => order.changes as StandbyChange[])
+        .filter((change) => change.path === "crewmates/t1/transcript.jsonl");
+
+    for (const line of ['{"line":2}\n', '{"line":3}\n']) {
+      const offset = statSync(transcript).size;
+      appendFileSync(transcript, line);
+      await looked();
+      for (const there of [one, two])
+        expect(changesOf(there).at(-1)).toMatchObject({
+          kind: "append",
+          offset,
+          data: Buffer.from(line).toString("base64"),
+        });
+    }
+    expect(changesOf(one)).toHaveLength(2);
+
+    // Touched with its bytes the same: each copy's hash of it is still known.
+    const applied = ordersOf(one, STANDBY_APPLY_ORDER).length;
+    const later = new Date(Date.now() + 5_000);
+    utimesSync(transcript, later, later);
+    await looked();
+    expect(ordersOf(one, STANDBY_APPLY_ORDER).length).toBeGreaterThan(applied);
+    expect(changesOf(one)).toHaveLength(2);
+    expect(changesOf(two)).toHaveLength(2);
+
+    writeFileSync(transcript, '{"line":"written anew"}\n'.repeat(3));
+    await looked();
+    for (const there of [one, two]) expect(changesOf(there).at(-1)?.kind).toBe("file");
+    const expected = recordDigest(at.userData);
+    expect(recordDigest(copyOf(one))).toEqual(expected);
+    expect(recordDigest(copyOf(two))).toEqual(expected);
+  });
+});
+
 describe("taking over from a copy", () => {
   // Intent: the plan's "The home tells standbys in reach before a merge, a push or a secret use".
   it("the home's wait before an act ends once each copy in reach holds the record so far, and a copy out of reach holds nothing up", async () => {
@@ -634,6 +1170,7 @@ describe("taking over from a copy", () => {
     await until(() => existsSync(join(copyOf(one), "devices", "names.json")), "the names kept");
 
     let homeAnswers = true;
+    let firstMateHere = false;
     const arrived: { move: string; homeNumber: number; manifestSha256: string }[] = [];
     const started: number[] = [];
     const filesDir = scratchDir("infinitary-standby-take-over-");
@@ -642,6 +1179,7 @@ describe("taking over from a copy", () => {
       own: async () => ({ deviceId: "one", name: "Mac mini" }),
       homeNumber: () => 1,
       inReach: () => homeAnswers,
+      firstMateHere: async () => firstMateHere,
       filesOf: (move) => join(filesDir, move, "files"),
       arrive: async (order) => {
         arrived.push(order);
@@ -659,8 +1197,26 @@ describe("taking over from a copy", () => {
     await until(() => readTakeOverAnswer(one.workDir)?.state === "refused", "refused");
     expect(arrived).toEqual([]);
 
-    // The home went quiet; the captain asks again.
+    // The home went quiet, but a first mate of its own answers here: taking
+    // over would start a second one (docs/devices.md, "Runs your first mate"
+    // is on for exactly one computer).
     homeAnswers = false;
+    firstMateHere = true;
+    const second = "3c2b1a0f-9e8d-4c7b-a6f5-e4d3c2b1a0f9";
+    writeTakeOverAsk(one.workDir, { version: 1, id: second, at: Date.now() });
+    await until(
+      () =>
+        readTakeOverAnswer(one.workDir)?.id === second &&
+        readTakeOverAnswer(one.workDir)?.state === "refused",
+      "refused for the first mate here",
+    );
+    expect(readTakeOverAnswer(one.workDir)?.text).toBe(
+      "A first mate of its own already runs on this computer, so nothing is taken over. Quit Infinitary here first, then take over again.",
+    );
+    expect(arrived).toEqual([]);
+
+    // That first mate quit; the captain asks again.
+    firstMateHere = false;
     const taking = "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
     writeTakeOverAsk(one.workDir, { version: 1, id: taking, at: Date.now() });
     await until(() => readTakeOverAnswer(one.workDir)?.state === "started", "started");
@@ -718,6 +1274,7 @@ describe("taking over from a copy", () => {
       own: async () => ({ deviceId: "one", name: "Mac mini" }),
       homeNumber: () => 1,
       inReach: () => homeAnswers,
+      firstMateHere: async () => false,
       filesOf: (move) => join(filesDir, move, "files"),
       arrive: async (order) => {
         arrived.push(order.move);
@@ -830,6 +1387,7 @@ describe("taking over from a copy", () => {
       own: async () => ({ deviceId: "one", name: "Mac mini" }),
       homeNumber: () => 1,
       inReach: () => false,
+      firstMateHere: async () => false,
       filesOf: (move) => join(filesDir, move, "files"),
       arrive: async () => ({ addresses: ["192.168.1.20:7443"] }),
       started: () => {},
@@ -882,6 +1440,7 @@ describe("taking over from a copy", () => {
     const started: { addresses: string[]; homeNumber: number }[] = [];
     const recovered: string[] = [];
     let recovers: { addresses: string[]; homeNumber: number } | null = null;
+    const policy = new AbortController();
     const takeOverHere = () => {
       const here = new TakeOverHere({
         workDir: one.workDir,
@@ -889,10 +1448,13 @@ describe("taking over from a copy", () => {
         homeNumber: () => 1,
         // The home is out of reach, and this computer keeps no copy: a fresh ask is refused.
         inReach: () => false,
+        firstMateHere: async () => false,
         filesOf: (move) => join(filesDir, move, "files"),
         arrive: async () => ({ addresses: [] }),
+        remoteAccessSignal: () => policy.signal,
         recover: async (move) => {
           recovered.push(move);
+          if (recovers) policy.abort(new Error("Remote access turned off"));
           return recovers;
         },
         started: (addresses, homeNumber) => started.push({ addresses, homeNumber }),
@@ -937,5 +1499,187 @@ describe("taking over from a copy", () => {
     takeOverHere().start();
     await until(() => readTakeOverAnswer(one.workDir)?.state === "started", "settled");
     expect(started).toEqual([{ addresses: ["192.168.1.20:7443"], homeNumber: 2 }]);
+  });
+});
+
+/**
+ * #1970: turning Can run your first mate off while a full copy crossed went
+ * on sending the record for minutes. The drop crossed at once, ahead of the
+ * orders still on their way, so what landed after it filled the emptied
+ * folder again, and with another computer named the whole copy was put back
+ * there. docs/devices.md, "Keeping a copy on another computer": a computer no
+ * longer on the list keeps no copy.
+ */
+describe("turning a copy off while its full copy crosses", () => {
+  /** A crew's folders beside two long conversations, each crossing in pieces of its own. */
+  function largeRecord(at: Home): void {
+    crewFolders(at, 20);
+    // Each its own words: the copy ends a blob's pieces once it holds that
+    // blob whole, so two alike would take fewer orders as they crossed
+    // together, and the count of a full copy's orders would change run to run.
+    for (const task of [0, 1])
+      writeFileSync(
+        join(at.userData, "crewmates", `task-${task}`, "long.jsonl"),
+        `{"type":"assistant","text":"a long answer in task ${task}"}\n`.repeat(250_000),
+      );
+  }
+
+  function copyTimes(at: Home): Record<string, number> {
+    const file = join(at.userData, ...STANDBY_TIMES_FILE.split("/"));
+    return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
+  }
+
+  /**
+   * One full copy of `largeRecord` to "one", turned off as it hears its
+   * `stopAt`th order. From that order on, every order heard waits on the
+   * link until a moment after the stop; with `cut`, the link drops
+   * meanwhile, losing them, and comes back. With `second`, another named
+   * computer is out of reach throughout. With `handover`, it is turned off
+   * while the link is still taking that order. For a copy never stopped,
+   * answers how many orders its full copy asked, through its last full part.
+   */
+  async function copyStopped(
+    stopAt: number | null,
+    setup: { second?: boolean; cut?: boolean; handover?: boolean } = {},
+  ): Promise<number> {
+    const at = home();
+    largeRecord(at);
+    const one = computer("one");
+    const two = computer("two");
+    two.reach = false;
+    const { s, state, reach, stop } = stream(at, setup.second ? [one, two] : [one]);
+    s.start();
+    if (setup.second) s.name("two", true);
+    let heardAtStop: number | null = null;
+    let release = () => {};
+    const onItsWayAtDrop: number[] = [];
+    one.onOrder = (channel) => {
+      // Besides the drop itself.
+      if (channel === STANDBY_DROP_ORDER) onItsWayAtDrop.push(one.inFlight - 1);
+      if (one.orders.length !== stopAt) return;
+      one.gate = new Promise((resolve) => {
+        release = resolve;
+      });
+      const turnOff = () => {
+        heardAtStop = one.orders.length;
+        s.name("one", false);
+      };
+      // Without `handover`, once this order is on its way, as the switch's click comes in its own turn.
+      if (setup.handover) turnOff();
+      else queueMicrotask(turnOff);
+    };
+    s.name("one", true);
+    if (stopAt === null) {
+      await until(() => state("one")?.state === "in-sync", "in sync");
+      await stop();
+      return one.orders.findLastIndex((order) => order.channel === STANDBY_FULL_ORDER) + 1;
+    }
+    await until(() => heardAtStop !== null, `the stop at order ${stopAt}`);
+    const when = `stopped at order ${stopAt}`;
+    // Turned off during its full copy, not once it was in sync.
+    expect(one.orders[stopAt - 1]?.channel, when).not.toBe(STANDBY_APPLY_ORDER);
+    expect(s.listed(), when).toContain("one");
+    if (setup.cut) reach(one, false);
+    one.gate = undefined;
+    release();
+    if (setup.cut) {
+      await until(() => one.inFlight === 0, "the orders on their way lost");
+      // Nothing dropped the copy yet, so the computer stays to drop.
+      expect(s.listed(), when).toContain("one");
+      reach(one, true);
+    }
+    await until(() => !s.listed().includes("one"), `the drop answered, ${when}`);
+    await stop();
+    const after = one.orders.slice(heardAtStop ?? 0).map((order) => order.channel);
+    expect(after, `orders heard after the stop, ${when}`).toEqual([STANDBY_DROP_ORDER]);
+    expect(onItsWayAtDrop, `orders still on their way as the drop was asked, ${when}`).toEqual([0]);
+    expect(one.landed.at(-1), `the last order taken there, ${when}`).toBe(STANDBY_DROP_ORDER);
+    expect(existsSync(join(one.workDir, STANDBY_DIR)), `its folder there, ${when}`).toBe(false);
+    expect(copyTimes(at), when).not.toHaveProperty("one");
+    expect(s.named(), when).toEqual(setup.second ? ["two"] : []);
+    return one.orders.length;
+  }
+
+  it("a copy turned off at any order of its full copy, while the link takes it or after, is asked nothing more, and its drop comes after every order on its way", {
+    timeout: 120_000,
+  }, async () => {
+    const orders = await copyStopped(null);
+    // The bound: every order a whole copy asks, its hello, lacks, packs, pieces and full parts.
+    expect(orders).toBeGreaterThan(8);
+    for (const handover of [false, true])
+      for (let stopAt = 1; stopAt <= orders; stopAt++) await copyStopped(stopAt, { handover });
+  });
+
+  it("with another computer still named, a copy turned off at any order puts nothing back there and keeps no copy time", {
+    timeout: 120_000,
+  }, async () => {
+    const orders = await copyStopped(null, { second: true });
+    for (let stopAt = 1; stopAt <= orders; stopAt++) await copyStopped(stopAt, { second: true });
+  });
+
+  it("a copy turned off whose orders were lost with the link stays to drop, and goes once the computer is back", {
+    timeout: 120_000,
+  }, async () => {
+    const orders = await copyStopped(null);
+    for (let stopAt = 1; stopAt <= orders; stopAt++) await copyStopped(stopAt, { cut: true });
+  });
+
+  it("a computer forgotten while its stopped copy's orders are on their way is asked no drop", async () => {
+    const at = home();
+    largeRecord(at);
+    const one = computer("one");
+    const { s } = stream(at, [one]);
+    s.start();
+    let release = () => {};
+    one.onOrder = (channel) => {
+      if (channel !== STANDBY_PACK_ORDER || one.gate) return;
+      one.gate = new Promise((resolve) => {
+        release = resolve;
+      });
+    };
+    s.name("one", true);
+    await until(() => one.gate !== undefined, "a pack on its way");
+    s.name("one", false);
+    // Then it is removed, or the first mate moves there: nothing more is asked of it.
+    s.forget("one");
+    one.gate = undefined;
+    release();
+    await until(() => one.inFlight === 0, "the orders on their way answered");
+    expect(one.asks).not.toContain(STANDBY_DROP_ORDER);
+    expect(s.listed()).toEqual([]);
+  });
+
+  it("a computer that dropped its copy takes no piece, pack or full copy part until the home says hello again", async () => {
+    const bytes = Buffer.from('{"type":"user","text":"sent before the stop"}\n');
+    const sha256 = sha256Of(bytes);
+    const file = { path: "crewmates/t1/transcript.jsonl", size: bytes.length, sha256 };
+    const orders: [StandbyOrderChannel, () => Promise<unknown[]>, unknown][] = [
+      [
+        STANDBY_PIECE_ORDER,
+        async () => [{ sha256, size: bytes.length, offset: 0, data: bytes.toString("base64") }],
+        { complete: true },
+      ],
+      [
+        STANDBY_PACK_ORDER,
+        async () => [{ files: [file], ...(await packBytes(bytes)) }],
+        { kept: 1 },
+      ],
+      [
+        STANDBY_FULL_ORDER,
+        async () => [{ stream: randomUUID(), seq: 1, at: 1, part: 0, last: true, files: [] }],
+        { ok: true },
+      ],
+    ];
+    for (const [channel, args, taken] of orders) {
+      const there = computer("one");
+      await there.keeper.answer(STANDBY_HELLO_ORDER, []);
+      await there.keeper.answer(STANDBY_DROP_ORDER, []);
+      await expect(there.keeper.answer(channel, await args()), channel).rejects.toThrow(
+        "The copy here was dropped",
+      );
+      expect(existsSync(join(there.workDir, STANDBY_DIR)), channel).toBe(false);
+      await there.keeper.answer(STANDBY_HELLO_ORDER, []);
+      expect(await there.keeper.answer(channel, await args()), channel).toEqual(taken);
+    }
   });
 });

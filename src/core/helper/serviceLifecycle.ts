@@ -67,12 +67,14 @@ export type StopAnswer = { kept: boolean; said: string };
  * whenever it ends while any of these files is there, as the work computer's
  * agent runs while its grant is (launchd's `PathState`, systemd's
  * `ExecCondition` with `Restart=always`). `afterFailure`: only after an end
- * that is not a clean stop, an update's 75 among them, and never after
- * `preventExit` (launchd's `SuccessfulExit`, systemd's `Restart=on-failure`).
+ * that is not a clean stop, an update's 75 among them (launchd's
+ * `SuccessfulExit`, systemd's `Restart=on-failure`), and on Linux never after
+ * one of `preventExits` (`RestartPreventExitStatus`), which launchd cannot
+ * spare.
  */
 export type KeepAlive =
   | { whilePresent: readonly string[] }
-  | { afterFailure: { preventExit?: number } };
+  | { afterFailure: { preventExits?: readonly number[] } };
 
 const xml = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -166,7 +168,41 @@ export function agentPlist(options: {
  * for it; left to choose, Electron picks Wayland from the session the user's
  * systemd describes, a session the run must outlive and may not reach.
  */
-const OWN_DISPLAY_SWITCH = "--ozone-platform=x11";
+export const OWN_DISPLAY_SWITCH = "--ozone-platform=x11";
+
+/**
+ * What a Linux unit does after every end of its run, a refused start, a
+ * clean stop and a crash alike: it lets go of this user's AppImage mounts
+ * that nothing serves any more (#775). An AppImage's runtime mounts the file
+ * with FUSE at `$TMPDIR/.mount_<name>` and serves it from a process of its
+ * own beside the app, which takes the mount down once the app has gone. In
+ * a unit that process is in the run's group, and `KillMode=mixed` ends
+ * everything left there with SIGKILL as soon as the run itself has ended,
+ * nearly always before it took the mount down; every end then left a mount
+ * that answers "Transport endpoint is not connected", until FUSE's limit on
+ * mounts (`mount_max`, 1000 by default) refused every AppImage there.
+ *
+ * systemd runs it once the group is empty, so the run's own mount reads as
+ * not connected by then. Only a FUSE mount of this user's at an AppImage's
+ * `.mount_` folder whose server is gone is taken down, lazily, and its empty
+ * folder removed: a mount a running AppImage serves still lists, and is left
+ * alone, as is one whose folder's name holds a character `/proc` escapes.
+ * Its own failure changes nothing of the unit's (`-`), so a clean stop
+ * stays clean.
+ */
+// i18n-exempt: a command systemd runs, never shown to a person.
+const LEFT_MOUNTS = [
+  'm="$(cat /proc/self/mounts)" || exit 0',
+  'u="$(id -u)"',
+  `printf '%s\\n' "$m" | while read -r s d t o r; do case "$t" in fuse|fuse.*) ;; *) continue ;; esac`,
+  'case "$d" in */.mount_*) ;; *) continue ;; esac',
+  'case ",$o," in *",user_id=$u,"*) ;; *) continue ;; esac',
+  'LC_ALL=C ls -- "$d" 2>&1 >/dev/null | grep -q "not connected" || continue',
+  'fusermount -uz -- "$d" 2>/dev/null || fusermount3 -uz -- "$d" 2>/dev/null || continue',
+  'rmdir -- "$d" 2>/dev/null',
+  "done",
+  "exit 0",
+].join("; ");
 
 /**
  * A Linux user service: `launcher` then `command`, started by that user's own
@@ -217,14 +253,21 @@ export function agentUnit(options: {
       : [
           "Restart=on-failure",
           "RestartSec=10",
-          ...(keep.afterFailure.preventExit === undefined
-            ? []
-            : [`RestartPreventExitStatus=${keep.afterFailure.preventExit}`]),
+          ...(keep.afterFailure.preventExits?.length
+            ? [`RestartPreventExitStatus=${keep.afterFailure.preventExits.join(" ")}`]
+            : []),
         ]),
     // launchd's own wait before it ends an agent that does not stop. The
     // run hears the stop first; its display goes once the run has.
     "TimeoutStopSec=20",
     "KillMode=mixed",
+    // systemd's default, stop, ends the whole service when the kernel's
+    // out-of-memory killer stops any one of its processes: a runaway task
+    // program took the app down with it (#480). The killer picks a task
+    // program first (../taskPrograms.ts); the app runs on without it.
+    "OOMPolicy=continue",
+    // i18n-exempt: a command systemd runs, never shown to a person.
+    `ExecStopPost=-/bin/sh -c ${unitWord(LEFT_MOUNTS)}`,
     ...Object.entries(options.env).map(
       ([key, value]) => `Environment=${unitQuoted(`${key}=${value}`)}`,
     ),
@@ -293,9 +336,18 @@ export function jobRunsOf(print: string): JobRuns | null {
   };
 }
 
-/** How long a job is watched for its start, and how often it is read meanwhile. */
+/** How long a job is watched for its start. */
 const JOB_START_WAIT_MS = 3_000;
-const JOB_START_LOOK_MS = 250;
+
+/**
+ * The pause before the next read of a job not started yet: launchd runs a job
+ * at load within a few milliseconds, so the first reads come soon after
+ * another and the pause doubles from 10 ms up to 250 ms, which a held job's
+ * whole wait then reads at. launchd sends no event a start can wait on.
+ */
+export function jobStartLookMs(reads: number): number {
+  return Math.min(250, 10 * 2 ** Math.max(0, reads - 1));
+}
 
 /** What `watchJobStart` saw, with launchd's last answer and, where it names them, the job's runs. */
 export type JobStart =
@@ -313,7 +365,7 @@ export async function watchJobStart(
   before: number,
 ): Promise<JobStart> {
   const until = Date.now() + (launchctl.startWaitMs ?? JOB_START_WAIT_MS);
-  for (;;) {
+  for (let reads = 1; ; reads += 1) {
     const read = await launchctl(["print", job]);
     const runs = read.ok ? jobRunsOf(read.output) : null;
     if (!runs) return { start: "unreadable", print: read.output };
@@ -321,7 +373,7 @@ export async function watchJobStart(
       return { start: "started", print: read.output, runs: runs.runs };
     const left = until - Date.now();
     if (left <= 0) return { start: "never-started", print: read.output, runs: runs.runs };
-    await new Promise((resolve) => setTimeout(resolve, Math.min(JOB_START_LOOK_MS, left)));
+    await new Promise((resolve) => setTimeout(resolve, Math.min(jobStartLookMs(reads), left)));
   }
 }
 
@@ -418,9 +470,50 @@ export function writeAgent(agent: Agent, text: string): void {
   writePrivate(agent.file, text);
 }
 
-/** How long a restart asks launchd to let a label go, and how often: past launchd's own 20 s force. */
+/** How long a reload asks launchd to let a label go, and how often: past launchd's own 20 s force. */
 const LAUNCHD_LET_GO_MS = 30_000;
 const LAUNCHD_ASK_EVERY_MS = 500;
+
+/**
+ * Has launchd let an agent's job go and load it again from its file, true
+ * once launchd took it. A bootout answers before a run that is still ending
+ * has gone, and a bootstrap while launchd still lets that job go answers 5
+ * (Input/output error) and loads nothing, so after a refused bootstrap
+ * launchd is asked until it lets the label go, never a process number read,
+ * and the file is loaded once more.
+ */
+export async function reloadAgent(
+  launchctl: Launchctl,
+  uid: number,
+  agent: Agent,
+): Promise<boolean> {
+  const domain = `gui/${uid}`;
+  const job = `${domain}/${agent.label}`;
+  await launchctl(["bootout", job]);
+  if ((await launchctl(["bootstrap", domain, agent.file])).ok) return true;
+  for (let waited = 0; waited < LAUNCHD_LET_GO_MS; waited += LAUNCHD_ASK_EVERY_MS) {
+    if (!(await launchctl(["print", job])).ok) break;
+    await new Promise((resolve) => setTimeout(resolve, LAUNCHD_ASK_EVERY_MS));
+  }
+  return (await launchctl(["bootstrap", domain, agent.file])).ok;
+}
+
+/**
+ * `reloadAgent` as one command for the system's own shell, with the same
+ * asks in the same order: for a process outside the agent's run, which the
+ * bootout ends (`reloadInBackground`, an update trial's watcher).
+ */
+export function reloadAgentCommand(
+  program: string,
+  uid: number,
+  agent: Agent,
+): [string, ...string[]] {
+  const asks = LAUNCHD_LET_GO_MS / LAUNCHD_ASK_EVERY_MS;
+  const every = LAUNCHD_ASK_EVERY_MS / 1000;
+  // i18n-exempt: a shell script for the system's own shell, never words a person reads.
+  const script = `"$0" bootout "$1"; "$0" bootstrap "$2" "$3" && exit 0; i=0; while [ "$i" -lt ${asks} ] && "$0" print "$1" >/dev/null 2>&1; do sleep ${every}; i=$((i+1)); done; exec "$0" bootstrap "$2" "$3"`;
+  return ["/bin/sh", "-c", script, program, `gui/${uid}/${agent.label}`, `gui/${uid}`, agent.file];
+}
 
 /** launchd's lifecycle for this user's agents, in their own session (`gui/<uid>`). */
 export function launchdLifecycle(launchctl: Launchctl, uid: number) {
@@ -453,15 +546,7 @@ export function launchdLifecycle(launchctl: Launchctl, uid: number) {
      */
     async restart(agent: Agent): Promise<InBackgroundNow> {
       if (!(await launchctl(["print", domain])).ok) return "at-login";
-      await launchctl(["bootout", job(agent.label)]);
-      if ((await launchctl(["bootstrap", domain, agent.file])).ok) return "running";
-      // A bootout that answered before the run went leaves it loaded: launchd
-      // is asked until it lets the label go, never a process number read.
-      for (let waited = 0; waited < LAUNCHD_LET_GO_MS; waited += LAUNCHD_ASK_EVERY_MS) {
-        if (!(await launchctl(["print", job(agent.label)])).ok) break;
-        await new Promise((resolve) => setTimeout(resolve, LAUNCHD_ASK_EVERY_MS));
-      }
-      return (await launchctl(["bootstrap", domain, agent.file])).ok ? "running" : "failed";
+      return (await reloadAgent(launchctl, uid, agent)) ? "running" : "failed";
     },
     /** Whether launchd holds the job in this user's session; at-login with no session. */
     async state(label: string): Promise<InBackgroundNow> {

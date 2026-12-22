@@ -1,5 +1,29 @@
 ---
-source: 7cf9b3d72c425e5a
+source:
+  start:
+    "97a4321c6dc93ec5"
+  "#a-tasks-own-browser":
+    "3ee678d55900e96f"
+  "#how-it-finds-pages":
+    "07592330cd06580f"
+  "#watch-it-work":
+    "5c437ad4a0b07294"
+  "#take-control":
+    "80e0d46038b47f19"
+  "#point-at-a-place-on-the-page":
+    "510b7d8da72dba9b"
+  "#when-a-page-needs-you":
+    "00899ce5117f2c30"
+  "#signed-in-sites":
+    "bdf09ef89570d32c"
+  "#private-sites":
+    "06be0830f254c7a1"
+  "#purchases-and-bookings-are-yours":
+    "9ddf67213f52de9a"
+  "#files-and-downloads":
+    "e5a532ba7dfc59d5"
+  "#on-your-other-computers":
+    "3c5b77fe6edff70f"
 title: Le navigateur de l’équipage
 description: Un équipier peut ouvrir des sites web dans son propre navigateur pour sa tâche. Regardez-le, prenez le contrôle quand une page a besoin de vous, et décidez lesquelles de vos connexions les tâches suivantes peuvent utiliser.
 ---
@@ -9,6 +33,10 @@ Il ouvre des sites web et des pages que sert votre projet, les lit, y clique et 
 Vous pouvez le regarder travailler, prendre le contrôle quand une page a besoin d’une personne, et le lui rendre.
 Un achat, une réservation ou toute autre chose qui vous engage reste toujours à faire par vous.
 
+Si votre organisation désactive les navigateurs de tâche sur l’ordinateur principal ou sur celui qui exécute la tâche, celle-ci n’a pas d’onglet Navigateur. Tout navigateur de tâche ouvert se ferme. Les liens et les connexions que vous ouvrez utilisent toujours votre navigateur par défaut. Vous pouvez toujours supprimer les connexions aux sites et les sites privés enregistrés dans les réglages.
+
+Si l’ordinateur de travail est déconnecté quand l’ordinateur principal désactive les navigateurs de tâche, il applique la dernière politique reçue jusqu’à sa reconnexion.
+
 <img class="picture-dark" src="/pictures/browser-dark.webp" alt="La carte d’une tâche sur son onglet Navigateur pendant que vous avez le contrôle : Rendre le contrôle se trouve au début de la barre d’adresse, au-dessus d’une page de club inventée, la ligne en dessous indique que l’équipier ne voit pas la page, et la carte de décision de l’équipier à côté vous demande de vous connecter à la page du club." width="1272" height="636" />
 <img class="picture-light" src="/pictures/browser-light.webp" alt="La carte d’une tâche sur son onglet Navigateur pendant que vous avez le contrôle : Rendre le contrôle se trouve au début de la barre d’adresse, au-dessus d’une page de club inventée, la ligne en dessous indique que l’équipier ne voit pas la page, et la carte de décision de l’équipier à côté vous demande de vous connecter à la page du club." width="1272" height="636" />
 
@@ -17,7 +45,13 @@ Un achat, une réservation ou toute autre chose qui vous engage reste toujours �
 Le navigateur s’exécute sur l’ordinateur où s’exécute la tâche, et appartient à cette seule tâche.
 Il démarre vide et déconnecté de tout, séparé de votre propre navigateur, si bien qu’il n’utilise jamais les connexions, l’historique ni les mots de passe enregistrés de votre navigateur.
 Quand Google Chrome ou Microsoft Edge est installé sur cet ordinateur, le navigateur de la tâche s’exécute dedans, séparé de la même façon ; sinon, il utilise celui d’Infinitary.
+Google refuse la connexion dans un navigateur intégré à une app : une connexion à Google dans le navigateur d’une tâche demande donc Google Chrome sur cet ordinateur ; sans lui, la ligne sous le champ d’adresse le dit.
+Sur un ordinateur géré par votre organisation, son administrateur peut imposer Chrome ou Edge : chaque navigateur démarre alors avec un profil neuf, sous la stratégie de navigateur de l’organisation, et si aucun n’est utilisable, le navigateur ne s’ouvre pas, et l’équipier et l’onglet Navigateur disent pourquoi.
+Sa fenêtre reste réduite, et les images que l’équipier prend de la page ne l’amènent jamais sur votre écran.
+Elle peut apparaître un instant quand un site ouvre une deuxième page, et sous Linux aussi quand le navigateur s’ouvre.
 Rien de ce que demande une page ne s’ouvre dans votre propre navigateur ni dans une autre app.
+Une connexion qui tente d’ouvrir une app de votre ordinateur, comme un authentificateur, est refusée elle aussi.
+Quand vous avez le contrôle, la ligne sous la barre d’adresse le dit : connectez-vous autrement, par exemple avec un code.
 
 Le navigateur d’un équipier peut ouvrir :
 
@@ -30,7 +64,19 @@ Un site qui demande une clé d’accès apprend qu’il n’y en a pas, et propo
 Quand une page a besoin d’une connexion, d’un code ou d’un paiement, l’équipier vous le demande ([voir plus bas](#when-a-page-needs-you)).
 
 Le navigateur s’arrête quand l’équipier le ferme, quand vous appuyez sur **Arrêter le navigateur**, quand sa tâche se ferme, après 30 minutes sans usage pendant que personne ne regarde, ou quand Infinitary quitte.
-Un ordinateur fait tourner au plus quatre navigateurs de tâche à la fois.
+Chaque ordinateur fait tourner à la fois autant de navigateurs de tâche que sa mémoire le permet : un pour 4 Go, au plus un par processeur, et jamais plus de 16.
+Un ordinateur de 16 Go en fait tourner quatre, un de 8 Go deux.
+
+## Comment il trouve des pages {#how-it-finds-pages}
+
+Un équipier trouve des pages sur le web avec un outil de recherche, pas avec son navigateur : ses recherches n’ouvrent donc jamais de fenêtre de navigateur, et aucune vérification d’un moteur de recherche demandant s’il est une personne ne le bloque.
+Il cherche avec les sources que vous autorisez sous **Recherche web** dans Réglages → **Intelligence** : la recherche de son propre forfait quand cette source est autorisée, sinon la première source autorisée de la liste ([Recherche web](/fr/subscriptions-and-quota/#web-search)).
+Les équipiers sur Antigravity cherchent avec leur propre outil de recherche.
+Ils n’ouvrent le navigateur que pour utiliser une page, par exemple pour se connecter, cliquer ou remplir un formulaire.
+Quand toutes les sources sont désactivées, un équipier n’a pas d’outil de recherche : il cherche toujours dans le navigateur, et essaie un autre moteur de recherche quand l’un d’eux demande s’il est une personne.
+Quand aucun moteur de recherche ne répond, il ouvre des adresses qu’il connaît déjà, et dit dans son compte rendu ce qu’il n’a pas pu trouver.
+Un équipier lit une page qu’il a trouvée sans son navigateur quand il le peut.
+Quand une page dont la tâche a besoin demande s’il est une personne, l’équipier vous le demande ([voir plus bas](#when-a-page-needs-you)).
 
 ## Le regarder travailler {#watch-it-work}
 
@@ -64,7 +110,7 @@ Rien d’autre ne fait changer le contrôle de main : ni un clic sur la page, n
 
 Pendant que vous avez le contrôle :
 
-- rien de ce que vous faites sur la page n’est enregistré, et l’équipier n’apprend jamais ce que la page a dit pendant votre temps ;
+- rien de ce que vous faites sur la page n’est enregistré, et l’équipier n’apprend jamais ce que la page a dit pendant votre temps, sauf le nom d’un site qui a tenté d’ouvrir une autre app ;
 - vous pouvez saisir ou coller une adresse web dans le champ d’adresse, où un clic ou ⌥⌘L (Ctrl+Alt+L sous Linux et Windows) vous place, puis appuyer sur Entrée pour l’ouvrir ; rien n’enregistre ce que vous y saisissez, si bien qu’un lien de connexion reçu par e-mail n’a jamais à passer par une carte ;
 - un site web qui ne répond pas en https, ou un lien qui mène à du http simple, propose **Ouvrir en http** dans la ligne sous le champ d’adresse ; votre clic ouvre ce site en http jusqu’à ce que vous rendiez le contrôle, le champ indique **Non sécurisé** tant que vous y êtes, et l’équipier n’ouvre toujours les sites web qu’en https ;
 - une page qui demande votre caméra, votre micro, votre presse-papiers ou vos notifications vous le demande sur une ligne au-dessus de la page, avec **Autoriser une fois** et **Pas maintenant**, et Rendre le contrôle reprend ce que vous avez autorisé ;
@@ -127,8 +173,8 @@ La ligne sous la page indique laquelle, comme « temporaire · garde ce à quoi
 Chaque ordinateur garde ses propres connexions, et aucune n’est copiée vers un autre ordinateur ni dans un fichier.
 Elles restent dans le profil de navigateur de cet ordinateur, pas dans le stockage protégé, et sont donc aussi sûres que la session et le disque de cet ordinateur.
 
-Sur l’ordinateur où vit votre second, la liste se trouve dans Réglages → **Secrets**, sous **Sites connectés**, avec les sites de chaque ordinateur sous son nom.
-Sur un ordinateur qui contrôle votre second depuis ailleurs, elle se trouve dans Réglages → **Général**, sous **Connexions aux sites web**.
+Sur chaque ordinateur, y compris celui qui pilote votre second depuis ailleurs, la liste se trouve dans Réglages → **Secrets**, sous **Sites connectés**, avec les sites de chaque ordinateur sous son nom.
+Sur un ordinateur qui ne conserve aucun secret protégé, Secrets ne contient que cette liste.
 Chaque site indique quand vous vous êtes connecté, sa règle **Tâches suivantes** et **Retirer**, qui le déconnecte aussitôt sur cet ordinateur.
 **Tout retirer** déconnecte cet ordinateur de chaque site, y compris des connexions jamais ajoutées à la liste.
 
@@ -177,7 +223,7 @@ Un fichier qu’il n’a pas est à vous de le donner : il vous le demande sur 
 ## Sur vos autres ordinateurs {#on-your-other-computers}
 
 Une tâche qui s’exécute sur un autre de vos ordinateurs y a son navigateur.
-Vous le regardez et en prenez le contrôle depuis n’importe quelle fenêtre, comme pour un navigateur de cet ordinateur.
+Vous le regardez et en prenez le contrôle depuis n’importe quelle fenêtre, comme pour un navigateur de l’ordinateur que vous utilisez.
 Cet ordinateur garde ses propres sites connectés, et la liste des [sites privés](#private-sites) s’y applique aussi.
 Une page là-bas qui demande un fichier pendant que vous avez le contrôle attend l’équipier, car le sélecteur de fichiers d’Infinitary ne peut pas joindre cet ordinateur.
 Voir [Vos autres ordinateurs](/fr/your-other-computers/).

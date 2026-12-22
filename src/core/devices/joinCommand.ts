@@ -7,6 +7,7 @@ import { dirname } from "node:path";
 import { FETCH_APP_PATH, FETCH_APP_SHA256_HEADER } from "@shared/connection";
 import { COMPUTER, HERE } from "@shared/deviceNames";
 import {
+  type DeviceChip,
   type DeviceCommandFor,
   DOWNLOAD_COMMAND_LINK_TTL_MS,
   linkAddresses,
@@ -37,7 +38,11 @@ import {
 } from "../helper/words";
 import { LINUX_APP_FILE, LINUX_TOOL_NEEDS, SANDBOX_PROBE } from "./farSystems";
 import { DOWNLOAD_IDLE_SECONDS, MAC_DOWNLOAD, oneLine } from "./remoteDownload";
-import { UBUNTU_PACKAGE_BIN, UBUNTU_PACKAGE_RELEASES } from "./ubuntuPackage";
+import {
+  SUDO_ASKS_PASSWORD_CASE,
+  UBUNTU_PACKAGE_BIN,
+  UBUNTU_PACKAGE_RELEASES,
+} from "./ubuntuPackage";
 
 /**
  * The one command that joins a computer to this home (docs/devices.md,
@@ -88,10 +93,10 @@ export type JoinCommandInput = {
   version: string;
   /**
    * The one line that updates an Ubuntu package there to this computer's
-   * version (`linuxUpdateCommand`), when this version's package is published;
-   * absent, the command names the version alone.
+   * version (`linuxUpdateCommand`), by chip when this version's package is
+   * published; absent, the command names the version alone.
    */
-  update?: string;
+  update?: Partial<Record<DeviceChip, string>>;
   /**
    * Where a Linux computer says its release and keeps the Ubuntu package's
    * program: the system's own, unless a test stands in its own.
@@ -179,6 +184,8 @@ export function joinCommand(input: JoinCommandInput): string {
   const link = parsePairingLink(input.link);
   const targets = linkAddresses(link);
   const host = splitDialAddress(targets[0] ?? link.at)?.host ?? link.at;
+  const updateX64 = input.update?.x64 ?? "";
+  const updateArm64 = input.update?.arm64 ?? "";
   const values = [
     input.link,
     input.homeName,
@@ -192,11 +199,12 @@ export function joinCommand(input: JoinCommandInput): string {
     input.download?.sha256 ?? "",
     input.download ? String(Math.floor(input.download.expiresAt / 1000) - JOIN_SECONDS) : "",
     input.version,
-    input.update ?? "",
+    updateX64,
     input.linux?.osRelease ?? "/etc/os-release",
     input.linux?.packageBin ?? UBUNTU_PACKAGE_BIN,
     // The fixed script that finds what Linux lacks, as a value so it is quoted once.
     LINUX_NEEDS_SCRIPT,
+    updateArm64,
     ...targets.slice(1),
   ];
   return ["/bin/sh", "-c", MAC_SCRIPT, "firstmate", ...values].map(shellWord).join(" ");
@@ -310,7 +318,7 @@ const INSTALL_CASES = Object.entries(INSTALL_LINES)
 
 /**
  * The other computer's side, in order: check it runs a system Firstmate runs
- * on - a Mac, or Linux on x64 where the AppImage would keep Chromium's
+ * on - a Mac, or Linux on x64 or ARM64 where the AppImage would keep Chromium's
  * sandbox on - check the home answers with its key, ask, get
  * Firstmate for that system, unpack it, join with it. `$1` is the link, `$2`
  * this computer's name, `$3` its address, `$4` its host for the words, `$5`
@@ -319,10 +327,11 @@ const INSTALL_CASES = Object.entries(INSTALL_LINES)
  * published for a Mac, its SHA-256, and when a copy from this computer must
  * be done by instead, in seconds since 1970 - empty when it is got from this
  * computer - `${10}` this computer's version, `${11}` the line that updates
- * an Ubuntu package there to it, or empty, `${12}` the file a Linux computer
- * says its release in and `${13}` the Ubuntu package's program, and any
+ * an x64 Ubuntu package there to it, or empty, `${12}` the file a Linux computer
+ * says its release in and `${13}` the Ubuntu package's program,
  * `${14}` the fixed script that finds what Linux lacks for the AppImage, as
- * `printf %b` reads it, and any later words are the link's other addresses.
+ * `printf %b` reads it, `${15}` the line that updates an ARM64 Ubuntu package
+ * there to it, or empty, and any later words are the link's other addresses.
  *
  * On Linux it first looks for an Infinitary installed there, which joins by
  * itself when it is this computer's version and stops with the line that
@@ -349,8 +358,8 @@ const INSTALL_CASES = Object.entries(INSTALL_LINES)
  */
 const MAC_SCRIPT = [
   'L="$1"; N="$2"; A="$3"; H="$4"; P="$5"; C="$6"; D="$7"; S="$8"; E="$9"; V="${10}"; Q="${11}"; R="${12}"; O="${13}"; U="$(id -un)"; M="$(uname -m)"',
-  // Firstmate runs on a Mac, and on Linux with an x64 chip: any other computer stops here.
-  `case "$(uname -s)" in Darwin) K=/usr/bin/curl; W=macos; if [ "$M" = arm64 ]; then M=arm64; else M=x64; fi;; Linux) K="$(command -v curl)"; W=linux; case "$M" in x86_64|amd64) M=x64;; *) ${say(otherSystem())}; exit 1;; esac;; *) ${say(otherSystem())}; exit 1;; esac`,
+  // Infinitary runs on a Mac, and on Linux with an x64 or ARM64 chip: any other computer stops here.
+  `case "$(uname -s)" in Darwin) K=/usr/bin/curl; W=macos; if [ "$M" = arm64 ]; then M=arm64; else M=x64; fi;; Linux) K="$(command -v curl)"; W=linux; case "$M" in x86_64|amd64) M=x64;; aarch64|arm64) M=arm64; Q="\${15}";; *) ${say(otherSystem())}; exit 1;; esac;; *) ${say(otherSystem())}; exit 1;; esac`,
   // Whether the account's programs keep running after it logs out.
   'lg() { loginctl show-user "$U" --property=Linger --value 2>/dev/null; }',
   // Joins with the program and words given, then the link. After a Linux
@@ -368,7 +377,7 @@ const MAC_SCRIPT = [
   // sandbox on and brings git and Xvfb, and install it with sudo, as adding
   // the computer by its address does; an account that may not stops here.
   `Y=""; if [ "$W" = linux ] && [ -r "$R" ]; then i="$(sed -n 's/^ID=//p' "$R" | head -n 1 | tr -d '"')"; j="$(sed -n 's/^VERSION_ID=//p' "$R" | head -n 1 | tr -d '"')"; if [ "$i" = ubuntu ]; then case "$j" in ${UBUNTU_PACKAGE_RELEASES.join("|")}) Y=1;; esac; fi; fi`,
-  `if [ -n "$Y" ]; then if ! command -v sudo >/dev/null 2>&1; then ${say(commandCannotInstall())}; exit 1; fi; if ! sudo -n true >/dev/null 2>&1; then case "$(LC_ALL=C sudo -n true 2>&1)" in *"a password is required"*) ;; *) ${say(commandCannotInstall())}; exit 1;; esac; fi`,
+  `if [ -n "$Y" ]; then if ! command -v sudo >/dev/null 2>&1; then ${say(commandCannotInstall())}; exit 1; fi; if ! sudo -n true >/dev/null 2>&1; then case "$(LC_ALL=C sudo -n true 2>&1)" in ${SUDO_ASKS_PASSWORD_CASE}) ;; *) ${say(commandCannotInstall())}; exit 1;; esac; fi`,
   // Any other Linux gets the AppImage, whose own launcher would start it with
   // Chromium's sandbox off where this user cannot make a user namespace;
   // nobody is there to ask each time its work starts, so it stops here, as
@@ -387,10 +396,12 @@ const MAC_SCRIPT = [
   'k() { "$K" -sS --proto "=https" -k --pinnedpubkey "$P" --connect-timeout 10 "$@"; }',
   'k -o /dev/null "https://$A/" 2>/dev/null; r=$?',
   // The first address did not answer: try each later one the link carries, and keep the first that does.
-  'if [ "$r" != 0 ]; then bad=$r; shift 14; while [ $# -gt 0 ]; do A="$1"; H="${1%%:*}"; k -o /dev/null "https://$A/" 2>/dev/null; r=$?; if [ "$r" = 0 ]; then bad=0; break; fi; if [ "$r" = 90 ]; then bad=90; fi; shift; done; r=$bad; fi',
+  'if [ "$r" != 0 ]; then bad=$r; shift 15; while [ $# -gt 0 ]; do A="$1"; H="${1%%:*}"; k -o /dev/null "https://$A/" 2>/dev/null; r=$?; if [ "$r" = 0 ]; then bad=0; break; fi; if [ "$r" = 90 ]; then bad=90; fi; shift; done; r=$bad; fi',
   `if [ "$r" = 90 ]; then ${say([`Something answered at ${HOST}, but not the ${COMPUTER.one} that made this command.`, "Nothing was sent to it."])}; exit 1; fi`,
   `if [ "$r" != 0 ]; then ${say([`Could not reach ${NAME} at ${HOST}.`, `Both ${COMPUTER.many} need the same network, or the same private network.`])}; exit 1; fi`,
-  say(macAsk(NAME, USER)),
+  // What the link's add form allowed, from its `can` part, which only a narrowed link has.
+  // i18n-exempt: shell code; its words come from macAsk
+  `case "$L" in *"&can=work"*) ${say(macAsk(NAME, USER, "work"))};; *"&can=control"*) ${say(macAsk(NAME, USER, "control"))};; *) ${say(macAsk(NAME, USER))};; esac`,
   'printf "%s" "Type yes to agree: "; read -r a || a=""',
   `if [ "$a" != yes ]; then ${say([NOTHING_CHANGED])}; exit 1; fi`,
   // Linux keeps the copy in this user's own cache, never a shared /tmp, which may forbid running it.

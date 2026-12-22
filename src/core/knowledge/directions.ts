@@ -8,12 +8,15 @@ import type {
   KnowledgeDirectionRow,
   KnowledgeDirections,
   KnowledgeDirectionsArgs,
+  KnowledgeDirectionUntil,
 } from "@shared/knowledge";
+import { servedUntil } from "@shared/knowledge";
 import type { AppDatabase } from "../storage/db";
 import type { DirectionMark, DirectionRow } from "../storage/knowledgeStore";
 import {
   canonical,
   clean,
+  EVERYWHERE_SCOPE,
   type KnowledgeActor,
   MAX,
   PRIVATE_SCOPE,
@@ -36,9 +39,66 @@ import type { KnowledgeHandle } from "./knowledgeService";
  * The captain scope's name where directions are listed (INF-1217): it
  * applies in every project, and only the first mate reads it, never a
  * crewmate (`StandingDirections.visible`). The Knowledge panel's Project
- * filter says the same (`src/panels/knowledge/words.ts`).
+ * filter, rows and inspector say the same in the window's language
+ * (`directionScopeName`, `src/panels/knowledge/words.ts`).
  */
-export const CAPTAIN_SCOPE_NAME = "Everywhere, first mate only";
+export const CAPTAIN_SCOPE_NAME = "First mate only";
+
+/**
+ * The everywhere scope's name where directions are listed (#395): the first
+ * mate and every crewmate read it, in every project or none, a project added later
+ * included (`StandingDirections.visible`). The Knowledge panel says the same
+ * in the window's language (`directionScopeName`,
+ * `src/panels/knowledge/words.ts`).
+ */
+// i18n-exempt: served to the first mate and crew, which stays English; the window names it from the catalog
+export const EVERYWHERE_SCOPE_NAME = "Everywhere";
+
+/**
+ * The fewest characters of a bare direction id that may name it, as agents
+ * shorten a long id the way they shorten a commit's (INF-9366: a 36-character
+ * id named by its first 8 was not found, and a duplicate was saved). A short
+ * id (`d-` and six characters) is exactly this long, so it is always named whole.
+ */
+export const DIRECTION_ID_START_MIN = 8;
+
+/** Which direction a cited id names, or why none: the refusal words a read and a change share. */
+export type DirectionIdMatch =
+  | { ok: true; id: string }
+  | { ok: false; why: "missing" | "ambiguous" | "unavailable"; text: string };
+
+/**
+ * The row a cited bare id names among `rows`: its whole id, or else the one
+ * that starts with it when the start is at least `DIRECTION_ID_START_MIN`
+ * long. A current direction wins over a retired one, so a retired namesake
+ * never makes a start ambiguous.
+ */
+function matchId(rows: readonly DirectionRow[], bare: string): DirectionIdMatch {
+  if (rows.some((row) => row.id === bare)) return { ok: true, id: bare };
+  const hits =
+    bare.length >= DIRECTION_ID_START_MIN ? rows.filter((row) => row.id.startsWith(bare)) : [];
+  const current = hits.filter((row) => !row.retired);
+  const named = current.length > 0 ? current : hits;
+  const [only] = named;
+  if (only && named.length === 1) return { ok: true, id: only.id };
+  if (named.length > 1)
+    // i18n-exempt: a refusal served to an agent, never shown to a person
+    return {
+      ok: false,
+      why: "ambiguous",
+      text: `d:${bare} starts more than one direction: ${named
+        .map((row) => `d:${row.id}`)
+        .sort()
+        .join(", ")}. Name the whole id.`,
+    };
+  return { ok: false, why: "missing", text: missingDirection(bare) };
+}
+
+/** What a read or change naming no direction is told: read first, never add again. */
+// i18n-exempt: a refusal served to an agent, never shown to a person
+function missingDirection(bare: string): string {
+  return `No direction d:${bare} exists. Read your standing directions for its whole d: id, or a start of it of ${DIRECTION_ID_START_MIN} characters or more, and change that one; never add it again.`;
+}
 
 export class StandingDirections {
   constructor(private readonly handle: KnowledgeHandle) {}
@@ -93,9 +153,22 @@ export class StandingDirections {
   }
 
   /**
-   * The directions that apply to one project's work, everywhere ones
+   * Every current direction's words, whatever its scope or project: what the
+   * awake question reads, since a computer's sleep belongs to no one project
+   * (`awakeChoice.ts`).
+   */
+  every(): string[] {
+    return this.handle
+      .open()
+      .directions()
+      .filter((row) => !row.retired)
+      .map((row) => this.row(row).text);
+  }
+
+  /**
+   * The directions that apply to one project's work, First mate only ones
    * included: what the computer question reads (`computerChoice.ts`). The
-   * everywhere ones otherwise reach only the first mate.
+   * First mate only ones otherwise reach only the first mate.
    */
   applying(repoId: string): KnowledgeDirectionRow[] {
     const crew: KnowledgeActor = { kind: "crewmate", taskId: "", repoId };
@@ -133,6 +206,39 @@ export class StandingDirections {
     });
   }
 
+  /**
+   * The direction a cited id names for this actor (`matchId`): only the
+   * directions it may read are matched, so a start never reveals another's.
+   */
+  resolveId(cited: string, actor: KnowledgeActor = WINDOW): DirectionIdMatch {
+    const bare = cited.trim().replace(/^d:/, "");
+    const found = this.handle.browsing((store) =>
+      matchId(
+        (store?.directions() ?? []).filter(
+          (row) => this.known(row.scope) && this.visible(actor, row),
+        ),
+        bare,
+      ),
+    );
+    return "ok" in found ? found : { ok: false, why: "unavailable", text: found.reason };
+  }
+
+  /**
+   * A new direction's id: short, as `d-` and six characters, and never the
+   * whole id or the start of one already kept, so every start stays unique.
+   */
+  newId(): string {
+    const id = this.handle.browsing((store) => this.freshId(store?.directions() ?? []));
+    // A collection that cannot be read checks nothing here; the change refuses a duplicate.
+    return typeof id === "string" ? id : this.handle.newId("d");
+  }
+
+  private freshId(rows: readonly DirectionRow[]): string {
+    let id = this.handle.newId("d");
+    while (rows.some((row) => row.id.startsWith(id))) id = this.handle.newId("d");
+    return id;
+  }
+
   read(args: KnowledgeDirectionArgs, actor: KnowledgeActor = WINDOW): KnowledgeDirectionRead {
     return this.handle.browsing((store): KnowledgeDirectionRead => {
       const row = store?.directions().find((entry) => entry.id === args.id);
@@ -146,9 +252,10 @@ export class StandingDirections {
           ...this.row(row),
           retired: row.retired,
           createdAt: row.createdAt,
-          history: rows.map(({ heard, ...revision }) => ({
+          history: rows.map(({ heard, until, ...revision }) => ({
             ...revision,
             ...(heard ? { heard } : {}),
+            ...(until ? { until } : {}),
           })),
           page,
           total: history.length,
@@ -172,11 +279,18 @@ export class StandingDirections {
    */
   change(change: KnowledgeDirectionChange): KnowledgeDirectionChanged {
     const store = this.handle.open();
-    const id = change.id?.replace(/^d:/, "") ?? this.handle.newId("d");
-    const previous = store.directions().find((row) => row.id === id);
+    const rows = store.directions();
+    const cited = change.id?.trim().replace(/^d:/, "");
+    let id = cited ?? this.freshId(rows);
+    if (change.op !== "add" && cited !== undefined) {
+      const named = matchId(rows, cited);
+      if (!named.ok) refuse(named.text);
+      else id = named.id;
+    }
+    const previous = rows.find((row) => row.id === id);
     if (change.op === "add" && previous)
       refuse("This direction already exists; revise it instead.");
-    if (change.op !== "add" && !previous) refuse(`No direction d:${id} exists.`);
+    if (change.op !== "add" && !previous) refuse(missingDirection(id));
     if (
       previous &&
       change.op !== "add" &&
@@ -185,14 +299,36 @@ export class StandingDirections {
     )
       refuse(`d:${id} is at revision ${previous.revision} now; read it again before changing it.`);
     const scope =
-      change.op === "add"
-        ? this.scope(change.scope ?? PRIVATE_SCOPE)
-        : (previous?.scope ?? PRIVATE_SCOPE);
+      change.op === "retire" || (change.op === "revise" && change.scope === undefined)
+        ? (previous?.scope ?? PRIVATE_SCOPE)
+        : this.scope(change.scope ?? PRIVATE_SCOPE);
+    // The first mate widens a direction to every crewmate only on the
+    // captain's own words or click (#395's approved plan), while an add's
+    // scope stays its own judgment: the change must carry where they were heard.
+    if (
+      change.op === "revise" &&
+      scope === EVERYWHERE_SCOPE &&
+      previous?.scope !== EVERYWHERE_SCOPE &&
+      !change.heard
+    )
+      // i18n-exempt: a refusal served to the first mate, which stays English
+      refuse(
+        `d:${id} widens to everywhere only on the captain's own words or click: cite where they were heard with from. Nothing was saved.`,
+      );
     const text =
       change.op === "retire"
         ? (previous?.text ?? "")
         : clean(change.text, "text", MAX.explanation, true);
     const reason = clean(change.reason, "reason", MAX.reason, true);
+    // A revise or retire that names no task keeps the one its direction
+    // waits on; null clears it. Only the dispatcher's resolved key is kept.
+    const asked = change.op === "retire" ? undefined : change.until;
+    const until =
+      asked === null
+        ? undefined
+        : asked
+          ? { taskId: asked.task, key: asked.key ?? asked.task }
+          : previous?.until;
     const heard = change.heard ?? null;
     const at = this.handle.now();
     const next: DirectionRow = {
@@ -209,17 +345,24 @@ export class StandingDirections {
       const current = store.directions().find((row) => row.id === id);
       if (current?.revision !== previous?.revision)
         refuse("The direction changed. Read it again before writing.");
-      store.saveDirection(next, change.op === "add" ? "publish" : change.op, reason, heard);
+      store.saveDirection(next, change.op === "add" ? "publish" : change.op, reason, heard, {
+        ...(until ? { until } : {}),
+      });
     });
     this.handle.changed();
-    return { op: change.op, direction: this.row({ ...next, heard }) };
+    return {
+      op: change.op,
+      direction: this.row({ ...next, heard, ...(until ? { until } : {}) }),
+      ...(previous ? { wasHeard: Boolean(previous.heard) } : {}),
+    };
   }
 
   private visible(actor: KnowledgeActor, row: DirectionRow): boolean {
-    // Global directions stay private to Firstmate. Crew receive their
-    // project's directions - those saved for any repository in it (INF-4220)
-    // - including when a brief is carried to another computer.
-    if (actor.kind === "firstmate") return true;
+    // First mate only directions stay private to Firstmate. Crew receive
+    // every everywhere direction and their project's - those saved for any
+    // repository in it (INF-4220) - including when a brief is carried to
+    // another computer.
+    if (actor.kind === "firstmate" || row.scope === EVERYWHERE_SCOPE) return true;
     const projects = this.handle.deps.projects;
     if (row.scope === PRIVATE_SCOPE || !projects.get(row.scope) || !projects.get(actor.repoId))
       return false;
@@ -228,9 +371,13 @@ export class StandingDirections {
     );
   }
 
-  /** The captain's scope, or a project still registered; a removed one's directions stay out. */
+  /** A reserved scope, or a project still registered; a removed one's directions stay out. */
   private known(scope: string): boolean {
-    return scope === PRIVATE_SCOPE || Boolean(this.handle.deps.projects.get(scope));
+    return (
+      scope === PRIVATE_SCOPE ||
+      scope === EVERYWHERE_SCOPE ||
+      Boolean(this.handle.deps.projects.get(scope))
+    );
   }
 
   private scope(scope: string): string {
@@ -273,7 +420,24 @@ export class StandingDirections {
     );
   }
 
-  private row(row: DirectionRow & { heard?: DirectionMark }): KnowledgeDirectionRow {
+  /**
+   * The current directions that name a task whose finish retires them, in
+   * every scope, for the owner that watches those tasks
+   * (`DirectionsUntilTask`). Unreadable Knowledge names none.
+   */
+  untilTask(): (KnowledgeDirectionRow & { until: KnowledgeDirectionUntil })[] {
+    const rows = this.handle.browsing((store) =>
+      (store?.directions() ?? []).filter(
+        (row) => !row.retired && row.until && this.known(row.scope),
+      ),
+    );
+    if (!Array.isArray(rows)) return [];
+    return rows.flatMap((row) => (row.until ? [{ ...this.row(row), until: row.until }] : []));
+  }
+
+  private row(
+    row: DirectionRow & { heard?: DirectionMark; until?: KnowledgeDirectionUntil },
+  ): KnowledgeDirectionRow {
     return {
       id: row.id,
       kind: "direction",
@@ -282,12 +446,15 @@ export class StandingDirections {
       scopeName:
         row.scope === PRIVATE_SCOPE
           ? CAPTAIN_SCOPE_NAME
-          : (this.handle.deps.projects.get(row.scope)?.name ?? row.scope),
+          : row.scope === EVERYWHERE_SCOPE
+            ? EVERYWHERE_SCOPE_NAME
+            : (this.handle.deps.projects.get(row.scope)?.name ?? row.scope),
       origin: row.origin,
       authority: row.origin === "captain-turn" ? "instruction" : "advice",
       revision: row.revision,
       updatedAt: row.updatedAt,
       ...(row.heard ? { heard: row.heard } : {}),
+      ...(row.until ? { until: row.until } : {}),
     };
   }
 }
@@ -297,6 +464,12 @@ export function renderDirections(rows: readonly KnowledgeDirectionRow[]): string
   return [
     "Standing directions. Captain-origin records are instructions; other origins are advice. No record grants permission beyond its task, and a captain-origin direction that a step needs no consent is that consent. That holds only for one whose heard names where the captain's own words for its current revision were heard; one with heard false is an instruction to weigh, never a yes, and passes no hold. These are the current directions; they supersede earlier copies in this conversation.",
     ...(rows.length ? [] : ["No current standing directions."]),
+    ...(rows.some((row) => row.until)
+      ? [
+          // i18n-exempt: served to the first mate and crew, which stays English
+          "One with until applies now and stands until that task is done, when the app retires it: a change task when its change ships, a side-effect task or one assigned to the first mate by closing done after its own waits, such as a tag holding a build or an outside event. If it closes any other way, the direction stands.",
+        ]
+      : []),
     ...rows.map((row) =>
       JSON.stringify({
         id: `d:${row.id}`,
@@ -306,6 +479,7 @@ export function renderDirections(rows: readonly KnowledgeDirectionRow[]): string
         authority: row.authority,
         revision: row.revision,
         heard: row.heard ? servedHeard(row.heard) : false,
+        ...servedUntil(row.until),
         text: row.text,
       }),
     ),

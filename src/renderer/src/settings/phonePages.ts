@@ -1,10 +1,9 @@
 import type { AccountView } from "@shared/accounts";
-import {
-  AUTOMATION_UNREADABLE,
-  type AutomationList,
-  type AutomationRule,
-  type AutomationRun,
-  type AutomationSave,
+import type {
+  AutomationList,
+  AutomationRule,
+  AutomationRun,
+  AutomationSave,
 } from "@shared/automation";
 import {
   automationDateWords,
@@ -21,14 +20,16 @@ import {
 } from "@shared/automationWords";
 import { COST_LIMIT_DEFAULT_USD, type CostLimit } from "@shared/costLimit";
 import { isCustomApiProvider } from "@shared/customApi";
+import { DECISION_CARDS, DECISION_CARDS_WORDS, decisionCardsOf } from "@shared/decisionCards";
 import { hereAs } from "@shared/deviceNames";
+import { formatList } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import type { IntegrationsView } from "@shared/integrations";
-import { catalogEntry, type ProviderView } from "@shared/providers";
-import type { QuotaSnapshotView } from "@shared/quota";
+import { catalogEntry, isOneActiveProvider, type ProviderView } from "@shared/providers";
+import type { AccountSpend, QuotaSnapshotView } from "@shared/quota";
 import { hostTakesBatches, projectDeliveryChoices, type RepoView } from "@shared/repos";
-import type { RunbookView } from "@shared/runbooks";
-import { runbooksSummary } from "@shared/runbookWords";
+import type { ProjectRunbookView, RunbookView } from "@shared/runbooks";
+import { runbookName, runbooksSummary } from "@shared/runbookWords";
 import { type DeviceSignIns, signInPlace, wordedPlace } from "@shared/signIns";
 import type { ProjectView } from "@shared/tasks";
 import {
@@ -45,10 +46,13 @@ import {
   RIGOR_LABELS,
   RIGOR_WORDS,
 } from "@shared/vocabulary";
+import { rowSaysMonth, spendParts } from "../accounts/accountSpendWords";
+import { orderedAccounts } from "../accounts/signInFlow";
 import { quotaMicroMeterLook } from "../design/quota/quotaMeterLook";
 import { accountsSummary, awayNote, clockOf, DEVICE_SIGN_INS_WORDS, rowView } from "./accountRows";
 import {
   AUTOMATION_SHEET_WORDS,
+  automationStoppedWhen,
   DELIVERY_TONES,
   deliveryNote,
   type ListenedEvent,
@@ -61,6 +65,13 @@ import {
   runStateWords,
   runWords,
 } from "./automationWords";
+import {
+  type OneActiveSeat,
+  oneActiveCaption,
+  oneActiveSeats,
+  saysNotActive,
+} from "./oneActiveGroup";
+import { projectAccountNames } from "./projectAccountsWords";
 import { PROJECT_COST_WORDS } from "./projectCostWords";
 import { projectEntries } from "./projectGroups";
 import {
@@ -122,6 +133,8 @@ export const PHONE_SETTINGS_WORDS = {
   pauseAllAsk: (count: number) => m.settingsPhonePauseAllAsk({ count }),
   /** Why a rule stopped, then where its integration is picked again. */
   stoppedThere: (reason: string, home: string) => m.settingsPhoneStoppedThere({ reason, home }),
+  /** Why a rule its connection's Use on keeps out reads nothing, then where Use on changes. */
+  limitedThere: (home: string) => m.settingsPhoneUseOnThere({ home }),
   get byFirstMate() {
     return m.settingsPhoneByFirstMate();
   },
@@ -164,13 +177,26 @@ export type PhoneAccountRow = {
   sub: string;
   dot: DotTone;
   dotLabel: string;
-  /** The marks beside its name, in the computer's order: crew work prefers it, the first mate runs on it. */
+  /** The marks beside its name, in the computer's order: crew work prefers it, the first mate runs on it, its Use on. */
   marks: string[];
   meters: PhoneMeter[];
   verdict?: { text: string; tone: "ok" | "danger" | "warn" | "neutral" };
   state?: { text: string; danger: boolean };
   /** Where to sign in, on a row that waits for one: the phone starts no sign-in. */
   signIn?: string;
+  /**
+   * Its place in its provider's one-at-a-time group, as the computer draws
+   * it (`oneActiveSeats`): the rail's stop, lit for the account in use and
+   * named in `stop`, and the group's caption on its first row; `dimmed`
+   * where it says "not active" in its verdict's place. Read only.
+   */
+  group?: {
+    place: OneActiveSeat["place"];
+    inUse: boolean;
+    stop: string;
+    caption?: string;
+    dimmed: boolean;
+  };
 };
 
 export type PhoneAccountGroup = {
@@ -209,22 +235,38 @@ function accountRow(
   place: { who: string; where: string },
   firstmate: boolean,
   now: number,
+  /** The home's month for every account (`QuotaSnapshotView.spend`): it books a computer's turns too. */
+  spend: readonly AccountSpend[] | undefined,
+  seat?: OneActiveSeat,
 ): PhoneAccountRow {
   const row = quota?.providers.find((entry) => entry.accountId === account.id);
   const view = rowView(account, row, now);
+  const dimmed = saysNotActive(seat, view);
+  if (dimmed) view.verdict = { text: m.settingsSubscriptionsNotActive(), tone: "neutral" };
+  const provider = providerName(account.providerId);
+  const month =
+    spend && rowSaysMonth(account)
+      ? spendParts(spend.find((entry) => entry.accountId === account.id)).join(" · ")
+      : undefined;
+  const stateText = [view.stateText, month].filter(Boolean).join(" ");
   const stale = view.kind === "stale";
   // The first-run sentence already says where to sign in; every other waiting row gets the line.
   const saysWhere = view.stateText === SUBSCRIPTIONS_WORDS.claudeFirstRun;
   return {
     id: account.id,
-    provider: providerName(account.providerId),
+    provider,
     name: account.label,
     sub: view.sub,
     dot: view.dot,
     dotLabel: view.dotLabel,
     marks: [
-      ...(account.pinned ? [CREW_PREFERRED_MARK] : []),
+      // A one-at-a-time provider's account in use shows by its lit stop, in a group.
+      ...(account.pinned && !isOneActiveProvider(account.providerId) ? [CREW_PREFERRED_MARK] : []),
       ...(firstmate ? [SUBSCRIPTIONS_WORDS.firstmateAccountTag] : []),
+      // Use on's quiet tag, as the computer's row shows it: absent on All projects.
+      ...(account.useOn
+        ? [m.settingsSubscriptionsUseOnCount({ count: account.useOn.length })]
+        : []),
     ],
     meters: view.meters.map((meter) => {
       const look = quotaMicroMeterLook({
@@ -246,10 +288,10 @@ function accountRow(
       };
     }),
     ...(view.verdict ? { verdict: view.verdict } : {}),
-    ...(view.stateText
+    ...(stateText
       ? {
           state: {
-            text: hereAs(view.stateText, place.who),
+            text: hereAs(stateText, place.who),
             danger: view.stateTone === "danger",
           },
         }
@@ -257,24 +299,33 @@ function accountRow(
     ...(view.signIn && !saysWhere
       ? { signIn: PHONE_SETTINGS_WORDS.signIn(place.where, view.signInLabel) }
       : {}),
+    ...(seat
+      ? {
+          group: {
+            place: seat.place,
+            inUse: seat.inUse,
+            stop: seat.inUse
+              ? m.settingsSubscriptionsStopActive({ account: account.label, provider })
+              : m.settingsSubscriptionsStopNotActive({ account: account.label }),
+            ...(seat.place === "first" ? { caption: oneActiveCaption(seat) } : {}),
+            dimmed,
+          },
+        }
+      : {}),
   };
 }
 
 /** Settings → Intelligence on the phone: every account, grouped by the computer it is on. Read only. */
 export function intelligencePage(input: IntelligenceInput): PhoneIntelligence {
   const { accounts, snapshot, providers, devices, home, now } = input;
-  const order = new Map(providers.map((provider, index) => [provider.id, index]));
   const nameIn = (list: readonly ProviderView[]) => (id: string) =>
     list.find((provider) => provider.id === id)?.name ??
     providers.find((provider) => provider.id === id)?.name ??
     catalogEntry(id)?.name ??
     (isCustomApiProvider(id) ? m.settingsGeneralCustomApi() : id);
-  const ordered = [...accounts].sort(
-    (a, b) =>
-      (order.get(a.providerId) ?? Number.MAX_SAFE_INTEGER) -
-        (order.get(b.providerId) ?? Number.MAX_SAFE_INTEGER) || a.createdAt - b.createdAt,
-  );
-  const homeRows = ordered.map((account) =>
+  const homeListed = orderedAccounts(accounts, providers);
+  const homeSeats = oneActiveSeats(homeListed);
+  const homeRows = homeListed.map((account) =>
     accountRow(
       account,
       snapshot,
@@ -282,6 +333,8 @@ export function intelligencePage(input: IntelligenceInput): PhoneIntelligence {
       { who: home, where: m.placeOn({ computer: home }) },
       input.firstmateAccount === account.id,
       now,
+      snapshot?.spend,
+      homeSeats.get(account.id),
     ),
   );
   const groups: PhoneAccountGroup[] = [
@@ -294,7 +347,12 @@ export function intelligencePage(input: IntelligenceInput): PhoneIntelligence {
     ...devices.map((device): PhoneAccountGroup => {
       const place = wordedPlace(signInPlace(device));
       const note = awayNote(device);
-      const rows = (device.signIns?.accounts ?? []).map((account) =>
+      const listed = orderedAccounts(
+        device.signIns?.accounts ?? [],
+        device.signIns?.providers ?? [],
+      );
+      const seats = oneActiveSeats(listed);
+      const rows = listed.map((account) =>
         accountRow(
           account,
           device.signIns?.quota,
@@ -302,6 +360,8 @@ export function intelligencePage(input: IntelligenceInput): PhoneIntelligence {
           place,
           false,
           now,
+          snapshot?.spend,
+          seats.get(account.id),
         ),
       );
       return {
@@ -372,9 +432,7 @@ export type PhoneAutomation = {
 };
 
 function ruleWhen(rule: AutomationRule): string {
-  return rule.stopped
-    ? AUTOMATION_SHEET_WORDS.stoppedWhen
-    : automationWhenWords(rule.spec, rule.when);
+  return rule.stopped ? automationStoppedWhen(rule) : automationWhenWords(rule.spec, rule.when);
 }
 
 function runsNext(rule: AutomationRule): boolean {
@@ -399,9 +457,9 @@ export function automationPage(input: { list: AutomationList; home: string }): P
   const unreadable = list.state === "unavailable";
   const running = list.rules.filter((rule) => rule.state === "enabled").length;
   return {
-    summary: automationSummary(list.rules, unreadable).join(" · "),
+    summary: automationSummary(list.rules, unreadable),
     lead: m.settingsPhoneAutomationLead(),
-    ...(unreadable ? { unreadable: AUTOMATION_UNREADABLE } : {}),
+    ...(unreadable ? { unreadable: m.settingsAutomationUnreadable() } : {}),
     rules: list.rules.map((rule) => {
       const action = ruleAction(rule);
       return {
@@ -557,7 +615,13 @@ export function automationRulePage(input: RuleInput): PhoneRule {
     state: automationStateWords(rule),
     notes: [
       ...(rule.failing ? automationLooksFailingWords(rule.failing) : []),
-      ...(rule.stopped ? [PHONE_SETTINGS_WORDS.stoppedThere(rule.stopped, home)] : []),
+      ...(rule.stopped
+        ? [
+            rule.stoppedBy === "use-on"
+              ? PHONE_SETTINGS_WORDS.limitedThere(home)
+              : PHONE_SETTINGS_WORDS.stoppedThere(rule.stopped, home),
+          ]
+        : []),
       ...(rule.state === "draft" && !rule.stopped ? [AUTOMATION_SHEET_WORDS.draftNote] : []),
       // A rule from a repository's files names its file below instead.
       ...(rule.captainRequested || rule.source ? [] : [PHONE_SETTINGS_WORDS.byFirstMate]),
@@ -737,7 +801,7 @@ export function usagePage(input: {
       rows: sortedModels(summary.models, unit).map((model) => ({
         id: model.id,
         name: modelName(model),
-        line: modelLine(model),
+        line: modelLine(model, unit),
         value: formatAmount(model.amount, unit),
       })),
     },
@@ -813,6 +877,18 @@ export type PhoneProject = {
     choices: PhoneChoice[];
   };
   asks: { title: string; label: string; description: string; fixed: boolean; asksFirst: boolean };
+  /**
+   * Who answers its crewmates' decision cards (docs/fleet.md, "Decision
+   * cards"); absent for the personal workspace, which always asks, and from a home that predates the setting.
+   */
+  decisionCards?: {
+    title: string;
+    description: string;
+    /** What always waits for the captain, whatever the value. */
+    consents: string;
+    value: string;
+    choices: PhoneChoice[];
+  };
   rigor: {
     title: string;
     description: string;
@@ -863,6 +939,8 @@ export function projectsPage(input: {
   folder: string | null;
   /** The computers that run work, or null where the first mate offers no Devices. */
   devices: DeviceSignIns[] | null;
+  /** This computer's accounts, for the accounts each project may use; absent from an older phone. */
+  accounts?: AccountView[];
   home: string;
 }): PhoneProjects {
   const { repos, folder, devices, home } = input;
@@ -877,6 +955,10 @@ export function projectsPage(input: {
           name: entry.project.name,
           line: `${entry.project.key} · ${m.settingsProjectsRepositoryCount({ count: entry.repos.length })}`,
         });
+  const projectOf = new Map<string, string>();
+  for (const entry of entries)
+    for (const repo of entry.kind === "one" ? [entry.repo] : entry.repos)
+      if (entry.project) projectOf.set(repo.id, entry.project.id);
   const ordered = entries.flatMap((entry) => (entry.kind === "one" ? [entry.repo] : entry.repos));
   const projects = ordered.map((repo): PhoneProject => {
     const group = groupOf.get(repo.id);
@@ -887,6 +969,12 @@ export function projectsPage(input: {
     const words = projectRowWords(repo, folder, computers ? runsOnWhere(repo, computers) : null);
     const cost = personal ? undefined : costOf(repo.costLimit);
     // A rigor the repository's own settings.json sets changes only in that file, as on the computer.
+    // The project's Accounts row, read only, as the computer shows it once any account is limited.
+    const projectId = projectOf.get(repo.id);
+    const accounts =
+      personal || !projectId
+        ? undefined
+        : projectAccountNames(input.accounts ?? [], devices ?? [], projectId);
     const rigorFromFile =
       repo.fileSettings?.settings.rigor !== undefined ? repo.fileSettings.commit : undefined;
     return {
@@ -921,6 +1009,20 @@ export function projectsPage(input: {
         fixed: personal,
         asksFirst: !repo.autonomy,
       },
+      ...(personal || repo.decisionCards === undefined
+        ? {}
+        : {
+            decisionCards: {
+              title: DECISION_CARDS_WORDS.title,
+              description: DECISION_CARDS_WORDS.description(decisionCardsOf(repo.decisionCards)),
+              consents: DECISION_CARDS_WORDS.consents,
+              value: decisionCardsOf(repo.decisionCards),
+              choices: DECISION_CARDS.map((value) => ({
+                value,
+                label: DECISION_CARDS_WORDS.label(value),
+              })),
+            },
+          }),
       rigor: {
         title: PROJECT_POLICY_WORDS.rigorTitle,
         description: rigorFromFile
@@ -944,6 +1046,17 @@ export function projectsPage(input: {
       notes: personal
         ? []
         : [
+            ...(accounts
+              ? [
+                  {
+                    text:
+                      accounts.length > 0
+                        ? m.settingsProjectsAccountsLine({ accounts: formatList(accounts) })
+                        : m.settingsProjectsAccountsNone(),
+                    warn: accounts.length === 0,
+                  },
+                ]
+              : []),
             ...(repo.batchesOffered !== false &&
             repo.origin &&
             repo.host &&
@@ -971,14 +1084,71 @@ export type PhoneRunbook = {
   description: string;
   enabled: boolean;
   error?: string;
+  /** A project's runbook: the repository and commit it comes from. */
+  from?: string;
+  /** A project's runbook: what waits on the person, each its own line. */
+  notes?: string[];
+  /** A project's runbook: the commit of the change waiting for Apply, and the button's words. */
+  apply?: { commit: string; label: string };
 };
 
 export type PhoneRunbooks = {
   summary: string;
   lead: string;
-  groups: { id: "builtin" | "yours"; label: string; empty?: string; books: PhoneRunbook[] }[];
+  /** Built-in, yours, then one group per project whose own files bring runbooks (`project-<id>`). */
+  groups: { id: string; label: string; empty?: string; books: PhoneRunbook[] }[];
   foot: string;
 };
+
+/** A project runbook's lines beside its row on the phone, in the order Settings shows them. */
+function projectRunbookLines(
+  project: ProjectRunbookView,
+): Pick<PhoneRunbook, "from" | "notes" | "apply"> {
+  const notes: string[] = [];
+  if (project.asking) notes.push(m.settingsRunbooksProjectAsking());
+  if (project.replaces) notes.push(m.settingsRunbooksProjectReplaces({ name: project.replaces }));
+  if (project.panels?.length)
+    notes.push(m.settingsRunbooksProjectPanels({ panels: formatList(project.panels) }));
+  const waiting = project.waiting;
+  if (waiting) {
+    const commit = waiting.commit.slice(0, 7);
+    notes.push(
+      waiting.removed
+        ? m.settingsRunbooksProjectRemoved({ commit })
+        : waiting.more
+          ? m.settingsRunbooksProjectAsksMore({ commit })
+          : m.settingsRunbooksProjectWaiting({ commit }),
+    );
+    for (const file of waiting.files) {
+      notes.push(
+        file.change === "add"
+          ? m.settingsRunbooksProjectFileAdded({ path: file.path })
+          : file.change === "remove"
+            ? m.settingsRunbooksProjectFileRemoved({ path: file.path })
+            : m.settingsRunbooksProjectFileChanged({ path: file.path }),
+      );
+      if (file.before !== undefined) notes.push(`${m.projectFilesBefore()}\n${file.before}`);
+      if (file.after !== undefined) notes.push(`${m.projectFilesAfter()}\n${file.after}`);
+    }
+  }
+  return {
+    from: project.commit
+      ? m.settingsRunbooksProjectFrom({
+          repository: project.repository.name,
+          commit: project.commit.slice(0, 7),
+        })
+      : project.repository.name,
+    ...(notes.length ? { notes } : {}),
+    ...(waiting
+      ? {
+          apply: {
+            commit: waiting.commit,
+            label: waiting.more ? m.panelAllow() : m.projectFilesApply(),
+          },
+        }
+      : {}),
+  };
+}
 
 /** Settings → Runbooks on the phone: the built-in ones and the person's own, each with its switch. */
 export function runbooksPage(input: { books: RunbookView[]; home: string }): PhoneRunbooks {
@@ -989,9 +1159,45 @@ export function runbooksPage(input: { books: RunbookView[]; home: string }): Pho
     description: book.description,
     enabled: book.enabled,
     ...(book.error ? { error: book.error } : {}),
+    // The phone's row has one line beside a runbook it cannot switch: the policy's words ride it.
+    ...(book.policyOff && !book.error ? { error: m.settingsRunbooksPersonalPolicy() } : {}),
+    ...(book.policyBlocked && !book.error ? { error: m.settingsRunbooksBlockedPolicy() } : {}),
+    // The policy is the first mate's computer's, and a phone is never that computer, so it names it.
+    ...(book.policyLocked && !book.error
+      ? {
+          error: hereAs(
+            m.settingsPolicyRefused({
+              setting: m.settingsPolicyRunbook({ name: runbookName(book) }),
+            }),
+            home,
+          ),
+        }
+      : {}),
+    ...(book.policyReplacedBy && !book.error
+      ? { error: m.settingsRunbooksReplacedByPolicy({ name: book.policyReplacedBy }) }
+      : {}),
+    ...(book.project
+      ? {
+          ...projectRunbookLines(book.project),
+          ...(book.project.policyOff && !book.error
+            ? { error: m.settingsRunbooksProjectPolicy() }
+            : {}),
+        }
+      : {}),
   });
   const builtin = books.filter((book) => book.source === "builtin");
-  const yours = books.filter((book) => book.source !== "builtin");
+  // A project's runbook carries no source; it has a group of its project's own.
+  const yours = books.filter((book) => book.source !== "builtin" && !book.project);
+  const projects = new Map<string, { label: string; books: RunbookView[] }>();
+  for (const book of books) {
+    if (!book.project) continue;
+    const group = projects.get(book.project.id) ?? {
+      label: m.settingsRunbooksFromProjectNamed({ project: book.project.name }),
+      books: [],
+    };
+    group.books.push(book);
+    projects.set(book.project.id, group);
+  }
   return {
     summary: runbooksSummary(books),
     lead: PHONE_SETTINGS_WORDS.runbooksLead,
@@ -1003,6 +1209,11 @@ export function runbooksPage(input: { books: RunbookView[]; home: string }): Pho
         ...(yours.length === 0 ? { empty: m.settingsRunbooksYoursEmpty() } : {}),
         books: yours.map(row),
       },
+      ...[...projects.entries()].map(([id, group]) => ({
+        id: `project-${id}`,
+        label: group.label,
+        books: group.books.map(row),
+      })),
     ],
     foot: m.settingsRunbooksFolderRemote({ computer: home }),
   };

@@ -43,6 +43,26 @@ test("carries the exact section 4 CSP and enforces it against injected scripts",
   expect(inlineExecuted).toBe(false);
 });
 
+// The bug this guards: a face the build inlined as a data: address is refused
+// by font-src above, and its letters fall back to another typeface. Only the
+// built window shows it, since the dev server serves every face as a file.
+test("loads every typeface the window names under its own font policy", async () => {
+  const { page } = launched;
+  const faces = await page.evaluate(() =>
+    Promise.all(
+      [...document.fonts].map((face) => {
+        const name = `${face.family} ${face.style} ${face.unicodeRange}`;
+        return face.load().then(
+          () => ({ name, status: "loaded" }),
+          () => ({ name, status: "refused" }),
+        );
+      }),
+    ),
+  );
+  expect(faces.length).toBeGreaterThan(0);
+  expect(faces.filter((face) => face.status !== "loaded")).toEqual([]);
+});
+
 // Intent: the 40% default wash tints only a shown Mac window's material; a
 // hidden window and every other platform keep painting the opaque void.
 test("paints the opaque void under the 40% default wash in a window not marked translucent", async () => {
@@ -92,19 +112,14 @@ test("keeps node globals out of the page and exposes a tamper-proof bridge", asy
   expect(probe.deviceKeys.sort()).toEqual([
     "add",
     "addresses",
-    "answerSignIn",
     "cancelHomeAt",
-    "cancelSignIn",
     "carryOn",
     "changeAddress",
-    "custom",
+    "controlFromHere",
+    "directions",
+    "firstMates",
     "fixWork",
     "followAdded",
-    "forgeSignIn",
-    "forgeSignInWithBrowser",
-    "forgeSignInWithCli",
-    "forgeSignInWithKey",
-    "forgeSignOut",
     "homeAt",
     "homeMove",
     "invite",
@@ -114,29 +129,42 @@ test("keeps node globals out of the page and exposes a tamper-proof bridge", asy
     "keep",
     "leave",
     "list",
+    "localTailscale",
+    "logoutLocalTailscale",
+    "logoutTailscale",
     "nearby",
     "onAddresses",
     "onDevices",
+    "onFirstMates",
+    "onLocalTailscale",
     "onNearby",
     "onResources",
     "onSignIn",
     "onSignIns",
+    "onTailscale",
+    "onTailscaleDevices",
     "onThisMac",
     "openSharing",
     "ownName",
+    "reachAt",
     "remove",
+    "removeAddedAddress",
     "rename",
     "restart",
     "runsOn",
+    "setAbility",
     "setAddress",
+    "setLocalTailscale",
+    "setTailscale",
     "setUpHere",
     "setUpWork",
+    "showFirstMate",
     "shown",
-    "signIn",
     "signIns",
-    "signOut",
     "standby",
     "stop",
+    "tailscale",
+    "tailscaleDevices",
     "takeOver",
     "thisMac",
     "tryAgain",
@@ -150,6 +178,7 @@ test("keeps node globals out of the page and exposes a tamper-proof bridge", asy
     "list",
     "onChange",
     "projects",
+    "setCommitIdentity",
     "signIn",
     "signInWithBrowser",
     "signInWithCli",
@@ -164,8 +193,10 @@ test("keeps node globals out of the page and exposes a tamper-proof bridge", asy
     "auth",
     "automation",
     "browser",
+    "cardLinks",
     "cardOverlay",
     "cards",
+    "claudePolicy",
     "conversation",
     "crew",
     "devices",
@@ -176,9 +207,11 @@ test("keeps node globals out of the page and exposes a tamper-proof bridge", asy
     "integrations",
     "keyboard",
     "knowledge",
+    "localYes",
     "models",
     "observe",
     "plugins",
+    "policy",
     "presence",
     "projects",
     "quota",

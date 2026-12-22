@@ -1,7 +1,6 @@
-import { createHash, type Hash, randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   constants,
-  copyFileSync,
   existsSync,
   type FSWatcher,
   lstatSync,
@@ -24,7 +23,6 @@ import {
   STANDBY_LACKS_ORDER,
   STANDBY_PIECE_ORDER,
   type StandbyChange,
-  type StandbyFile,
   type StandbyHeard,
   type StandbyHello,
   type StandbyHome,
@@ -38,18 +36,23 @@ import { z } from "zod";
 import { encodeClaudeProjectDir } from "../claude/claudeTranscript";
 import { DeviceOutOfReachError } from "../connection/connection";
 import { writePrivate } from "../devices/identity";
+import { type StepRunner, unstepped } from "../freeze/passSteps";
 import {
   CLAUDE_FOLDERS,
   CLAUDE_PREFIX,
   DATABASE_SIDECARS,
   hashFile,
-  listRecord,
   listRecordInTurns,
   RECORD_ROOTS,
+  type WalkOptions,
 } from "../homeMove/record";
 import type { AppDatabase } from "../storage/db";
+import { type CopyFile, CopySender, CopyStopped } from "./copyPacks";
 import { packPages } from "./keeper";
+import { Endings, type Known, knownFile } from "./known";
+import { LookThread, recordPlaces, type SeenFile } from "./lookThread";
 import { STANDBYS_FILE, type Standbys, standbysSchema } from "./named";
+import { copyPinned, pinRead } from "./pinnedCopy";
 import { readWal, type WalPlace } from "./wal";
 
 /** A database of the record whose changes cross as pages: its place in the record and its writer here. */
@@ -67,6 +70,8 @@ export type StandbyStreamHost = {
   inReach: (deviceId: string) => boolean;
   /** The computer is connected and its version lists `standby-copy`. */
   speaksCopy: (deviceId: string) => boolean;
+  /** Its version lists `standby-copy-packs`, so a full copy's files cross in packs; none from before. */
+  speaksPacks?: (deviceId: string) => boolean;
   /** Hears each computer come into reach and go; answers its own unsubscribe. */
   onReach: (listener: (deviceId: string) => void) => () => void;
   /**
@@ -91,6 +96,10 @@ export type StandbyStreamHost = {
   addressesChanged?: () => void;
   log: (line: string) => void;
   now?: () => number;
+  /** Times the rescan and what the main thread does with each part of a look's findings, for the freeze recorder (`PassSteps.run`). */
+  step?: StepRunner;
+  /** How long each turn of a walk over the record works: `WALK_SLICE_MS` unless a test stands in a shorter one. */
+  walkSliceMs?: number;
 };
 
 /**
@@ -128,7 +137,7 @@ type Follower = {
   done?: number;
   total?: number;
   copyAt: number | null;
-  /** What it holds of each plain file, so a file that only grew sends what it added. */
+  /** What it holds of each plain file, so a file that only grew sends what it added (`Endings.grown`). */
   sent: Map<string, Known>;
   /** How long to wait after the next failure: it doubles each time, and a copy in sync starts it over. */
   retryMs: number;
@@ -136,62 +145,16 @@ type Follower = {
   reachChanged: boolean;
   stopped: boolean;
   wake: (() => void) | null;
+  /** Each order asked of its copy and not yet answered (`ask`), which a drop after a stop waits for. */
+  onItsWay: Set<Promise<void>>;
 };
 
 const PIECE = PLACED_COPY_CHUNK_BYTES;
 
-/** How much of a file's end the home remembers, to tell a file that only grew from one written anew. */
-const TAIL_BYTES = 4096;
-
 /**
- * What a copy holds of one plain file: its size and hash, its last bytes,
- * and the hash's state at its end, so what the file adds later is hashed
- * alone, never the whole file again. The state is only ever copied, never
- * finished.
- */
-type Known = { size: number; sha256: string; tail: Buffer; hash: Hash };
-
-/** A file's end after `chunk`, kept apart from the buffer it came in. */
-function tailAfter(tail: Buffer, chunk: Buffer): Buffer {
-  return Buffer.from(Buffer.concat([tail, chunk.subarray(-TAIL_BYTES)]).subarray(-TAIL_BYTES));
-}
-
-function knownOf(data: Buffer): Known {
-  const hash = createHash("sha256").update(data);
-  return {
-    size: data.length,
-    sha256: hash.copy().digest("hex"),
-    tail: tailAfter(Buffer.alloc(0), data),
-    hash,
-  };
-}
-
-/** A plain file read in pieces, so a long one never holds up the home's turn. */
-async function knownFile(abs: string): Promise<Known> {
-  const hash = createHash("sha256");
-  const handle = await open(abs, "r");
-  let size = 0;
-  let tail: Buffer = Buffer.alloc(0);
-  try {
-    const buffer = Buffer.alloc(PIECE);
-    for (;;) {
-      const { bytesRead } = await handle.read(buffer, 0, buffer.length, size);
-      if (bytesRead === 0) break;
-      const chunk = buffer.subarray(0, bytesRead);
-      hash.update(chunk);
-      tail = tailAfter(tail, chunk);
-      size += bytesRead;
-    }
-  } finally {
-    await handle.close();
-  }
-  return { size, sha256: hash.copy().digest("hex"), tail, hash };
-}
-
-/**
- * How often the whole record is looked over beside the watch: a system may
- * drop watch events under load, and this reads only each file's size and
- * time.
+ * How long after one look over the whole record ends the next begins,
+ * beside the watch: a system may drop watch events under load, and a look
+ * reads only each file's size and time, on the record's own thread.
  */
 const RESCAN_MS = 60_000;
 /**
@@ -212,6 +175,28 @@ const ASK_AGAIN_MS = 2_000;
  * Nothing here holds up a save: reading the logs is the only work done in
  * the save's own turn, and every send happens after.
  */
+/**
+ * Names the computer a move leaves to keep a copy (docs/devices.md, "Moving
+ * the first mate"), written at the move's stop, after the stream stopped and
+ * before the record's last files cross, so the new home starts following it
+ * as a copy. Only this module writes the list: the stream itself while the
+ * first mate runs, and this once it stopped for the move.
+ */
+export function keepCopyOnLeaving(userData: string, deviceId: string): void {
+  const file = join(userData, ...STANDBYS_FILE.split("/"));
+  let standbys: Standbys;
+  try {
+    standbys = standbysSchema.parse(JSON.parse(readFileSync(file, "utf8")));
+  } catch {
+    standbys = { version: 1, standbys: [], dropping: [] };
+  }
+  if (standbys.standbys.some((each) => each.deviceId === deviceId)) return;
+  standbys.standbys.push({ deviceId, copyAt: null });
+  standbys.dropping = standbys.dropping.filter((each) => each !== deviceId);
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  writePrivate(file, `${JSON.stringify(standbys, null, 2)}\n`);
+}
+
 export class StandbyStream {
   private stream = randomUUID();
   private seq = 0;
@@ -237,14 +222,27 @@ export class StandbyStream {
   private readonly logWatchers = new Map<string, FSWatcher>();
   /** Each other database touched since the last flush, taken once for every copy. */
   private readNow = new Map<string, Promise<{ data: Buffer; sha256: string } | null>>();
-  /** Each plain file as last read, by its size and time, so a full copy for one more computer reads only what changed. */
+  /**
+   * Each plain file as last read, by its size and time, so a full copy for
+   * one more computer reads only what changed; a copy's own record of a
+   * file shares its entry while they agree.
+   */
   private readonly known = new Map<string, Known & { mtimeMs: number }>();
+  /** The ends of the file contents read or grown most recently, which every copy shares. */
+  private readonly endings = new Endings();
   private flushing = false;
-  private rescanTimer: ReturnType<typeof setInterval> | null = null;
+  private rescanTimer: ReturnType<typeof setTimeout> | null = null;
   /** The look over now running, and the one asked for since, which starts once it ends. */
   private lookingOver: Promise<void> = Promise.resolve();
   private nextLook: Promise<void> | null = null;
-  private snapshot = new Map<string, { size: number; mtimeMs: number }>();
+  /**
+   * The thread that walks the record and holds each file as last known,
+   * while the stream is active; one from an earlier start, or one that
+   * ended, has nothing more heard from it.
+   */
+  private looks: LookThread | null = null;
+  /** The record's first listing since the stream last began, which a full copy and every look wait for. */
+  private snapshotted: Promise<void> = Promise.resolve();
   private stopReach: (() => void) | null = null;
   private disposed = false;
   private active = false;
@@ -252,6 +250,8 @@ export class StandbyStream {
   private readonly settling = new Set<() => void>();
   /** What each copy was last told of the home, so the same is not told again. */
   private readonly told = new Map<string, string>();
+  /** Each computer unnamed with orders of its copy still on their way, until its drop is sent after them. */
+  private readonly leaving = new Map<string, Follower>();
 
   constructor(private readonly host: StandbyStreamHost) {}
 
@@ -331,7 +331,7 @@ export class StandbyStream {
     this.emit();
   }
 
-  /** The captain's Keep a copy here, or Stop keeping a copy. */
+  /** A computer's Can run your first mate turned on or off, or Stop keeping a copy in its Ready to take over list. */
   name(deviceId: string, on: boolean): void {
     const standbys = this.read();
     const has = standbys.standbys.some((each) => each.deviceId === deviceId);
@@ -345,7 +345,9 @@ export class StandbyStream {
       standbys.standbys = standbys.standbys.filter((each) => each.deviceId !== deviceId);
       if (!standbys.dropping.includes(deviceId)) standbys.dropping.push(deviceId);
       this.write(standbys);
+      const left = this.followers.get(deviceId);
       this.unfollow(deviceId);
+      if (left) this.leaving.set(deviceId, left);
       void this.dropThere(deviceId);
     }
     this.emit();
@@ -372,7 +374,22 @@ export class StandbyStream {
     this.emit();
   }
 
+  /**
+   * Asks a computer no longer named to delete its copy, once every order of
+   * that copy still on its way was answered: the computer takes orders in
+   * the order they come, so one that landed after the drop would fill the
+   * emptied folder again, with nothing left to drop it. Until the drop is
+   * answered the computer stays in `dropping`, so a start or its return
+   * asks again.
+   */
   private async dropThere(deviceId: string): Promise<void> {
+    const left = this.leaving.get(deviceId);
+    if (left) {
+      while (left.onItsWay.size) await Promise.all(left.onItsWay);
+      if (this.leaving.get(deviceId) === left) this.leaving.delete(deviceId);
+    }
+    // Forgotten meanwhile (`forget`), or named again: nothing is dropped.
+    if (this.disposed || !this.read().dropping.includes(deviceId)) return;
     if (!this.host.speaksCopy(deviceId)) return;
     try {
       standbyOrders[STANDBY_DROP_ORDER].response.parse(
@@ -551,11 +568,11 @@ export class StandbyStream {
     };
     try {
       standbyOrders[STANDBY_HOME_ORDER].response.parse(
-        await this.host.ask(follower.deviceId, STANDBY_HOME_ORDER, [home]),
+        await this.ask(follower, STANDBY_HOME_ORDER, [home]),
       );
       this.told.set(follower.deviceId, key);
     } catch (error) {
-      if (!(error instanceof DeviceOutOfReachError))
+      if (!(error instanceof DeviceOutOfReachError) && !(error instanceof CopyStopped))
         this.host.log(
           `could not tell ${follower.deviceId} what taking over needs: ${String(error)}`,
         );
@@ -620,10 +637,39 @@ export class StandbyStream {
     for (const db of this.host.pagesDatabases()) this.bind(db);
     // The stream starts at each log's end: a copy starts from a full copy taken then.
     for (const db of this.host.pagesDatabases()) this.readLog(db, false);
-    this.snapshot = this.listSnapshot();
+    this.beginLooks();
     this.watch();
-    this.rescanTimer = setInterval(() => void this.rescan(), RESCAN_MS);
-    this.rescanTimer.unref?.();
+    this.lookLater();
+  }
+
+  /** A new thread for the record, and its first listing. */
+  private beginLooks(): void {
+    const looks = new LookThread(recordPlaces(this.host.userData, this.host.claudeDir), (why) => {
+      if (this.looks !== looks) return;
+      this.looks = null;
+      // i18n-exempt: a developer log line.
+      this.host.log(`${why}; every copy takes a full copy`);
+      if (!this.active || this.disposed) return;
+      // What the thread knew went with it: a listing now would miss a change
+      // the watch did not name since the last look, so every copy is taken
+      // whole again, after the new listing.
+      this.beginLooks();
+      this.restartStream();
+    });
+    this.looks = looks;
+    this.snapshotted = this.listSnapshot(looks);
+  }
+
+  /** The next look, a while after the last one ended, so looks never run back to back. */
+  private lookLater(): void {
+    if (!this.active || this.disposed) return;
+    const timer = setTimeout(() => {
+      void (this.host.step ?? unstepped)("standby-rescan", () => this.rescan()).finally(() => {
+        if (this.rescanTimer === timer) this.lookLater();
+      });
+    }, RESCAN_MS);
+    timer.unref?.();
+    this.rescanTimer = timer;
   }
 
   private deactivate(): void {
@@ -631,8 +677,10 @@ export class StandbyStream {
     this.active = false;
     for (const watcher of this.watchers.splice(0)) watcher.close();
     for (const path of [...this.logWatchers.keys()]) this.unwatchLog(path);
-    if (this.rescanTimer) clearInterval(this.rescanTimer);
+    if (this.rescanTimer) clearTimeout(this.rescanTimer);
     this.rescanTimer = null;
+    this.looks?.close();
+    this.looks = null;
     // SQLite folds its log back by itself again.
     for (const [path, connection] of this.connections) {
       try {
@@ -812,9 +860,9 @@ export class StandbyStream {
     }
   }
 
-  /** Whether a place in the record crosses as a whole file when it changes. */
-  private isPagesPath(path: string): boolean {
-    return this.host.pagesDatabases().some((db) => db.path === path);
+  /** The places in the record whose changes cross as pages, never as a whole file. */
+  private pagesPaths(): string[] {
+    return this.host.pagesDatabases().map((db) => db.path);
   }
 
   private recordPathOf(abs: string): string | null {
@@ -954,39 +1002,56 @@ export class StandbyStream {
     for (const db of this.host.pagesDatabases()) this.readLog(db, true);
     const paths = [...this.dirty];
     this.dirty.clear();
+    const pages = new Set(this.pagesPaths());
+    // Read after each change is kept, and before it is sent: the copy gets the file as it is then or later.
+    const seen: SeenFile[] = [];
     for (const path of paths) {
-      if (this.isPagesPath(path)) continue;
+      if (pages.has(path)) continue;
       // A folder the watch named is followed through the files in it; one removed is a change.
       if (isFolder(this.abs(path))) continue;
       this.push({ kind: "touch", seq: ++this.seq, at: this.now(), path, bytes: path.length });
       const abs = this.abs(path);
       try {
         const facts = statSync(abs);
-        if (facts.isFile()) this.snapshot.set(path, { size: facts.size, mtimeMs: facts.mtimeMs });
-        else this.snapshot.delete(path);
+        seen.push([path, facts.isFile() ? { size: facts.size, mtimeMs: facts.mtimeMs } : null]);
       } catch {
-        this.snapshot.delete(path);
+        seen.push([path, null]);
       }
     }
+    this.looks?.seen(seen);
     if (this.seq !== before) {
       for (const follower of this.followers.values()) follower.wake?.();
       this.emit();
     }
   }
 
-  private listSnapshot(): Map<string, { size: number; mtimeMs: number }> {
-    const found = new Map<string, { size: number; mtimeMs: number }>();
-    for (const entry of listRecord(this.host.userData, this.host.claudeDir, { kinds: false })) {
-      if (this.isPagesPath(entry.path)) continue;
-      found.set(entry.path, { size: entry.size, mtimeMs: entry.mtimeMs });
+  /**
+   * Lists the record for the looks over it to compare against, on the
+   * record's thread: a large record held the home for tens of seconds in one
+   * turn, and a computer that misses a ping meanwhile drops its connection.
+   * A change made while it lists is still a change: the watch names it, or
+   * the next look finds it against the size and time read before it.
+   */
+  private async listSnapshot(looks: LookThread): Promise<void> {
+    try {
+      await looks.list(this.pagesPaths());
+    } catch (error) {
+      // A thread that ended starts again with its own listing (`beginLooks`).
+      // i18n-exempt: a developer log line.
+      if (this.looks === looks) this.host.log(`could not list the record: ${String(error)}`);
     }
-    return found;
+  }
+
+  private walkOptions(): WalkOptions {
+    return this.host.walkSliceMs !== undefined
+      ? { kinds: false, sliceMs: this.host.walkSliceMs }
+      : { kinds: false };
   }
 
   /**
-   * Looks the whole record over for what the watch did not name, a few
-   * hundred files a turn so a large record never holds up the home's turn;
-   * asked again while one runs, it looks again once that one ends.
+   * Looks the whole record over for what the watch did not name, on the
+   * record's thread, which tells the main thread only what changed; asked
+   * again while one runs, it looks again once that one ends.
    */
   rescan(): Promise<void> {
     if (!this.active || this.disposed) return Promise.resolve();
@@ -1005,26 +1070,37 @@ export class StandbyStream {
 
   private async lookOver(): Promise<void> {
     if (!this.active || this.disposed) return;
-    const now = new Map<string, { size: number; mtimeMs: number }>();
-    for (const entry of await listRecordInTurns(this.host.userData, this.host.claudeDir, {
-      kinds: false,
-    })) {
-      if (this.isPagesPath(entry.path)) continue;
-      now.set(entry.path, { size: entry.size, mtimeMs: entry.mtimeMs });
+    // Against a listing still under way, every file not yet listed would read as new.
+    await this.snapshotted;
+    const looks = this.looks;
+    if (!this.active || this.disposed || !looks) return;
+    const current = () => this.looks === looks && this.active && !this.disposed;
+    try {
+      await looks.look(this.pagesPaths(), (paths) =>
+        (this.host.step ?? unstepped)(
+          "standby-look-over",
+          () => {
+            if (current()) this.changed(paths);
+          },
+          { tally: true },
+        ),
+      );
+    } catch (error) {
+      // A thread closed or lost meanwhile: its stream is gone or starts again.
+      if (!current()) return;
+      throw error;
     }
-    if (!this.active || this.disposed) return;
-    for (const [path, facts] of now) {
-      const before = this.snapshot.get(path);
-      if (!before || before.size !== facts.size || before.mtimeMs !== facts.mtimeMs)
-        this.dirty.add(path);
-    }
-    for (const path of this.snapshot.keys()) if (!now.has(path)) this.dirty.add(path);
-    this.snapshot = now;
-    if (this.dirty.size) this.schedule();
+    if (!current()) return;
     // A home that stops without closing knows when each copy was last whole, at most a look old.
     for (const follower of this.followers.values())
       if (follower.phase === "idle") this.keepTime(follower.deviceId, follower.copyAt);
     this.tellEveryHome();
+  }
+
+  /** Files a look found appeared, changed or gone: each is the next change. */
+  private changed(paths: readonly string[]): void {
+    for (const path of paths) this.dirty.add(path);
+    if (this.dirty.size) this.schedule();
   }
 
   private follow(deviceId: string, copyAt: number | null): void {
@@ -1041,9 +1117,37 @@ export class StandbyStream {
       reachChanged: false,
       stopped: false,
       wake: null,
+      onItsWay: new Set(),
     };
     this.followers.set(deviceId, follower);
     void this.run(follower);
+  }
+
+  /**
+   * Asks a copy one order, kept on its way until it is answered. A copy
+   * stopped is asked nothing more, so a full copy ends at its next order
+   * rather than sending the rest of the record.
+   */
+  private ask(follower: Follower, channel: string, args: unknown): Promise<unknown> {
+    if (follower.stopped || this.disposed) return Promise.reject(new CopyStopped());
+    // On its way before it is handed over: a stop heard while the link takes
+    // the order still finds it, and the drop waits for its answer.
+    let answer = () => {};
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    follower.onItsWay.add(answered);
+    void answered.then(() => follower.onItsWay.delete(answered));
+    let asked: Promise<unknown>;
+    try {
+      asked = this.host.ask(follower.deviceId, channel, args);
+    } catch (error) {
+      // A link that refused at once took nothing, so it holds no drop back.
+      answer();
+      throw error;
+    }
+    asked.then(answer, answer);
+    return asked;
   }
 
   private unfollow(deviceId: string): void {
@@ -1124,7 +1228,7 @@ export class StandbyStream {
     if (follower.ack === null) {
       this.setPhase(follower, "hello");
       const hello: StandbyHello = standbyHelloSchema.parse(
-        await this.host.ask(follower.deviceId, STANDBY_HELLO_ORDER, []),
+        await this.ask(follower, STANDBY_HELLO_ORDER, []),
       );
       this.keepListens(follower.deviceId, hello.listens);
       if (hello.addresses?.length) this.keepAddresses(follower.deviceId, hello.addresses);
@@ -1206,7 +1310,7 @@ export class StandbyStream {
           changes.push({ ...base, pages: unpackToWire(packed, entry.pageSize) });
           bytes += packed.length;
         } else {
-          const sha256 = await this.sendBlob(follower.deviceId, packed);
+          const sha256 = await this.sendBlob(follower, packed);
           changes.push({ ...base, blob: sha256 });
         }
         continue;
@@ -1219,7 +1323,7 @@ export class StandbyStream {
       }
     }
     const answer = standbyOrders[STANDBY_APPLY_ORDER].response.parse(
-      await this.host.ask(follower.deviceId, STANDBY_APPLY_ORDER, [
+      await this.ask(follower, STANDBY_APPLY_ORDER, [
         { stream: this.stream, from: ack, through: last, at: lastAt, changes },
       ]),
     );
@@ -1272,7 +1376,7 @@ export class StandbyStream {
     }
     const before = follower.sent.get(entry.path);
     if (before && size > before.size && size - before.size <= PIECE / 2) {
-      const grown = await this.grown(abs, before, size);
+      const grown = await this.endings.grown(abs, before, size);
       if (grown) {
         sentNow.set(entry.path, grown.known);
         return {
@@ -1291,7 +1395,7 @@ export class StandbyStream {
         sentNow.set(entry.path, null);
         return { kind: "gone", ...base };
       }
-      const known = knownOf(data);
+      const known = this.endings.of(data);
       if (before?.sha256 === known.sha256) return null;
       sentNow.set(entry.path, known);
       return this.wholeChange(follower, base, data, known.sha256);
@@ -1306,45 +1410,14 @@ export class StandbyStream {
         sentNow.set(entry.path, null);
         return { kind: "gone", ...base };
       }
-      const known = await knownFile(own);
+      const known = await this.endings.ofFile(own);
       if (before?.sha256 === known.sha256) return null;
       sentNow.set(entry.path, known);
-      await this.sendFileBlob(follower.deviceId, own, known.sha256, known.size);
+      await this.sendFileBlob(follower, own, known.sha256, known.size);
       return { kind: "file", ...base, sha256: known.sha256, size: known.size };
     } finally {
       rmSync(own, { force: true });
     }
-  }
-
-  /**
-   * What a file that only grew added since the copy's size, read alone: its
-   * remembered last bytes must still be there, or the file was written anew.
-   */
-  private async grown(
-    abs: string,
-    before: Known,
-    size: number,
-  ): Promise<{ added: Buffer; known: Known } | null> {
-    const from = before.size - before.tail.length;
-    const buffer = Buffer.alloc(size - from);
-    try {
-      const handle = await open(abs, "r");
-      try {
-        const { bytesRead } = await handle.read(buffer, 0, buffer.length, from);
-        if (bytesRead !== buffer.length) return null;
-      } finally {
-        await handle.close();
-      }
-    } catch {
-      return null;
-    }
-    if (!buffer.subarray(0, before.tail.length).equals(before.tail)) return null;
-    const added = buffer.subarray(before.tail.length);
-    const hash = before.hash.copy().update(added);
-    return {
-      added,
-      known: { size, sha256: hash.copy().digest("hex"), tail: tailAfter(before.tail, added), hash },
-    };
   }
 
   /** A whole file's content as a change: inline when it is small, or sent before as a blob. */
@@ -1356,7 +1429,7 @@ export class StandbyStream {
   ): Promise<StandbyChange> {
     if (data.length <= PIECE / 2)
       return { kind: "file", ...base, sha256, size: data.length, data: data.toString("base64") };
-    await this.sendBlob(follower.deviceId, data);
+    await this.sendBlob(follower, data);
     return { kind: "file", ...base, sha256, size: data.length };
   }
 
@@ -1400,13 +1473,13 @@ export class StandbyStream {
   }
 
   /** A blob in pieces, by its hash; answers the hash. */
-  private async sendBlob(deviceId: string, data: Buffer): Promise<string> {
+  private async sendBlob(follower: Follower, data: Buffer): Promise<string> {
     const sha256 = createHash("sha256").update(data).digest("hex");
     let offset = 0;
     do {
       const piece = data.subarray(offset, offset + PIECE);
       const answer = standbyOrders[STANDBY_PIECE_ORDER].response.parse(
-        await this.host.ask(deviceId, STANDBY_PIECE_ORDER, [
+        await this.ask(follower, STANDBY_PIECE_ORDER, [
           { sha256, size: data.length, offset, data: piece.toString("base64") },
         ]),
       );
@@ -1417,7 +1490,7 @@ export class StandbyStream {
   }
 
   private async sendFileBlob(
-    deviceId: string,
+    follower: Follower,
     abs: string,
     sha256: string,
     size: number,
@@ -1431,7 +1504,7 @@ export class StandbyStream {
           ? await handle.read(buffer, 0, buffer.length, offset)
           : { bytesRead: 0 };
         const answer = standbyOrders[STANDBY_PIECE_ORDER].response.parse(
-          await this.host.ask(deviceId, STANDBY_PIECE_ORDER, [
+          await this.ask(follower, STANDBY_PIECE_ORDER, [
             { sha256, size, offset, data: buffer.subarray(0, bytesRead).toString("base64") },
           ]),
         );
@@ -1444,44 +1517,60 @@ export class StandbyStream {
   }
 
   /**
-   * One full copy: in one turn, every log read to its end and each database
-   * taken whole as of that change; then every file of the record. Only what
-   * the copy lacks crosses; it is put in place at once, as of that change.
+   * One full copy: in one turn, every log read to its end and each database's
+   * read pinned as of that change, each copied from that read in the turns
+   * after; then every file of the record. Only what the copy lacks crosses,
+   * in packs (`CopySender`); it is put in place at once, as of that change.
    */
   private async fullCopy(follower: Follower): Promise<void> {
     this.setPhase(follower, "copying");
+    // The first listing reads each file before this copy does: listed after a
+    // change the watch missed, a file would match the listing at every look,
+    // and this copy would never get the change.
+    await this.snapshotted;
+    const stopped = () => follower.stopped || this.disposed;
+    if (stopped()) return;
+    // Reading and hashing a large record takes minutes: a copy stopped meanwhile reads no more of it.
+    const going = () => {
+      if (stopped()) throw new CopyStopped();
+    };
     const dir = join(this.host.stagingDir, "full", follower.deviceId);
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     try {
-      // One turn: nothing writes between the logs' end and each database taken whole.
+      // One turn: nothing writes between the logs' end and each database's read pinned.
       this.flush();
       const seq = this.seq;
       const stream = this.stream;
       const at = this.now();
       const taken: { path: string; abs: string }[] = [];
-      for (const db of this.host.pagesDatabases()) {
-        const abs = this.abs(db.path);
-        if (!existsSync(abs)) continue;
-        const reader = new Database(abs, { readonly: true, fileMustExist: true });
-        let whole: Buffer;
-        try {
-          whole = reader.serialize();
-        } finally {
-          reader.close();
+      const pinned: { path: string; reader: Database.Database }[] = [];
+      try {
+        for (const db of this.host.pagesDatabases()) {
+          const abs = this.abs(db.path);
+          if (!existsSync(abs)) continue;
+          pinned.push({ path: db.path, reader: pinRead(abs) });
         }
-        const to = join(dir, `${taken.length}.db`);
-        writeFileSync(to, whole, { mode: 0o600 });
-        taken.push({ path: db.path, abs: to });
+        for (const each of pinned) {
+          going();
+          const to = join(dir, `${taken.length}.db`);
+          await copyPinned(each.reader, to);
+          taken.push({ path: each.path, abs: to });
+        }
+      } finally {
+        for (const each of pinned) each.reader.close();
       }
+      const pages = new Set(this.pagesPaths());
       const listed = (
-        await listRecordInTurns(this.host.userData, this.host.claudeDir, { kinds: false })
-      ).filter((entry) => !this.isPagesPath(entry.path));
+        await listRecordInTurns(this.host.userData, this.host.claudeDir, this.walkOptions())
+      ).filter((entry) => !pages.has(entry.path));
+      going();
       this.recordBytes =
         listed.reduce((sum, entry) => sum + entry.size, 0) +
         taken.reduce((sum, each) => sum + statSync(each.abs).size, 0);
-      const files: (StandbyFile & { abs: string; database: boolean; known?: Known })[] = [];
+      const files: CopyFile[] = [];
       for (const each of taken) {
+        going();
         files.push({
           path: each.path,
           abs: each.abs,
@@ -1492,6 +1581,7 @@ export class StandbyStream {
       }
       const sent = new Map<string, Known>();
       for (const entry of listed) {
+        going();
         if (looksLikeDatabase(entry.abs)) {
           const content = await this.contentOf(entry.path);
           if (!content) continue;
@@ -1512,8 +1602,9 @@ export class StandbyStream {
           const kept = this.known.get(entry.path);
           if (kept && kept.size === facts.size && kept.mtimeMs === facts.mtimeMs) known = kept;
           else {
-            known = await knownFile(entry.abs);
-            this.known.set(entry.path, { ...known, mtimeMs: facts.mtimeMs });
+            const read = { ...(await knownFile(entry.abs)), mtimeMs: facts.mtimeMs };
+            this.known.set(entry.path, read);
+            known = read;
           }
         } catch {
           continue;
@@ -1531,35 +1622,37 @@ export class StandbyStream {
       follower.total = total;
       follower.done = 0;
       this.emit();
-      for (let start = 0; start < files.length; start += STANDBY_FILES_PER_ORDER) {
-        const part = files.slice(start, start + STANDBY_FILES_PER_ORDER);
-        const { lacks } = standbyOrders[STANDBY_LACKS_ORDER].response.parse(
-          await this.host.ask(follower.deviceId, STANDBY_LACKS_ORDER, [
-            { files: part.map(({ path, size, sha256 }) => ({ path, size, sha256 })) },
-          ]),
-        );
-        const lacking = new Set(lacks);
-        for (const [index, file] of part.entries()) {
-          if (lacking.has(index)) {
-            if (!file.database) {
-              // Its own copy, so the hash and what crosses are one content, whatever the file is by now.
-              const own = join(dir, `${start + index}.file`);
-              try {
-                copyFileSync(file.abs, own, constants.COPYFILE_FICLONE);
-              } catch {
-                writeFileSync(own, Buffer.alloc(0), { mode: 0o600 });
-              }
-              file.abs = own;
-              file.known = await knownFile(own);
-              file.size = file.known.size;
-              file.sha256 = file.known.sha256;
-            }
-            await this.sendFileBlob(follower.deviceId, file.abs, file.sha256, file.size);
+      const counted = (file: CopyFile) => {
+        if (file.known) sent.set(file.path, file.known);
+        follower.done = (follower.done ?? 0) + file.size;
+        this.emit();
+      };
+      const sender = new CopySender({
+        ask: (channel, args) => this.ask(follower, channel, args),
+        packs: this.host.speaksPacks?.(follower.deviceId) ?? false,
+        dir,
+        crossed: counted,
+        stopped,
+      });
+      try {
+        for (let start = 0; start < files.length; start += STANDBY_FILES_PER_ORDER) {
+          const part = files.slice(start, start + STANDBY_FILES_PER_ORDER);
+          const { lacks } = standbyOrders[STANDBY_LACKS_ORDER].response.parse(
+            await this.ask(follower, STANDBY_LACKS_ORDER, [
+              { files: part.map(({ path, size, sha256 }) => ({ path, size, sha256 })) },
+            ]),
+          );
+          const lacking = new Set(lacks);
+          for (const [index, file] of part.entries()) {
+            if (lacking.has(index)) await sender.send(file);
+            else counted(file);
           }
-          if (file.known) sent.set(file.path, file.known);
-          follower.done += file.size;
-          this.emit();
         }
+        await sender.finish();
+      } catch (error) {
+        // The orders still on their way end before the full copy's folder goes.
+        await sender.settle();
+        throw error;
       }
       const parts = Math.max(1, Math.ceil(files.length / STANDBY_FILES_PER_ORDER));
       for (let part = 0; part < parts; part++) {
@@ -1568,7 +1661,7 @@ export class StandbyStream {
           (part + 1) * STANDBY_FILES_PER_ORDER,
         );
         const answer = standbyOrders[STANDBY_FULL_ORDER].response.parse(
-          await this.host.ask(follower.deviceId, STANDBY_FULL_ORDER, [
+          await this.ask(follower, STANDBY_FULL_ORDER, [
             {
               stream,
               seq,
@@ -1581,6 +1674,8 @@ export class StandbyStream {
         );
         if (!answer.ok) throw new Error("its full copy did not take; it is taken again");
       }
+      // A last part already on its way when the copy stopped keeps no copy time for a computer off the list.
+      going();
       if (stream !== this.stream) {
         follower.ack = null;
         return;
@@ -1598,17 +1693,24 @@ export class StandbyStream {
     }
   }
 
-  /** The size of a full copy, as last measured: what a computer needs room for twice. */
-  fullCopyBytes(): number {
+  /**
+   * The size of a full copy, as last measured: what a computer needs room
+   * for twice. Before the first full copy the record's thread walks it; with
+   * no copy kept, a thread starts for this one read and ends after it.
+   */
+  async fullCopyBytes(): Promise<number> {
     if (this.recordBytes > 0) return this.recordBytes;
-    return listRecord(this.host.userData, this.host.claudeDir, { kinds: false }).reduce(
-      (sum, entry) => sum + entry.size,
-      0,
-    );
+    if (this.looks) return this.looks.bytes();
+    const once = new LookThread(recordPlaces(this.host.userData, this.host.claudeDir), () => {});
+    try {
+      return await once.bytes();
+    } finally {
+      once.close();
+    }
   }
 
-  /** Stops everything: no watch, no send; SQLite folds its logs back by itself again. */
-  dispose(): void {
+  /** Stops following copies without forgetting their last acknowledged positions. */
+  suspend(): void {
     if (this.disposed) return;
     for (const follower of this.followers.values()) {
       if (follower.phase !== "away") this.keepCopyAt(follower.deviceId, follower.copyAt);
@@ -1617,9 +1719,14 @@ export class StandbyStream {
     }
     this.followers.clear();
     this.deactivate();
-    this.disposed = true;
     this.checkSettled();
     this.stopReach?.();
+    this.stopReach = null;
+  }
+
+  dispose(): void {
+    this.suspend();
+    this.disposed = true;
   }
 }
 

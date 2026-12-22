@@ -10,6 +10,8 @@ import {
   browserDriverOf,
   CLOSE_PAGE_LABEL,
   canOpenAgain,
+  googleRefusedWords,
+  heldHttpOffer,
   NOT_NOW_LABEL,
   notSecureAddress,
   OPEN_AGAIN_LABEL,
@@ -85,6 +87,7 @@ import { recordPillToneOf } from "./recordFooter";
 import { returnWordsOf } from "./returnWords";
 import { useStageFocusable } from "./SurfaceReveal";
 import { type AddressRefusal, TaskBrowserAddress } from "./TaskBrowserAddress";
+import { TaskBrowserDialog } from "./TaskBrowserDialog";
 import { TaskBrowserHttpOffer } from "./TaskBrowserHttpOffer";
 import { TaskTabStrip } from "./TaskTabStrip";
 import { NO_TAB_FACTS, taskTabFactsOf } from "./taskTabs";
@@ -112,6 +115,14 @@ import { usePlacesHome } from "./useAnnotationHome";
  * Maximized, the view gives the page its room: the page lays out afresh at
  * that size, and goes back to its own once the view is restored.
  */
+
+/**
+ * The page's own size for the picture each canvas draws, as the page was laid
+ * out when it was taken. A press maps by it, never by the picture's pixels:
+ * an engine may send a picture smaller than the page, as Chrome does with a
+ * stream asked at an older size, and its pixels are then not the page's.
+ */
+const pageSizes = new WeakMap<HTMLCanvasElement, { width: number; height: number }>();
 
 const CHROME_HEIGHT = 44;
 const FOOT_HEIGHT = 36;
@@ -272,16 +283,16 @@ function useCaptainInput(taskId: string, enabled: boolean) {
   );
 
   /**
-   * A point on the picture, as the page's own pixels at the size of the
-   * picture drawn now; null off the page, unless `edge` holds it to the
-   * page's edge (a button let go off it).
+   * A point on the picture, as the page's own pixels at the size the page
+   * was laid out at when the picture drawn now was taken; null off the page,
+   * unless `edge` holds it to the page's edge (a button let go off it).
    */
   const pointOf = useCallback((clientX: number, clientY: number, edge = false) => {
     const canvas = area.current?.querySelector("canvas");
     if (!canvas) return null;
     const rect = canvas.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return null;
-    const { width, height } = canvas;
+    const { width, height } = pageSizes.get(canvas) ?? canvas;
     const x = ((clientX - rect.left) * width) / rect.width;
     const y = ((clientY - rect.top) * height) / rect.height;
     const off = x < 0 || y < 0 || x > width || y > height;
@@ -586,6 +597,7 @@ function useWatchedPage(taskId: string): WatchedPage {
           if (target.height !== bitmap.height) target.height = bitmap.height;
           target.getContext("2d")?.drawImage(bitmap, 0, 0);
           bitmap.close();
+          pageSizes.set(target, { width: next.width, height: next.height });
           painted.current += 1;
           // Typed hooks a check reads: how many pictures, at what size.
           target.dataset.browserFrames = String(painted.current);
@@ -743,7 +755,8 @@ export function TaskBrowserView({
     | undefined;
 }) {
   const [detail, setDetail] = useState<TaskDetail | null>(null);
-  const [unreadable, setUnreadable] = useState(false);
+  /** How many times the record's read failed since it last answered. */
+  const [failures, setFailures] = useState(0);
   const [fit, setFit] = useState(true);
   /** Why Open again could not open one now; cleared by the next try. */
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -791,13 +804,16 @@ export function TaskBrowserView({
 
   useEffect(() => {
     setDetail(null);
-    setUnreadable(false);
+    setFailures(0);
     return appReadExecutor().subscribe(
       "tasks.detail",
       { id: taskId },
       {
-        onValue: (value) => setDetail(value as TaskDetail),
-        onError: () => setUnreadable(true),
+        onValue: (value) => {
+          setDetail(value as TaskDetail);
+          setFailures(0);
+        },
+        onError: () => setFailures((n) => n + 1),
       },
     );
   }, [taskId]);
@@ -807,6 +823,11 @@ export function TaskBrowserView({
     onDrawn();
   }, [onDrawn]);
 
+  const returnToRecord = useShellStore((s) => s.openRecord);
+  const browserDisabled = useShellStore((s) => s.browserDisabled) || detail?.browserDisabled;
+  useEffect(() => {
+    if (browserDisabled) returnToRecord(taskId, from);
+  }, [browserDisabled, returnToRecord, taskId, from]);
   const fact = detail?.browser;
   const room = usePageRoom(taskId, maximized, fact?.state === "open");
   const driver: TaskBrowserDriver = detail ? browserDriverOf(detail, fact) : "nobody";
@@ -860,13 +881,19 @@ export function TaskBrowserView({
   // A page on an address the browser refuses shows the engine's own error:
   // the same line says what Infinitary blocked and why.
   const blocked =
-    fact?.state === "open" && fact.blocked
-      ? blockedWords(fact.site, fact.blocked, driver)
-      : undefined;
+    fact?.state === "open" && fact.policyBlocked
+      ? m.cardBrowserBlockedPolicy({ site: fact.site })
+      : fact?.state === "open" && fact.blocked
+        ? blockedWords(fact.site, fact.blocked, driver)
+        : undefined;
+  // Google's own refusal of a sign-in in the built-in engine: the line says why and what helps.
+  const googleRefused =
+    fact?.state === "open" && fact.googleRefused ? googleRefusedWords(driver) : undefined;
   const noticeWords =
     addressRefusal?.text ??
     unanswered ??
     blocked ??
+    googleRefused ??
     (standing === "same" ? undefined : STALE_ATTACHMENT_WORDS[standing]);
   // A request docks beside the page it asked about, never beside another,
   // and only while that page is the captain's; any other card docks beside
@@ -900,15 +927,23 @@ export function TaskBrowserView({
     ? undefined
     : addressRefusal
       ? addressRefusal.http
-      : unanswered === undefined && fact?.state === "open" && fact.blocked === "insecure"
-        ? fact.url
+      : unanswered === undefined
+        ? heldHttpOffer(fact)
         : undefined;
 
   const notice =
     noticeWords === undefined ? null : (
       <div
         data-browser-notice={
-          addressRefusal ? "address" : unanswered ? "unanswered" : blocked ? "blocked" : standing
+          addressRefusal
+            ? "address"
+            : unanswered
+              ? "unanswered"
+              : blocked
+                ? "blocked"
+                : googleRefused
+                  ? "google-refused"
+                  : standing
         }
         ref={httpUrl === undefined ? noticeFit.ref : undefined}
         title={httpUrl === undefined ? noticeFit.title : undefined}
@@ -956,7 +991,8 @@ export function TaskBrowserView({
       <RecordPaneChrome
         reading={facts?.status ?? null}
         pillTone={detail ? recordPillToneOf(detail) : "neutral"}
-        taskKey={detail ? detail.key : unreadable ? "this record could not be read" : null}
+        failures={failures}
+        taskKey={detail?.key ?? null}
         title={facts?.title ?? ""}
         tabs={
           <TaskTabStrip
@@ -1016,7 +1052,7 @@ export function TaskBrowserView({
           <div style={{ color: "var(--fg-1)", fontSize: "var(--text-base)", fontWeight: 500 }}>
             {refusal ??
               words?.lead ??
-              (detail || unreadable ? m.cardBrowserNone({ place: place.this }) : "")}
+              (detail || failures > 0 ? m.cardBrowserNone({ place: place.this }) : "")}
           </div>
           {words && !refusal && (
             <div style={{ color: "var(--fg-2)", fontSize: "var(--text-sm)" }}>{words.detail}</div>
@@ -1190,9 +1226,18 @@ export function TaskBrowserView({
     );
   const question = captain && !fact.own;
   const sharingHeight = !question ? 0 : kept ? QUESTION_HEIGHT : CHROME_HEIGHT;
-  // What the page asks the captain now, and a passkey it told no to while its site shows.
+  // What the page asks the captain now, and a passkey or another app it told no to while its site shows.
   const ask = captain ? fact.ask : undefined;
+  // A dialog the page waits on the captain to answer (docs/task-browser.md, "A page's dialog").
+  const dialog = captain ? fact.dialog : undefined;
   const told = captain && !ask && fact.told?.site === fact.site ? fact.told : undefined;
+  const toldApp =
+    captain && !ask && !told && fact.toldApp?.site === fact.site ? fact.toldApp : undefined;
+  const toldLine = told
+    ? toldWords(told)
+    : toldApp
+      ? m.cardBrowserToldApp({ site: toldApp.site })
+      : undefined;
   const answerAsk = async (answer: TaskBrowserAskAnswer) => {
     if (!handle || !ask) return;
     setAnswering(answer);
@@ -1206,7 +1251,7 @@ export function TaskBrowserView({
       setAnswering(null);
     }
   };
-  const asksHeight = (ask ? ASK_HEIGHT + 1 : 0) + (told ? NOTICE_HEIGHT + 1 : 0);
+  const asksHeight = (ask ? ASK_HEIGHT + 1 : 0) + (toldLine ? NOTICE_HEIGHT + 1 : 0);
   // Use passkey answers "show", which a computer without the ask-first change also takes.
   const askButtons =
     ask?.kind === "passkey"
@@ -1265,11 +1310,11 @@ export function TaskBrowserView({
           ))}
         </fieldset>
       )}
-      {told && (
+      {toldLine && (
         <div
           role="status"
-          data-browser-told={told.where}
-          title={toldWords(told)}
+          data-browser-told={told ? told.where : "app"}
+          title={toldLine}
           style={{
             ...LINE,
             height: NOTICE_HEIGHT,
@@ -1281,7 +1326,7 @@ export function TaskBrowserView({
             flexShrink: 0,
           }}
         >
-          {toldWords(told)}
+          {toldLine}
         </div>
       )}
     </>
@@ -1457,77 +1502,105 @@ export function TaskBrowserView({
           )}
           {notice}
           {asks}
+          {/* The page's dialog sits over its picture, so the page keeps its room. */}
           <div
-            ref={input.ref}
-            data-browser-page=""
-            data-browser-input={captain && offWords === null && !point.on ? "captain" : undefined}
-            data-browser-off={captain && offWords !== null ? "" : undefined}
-            // Under the captain's control the page takes the keyboard and pointer
-            // as they come, unless changes are off or Point at holds its picture.
-            role={captain && offWords === null && !point.on ? "application" : undefined}
-            {...input.handlers}
             style={{
-              // Point at's marks sit over the picture wherever it is drawn.
               position: "relative",
               display: "flex",
-              justifyContent: fit ? "center" : "flex-start",
-              alignItems: "flex-start",
-              background: "var(--bg-1)",
+              flex: "1 1 auto",
+              minHeight: 0,
+              minWidth: 0,
               maxHeight: pageMaxHeight(
                 notice !== null,
                 sharingHeight,
                 topHeight,
                 (folded ? lineHeight + 1 : 0) + asksHeight,
               ),
-              overflow: fit ? "hidden" : "auto",
-              minHeight: 0,
-              flex: "1 1 auto",
-              outline: "none",
             }}
           >
-            <canvas
-              ref={canvas}
-              width={TASK_BROWSER_PAGE.width}
-              height={TASK_BROWSER_PAGE.height}
-              data-browser-canvas=""
-              data-browser-fit={fit ? "fit" : "actual"}
-              aria-label={
-                captain
-                  ? offWords
-                    ? m.cardBrowserPageYoursOff({ site: fact.site, off: offWords })
-                    : m.cardBrowserPageYours({ site: fact.site })
-                  : m.cardBrowserPageWatching({ site: fact.site })
-              }
-              role="img"
-              style={
-                fit
-                  ? {
-                      display: "block",
-                      width: "auto",
-                      height: "auto",
-                      maxWidth: "100%",
-                      maxHeight: pageMaxHeight(
-                        notice !== null,
-                        sharingHeight,
-                        topHeight,
-                        (folded ? lineHeight + 1 : 0) + asksHeight,
-                      ),
-                    }
-                  : // At its own size: one pixel of the picture per point.
-                    { display: "block", flex: "none" }
-              }
-            />
-            {point.on && (
-              <PagePointAtLayer
-                point={point}
-                owner={noteOwner}
-                canvas={canvasNode}
-                shows={captain}
-                openColumn={() => {
-                  if (!folded) return;
-                  if (docked) docked.onOpen?.();
-                  else talk?.onToggle(true, false);
-                }}
+            <div
+              ref={input.ref}
+              data-browser-page=""
+              data-browser-input={captain && offWords === null && !point.on ? "captain" : undefined}
+              data-browser-off={captain && offWords !== null ? "" : undefined}
+              // Under the captain's control the page takes the keyboard and pointer
+              // as they come, unless changes are off or Point at holds its picture.
+              role={captain && offWords === null && !point.on ? "application" : undefined}
+              {...input.handlers}
+              style={{
+                // Point at's marks sit over the picture wherever it is drawn.
+                position: "relative",
+                display: "flex",
+                justifyContent: fit ? "center" : "flex-start",
+                alignItems: "flex-start",
+                background: "var(--bg-1)",
+                maxHeight: pageMaxHeight(
+                  notice !== null,
+                  sharingHeight,
+                  topHeight,
+                  (folded ? lineHeight + 1 : 0) + asksHeight,
+                ),
+                overflow: fit ? "hidden" : "auto",
+                minHeight: 0,
+                minWidth: 0,
+                flex: "1 1 auto",
+                outline: "none",
+              }}
+            >
+              <canvas
+                ref={canvas}
+                width={TASK_BROWSER_PAGE.width}
+                height={TASK_BROWSER_PAGE.height}
+                data-browser-canvas=""
+                data-browser-fit={fit ? "fit" : "actual"}
+                aria-label={
+                  captain
+                    ? offWords
+                      ? m.cardBrowserPageYoursOff({ site: fact.site, off: offWords })
+                      : m.cardBrowserPageYours({ site: fact.site })
+                    : m.cardBrowserPageWatching({ site: fact.site })
+                }
+                role="img"
+                style={
+                  fit
+                    ? {
+                        display: "block",
+                        width: "auto",
+                        height: "auto",
+                        maxWidth: "100%",
+                        maxHeight: pageMaxHeight(
+                          notice !== null,
+                          sharingHeight,
+                          topHeight,
+                          (folded ? lineHeight + 1 : 0) + asksHeight,
+                        ),
+                      }
+                    : // At its own size: one pixel of the picture per point.
+                      { display: "block", flex: "none" }
+                }
+              />
+              {point.on && (
+                <PagePointAtLayer
+                  point={point}
+                  owner={noteOwner}
+                  canvas={canvasNode}
+                  shows={captain}
+                  openColumn={() => {
+                    if (!folded) return;
+                    if (docked) docked.onOpen?.();
+                    else talk?.onToggle(true, false);
+                  }}
+                />
+              )}
+            </div>
+            {dialog && (
+              <TaskBrowserDialog
+                key={dialog.id}
+                taskId={taskId}
+                dialog={dialog}
+                off={offWords}
+                offNote={offNote}
+                page={input.ref}
               />
             )}
           </div>

@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { englishOf, said } from "@shared/i18n/said";
 import { cutText } from "@shared/textCut";
 import type { WorkOrderChannel, WorkOrderRequest, WorkOrderResponse } from "@shared/work";
 import type { ModelSession } from "../session/session";
@@ -55,13 +56,27 @@ export async function workingCopyOrder<H extends CopyingConversation>(
       return copies.sourceRef(source, file);
     }
     case "inf:working-copy:revision": {
-      const [{ task, headSha, builtOn, batchBases }] =
-        request as WorkOrderRequest<"inf:working-copy:revision">;
-      return copies.revision(task, headSha, builtOn, batchBases);
+      const [
+        { task, headSha, builtOn, batchBases, freshReading, workingBranch, since, fileStats },
+      ] = request as WorkOrderRequest<"inf:working-copy:revision">;
+      return copies.revision(
+        task,
+        headSha,
+        builtOn,
+        batchBases,
+        freshReading,
+        workingBranch,
+        since,
+        fileStats,
+      );
     }
     case "inf:working-copy:status": {
       const [{ task, pushed }] = request as WorkOrderRequest<"inf:working-copy:status">;
       return copies.status(task, pushed);
+    }
+    case "inf:working-copy:check-files": {
+      const [{ task, files }] = request as WorkOrderRequest<"inf:working-copy:check-files">;
+      return { checks: copies.checkFiles(task, files) };
     }
     case "inf:working-copy:read": {
       const [{ task, ref, offset }] = request as WorkOrderRequest<"inf:working-copy:read">;
@@ -78,6 +93,17 @@ export async function workingCopyOrder<H extends CopyingConversation>(
     case "inf:working-copy:artifact": {
       const [piece] = request as WorkOrderRequest<"inf:working-copy:artifact">;
       return copies.artifact(piece);
+    }
+    case "inf:working-copy:move-check": {
+      const [check] = request as WorkOrderRequest<"inf:working-copy:move-check">;
+      // As `move-in` refuses it, read from what the conversation saved, holding nothing.
+      if (!check.leftGoes && host.tasks.state(check.task).closed)
+        return {
+          outcome: "refused",
+          kind: "closed",
+          text: englishOf(said("crewmateMoveRefusedClosed")),
+        } satisfies WorkOrderResponse<"inf:working-copy:move-check">;
+      return copies.rehearseMoveIn(check);
     }
     default:
       break;
@@ -112,6 +138,7 @@ export async function workingCopyOrder<H extends CopyingConversation>(
             prepare.seed,
             prepare.base,
             prepare.branch,
+            prepare.workingBranch,
           );
         } catch (caught) {
           // The host wants this computer's own sign-in: a typed answer, so
@@ -145,11 +172,25 @@ export async function workingCopyOrder<H extends CopyingConversation>(
         // Its conversation is closed for good first, so nothing changes the copy after.
         if (held.session || held.opening || held.state.running)
           throw new Error("This task's conversation is still open here.");
-        answer = await copies.keep(held.task);
+        answer = await copies.keep(
+          held.task,
+          (request as WorkOrderRequest<"inf:working-copy:keep">)[0].always === true,
+        );
         break;
+      case "inf:working-copy:adopt-branch": {
+        const [adopt] = request as WorkOrderRequest<"inf:working-copy:adopt-branch">;
+        await copies.adoptBranch(held.task, adopt.from, adopt.to, adopt.restore === true);
+        answer = { ok: true };
+        break;
+      }
       case "inf:working-copy:retire": {
         const [retire] = request as WorkOrderRequest<"inf:working-copy:retire">;
-        await copies.retire(held.task, retire.kept);
+        if (retire.discard) {
+          // As a keep's: nothing may change the copy while it goes.
+          if (held.session || held.opening || held.state.running)
+            throw new Error("This task's conversation is still open here.");
+          await copies.discard(held.task);
+        } else await copies.retire(held.task, retire.kept);
         answer = { ok: true };
         break;
       }

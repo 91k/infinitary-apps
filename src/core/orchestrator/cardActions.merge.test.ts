@@ -8,12 +8,12 @@
  * (tests/helpers/crewHarness.ts) and reads what it answers, the cards and the record.
  */
 import { DECLINE_ACTION_ID, DECLINE_LABEL } from "@shared/cardLeave";
+import { opensSettings } from "@shared/cardShellClicks";
 import {
   CARD_ANSWERS_BOUND_REFUSAL,
   type Card,
   type CardEffect,
   cardPresentation,
-  opensSettings,
 } from "@shared/cards";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -45,6 +45,31 @@ import { MERGE_CHECKS_HOLD_REASON } from "./mergeAuthorization";
 fakeCrewTimersEachTest();
 
 describe("CrewSupervisor", () => {
+  it("rejects a stale merge control for a send-only offer even after the draft is ready", () => {
+    const { supervisor, tasks } = setup(fakeCrewmate());
+    seedTask(tasks, { id: "draft", title: "Send the meter for review", status: "idle" });
+    const id = supervisor.addFirstmateCard({
+      taskId: "draft",
+      requiredActions: [],
+      title: "Meter change",
+      body: "<p>The meter is ready.</p>",
+      actions: [{ id: "merge", label: "Merge", default: true, effect: SETTLE_MERGE }],
+    });
+    const shown = supervisor.cards.shown(id)!;
+    tasks.delivery.recordPermissionRecords("draft", {
+      completionOffers: [
+        {
+          cardId: id,
+          offerId: shown.offerId!,
+          headSha: "a".repeat(40),
+          sendRound: "draft-1",
+          at: 100,
+        },
+      ],
+    });
+    expect(() => supervisor.cardActions.act(id, "merge")).toThrow("This action changed");
+    expect(tasks.get("draft")?.delivery?.mergeAuthorization).toBeUndefined();
+  });
   it("says a git or GitHub failure plainly in the feed and hands the Firstmate the raw words", async () => {
     const signedOut =
       "fatal: could not read Username for 'https://github.com': terminal prompts disabled";
@@ -664,12 +689,12 @@ describe("the task graph (R1)", () => {
       body: "<p>The first attempt could not finish.</p>",
       actions: [
         { id: "retry", label: "Try again", default: true },
-        { id: "premium", label: "Try a premium model" },
+        { id: "premium", label: "Try an on demand model" },
       ],
     });
     await tick();
     expect(cards().find((card) => card.id === id)?.actions).toMatchObject([
-      { label: "Try a premium model" },
+      { label: "Try an on demand model" },
       { label: "Try again", default: true },
       { id: DECLINE_ACTION_ID },
     ]);
@@ -702,7 +727,7 @@ describe("the task graph (R1)", () => {
     expect(cards().find((card) => card.id === id)).toBeUndefined();
     expect(ops.slice(before)).toEqual([
       expect.stringContaining(
-        `[user]\nTry a premium model\nChoice on card "The build is blocked" (${id}) on task ${taskId}.`,
+        `[user]\nTry an on demand model\nChoice on card "The build is blocked" (${id}) on task ${taskId}.`,
       ),
     ]);
     expect(clicks).toContainEqual({ origin: "captain", ref: taskId });
@@ -711,12 +736,12 @@ describe("the task graph (R1)", () => {
       title: "The build is still blocked",
       body: "<p>Retry?</p>",
       taskId,
-      actions: [{ id: "premium", label: "Try a premium model", default: true }],
+      actions: [{ id: "premium", label: "Try an on demand model", default: true }],
     });
     supervisor.cardActions.act(scripted, "premium", "frame");
     await tick();
     expect(clicks.at(-1)).toEqual({ origin: "agent", ref: taskId });
-    expect(ops.at(-1)).toContain('[fm-op] a script chose "Try a premium model"');
+    expect(ops.at(-1)).toContain('[fm-op] a script chose "Try an on demand model"');
   });
 
   it("the sweep closes a decision row whose card is off the stack, and brings nothing back", async () => {
@@ -920,6 +945,7 @@ describe("decision actions", () => {
     expect(resolved?.data).toEqual({
       cardId,
       action: "mock-clock",
+      how: "chose",
       answers,
       observation: choice?.id,
     });

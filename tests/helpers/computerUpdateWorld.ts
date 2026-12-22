@@ -27,6 +27,7 @@ import { WorkDevices } from "../../src/core/placed/workDevices";
 import { openDatabase } from "../../src/core/storage/db";
 import { TaskService } from "../../src/core/tasks/taskService";
 import { RepoRegistry } from "../../src/core/workspace/repoRegistry";
+import { budgetTimer } from "./budgets";
 import { claimedPort } from "./claimedPort";
 import { scratchDir } from "./scratchDirs";
 
@@ -60,6 +61,22 @@ export function beforePlacedWork(): string {
 }
 
 export const stops: (() => Promise<void> | void)[] = [];
+
+/** Computers that keep each update asked of them in `asked`, for the world to wait for before its record closes. */
+class AskedComputers extends Computers {
+  constructor(
+    private readonly asked: Promise<unknown>[],
+    options: ConstructorParameters<typeof Computers>[0],
+  ) {
+    super(options);
+  }
+
+  override update(...args: Parameters<Computers["update"]>): ReturnType<Computers["update"]> {
+    const running = super.update(...args);
+    this.asked.push(running);
+    return running;
+  }
+}
 
 /**
  * A home and a computer joined to it as another user on this Mac. `kept` is
@@ -118,6 +135,12 @@ export async function world(
      */
     /** The deb this Mac sends, and the line that updates each kind of package there by hand. */
     deb?: { bytes: Buffer; lines?: Partial<Record<SystemPackageKind, string>>; named?: string };
+    /** This Mac's version, in place of `HOME_APP`, such as an alpha. */
+    homeApp?: string;
+    /** The Windows zip this Mac relays to a Windows PC that could not download it itself, got and checked here. */
+    windowsZip?: string;
+    /** Whether the computer's administrator policy keeps it on stable releases, as the home heard it. */
+    keepsStable?: (deviceId: string) => boolean;
   } = {},
 ) {
   const userData = scratchDir("infinitary-update-home-");
@@ -130,7 +153,14 @@ export async function world(
   });
   stops.push(() => pairing.dispose());
   const db = openDatabase(userData);
-  stops.push(() => {
+  /** Each update asked of the computers below, ended or not. */
+  const asked: Promise<unknown>[] = [];
+  stops.push(async () => {
+    // Runs after the computer's run stopped and the connection closed, so an
+    // update still running, as one a failed test left, ends promptly. An
+    // update reads the record as it ends, and its quiet wait's timer reads it
+    // until then, so the record closes only once every update has ended.
+    await Promise.allSettled(asked);
     db.close();
   });
   const tasks = new TaskService({ db, now: Date.now });
@@ -157,9 +187,18 @@ export async function world(
       port,
       name: () => "MacBook Pro",
       app: () => homeApp,
-      ...(deb || options.linuxAppImage
+      appVersion: options.homeApp ?? HOME_APP,
+      ...(deb || options.linuxAppImage || options.windowsZip
         ? {
             build: async (system, chip, kind) => {
+              if (system === "windows" && options.windowsZip && !kind)
+                return {
+                  form: "zip" as const,
+                  path: options.windowsZip,
+                  sha256: createHash("sha256")
+                    .update(readFileSync(options.windowsZip))
+                    .digest("hex"),
+                };
               if (system !== "linux" || chip !== "x64") return null;
               if (kind === "deb" && deb)
                 return { form: "deb" as const, path: deb.path, sha256: deb.sha256 };
@@ -192,7 +231,7 @@ export async function world(
   /** Who hears each push of the list. */
   const listed = new Set<() => void>();
   let nudge: DeviceUpdateNudge | undefined;
-  const computers = new Computers({
+  const computers = new AskedComputers(asked, {
     pairing,
     work,
     tasks,
@@ -206,7 +245,8 @@ export async function world(
     resumeTasks: (deviceId) => {
       crew.push(`resumed ${deviceId}`);
     },
-    home: { app: HOME_APP, contract: PROTOCOL_VERSION },
+    home: { app: options.homeApp ?? HOME_APP, contract: PROTOCOL_VERSION },
+    ...(options.keepsStable ? { keepsStable: options.keepsStable } : {}),
     canSend: () => homeApp !== null,
     download: async () =>
       typeof options.download === "function" ? options.download() : (options.download ?? null),
@@ -305,16 +345,17 @@ export async function world(
   if (!joined.ok) throw new Error(joined.reason);
   const deviceId = joined.grant.deviceId;
   // The join dialed once to hear the home's name; that connection goes. Waited
-  // for on the list's own pushes, with no vitest wait, so a browser test's
-  // command can build this world in its Node process (./letGoCardTrace.ts).
+  // for on the list's own pushes, with no vitest wait, and on this process's
+  // load clock, which other pages' boots in the same process do not run down
+  // (./traceWait.ts).
   await new Promise<void>((resolve, reject) => {
     const gone = () => {
       if (computers.list().find((device) => device.id === deviceId)?.inReach !== false) return;
       listed.delete(gone);
-      clearTimeout(timer);
+      timer.cancel();
       resolve();
     };
-    const timer = setTimeout(() => {
+    const timer = budgetTimer(() => {
       listed.delete(gone);
       reject(new Error("The join's own connection to the home did not close within 8 s"));
     }, 8_000);
@@ -353,10 +394,13 @@ export async function world(
       | "update"
       | "systemPackage"
       | "packageKind"
+      | "rootUpdater"
+      | "managedPolicy"
       | "sudo"
       | "changes"
       | "system"
       | "trialSeconds"
+      | "packageProgram"
       | "sourceRun"
       | "build"
     > & {
@@ -407,6 +451,8 @@ export async function world(
     feed: () => said.map((event) => event.text),
     /** A restart's feed lines, in English. */
     notes: () => notes.map((note) => englishOf(note.line)),
+    /** The same lines as saved, to word in another language. */
+    noteFacts: () => notes.map((note) => note.line),
     nudge,
     nudged,
     /** The home's own connection, which asks the computer its orders. */

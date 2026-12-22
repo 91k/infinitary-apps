@@ -1,3 +1,4 @@
+import { isAppPlugin } from "@shared/plugins/appPlugin";
 import {
   FRAME_BRIDGE_VERSION,
   FRAME_MAX_SUBSCRIPTIONS,
@@ -16,6 +17,13 @@ export type FrameReadDeclaration = {
   grant?: ReadGrant;
 };
 
+/**
+ * One read a frame holds live, as it asked for it, and the value it last
+ * delivered (undefined before the first): what a panel's page let go reads,
+ * so the host can tell when that page would draw something new.
+ */
+export type LiveRead = { read: string; args: unknown; grant: ReadGrant; last: unknown };
+
 /** A refused subscribe or unsubscribe, which the asker's response carries. */
 export type FrameReadRefusal = { code: FrameError["code"]; message: string };
 
@@ -25,14 +33,19 @@ export type FrameReadRefusal = { code: FrameError["code"]; message: string };
  * them through, the desktop's `FrameController` and the phone's card page
  * alike (docs/ios.md, "Cards on the phone"). A read must be one the frame
  * declared; each runs on the shared `ReadExecutor` under the declaration's
- * grant, and its values reach the frame as `data` messages. A declaration
- * that drops a read, or changes the views a `sql` read runs under, ends
- * that subscription at once and tells the frame why.
+ * grant, and its values reach the frame as `data` messages. A frame that is
+ * not the app's own reads as a panel (`ReadGrant.panel`), whatever its host
+ * granted, so no panel's or card's feed or task record holds a Claude
+ * sign-in email. A declaration that drops a read, or changes the views a
+ * `sql` read runs under, ends that subscription at once and tells the frame
+ * why.
  */
 export class FrameSubscriptions {
   private readonly live = new Map<number, () => void>();
   /** The read each live subscription names, so a declaration that drops it ends it. */
   private readonly named = new Map<number, string>();
+  /** Each live subscription as asked, with its last delivered value. */
+  private readonly asked = new Map<number, LiveRead>();
   /** Subscriptions the host ended because their read is no longer declared. */
   private readonly revoked = new Set<number>();
 
@@ -73,6 +86,10 @@ export class FrameSubscriptions {
       };
     }
     const sub = request.sub;
+    const grant: ReadGrant = isAppPlugin(declaration.pluginId)
+      ? (declaration.grant ?? {})
+      : { ...declaration.grant, panel: true };
+    const asked: LiveRead = { read: request.read, args: request.args, grant, last: undefined };
     let previous: unknown;
     let stop: () => void;
     try {
@@ -84,6 +101,7 @@ export class FrameSubscriptions {
             if (!this.live.has(sub)) return;
             const transfer = this.reuseReads() ? transferReadValue(previous, value) : { value };
             previous = value;
+            asked.last = value;
             this.post({ fm: FRAME_BRIDGE_VERSION, type: "data", sub, ...transfer });
             this.delivered();
           },
@@ -92,7 +110,7 @@ export class FrameSubscriptions {
               this.post({ fm: FRAME_BRIDGE_VERSION, type: "data", sub, error });
           },
         },
-        declaration.grant,
+        grant,
       );
     } catch (caught) {
       if (caught instanceof ReadSubscriptionError)
@@ -104,7 +122,13 @@ export class FrameSubscriptions {
     }
     this.live.set(sub, stop);
     this.named.set(sub, request.read);
+    this.asked.set(sub, asked);
     return undefined;
+  }
+
+  /** Every read held live now, as asked, with the value each last delivered. */
+  liveReads(): LiveRead[] {
+    return [...this.asked.values()].map((read) => ({ ...read }));
   }
 
   /** Ends one subscription the frame asked to stop, or says why not. */
@@ -116,6 +140,7 @@ export class FrameSubscriptions {
     if (!stop) return { code: "subscription_unknown", message: `no subscription ${sub}` };
     this.live.delete(sub);
     this.named.delete(sub);
+    this.asked.delete(sub);
     stop();
     return undefined;
   }
@@ -133,6 +158,7 @@ export class FrameSubscriptions {
       this.live.get(sub)?.();
       this.live.delete(sub);
       this.named.delete(sub);
+      this.asked.delete(sub);
       this.revoked.add(sub);
       this.post({
         fm: FRAME_BRIDGE_VERSION,
@@ -152,6 +178,7 @@ export class FrameSubscriptions {
     for (const stop of this.live.values()) stop();
     this.live.clear();
     this.named.clear();
+    this.asked.clear();
     this.revoked.clear();
   }
 }

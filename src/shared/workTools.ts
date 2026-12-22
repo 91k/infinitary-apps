@@ -6,6 +6,7 @@ import {
 } from "./changePresentation";
 import { checkChangeInputSchema } from "./checkRepair";
 import { crewResponseSchema } from "./crewResponses";
+import { CREW_STOP_OWNERS } from "./crewStopOwners";
 import { keptValidationInputSchema } from "./liveValidation";
 import { keptRecoveryWaySchema, workWaitSchema } from "./recovery";
 import { requiredActionRevisionInputSchema } from "./requiredActions";
@@ -87,13 +88,16 @@ export const WORK_TOOL_REQUESTS = {
     request: asked({
       input: z.object({
         title: z.string(),
+        // An older home drops it, and the task reads its title's first three words (`short-titles.md`).
+        shortTitle: z.string().optional(),
         goal: z.string(),
         why: z.string(),
         blocksMe: z.boolean().optional(),
         testFailure: z.boolean().optional(),
         testPath: z.string().optional(),
-        // An unsafe data reader's Build row (`followup-build-rows.md`).
+        // An unsafe data reader's offer row (`followup-build-rows.md`, `followup-offer.md`).
         issue: z.number().int().optional(),
+        offer: z.string().optional(),
         startAs: z.enum(["reproduce", "plan"]).optional(),
       }),
     }),
@@ -107,6 +111,7 @@ export const WORK_TOOL_REQUESTS = {
     request: asked({
       input: z.object({
         title: z.string().optional(),
+        shortTitle: z.string().optional(),
         goal: z.string().optional(),
         script: z.string().optional(),
         args: z.unknown().optional(),
@@ -163,6 +168,15 @@ export const WORK_TOOL_REQUESTS = {
           files: z.array(handoverFileSchema).optional(),
           /** The tasks its task waits on (`report-waits-on.md`); the home resolves and links them. */
           waitsOn: z.array(z.string()).optional(),
+          /** A stop the crew declares (`crew-stop.md`); the home moves the task to the backlog. */
+          stop: z
+            .object({
+              why: z.string(),
+              until: z.string(),
+              /** Who ends the wait (`crew-stop-owner.md`); the home keeps it on the stop. */
+              owner: z.enum(CREW_STOP_OWNERS).optional(),
+            })
+            .optional(),
         })
         .optional(),
     }),
@@ -182,6 +196,8 @@ export const WORK_TOOL_REQUESTS = {
       answersMessage: z.number().int().optional(),
       /** The captain's message says they are done with the answer. */
       signsOff: z.boolean().optional(),
+      /** What the captain's message decided, settling the card (`reply-settles.md`). */
+      settles: z.string().optional(),
       operationId: z.string().optional(),
       response: crewResponseSchema.optional(),
     }),
@@ -227,6 +243,8 @@ export const WORK_TOOL_REQUESTS = {
         projects: z.boolean().optional(),
         // With key: which tag names first_tag counts (`tasks-tag.md`).
         tag: z.string().optional(),
+        // Only side-effect tasks, or none of them (`tasks-side-effect.md`).
+        side_effect: z.boolean().optional(),
       }),
     }),
     response: z.object({
@@ -293,6 +311,9 @@ export const WORK_TOOL_REQUESTS = {
         allowance: z.string().optional(),
         // A reword of a waiting write (`github-write-replaces.md`).
         replaces: z.string().optional(),
+        // Why a kept write is needed, and words to make standing (`github-write-reason.md`).
+        reason: z.string().optional(),
+        standing: z.string().optional(),
       }),
     }),
     response: toolTextSchema,
@@ -388,6 +409,45 @@ export const WORK_TOOL_REQUESTS = {
     effect: "change",
     repeats: "safe",
     request: asked({ input: recordKnowledgeInputSchema }),
+    response: toolTextSchema,
+  },
+  /**
+   * An unsafe data reader's integrations, its use_integration and its
+   * web_read (docs/agents-reach.md, "An unsafe data reader"): the home
+   * answers each under the reader's own rules and fences, so a reader held
+   * on a computer that lists `fenced-reader.md` is served them there.
+   */
+  "inf:work:reader-integrations": {
+    tool: "integrations",
+    slot: "onIntegrations",
+    carries: ["input"],
+    effect: "read",
+    request: asked({ input: z.object({ name: z.string().optional() }) }),
+    response: toolTextSchema,
+  },
+  "inf:work:reader-use-integration": {
+    tool: "use_integration",
+    slot: "onUseIntegration",
+    carries: ["input"],
+    effect: "change",
+    request: asked({
+      input: z.object({
+        name: z.string().min(1),
+        action: z.string().min(1),
+        input: z.record(z.string(), z.unknown()).optional(),
+        reason: z.string().optional(),
+      }),
+    }),
+    response: toolTextSchema,
+  },
+  "inf:work:web-read": {
+    tool: "web_read",
+    slot: "onWebRead",
+    carries: ["input"],
+    effect: "read",
+    request: asked({
+      input: z.object({ url: z.string(), part: z.number().int().positive().optional() }),
+    }),
     response: toolTextSchema,
   },
 } as const satisfies Record<`inf:work:${string}`, WorkToolRequest>;

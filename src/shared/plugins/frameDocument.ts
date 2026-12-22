@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { APP_FRAME_SCHEME } from "../csp";
-import { currentLanguage, regionalLocale } from "../i18n/current";
+import { currentLanguage, inLanguage, regionalLocale } from "../i18n/current";
 import { textDirection } from "../i18n/languages";
+import { cardNoteCopied, cardNoteCopy } from "../i18n/messages.generated";
 import { PANEL_READ_NAMES, personalIdSchema } from "../personal/manifest";
 import { sqlViewNameSchema } from "../sql";
+import { FRAME_COPIED_WORD_ATTRIBUTE, FRAME_COPY_WORD_ATTRIBUTE } from "./bridge";
 import { BUILTIN_FRAME_PANELS, FRAME_LIB_BOOT, frameLibUrl } from "./frameLib";
 import { FRAME_BRIDGE_SCRIPT } from "./frameScript";
 import { PANEL_NAME_PATTERN, panelCardIdSchema } from "./panelCards";
@@ -93,6 +95,11 @@ export const cardFrameMountRequestSchema = frameMountBaseSchema.extend({
    * gives it a site - and a renderer process - of its own.
    */
   kind: z.literal("card"),
+  /**
+   * The card is shared as a link: its document also runs the author's vote drawing (`FRAME_VOTE_AUTHOR_SCRIPT`), which
+   * draws counts beside the card's options and picks nothing (docs/card-links.md, "What came in from the link").
+   */
+  votes: z.literal(true).optional(),
 });
 
 /**
@@ -306,12 +313,14 @@ export const FRAME_LOCALE_ATTRIBUTE = "data-locale";
 /**
  * The `lang` and `dir` a frame's document is born with: the app's language
  * and the way its text runs, so a frame's own words and its layout follow
- * the window's (docs/i18n.md, "The language fact"), and the locale its dates
- * and times take (`FRAME_LOCALE_ATTRIBUTE`).
+ * the window's (docs/i18n.md, "The language fact"), the locale its dates
+ * and times take (`FRAME_LOCALE_ATTRIBUTE`), and the words of the bridge's
+ * Copy on a block of text to take out (`FRAME_COPY_WORD_ATTRIBUTE`).
  */
 function languageAttributes(language = currentLanguage()): string {
   const locale = regionalLocale(language);
-  return `lang="${escapeAttribute(language)}" dir="${textDirection(language)}"${locale ? ` ${FRAME_LOCALE_ATTRIBUTE}="${escapeAttribute(locale)}"` : ""}`;
+  const [copy, copied] = inLanguage(language, () => [cardNoteCopy(), cardNoteCopied()]);
+  return `lang="${escapeAttribute(language)}" dir="${textDirection(language)}"${locale ? ` ${FRAME_LOCALE_ATTRIBUTE}="${escapeAttribute(locale)}"` : ""} ${FRAME_COPY_WORD_ATTRIBUTE}="${escapeAttribute(copy)}" ${FRAME_COPIED_WORD_ATTRIBUTE}="${escapeAttribute(copied)}"`;
 }
 
 /** Assembles one frame document. Pure for a given language and computer locale (`regionalLocale`). */
@@ -404,6 +413,15 @@ export function buildPanelDocument(parts: PanelDocumentParts): string {
  * never in the window (INF-2205 piece C).
  */
 export const PANEL_SERVER_ACTION = "server.invoke";
+
+/**
+ * The action a page of a panel with background work (`config.server`) shows
+ * a file that work kept through (`PanelProps.files.show`, docs/personal-panels.md,
+ * "Files a panel shows"): `{ id }`, answered whether the app's viewer opened,
+ * which it does only while the page's frame holds the window's focus. The
+ * frame never loads the file.
+ */
+export const PANEL_FILES_SHOW_ACTION = "files.show";
 
 /**
  * The action a page of a panel calls its integrations through

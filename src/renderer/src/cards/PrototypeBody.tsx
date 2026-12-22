@@ -10,7 +10,12 @@ import {
   viewablePictures,
 } from "@shared/cardPictures";
 import type { CardWidth } from "@shared/cards";
-import { isPlayableBody, REVISION_TARGETS_MAX, splitSettleFacts } from "@shared/cards";
+import {
+  isPlayableBody,
+  isPreviewBody,
+  REVISION_TARGETS_MAX,
+  splitSettleFacts,
+} from "@shared/cards";
 import * as m from "@shared/i18n/messages.generated";
 import { wordSaidBody } from "@shared/i18n/said";
 import type {
@@ -21,6 +26,7 @@ import type {
 } from "@shared/plugins/bridge";
 import { FRAME_ALLOW, FRAME_SANDBOX } from "@shared/plugins/containment";
 import { type FrameMount, type FrameTheme, frameTitle } from "@shared/plugins/frameDocument";
+import { frameVoteMessageSchema } from "@shared/plugins/frameVoteScript";
 import { frameReads } from "@shared/reads";
 import { appBodyOf } from "@shared/welcome";
 import {
@@ -46,7 +52,7 @@ import type {
   FrameInset,
   FrameMountSpec,
 } from "../plugins/frames/frameController";
-import { GESTURE_FOCUS_FRAMES, whenFrameHoldsFocus } from "../plugins/frames/frameFocus";
+import { whenFrameHeld } from "../plugins/frames/frameFocus";
 import { describeFocus, openFrameLink } from "../plugins/frames/frameLink";
 import {
   dismissEmptyAnnotation,
@@ -77,6 +83,8 @@ import {
   INSET_SPACER,
 } from "./prototypeSrcdoc";
 import { type RevealBody, revealInCard, useRevisionNavigation } from "./RevisionNavigation";
+import { authorVoteState } from "./share/authorVotes";
+import { useCardLinkCounts, useCardLinkInput } from "./share/cardLinkInputView";
 import { type TaskLinks, taskKeyGesture, useTaskLinks } from "./taskLinks";
 
 const MIN_BODY_HEIGHT = 48;
@@ -117,6 +125,8 @@ export function cardBodyHeight(reported: number, floor = MIN_BODY_HEIGHT): numbe
 
 type BodyProps = {
   cardId?: string;
+  /** The card whose links' counts the body draws, whether or not it takes replies (docs/card-links.md). */
+  linkCardId?: string;
   /** Translate original offer offsets past host facts removed into the footer. */
   revisionStart?: (start: number) => number;
   revision?: {
@@ -144,6 +154,8 @@ type BodyProps = {
   sql?: readonly string[];
   /** The size the card is shown at: the document's `data-width`. */
   width?: CardWidth;
+  /** The card is maximized: the document's `data-inf-maximized` (docs/renderer.md, "Maximized cards"). */
+  maximized?: boolean;
   /**
    * Where each part new since the captain last saw the card starts in
    * `body` (`Card.changes.marks`): each gets a change bar.
@@ -167,7 +179,7 @@ type BodyProps = {
       /** The note whose mark the viewer opens at. */
       mark?: PictureMark | undefined;
     },
-    opener: HTMLIFrameElement | null,
+    opener: HTMLElement | null,
     title?: string,
   ) => void;
   /**
@@ -185,6 +197,14 @@ type BodyProps = {
    * new document gets back by name, and every reading the bridge posts.
    */
   form?: FrameMountSpec["form"];
+  /**
+   * The send key pressed on one of the body's questions, as the person's own
+   * press (docs/keyboard.md, "Moving between a card's questions"); absent,
+   * the key sends nothing from this body.
+   */
+  onQuestionSend?: () => void;
+  /** Whether focus rests on one of the body's questions, for Chat's key hint. */
+  onAsking?: (asking: boolean) => void;
   /**
    * Filled with the frame's fresh reading of its form, for the footer click
    * that sends it; undefined when the frame cannot give one.
@@ -221,6 +241,13 @@ type BodyProps = {
    * link, picture or interaction (docs/renderer.md); absent, always.
    */
   admit?: () => boolean;
+  /**
+   * A link in the body was refused by the card or main-process gate on the
+   * captain's own press (docs/ui-plugins.md, "A frame's links").
+   */
+  onRefusedLink?: (href: string) => void;
+  /** A link in the body was accepted by the browser, clearing any earlier refusal notice. */
+  onOpenedLink?: () => void;
   /**
    * A starter in the body was pressed (`data-inf-draft`): the words to start
    * the message box with. Only the captain's own press reaches it - the
@@ -373,11 +400,12 @@ const frameStyle = (height: number | "100%"): React.CSSProperties => ({
  *
  * Two vehicles, one sandbox. A body without a script is data and rides
  * srcdoc, rebuilt when the body changes. A body carrying the agent's own
- * inline `<script>` (WI-16) is mounted: the host serves the same markup at a
- * card host of its own with each inline script's hash pinned into that
- * document's CSP, and the frame watchdog tears the frame down if a script
- * wedges it. A body drawing in a project's own font is mounted too, so the
- * font engine reads that file in a renderer process of its own.
+ * inline `<script>` (WI-16) is mounted: the host serves the markup, each
+ * inline script opened with the WebRTC guard, at a card host of its own with
+ * those scripts' hashes pinned into that document's CSP, and the frame
+ * watchdog tears the frame down if a script wedges it. A body drawing in a
+ * project's own font is mounted too, so the font engine reads that file in a
+ * renderer process of its own.
  */
 export function HtmlCardBody({ inset: chrome, lead, trail, ...saved }: BodyProps) {
   const navigation = useRevisionNavigation();
@@ -414,6 +442,9 @@ export function HtmlCardBody({ inset: chrome, lead, trail, ...saved }: BodyProps
   const links = useTaskLinks(given.body);
   // The knowledge it cites opens the Knowledge browser's inspector, where a build keeps knowledge.
   const knowledge = useKnowledgeLinks(given.body);
+  // A card's frame keeps its first document, so a card shared while shown draws a new frame that runs the author's
+  // vote drawing (docs/card-links.md, "What came in from the link").
+  const sharing = useCardLinkCounts(given.linkCardId) !== undefined ? "shared" : "plain";
   const wrapperRef = useRef<HTMLDivElement>(null);
   const measured = useChromeInset(wrapperRef, chrome?.from, chrome?.gap ?? 0);
   // The chrome's box rides its own spacer at the start of the body, so the
@@ -464,7 +495,7 @@ export function HtmlCardBody({ inset: chrome, lead, trail, ...saved }: BodyProps
       {vehicle === "mount" ? (
         <ScriptedCardBody {...props} links={links} knowledge={knowledge} />
       ) : (
-        <SrcdocCardBody {...props} links={links} knowledge={knowledge} />
+        <SrcdocCardBody key={sharing} {...props} links={links} knowledge={knowledge} />
       )}
     </div>
   );
@@ -577,10 +608,12 @@ function cardFrameSpec(
     if (admitted()) props.onInteraction?.();
   };
   // A gesture that opens something over the window or in the browser, or
-  // moves the captain's focus, counts only from a frame that holds focus
-  // (../plugins/frames/frameFocus).
+  // moves the captain's focus, counts only from a frame that holds focus,
+  // asked as a panel's gesture is: the page first, then where Chromium keeps
+  // focus, since the page goes on naming a panel's frame the shell focused
+  // after the captain's click moved into this one (../plugins/frames/frameFocus).
   const fromCaptain = (then: () => void) => {
-    if (admitted()) whenFrameHoldsFocus(() => frameRef.current, then);
+    if (admitted()) whenFrameHeld(() => frameRef.current, then);
   };
   return {
     pluginId: "host",
@@ -590,6 +623,9 @@ function cardFrameSpec(
     // Only the data files this body names, as the host kept them.
     data: new Set(cardDataNames(props.body)),
     ...(props.width ? { width: props.width } : {}),
+    ...(props.maximized
+      ? { maximized: isPreviewBody(props.body) ? ("preview" as const) : ("reading" as const) }
+      : {}),
     ...(props.frameInset ? { inset: props.frameInset } : {}),
     // The action's own outcome goes back to the frame; a body the captain
     // cannot act on is refused, never silently taken.
@@ -613,14 +649,16 @@ function cardFrameSpec(
     },
     // A link takes the captain out of the app, into the browser: only the
     // captain's own click or Enter on it. Each step that stops it says why
-    // on the console (../plugins/frames/frameLink).
+    // on the console (../plugins/frames/frameLink), and a refusal on the
+    // captain's press surfaces on the card through `onRefusedLink`.
     onLink: (href) =>
       openFrameLink(href, {
         admitted,
-        whenFocused: (then, otherwise) =>
-          whenFrameHoldsFocus(() => frameRef.current, then, GESTURE_FOCUS_FRAMES, otherwise),
+        whenFocused: (then, otherwise) => whenFrameHeld(() => frameRef.current, then, otherwise),
         focusedOn: () => describeFocus(document.activeElement),
         open: (address) => window.infinitary.app.openExternal(address),
+        onRefused: props.onRefusedLink,
+        onOpened: props.onOpenedLink,
       }),
     // Words for the message box move the captain's focus there: only his
     // own press, as a link opens only then.
@@ -719,28 +757,38 @@ function cardFrameSpec(
         }
       : {}),
     ...(props.form ? { form: props.form } : {}),
+    ...(props.onQuestionSend
+      ? {
+          onQuestionSend: () => {
+            if (admitted()) props.onQuestionSend?.();
+          },
+        }
+      : {}),
+    ...(props.onAsking ? { onAsking: (asking) => props.onAsking?.(asking === true) } : {}),
     // The body's own Enter or Shift+Enter on a question moved its focus: the
     // card brings that question into view, or past the last one goes on
-    // to the card's buttons.
+    // to the card's buttons. The body's script can post the same message,
+    // so going on to the buttons, where the next Enter presses the default,
+    // counts only from a frame that holds focus.
     onQuestioned: (where) => {
       if (!admitted()) return;
-      if (landed(frameRef.current, where) === "end") props.onQuestionEnd?.();
+      if (landed(frameRef.current, where) === "end") fromCaptain(() => props.onQuestionEnd?.());
     },
     ...(props.links
       ? {
           taskKeys: props.links.keys,
           litKey: props.links.lit,
-          onTask: (gesture, key, box) => {
+          onTask: (point) => {
             const links = props.links;
             if (!links) return;
             const run = () =>
-              taskKeyGesture(gesture, key, box, {
+              taskKeyGesture(point, {
                 frame: frameRef.current,
                 links,
                 admitted: admitted(),
               });
             // Opening a task takes the stage: only the captain's own click or Enter.
-            if (gesture === "open") fromCaptain(run);
+            if (point.gesture === "open") fromCaptain(run);
             else run();
           },
         }
@@ -922,6 +970,8 @@ export function CardFactsFrame(props: {
   theme: FrameTheme;
   title: string;
   width?: CardWidth;
+  onRefusedLink?: (href: string) => void;
+  onOpenedLink?: () => void;
 }) {
   // The strip's own words are saved in English, like a body's (docs/i18n.md, "Saved facts").
   const facts = useMemo(() => wordSaidBody(props.facts).body, [props.facts]);
@@ -934,15 +984,53 @@ export function CardFactsFrame(props: {
       floor={0}
       declaredActionIds={[]}
       onAction={() => Promise.resolve()}
+      onRefusedLink={props.onRefusedLink}
+      onOpenedLink={props.onOpenedLink}
       inPlace
       {...(props.width ? { width: props.width } : {})}
     />
   );
 }
 
+/**
+ * A shared card's counts from its link, drawn in its own frame by the author's vote drawing
+ * (`FRAME_VOTE_AUTHOR_SCRIPT`): numbers beside each option and a line under each question, nothing picked. Only counts
+ * and the app's own words enter the frame, never a name or a note, since a card's own script could read the frame and
+ * pass them on (docs/card-links.md, "What came in from the link").
+ */
+function useAuthorVotes(
+  frameRef: { readonly current: HTMLIFrameElement | null },
+  cardId: string | undefined,
+  shared: boolean,
+): void {
+  const input = useCardLinkInput(shared ? cardId : undefined);
+  const latest = useRef(input);
+  latest.current = input;
+  // The frame says which questions it drew each time it loads; the counts go to it then, and again on each change.
+  useEffect(() => {
+    if (!shared) return;
+    const heard = (event: MessageEvent) => {
+      const frame = frameRef.current?.contentWindow;
+      if (!frame || event.source !== frame) return;
+      const message = frameVoteMessageSchema.safeParse(event.data);
+      if (message.success && message.data.type === "questions" && latest.current)
+        frame.postMessage(authorVoteState(latest.current), "*");
+    };
+    window.addEventListener("message", heard);
+    return () => window.removeEventListener("message", heard);
+  }, [frameRef, shared]);
+  useEffect(() => {
+    const frame = frameRef.current?.contentWindow;
+    if (!shared || !input || !frame) return;
+    frame.postMessage(authorVoteState(input), "*");
+  }, [frameRef, shared, input]);
+}
+
 function SrcdocCardBody(props: SrcdocProps) {
   const { body, theme, title } = props;
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const shared = useCardLinkCounts(props.linkCardId) !== undefined;
+  useAuthorVotes(frameRef, props.linkCardId, shared);
   const [frameName] = useState(() => crypto.randomUUID());
   const [height, setHeight] = useState(MIN_BODY_HEIGHT);
   const [drawnDocument, setDrawnDocument] = useState("");
@@ -959,8 +1047,9 @@ function SrcdocCardBody(props: SrcdocProps) {
         theme,
         props.marks,
         `${fontFrameStyle()}\n${themeFrameStyle(theme)}`,
+        shared,
       ),
-    [body, theme, marksKey, fontsDrawn],
+    [body, theme, marksKey, fontsDrawn, shared],
   );
 
   // A new frame keeps its first document until that document has loaded. A
@@ -1051,6 +1140,8 @@ type MountState =
 function ScriptedCardBody(props: SrcdocProps) {
   const { body, theme, title } = props;
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const shared = useCardLinkCounts(props.linkCardId) !== undefined;
+  useAuthorVotes(frameRef, props.linkCardId, shared);
   const [frameName] = useState(() => crypto.randomUUID());
   const [height, setHeight] = useState(MIN_BODY_HEIGHT);
   const [drawn, setDrawn] = useState(false);
@@ -1112,6 +1203,8 @@ function ScriptedCardBody(props: SrcdocProps) {
         // The markup the agent wrote, unchanged. The host finds its inline
         // scripts and pins each one's hash into that mount's own CSP.
         template,
+        // A shared card also draws the counts from its link (docs/card-links.md).
+        ...(shared ? { votes: true as const } : {}),
       })
       .then((mount) => {
         // Only a panel mount answers a refusal; a card's cap rejects below.
@@ -1138,7 +1231,7 @@ function ScriptedCardBody(props: SrcdocProps) {
       if (mountIdRef.current === mountId) mountIdRef.current = null;
       if (mountId) void window.infinitary.plugins.unmountFrame(mountId).catch(() => {});
     };
-  }, [title, template, attempt, fontsDrawn]);
+  }, [title, template, attempt, fontsDrawn, shared]);
 
   const documentKey = state.phase === "mounted" ? state.mount.url : undefined;
   const drawing = useDrawnAtWidth(frameRef, documentKey);

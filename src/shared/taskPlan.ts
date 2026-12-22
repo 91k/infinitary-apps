@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { zodRefusal } from "./zodRefusal";
 
 /**
  * The plan a crewmate reports with a progress note (FI3-734, the captain's
@@ -24,7 +25,7 @@ export type PlanItemState = z.infer<typeof planItemStateSchema>;
 export const planItemSchema = z.strictObject({
   /** What the item is, in a few words. */
   label: z.string().min(1),
-  /** The word or two under its dot on the summary, cut there when it does not fit. */
+  /** The step's own name in a word or two, under its dot on the summary, cut there when it does not fit; the dot shows the state. */
   short: z.string().min(1),
   state: planItemStateSchema,
 });
@@ -59,12 +60,8 @@ export function readPlanItems(raw: unknown): { items: PlanItem[] } | { refusal: 
       })),
     };
   }
-  const issue = parsed.error.issues[0];
-  const where = issue?.path.length
-    ? ` at plan${issue.path.map((p) => `[${String(p)}]`).join("")}`
-    : "";
   return {
-    refusal: `plan was refused${where}: ${issue?.message ?? "it cannot be drawn"}. Give a list of items, each with a label, a short label and a state of done, current, next or skipped.`,
+    refusal: `plan was refused: ${zodRefusal(parsed.error, { input: raw, prefix: "plan" })} Give a list of items, each with a label, a short label and a state of done, current, next or skipped.`,
   };
 }
 

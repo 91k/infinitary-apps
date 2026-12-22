@@ -9,6 +9,8 @@ import { ENGINE_SWITCH, installedEngineOrder } from "../src/main/host/engineChoi
 import { MAC_ONLY_TAG } from "./e2e/tags.ts";
 import { downloadArtifactFolder } from "./helpers/downloadArtifact";
 import {
+  chooserInputs,
+  chooserSteps,
   githubScript,
   loadYamlFile,
   read,
@@ -29,15 +31,17 @@ vi.setConfig({ testTimeout: 10_000 });
 /** Requested journeys and the Mac-only selection (journeys.yml, source-journeys.yml, replay.yml). */
 
 describe("local packaging identity (electron-builder.dev.yml)", () => {
-  it("runs the named journeys only on request, never on a pull request, on the Mac mini", () => {
+  it("runs the named journeys only on request, never on a pull request, their Mac part on GitHub's Mac unless it needs the project's", () => {
     const journeys = loadYamlFile(".github/workflows/journeys.yml") as {
       on: Record<string, unknown>;
       jobs: Record<string, { "runs-on": string; steps: Step[]; with?: Record<string, string> }>;
     };
     // INF-2139 (captain: "let's pull journeys and phone checks off PRs now"):
     // a request starts it, and this project's own pull request never does.
-    // The one call is an outside contributor's pull request, which cannot
-    // request a run (INF-5002's choice; docs/public-ci.md, "Outside contributors").
+    // The calls are an outside contributor's pull request, which cannot
+    // request a run (INF-5002's choice; docs/public-ci.md, "Outside contributors"),
+    // and a task branch's own check, which runs the journeys its chooser lists
+    // beside its other jobs (docs/testing.md, "What a task branch requests").
     expect(Object.keys(journeys.on)).toEqual(["workflow_dispatch", "workflow_call"]);
     const callers = readdirSync(join(root, ".github/workflows"))
       .filter((file) => file.endsWith(".yml"))
@@ -49,7 +53,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
           .filter(([, each]) => each.uses === "./.github/workflows/journeys.yml")
           .map(([id]) => `${file}:${id}`),
       );
-    expect(callers).toEqual(["contributors.yml:journeys"]);
+    expect(callers).toEqual(["ci.yml:journeys", "contributors.yml:journeys"]);
     const contributors = loadYamlFile(".github/workflows/contributors.yml") as {
       jobs: Record<string, { if?: string }>;
     };
@@ -72,21 +76,28 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
       }),
     ).toBe(head);
     // INF-869: run the virtual side on an isolated label without changing shared vars.
-    const runner = (requested: string, configured: string) =>
+    // INF-10719's fix 2, the captain's pick "run journey requests' Mac parts on
+    // GitHub's Macs": GitHub's macos-15 unless the chooser found a journey
+    // GitHub's Mac runs too close to its line (PROJECT_MAC_JOURNEYS), which
+    // keeps the project's Mac; a hosted call takes GitHub's Mac whatever it holds.
+    const runner = (requested: string, configured: string, projectMac = "false", hosted = false) =>
       workflowValue(job?.["runs-on"] ?? "", {
-        inputs: { mac_runner: requested },
-        vars: { MAC_RUNNER: configured },
+        inputs: { mac_runner: requested, hosted },
+        needs: { "choose-journeys": { outputs: { "project-mac": projectMac } } },
+        vars: { MAC_RUNNER: configured, MAC_QUEUES: JSON.stringify({ journeys: "q-journeys" }) },
       });
-    expect(runner("", "mini-mac-any")).toBe("mini-mac-any");
-    expect(runner("", "")).toBe("macos-15");
+    expect(runner("", "mini-mac-any")).toBe("macos-15");
+    expect(runner("", "mini-mac-any", "true")).toBe("q-journeys");
+    expect(runner("", "mini-mac-any", "true", true)).toBe("macos-15");
     expect(runner("mini-mac-inf906-019d7865-virtual", "mini-mac-any")).toBe(
+      "mini-mac-inf906-019d7865-virtual",
+    );
+    expect(runner("mini-mac-inf906-019d7865-virtual", "mini-mac-any", "true")).toBe(
       "mini-mac-inf906-019d7865-virtual",
     );
     const runs = (job?.steps ?? []).flatMap((step) => (step.run ? [step.run] : []));
     // The choice comes from the diff, and the suite is never started whole.
-    const choices = (journeys.jobs["choose-journeys"]?.steps ?? []).flatMap((step) =>
-      step.run ? [step.run] : [],
-    );
+    const choices = chooserSteps().flatMap((step) => (step.run ? [step.run] : []));
     expect(choices.some((run) => run.includes("scripts/affected-journeys.ts"))).toBe(true);
     expect(runs.join("\n")).not.toMatch(/test:e2e|e2e-alone|replay:gate|electron-builder/);
     // INF-2259 routes the same explicit selection through its round owner.
@@ -145,11 +156,13 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
       expect.arrayContaining(["--no-deps", ...selected]),
     );
     // The chooser puts every chosen file on the Mac only when the request asks.
-    const select = journeys.jobs["choose-journeys"]?.steps.find((step) => step.id === "select");
+    const select = chooserSteps().find((step) => step.id === "select");
     expect(select?.run).toContain("scripts/journey-budget.ts");
     expect(select?.run).toContain("$EVERY");
     const every = (inputs: Record<string, unknown>) =>
-      workflowString(select?.env?.EVERY ?? "", { inputs });
+      workflowString(select?.env?.EVERY ?? "", {
+        inputs: chooserInputs(journeys.jobs["choose-journeys"], { inputs }),
+      });
     expect([every({}), every({ mac_all: false }), every({ mac_all: true })]).toEqual([
       "",
       "",
@@ -279,9 +292,12 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
       jobs: Record<string, { if?: string; steps?: Step[] }>;
     };
     expect(journeys.on.workflow_dispatch.inputs.files?.required).toBe(true);
-    const select = journeys.jobs["choose-journeys"]?.steps?.find((step) => step.id === "select");
+    const select = chooserSteps().find((step) => step.id === "select");
     expect(select?.run).toContain('scripts/affected-journeys.ts --named "$NAMED"');
     expect(select?.env).toMatchObject({ NAMED: "${{ inputs.files }}" });
+    expect(
+      chooserInputs(journeys.jobs["choose-journeys"], { inputs: { files: "window-wash" } }).files,
+    ).toBe("window-wash");
 
     const replay = loadYamlFile(".github/workflows/replay.yml") as {
       on: Record<string, unknown>;
@@ -325,12 +341,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
   it.each(["2026-10-22", "2026-10-26", "2026-10-27"])(
     "finds the newest passing verify run with journey times in the plain list read on %s",
     async (day) => {
-      const journeys = loadYamlFile(".github/workflows/journeys.yml") as {
-        jobs: Record<string, { steps: Step[] }>;
-      };
-      const script = journeys.jobs["choose-journeys"]?.steps.find(
-        (step) => step.id === "timing-run",
-      )?.with?.script;
+      const script = chooserSteps().find((step) => step.id === "timing-run")?.with?.script;
       expect(typeof script).toBe("string");
       type Run = { id: number; conclusion: string | null; html_url: string };
       const readings = JSON.parse(read(`tests/fixtures/verify-runs/${day}.json`)) as {
@@ -511,12 +522,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
    * `retry-exempt-status-codes` input leaves out.
    */
   it("asks GitHub again after a server error in every chooser step that reads its lists", () => {
-    const journeys = loadYamlFile(".github/workflows/journeys.yml") as {
-      jobs: Record<string, { steps: Step[] }>;
-    };
-    const steps = (journeys.jobs["choose-journeys"]?.steps ?? []).filter((step) =>
-      step.uses?.startsWith("actions/github-script@"),
-    );
+    const steps = chooserSteps().filter((step) => step.uses?.startsWith("actions/github-script@"));
     expect(steps.map((step) => step.id)).toEqual([
       "timing-run",
       "hosted-timing-run",
@@ -548,7 +554,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     const journeys = loadYamlFile(".github/workflows/journeys.yml") as {
       jobs: Record<string, { steps: Step[] }>;
     };
-    const steps = journeys.jobs["choose-journeys"]?.steps ?? [];
+    const steps = chooserSteps();
     const first = steps.findIndex((step) => step.id === "linux-timing-runs");
     const last = steps.findIndex((step) => step.id === "select");
     expect(first).toBeGreaterThan(0);
@@ -559,11 +565,15 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
       jobs: unknown[];
     };
     const archive = read("tests/fixtures/journey-timing/unfetched-overflow-parallel.json");
-    const inputs = {
+    const requested = {
       files: "tests/e2e/record-controls.spec.ts",
       platforms: "linux",
       mac_all: false,
+      // The comparison for edited files: CI's test checkout is one commit deep and holds no
+      // origin/main, so the request names HEAD, where the named file reads as not edited.
+      base: "HEAD",
     };
+    const inputs = chooserInputs(journeys.jobs["choose-journeys"], { inputs: requested });
     // GitHub as it answered that chooser for main's journeys runs. The verify
     // runs' archives downloaded, so their readings are left out here.
     const listWorkflowRuns = async (parameters: Record<string, unknown>) => {
@@ -695,7 +705,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     expect([unfetched.failed, unfetched.downloads]).toEqual([false, [false]]);
     // The whole archive is read: its journey is measured only then.
     expect(whole.placement?.linuxUnmeasured).toEqual([]);
-    expect(unfetched.placement?.linuxUnmeasured).toEqual([inputs.files]);
+    expect(unfetched.placement?.linuxUnmeasured).toEqual([requested.files]);
     // What runs, and where, is the same either way: the named journey on Linux.
     expect(unfetched.output).toBe(whole.output);
     expect(unfetched.placement?.linux).toEqual(whole.placement?.linux);
@@ -703,7 +713,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     const linux = JSON.parse(whole.output?.match(/^linux=(.*)$/m)?.[1] ?? "null") as {
       include: { files: string }[];
     };
-    expect(linux.include.map((group) => group.files)).toEqual([inputs.files]);
+    expect(linux.include.map((group) => group.files)).toEqual([requested.files]);
   });
   /**
    * The chooser's own steps, from finding the newest passing batch's hosted
@@ -729,14 +739,19 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     const journeys = loadYamlFile(".github/workflows/journeys.yml") as {
       jobs: Record<string, { steps: Step[] }>;
     };
-    const steps = journeys.jobs["choose-journeys"]?.steps ?? [];
+    const steps = chooserSteps();
     const recorded = recordedHosted();
-    const inputs = {
-      files: hostedRequest().join(" "),
-      platforms: "linux",
-      mac_all: false,
-      hosted: false,
-    };
+    const inputs = chooserInputs(journeys.jobs["choose-journeys"], {
+      inputs: {
+        files: hostedRequest().join(" "),
+        platforms: "linux",
+        mac_all: false,
+        hosted: false,
+        // The comparison for edited files: HEAD, which CI's one-commit test checkout holds.
+        base: "HEAD",
+      },
+      vars,
+    });
     const passingId = 47123185073;
     const attempts = jobLists ?? { 1: recorded.jobs };
     const runs = recorded.runs.map((run) =>

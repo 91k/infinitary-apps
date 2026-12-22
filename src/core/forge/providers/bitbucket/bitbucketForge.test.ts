@@ -227,6 +227,74 @@ describe("a Bitbucket Cloud pull request", () => {
     });
   });
 
+  // INF-8759 (review finding bitbucket-default-reviewers): marking a draft
+  // ready reaches the reviewers it lists; with none listed, the strip names
+  // the repository's default reviewers as who may approve, and a lookup that
+  // fails is unknown, never no one.
+  describe("who marking a draft ready reaches", () => {
+    const user = (nickname: string) => ({ type: "user", nickname, account_id: `id-${nickname}` });
+    const DEFAULTS = `GET ${REPO}/effective-default-reviewers?pagelen=100`;
+    const read = (participants: unknown[], defaults: () => Response) =>
+      standIn({
+        [`GET ${REPO}/pullrequests/7`]: () =>
+          Response.json({ ...pullRequest({ draft: true }), author: user("kun"), participants }),
+        [DEFAULTS]: defaults,
+        ...commits(HEAD),
+      }).forge.pull(7);
+    const noDefaults = () => Response.json({ values: [] });
+
+    it("reads requested Bitbucket users, not all participants, after a review-only send", async () => {
+      const { forge } = standIn({
+        [`GET ${REPO}/pullrequests/7`]: () =>
+          Response.json({
+            ...pullRequest({}),
+            participants: [
+              { user: user("alice"), role: "REVIEWER" },
+              { user: user("bob"), role: "PARTICIPANT" },
+            ],
+          }),
+        ...commits(HEAD),
+      });
+      expect((await forge.pull(7, { recipients: true })).requestedReviewers).toEqual([
+        { name: "alice" },
+      ]);
+    });
+    it("names the reviewers the draft lists, leaving out its author", async () => {
+      const pull = await read(
+        [
+          { user: user("alice"), role: "REVIEWER", approved: false, state: null },
+          { user: user("kun"), role: "REVIEWER", approved: false, state: null },
+          { user: user("carol"), role: "PARTICIPANT", approved: false, state: null },
+        ],
+        noDefaults,
+      );
+      expect(pull.readiness).toBe("draft");
+      expect(pull.review).toEqual({ state: "unknown", asks: [{ name: "alice" }] });
+    });
+
+    it("names the default reviewers as eligible when the draft lists none", async () => {
+      const pull = await read([], () =>
+        Response.json({ values: [{ user: user("dana") }, { user: user("kun") }] }),
+      );
+      expect(pull.review).toEqual({
+        state: "unknown",
+        asks: [{ name: "dana" }],
+        asksEligible: true,
+      });
+    });
+
+    it("tells a confirmed empty list from a lookup that failed", async () => {
+      expect((await read([], noDefaults)).review).toEqual({
+        state: "unknown",
+        asks: [],
+        asksEligible: true,
+      });
+      expect((await read([], () => new Response("busy", { status: 503 }))).review).toEqual({
+        state: "unknown",
+      });
+    });
+  });
+
   it("merges by squash at the approved version, naming the merged commit and version in full", async () => {
     const { forge, sent } = standIn({
       [`GET ${REPO}/refs/branches/${encodeURIComponent(BRANCH)}?fields=target.hash`]: () =>
@@ -437,6 +505,20 @@ describe("a Bitbucket Cloud pull request", () => {
     await expect(forge.putIn(change, HEAD, "squash")).rejects.toBeInstanceOf(ForgeMergeUnconfirmed);
     expect(sent.filter((request) => request.method === "POST")).toHaveLength(1);
     await expect(forge.pull(7)).rejects.toBeInstanceOf(ForgeError);
+  });
+
+  it("preserves the validation hold when the last readiness check refuses before the PUT", async () => {
+    const { forge, sent } = standIn({
+      [`GET ${REPO}/pullrequests/7`]: () => Response.json(pullRequest({ draft: true })),
+      ...commits(HEAD),
+    });
+    const hold = "Validation changed; the prerequisite draft stays held until review.";
+    await expect(
+      forge.markReady(change, () => {
+        throw new ForgeError("refused", hold);
+      }),
+    ).rejects.toMatchObject({ outcome: "failed", failure: "refused", message: hold });
+    expect(sent.filter(({ method }) => method === "PUT")).toEqual([]);
   });
 
   it("does not take an answer about another pull request as this draft made ready", async () => {

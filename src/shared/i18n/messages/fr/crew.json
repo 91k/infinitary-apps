@@ -1,7 +1,8 @@
 {
   "crewAPart": "Une partie",
   "crewFirstmateLabel": "Second – {state}",
-  "crewModelNames": "Noms des modèles de l’équipage",
+  "crewLabelReview": "Revue : {name}",
+  "crewLabels": "Étiquettes de l’équipage",
   "crewNextComputers": "Ordinateurs suivants",
   "crewNextProjects": "Projets suivants",
   "crewOrbitLabel": "Équipage – {working} au travail, {idle} au repos",
@@ -15,6 +16,7 @@
   "crewStateWorking": "Au travail",
   "crewSummaryAnotherTask": "une autre tâche",
   "crewSummaryBlockedBy": "Bloquée par",
+  "crewSummaryFirstmate": "Second",
   "crewSummaryPartOf": "Fait partie de",
   "crewSummaryParts": "Parties",
   "crewSummaryReviewing": "En revue",

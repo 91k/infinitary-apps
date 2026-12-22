@@ -1,4 +1,5 @@
-import { forgeOf } from "@shared/forge";
+import { addCardLinkInput } from "../cardLinks/cardLinkInputStore";
+import { addCardLinks } from "../cardLinks/cardLinkStore";
 import { addColumn } from "./addColumn";
 import {
   addCardAfterMerge,
@@ -8,6 +9,7 @@ import {
   addCardLiveReads,
   addCardMessageFiles,
   addCardMessagePictures,
+  addCardWriterColumns,
   clearInterimAnswers,
   migrateCardEffects,
   migrateOneMergeEffect,
@@ -17,12 +19,14 @@ import { computerCleanupStaysOn } from "./computerCleanupMigration";
 import { addOriginalCaptainText } from "./correctionMigrations";
 import type { AppDatabase } from "./db";
 import {
+  addCrashCounts,
   addCrewResponses,
   addProviderRefusals,
   migrateIdleRecovery,
   migrateInboxContentHash,
   migrateInboxOrigin,
 } from "./inboxMigrations";
+import { addJobEnds, addJobStoppedByQuit } from "./jobEndsMigration";
 import { migrateAlwaysRoute } from "./migrateAlwaysRoute";
 import { migrateChanges } from "./migrateChanges";
 import { migrateGpt6Slots, migrateModelSlots } from "./migrateModelSlots";
@@ -31,8 +35,22 @@ import { addNotesCarried } from "./notesCarriedMigration";
 import { stampPlanChainTicks } from "./planChainTicks";
 import { addProjectFileRuleColumns } from "./projectFileMigration";
 import { addProjectFileSettingsColumn } from "./projectFileSettingsMigration";
+import { addQuietLookFacts } from "./quietLookMigration";
+import { guardReaderOffers } from "./readerOffersMigration";
 import { moveReleaseWaitsToTags } from "./releaseWaitMigration";
 import { retireKeepOpen } from "./retireKeepOpen";
+import { addReviewGateColumn } from "./reviewGateMigration";
+import {
+  addHousekeepingIndexes,
+  addPluginKind,
+  migrateDecisionLedger,
+  migrateRepoForge,
+  migrateRepoKind,
+  migrateRepoRigor,
+  migrateRoutingServed,
+  migrateWorkShape,
+} from "./schemaMigrations";
+import { addTaskPin } from "./taskPinMigration";
 import {
   migrateCapGates,
   migrateClosePark,
@@ -50,6 +68,7 @@ import {
 } from "./taskRecordMigrations";
 import { migrateTaskRecordRetirement } from "./taskRecordProjection";
 import { REPETITION_TABLES } from "./taskRepetitionStore";
+import { addTaskTimeTotals } from "./taskTimeMigration";
 import { migratePublishedViews } from "./views";
 
 /**
@@ -107,6 +126,8 @@ export const ASK_THREAD_CARRIES = `
  * check refuses the profile instead.
  */
 export const guardStableWriteAsks = (_db: AppDatabase): void => {};
+
+export { addHousekeepingIndexes, addPluginKind };
 
 export const MIGRATIONS: readonly Migration[] = [
   // 1: work substrate - registered repos and tasks (worktree per task).
@@ -1000,14 +1021,8 @@ export const MIGRATIONS: readonly Migration[] = [
   // attempt it spent. Written only by `InboxStore`. No published view reads
   // the column. Additive and reversible: dropping the column undoes it.
   (db) => addColumn(db, "inbox", "cuts", "INTEGER NOT NULL DEFAULT 0"),
-  // 75: a background job the app's own quit stopped (docs/architecture.md,
-  // "Event-driven bash"). The quit marks each running job's row as it sends
-  // the kill and leaves the row for the next boot, which names the job as
-  // stopped; a row still 0 at boot was running when the app ended without
-  // its quit, and its command may have run on. Every row that exists starts
-  // at 0. Written only by `JobStore`. No published view reads the column.
-  // Additive and reversible: dropping the column undoes it.
-  (db) => addColumn(db, "jobs", "stopped_by_quit", "INTEGER NOT NULL DEFAULT 0"),
+  // 75: a background job the app's own quit stopped; its own comment says what and how to undo it.
+  addJobStoppedByQuit,
   // 76: a confirmed manual start that did not begin (FI3-1478). JSON
   // `{ reason }` on the open row, so reopening the board or the record
   // keeps the reason. Null once the attempt is retried or resolved, and
@@ -1675,124 +1690,50 @@ export const MIGRATIONS: readonly Migration[] = [
   // A repository's settings from its own files (docs/project-files.md); its own comment says what and how to undo it.
   addProjectFileSettingsColumn,
   addNotesCarried,
+  addReviewGateColumn,
+  addJobEnds,
+  guardReaderOffers,
+  // Decision cards (docs/fleet.md): null reads Ask me; RepoRegistry writes it; dropping it reverses.
+  (db) => addColumn(db, "repos", "decision_cards", "TEXT"),
+  // A project's working branch (docs/saved-data-compatibility.md). Null on
+  // every existing project, which keeps starting from the host default
+  // branch. RepoRegistry is the only writer; no published view reads it.
+  // Dropping the column reverses it.
+  (db) => addColumn(db, "repos", "working_branch", "TEXT"),
+  // A task lane held after the app stopped under its turn twice; its own comment says what and how to undo it.
+  addCrashCounts,
+  // A task's conversations once its approved builder rested; docs/saved-data-compatibility.md says what and how to undo it.
+  (db) => addColumn(db, "task_execution", "conversations_json", "TEXT"),
+  // What the quiet look reads; its own comment says what and how to undo it.
+  addQuietLookFacts,
+  // A finished task's time, kept; its own comment says what and how to undo it.
+  addTaskTimeTotals,
+  // CardStore alone writes attribution; drop the three nullable columns to reverse.
+  addCardWriterColumns,
+  // A task's short title (docs/task-record.md, "A task's short title"): null
+  // on every existing task, which reads its title's first three words.
+  // `TaskService` is the only writer; no published view reads it. Dropping
+  // the column reverses it.
+  (db) => addColumn(db, "tasks", "short_title", "TEXT"),
+  // The registry an added npm runbook or panel was packed from, which the
+  // administrator's install sources judge it by (docs/managed-policy.md,
+  // "Install sources"). Null on every existing row: such an item counts as
+  // from an unknown registry, so a policy that limits npm keeps it from
+  // serving until it is added again. `PluginRecords` is the only writer; no
+  // published view reads it. Dropping the column reverses it.
+  (db) => addColumn(db, "plugins", "registry", "TEXT"),
+  // A message the captain spoke on a call (docs/live-voice.md): 1 on a spoken
+  // message, null on every existing row, which reads typed. `AskStore` is the
+  // only writer; no published view reads it. Dropping the column reverses it.
+  (db) => addColumn(db, "captain_asks", "spoken", "INTEGER"),
+  // Cards shared as links and the share fingerprint; its own comment says what and how to undo it.
+  addCardLinks,
+  // What came in from shared cards' links; its own comment says what and how to undo it.
+  addCardLinkInput,
+  // The decision question a ledger row's request answered
+  // (docs/saved-data-compatibility.md, "A decision question's ledger rows"):
+  // null on every existing row, which reads as the task's own conversation.
+  // `UsageStore` is the only writer; no published view reads it. Dropping
+  // the column reverses it.
+  (db) => addColumn(db, "usage_events", "question", "TEXT"),
 ];
-
-/**
- * INF-3127 piece 1: when the captain pinned a task to the top of Tasks.
- * Null on every existing row, which is not pinned. `TaskService` is the
- * only writer; no published view reads it. The partial index lets the
- * board read the few pinned rows without walking a long record. Dropping
- * the index and the column reverses it.
- */
-export function addTaskPin(db: AppDatabase): void {
-  addColumn(db, "tasks", "pinned_at", "INTEGER");
-  db.exec(
-    "CREATE INDEX IF NOT EXISTS tasks_pinned ON tasks(pinned_at) WHERE pinned_at IS NOT NULL",
-  );
-}
-
-export function addPluginKind(db: AppDatabase): void {
-  addColumn(db, "plugins", "kind", "TEXT NOT NULL DEFAULT 'panel'");
-}
-
-export function addHousekeepingIndexes(db: AppDatabase): void {
-  db.exec(`
-    CREATE INDEX IF NOT EXISTS cards_task_id ON cards(task_id);
-    CREATE INDEX IF NOT EXISTS task_events_feed ON task_events(at DESC, id DESC) WHERE feed = 1;
-  `);
-}
-
-function migrateRepoForge(db: AppDatabase): void {
-  addColumn(db, "repos", "forge_kind", "TEXT");
-  addColumn(db, "repos", "forge_host", "TEXT");
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS forge_backfill (
-      repo_id TEXT PRIMARY KEY,
-      origin TEXT,
-      forge_kind TEXT NOT NULL,
-      forge_host TEXT,
-      migrated_at INTEGER NOT NULL
-    );
-  `);
-  const rows = db.prepare("SELECT id, origin FROM repos WHERE forge_kind IS NULL").all() as {
-    id: string;
-    origin: string | null;
-  }[];
-  const stamp = db.prepare("UPDATE repos SET forge_kind = ?, forge_host = ? WHERE id = ?");
-  const log = db.prepare(
-    "INSERT OR REPLACE INTO forge_backfill (repo_id, origin, forge_kind, forge_host, migrated_at) VALUES (?, ?, ?, ?, ?)",
-  );
-  const now = Date.now();
-  for (const row of rows) {
-    const where = forgeOf(row.origin);
-    stamp.run(where.kind, where.host, row.id);
-    log.run(row.id, row.origin, where.kind, where.host, now);
-  }
-}
-
-function migrateWorkShape(db: AppDatabase): void {
-  addColumn(db, "tasks", "shape_json", "TEXT");
-  addColumn(db, "routing_decisions", "rule", "TEXT");
-}
-
-function migrateRoutingServed(db: AppDatabase): void {
-  addColumn(db, "routing_decisions", "served", "TEXT");
-}
-
-function migrateDecisionLedger(db: AppDatabase): void {
-  db.exec(`
-    CREATE TABLE decisions (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      kind TEXT NOT NULL,
-      task_id TEXT NOT NULL,
-      at INTEGER NOT NULL,
-      rule TEXT,
-      reasons_json TEXT,
-      provider TEXT,
-      model TEXT,
-      bucket TEXT,
-      served TEXT,
-      account_id TEXT,
-      wake TEXT,
-      facts_json TEXT,
-      wake_kind TEXT,
-      verdict TEXT,
-      summary TEXT,
-      card_id TEXT,
-      prompt_sha TEXT,
-      tools_sha TEXT,
-      steered INTEGER,
-      missed_escalation INTEGER,
-      missed_note TEXT,
-      missed_at INTEGER
-    );
-    INSERT INTO decisions
-      (id, kind, task_id, at, rule, model, wake, wake_kind, verdict, summary, card_id,
-       prompt_sha, tools_sha, steered, missed_escalation, missed_note, missed_at)
-      SELECT id, 'sort', task_id, at,
-        CASE WHEN substr(model, 1, 5) = 'rule:' THEN substr(model, 6) END,
-        CASE WHEN substr(model, 1, 5) = 'rule:' THEN NULL ELSE model END,
-        wake, wake_kind, verdict, summary, card_id,
-        prompt_sha, tools_sha, steered, missed_escalation, missed_note, missed_at
-      FROM supervision_outcomes ORDER BY id;
-    INSERT INTO decisions (kind, task_id, at, rule, reasons_json, provider, model, bucket, served)
-      SELECT 'routing', task_id, at, rule, reasons_json, provider, model, bucket, served
-      FROM routing_decisions ORDER BY id;
-    INSERT INTO decisions (kind, task_id, at, reasons_json, provider, account_id)
-      SELECT 'account', task_id, at, reasons_json, provider, account_id
-      FROM account_decisions ORDER BY id;
-    DROP TABLE supervision_outcomes;
-    DROP TABLE routing_decisions;
-    DROP TABLE account_decisions;
-    CREATE INDEX decisions_kind_task ON decisions (kind, task_id, at);
-  `);
-}
-
-function migrateRepoRigor(db: AppDatabase): void {
-  addColumn(db, "repos", "rigor", "TEXT");
-}
-
-function migrateRepoKind(db: AppDatabase): void {
-  addColumn(db, "repos", "kind", "TEXT NOT NULL DEFAULT 'project'");
-  db.exec("UPDATE repos SET kind = 'personal', delivery = 'local-only' WHERE delivery = 'live'");
-}

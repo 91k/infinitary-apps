@@ -126,7 +126,30 @@ extension PhoneJourney {
         }
         XCTAssertEqual(waitForPhonePredicate(centered, object: nil, timeout: 10), .completed)
         picture("native-scene-crew-home")
+        let fullWidth = character.frame.width
+        scene.pinch(withScale: 0.5, velocity: -1)
+        XCTAssertEqual(waitForPhonePredicate(NSPredicate { _, _ in character.frame.width < fullWidth - 10 }, object: nil, timeout: 10),
+                       .completed, "Pinching reveals more of the scene")
+        picture("native-scene-pinched")
+        scene.pinch(withScale: 3, velocity: 2)
+        XCTAssertEqual(waitForPhonePredicate(NSPredicate { _, _ in abs(character.frame.width - fullWidth) < 1 }, object: nil, timeout: 10),
+                       .completed, "Pinching out stops at the opening size")
+        // Restore the opening seat before the keyboard pan checks its known starting point.
+        try await pressPhoneKey("c", modifiers: [.command, .shift], in: app)
+        XCTAssertEqual(waitForPhonePredicate(NSPredicate(format: "value == 'Browsing crew'"), object: scene, timeout: 10), .completed)
+        app.typeKey("-", modifierFlags: [])
+        XCTAssertEqual(waitForPhonePredicate(NSPredicate { _, _ in character.frame.width < fullWidth }, object: nil, timeout: 10),
+                       .completed, "Minus zooms out while browsing")
+        app.typeKey("+", modifierFlags: [])
+        XCTAssertEqual(waitForPhonePredicate(NSPredicate { _, _ in abs(character.frame.width - fullWidth) < 1 }, object: nil, timeout: 10),
+                       .completed, "Plus zooms back in while browsing")
+        app.typeKey("0", modifierFlags: [])
+        XCTAssertEqual(waitForPhonePredicate(centered, object: nil, timeout: 10), .completed)
         try await verifyCrewKeyboard(scene, character: character)
+        let computerID = try XCTUnwrap(fixture["computer"] as? String), programID = try XCTUnwrap(fixture["program"] as? String)
+        let mark = app.buttons["crew-task-" + computerID + ":" + programID]
+        verifyNativeCameraEdges(scene, character: character, mark: mark,
+                                programWords: try XCTUnwrap(fixture["programWords"] as? String))
         let summaries = try XCTUnwrap(fixture["summaries"] as? [String: [String: Any]])
         let pace = PhoneOrbitPace(planes: try XCTUnwrap(fixture["orbitPlanes"] as? [[String: Double]]).map {
             .init(speedDegPerSec: try XCTUnwrap($0["speedDegPerSec"]), inclination: try XCTUnwrap($0["inclination"]), node: try XCTUnwrap($0["node"]))
@@ -168,8 +191,6 @@ extension PhoneJourney {
         picture("native-scene-existing-task-record")
         tapOnPhone(app.buttons["close-record"])
         verifyTapAfterDrag(from: remote, to: app.buttons["crew-task-" + (try XCTUnwrap(fixture["remotePart"] as? String))], in: scene)
-        let computerID = try XCTUnwrap(fixture["computer"] as? String), programID = try XCTUnwrap(fixture["program"] as? String)
-        let mark = app.buttons["crew-task-" + computerID + ":" + programID]
         revealCrew(mark, in: scene)
         // INF-1066: the whole 44-point square answers touch, so a tap near its corner, outside the drawn circle, opens it.
         XCTAssertGreaterThanOrEqual(mark.frame.width + 0.001, 44); XCTAssertGreaterThanOrEqual(mark.frame.height + 0.001, 44)
@@ -187,36 +208,34 @@ extension PhoneJourney {
         _ = try await home("scene-stage-finished")
         XCTAssertEqual(waitForPhonePredicate(NSPredicate(format: "value == 'Program, 0 running parts'"), object: mark, timeout: 10), .completed, app.debugDescription)
         picture("native-scene-between-program-stages")
-        try await verifyCrewGrouping()
+        try await verifyCrewGrouping(away: computerID)
         _ = try await home("scene-cleanup")
         XCTAssertTrue(remote.waitForAbsence(timeout: 10), "A departed task must leave the scene and its touch targets")
     }
 
-    /// INF-6955's approved plan: the phone's Appearance turns the computer's Group crew animation by project, and the
-    /// phone's scene then groups the crew by project as the computer's does. The captain's answers on that plan: the
-    /// only project of the person's own with crew sits with the first mate, and the first mate's ring is "named for
-    /// the project sitting there, else no name". Data: the scene fixture's two projects on this computer and its
-    /// paired, absent computer, whose crewmate stays in that computer's group.
-    private func verifyCrewGrouping() async throws {
+    /// INF-6955's approved plan, made per device by INF-14053's: the phone's own Appearance picks Group crew animation,
+    /// saved on this phone and never sent to the computer (the captain's "make this setting per-device, so different
+    /// devices can render different grouping"), and the phone's scene groups the crew so. The captain's answers on the
+    /// first plan: the only project of the person's own with crew sits with the first mate, and the first mate's ring is
+    /// "named for the project sitting there, else no name". No grouping is their "everything grouped under the default
+    /// first mate cluster", and the paired, absent computer's crewmate stays in that computer's group (their answer A on
+    /// INF-14053). Data: the scene fixture's two projects on this computer and its paired, absent computer `away`.
+    private func verifyCrewGrouping(away: String) async throws {
         if app.otherElements["crew-preview"].exists { closeCrewSummary() }
         let start = try await home("scene-grouping", method: "GET")
-        XCTAssertEqual(start["grouping"] as? String, "computer", "The switch starts off")
+        XCTAssertEqual(start["grouping"] as? String, "computer", "The computer's own choice is By computer")
         let projects = try XCTUnwrap(start["projects"] as? [String: String])
         let ring = app.buttons["crew-computer-home"]
         let harbour = app.buttons["crew-computer-project:" + (try XCTUnwrap(projects["harbour-charts"]))]
         let offshore = app.buttons["crew-computer-project:" + (try XCTUnwrap(projects["offshore-survey"]))]
+        let awayGroup = app.buttons["crew-computer-" + away]
         XCTAssertTrue(ring.exists, "Grouped by computer, this computer's ring is named beside the other computer's")
         let homeName = ring.label
 
-        let toggle = try openCrewGrouping()
-        XCTAssertEqual(toggle.value as? String, "0")
-        tapOnPhone(toggle)
-        // The computer's setting is read before the switch's verdict, so a switch that stays put says whether the
-        // computer heard the tap.
-        let turnedOn = waitForPhonePredicate(NSPredicate(format: "value == '1'"), object: toggle, timeout: 10)
-        let on = try await home("scene-grouping", method: "GET")
-        XCTAssertEqual(on["grouping"] as? String, "project", "The phone's switch turns the computer's own setting")
-        XCTAssertEqual(turnedOn, .completed, app.debugDescription)
+        let pills = try openCrewGrouping()
+        // Seeding from the computer's choice once is the kit's `PhoneCrewGroupingTests`; here By computer only starts picked.
+        XCTAssertTrue(pills.buttons["By computer"].isSelected, "By computer starts picked")
+        try await pick("By project", in: pills)
         picture("native-scene-grouping-switch-on")
         closeCrewGrouping()
         XCTAssertTrue(harbour.waitForPresence(timeout: 10), app.debugDescription)
@@ -226,7 +245,7 @@ extension PhoneJourney {
         XCTAssertFalse(ring.exists, "With two projects' crew and no focus, the first mate's ring has no name to press")
         picture("native-scene-grouped-two-projects")
 
-        // docs/crew-orbits.md, "Grouping by project": the middle project is the only one with crew, "else the window's
+        // docs/crew-orbits.md, "Grouping the crew": the middle project is the only one with crew, "else the window's
         // focused project". The phone's own focus (the Filter) picks it as the computer's window focus does, and the
         // other project keeps its group.
         tapOnPhone(app.buttons["project-filter"])
@@ -251,25 +270,47 @@ extension PhoneJourney {
         XCTAssertFalse(harbour.exists)
         picture("native-scene-grouped-one-project")
 
-        let again = try openCrewGrouping()
-        tapOnPhone(again)
-        let turnedOff = waitForPhonePredicate(NSPredicate(format: "value == '0'"), object: again, timeout: 10)
-        let off = try await home("scene-grouping", method: "GET")
-        XCTAssertEqual(off["grouping"] as? String, "computer")
-        XCTAssertEqual(turnedOff, .completed, app.debugDescription)
+        // No grouping: every crewmate in reach sits on the first mate's ring, which has no name, and the absent
+        // computer's crewmate keeps that computer's own group.
+        try await pick("No grouping", in: try openCrewGrouping())
+        picture("native-scene-grouping-none")
+        closeCrewGrouping()
+        XCTAssertTrue(ring.waitForAbsence(timeout: 10), "Not grouped, the first mate's ring has no name to press\n\(app.debugDescription)")
+        XCTAssertFalse(harbour.exists, app.debugDescription)
+        XCTAssertTrue(awayGroup.waitForPresence(timeout: 10), "The absent computer's crew keep its own group\n\(app.debugDescription)")
+        picture("native-scene-not-grouped")
+
+        // The choice is this phone's own, so it survives a relaunch.
+        app.terminate()
+        try await launchPhoneApp(app)
+        reach("Live", timeout: 20)
+        let kept = try openCrewGrouping()
+        XCTAssertTrue(kept.buttons["No grouping"].isSelected, "The phone's choice must persist across relaunch\n\(app.debugDescription)")
+        try await pick("By computer", in: kept)
         closeCrewGrouping()
         XCTAssertEqual(waitForPhonePredicate(NSPredicate(format: "label == %@", homeName), object: ring, timeout: 10), .completed)
     }
 
+    /// Picks `choice` in Group crew animation and checks the computer's own choice stays By computer.
+    private func pick(_ choice: String, in pills: XCUIElement) async throws {
+        let button = pills.buttons[choice]
+        tapOnPhone(button)
+        XCTAssertEqual(waitForPhonePredicate(NSPredicate { _, _ in button.isSelected }, object: nil, timeout: 10), .completed,
+                       app.debugDescription)
+        let computer = try await home("scene-grouping", method: "GET")
+        XCTAssertEqual(computer["grouping"] as? String, "computer", "The phone's choice stays on this phone")
+    }
+
     private func openCrewGrouping() throws -> XCUIElement {
         tapOnPhone(app.buttons["phone-settings"], repeatDiscarded: false)
+        showThisPhoneSide()
         XCTAssertTrue(app.buttons["phone-settings-appearance"].waitForPresence(timeout: 10), app.debugDescription)
         tapOnPhone(app.buttons["phone-settings-appearance"])
-        let toggle = app.switches["phone-crew-grouping"]
-        XCTAssertTrue(toggle.waitForPresence(timeout: 10), app.debugDescription)
-        if !toggle.isHittable { app.swipeUp() }
-        waitForSteadyTarget(toggle)
-        return toggle
+        let pills = app.segmentedControls["phone-crew-grouping"]
+        XCTAssertTrue(pills.waitForPresence(timeout: 10), app.debugDescription)
+        if !pills.isHittable { app.swipeUp() }
+        waitForSteadyTarget(pills)
+        return pills
     }
 
     private func closeCrewGrouping() {
@@ -277,6 +318,93 @@ extension PhoneJourney {
         XCTAssertTrue(close.waitForPresence(timeout: 10), app.debugDescription)
         tapOnPhone(close)
         XCTAssertTrue(close.waitForAbsence(timeout: 10))
+    }
+
+    /// INF-8776: the native pinch fits the scene without shrinking touch targets or taking over the iPad sidebar.
+    private func verifyNativeCameraEdges(_ scene: XCUIElement, character: XCUIElement, mark: XCUIElement,
+                                         programWords: String) {
+        let full = character.frame.width
+        scene.pinch(withScale: 0.5, velocity: -1)
+        XCTAssertEqual(waitForPhonePredicate(NSPredicate { _, _ in character.frame.width < full - 10 }, object: nil, timeout: 10),
+                       .completed, "The corner tap runs at a reduced scale")
+        XCTAssertFalse(app.otherElements["crew-computer-preview"].exists,
+                       "Pinching the stage must not open a computer preview and block the next pan")
+        revealCrew(mark, in: scene)
+        XCTAssertGreaterThanOrEqual(mark.frame.width + 0.001, 44)
+        XCTAssertGreaterThanOrEqual(mark.frame.height + 0.001, 44)
+        tapOnPhone(mark.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.1)))
+        let counts = app.staticTexts["crew-program-counts"]
+        XCTAssertTrue(counts.waitForPresence(timeout: 10))
+        XCTAssertEqual(counts.label, programWords)
+        picture("native-scene-zoomed-program-corner")
+        closeCrewSummary()
+
+        // The former full-size scene already responded to this input, so a stable smaller width is not a no-input pass.
+        scene.pinch(withScale: 0.25, velocity: -1)
+        scene.pinch(withScale: 0.5, velocity: -1)
+        let fitted = character.frame
+        XCTAssertGreaterThan(fitted.width, 0)
+        XCTAssertLessThan(fitted.width, full - 10)
+        // Test native scrolling independently of the pinch clamp. Each axis is checked in both directions because a
+        // scene that still overflows can already be at one of its edges.
+        scene.swipeLeft(velocity: .slow)
+        XCTAssertEqual(character.frame.midX, fitted.midX, accuracy: 1, "The fitted scene has no horizontal overflow to the right")
+        scene.swipeRight(velocity: .slow)
+        XCTAssertEqual(character.frame.midX, fitted.midX, accuracy: 1, "The fitted scene has no horizontal overflow to the left")
+        scene.swipeUp(velocity: .slow)
+        XCTAssertEqual(character.frame.midY, fitted.midY, accuracy: 1, "The fitted scene has no vertical overflow below")
+        scene.swipeDown(velocity: .slow)
+        XCTAssertEqual(character.frame.midY, fitted.midY, accuracy: 1, "The fitted scene has no vertical overflow above")
+        scene.pinch(withScale: 0.5, velocity: -1)
+        XCTAssertEqual(character.frame.width, fitted.width, accuracy: 1, "A further inward pinch stops at the fitted scale")
+        picture("native-scene-pinch-lower-stop")
+
+        let homeName = scene.buttons["crew-computer-home"]
+        let computerPreview = app.otherElements["crew-computer-preview"]
+        XCTAssertTrue(homeName.isHittable, "The fitted stage shows the home computer name")
+        let computerName = homeName.label
+        XCTAssertFalse(computerPreview.exists, "The final pinch leaves the computer preview closed before the deliberate tap")
+        tapOnPhone(homeName, repeatDiscarded: false)
+        XCTAssertTrue(computerPreview.waitForPresence(timeout: 10), "A deliberate name tap still opens the computer preview after pinch")
+        XCTAssertTrue(computerPreview.staticTexts[computerName].exists)
+        picture("native-scene-computer-preview-after-pinch")
+        tapOnPhone(computerPreview.buttons["Close computer preview"])
+        XCTAssertTrue(computerPreview.waitForAbsence(timeout: 10))
+        restoreNativeCameraSize(scene, character: character, full: full)
+
+        if phoneTurnedLayout(app) == .wide {
+            let sidebar = phoneSidebar(app)
+            let portrait = scene.frame
+            // The crew keeps moving during the held turn, so only the layout can settle after a rotation.
+            XCUIDevice.shared.orientation = .landscapeLeft
+            app.activate()
+            XCTAssertEqual(waitForPhonePredicate(NSPredicate { _, _ in
+                sidebar.exists && scene.frame.width > 0 && scene.frame != portrait && scene.frame.minX >= sidebar.frame.maxX
+            }, object: nil, timeout: 10), .completed, "The stage moves beside the sidebar in landscape")
+            let wide = character.frame.width
+            picture("native-scene-sidebar-full")
+            scene.pinch(withScale: 0.5, velocity: -1)
+            XCTAssertEqual(waitForPhonePredicate(NSPredicate { _, _ in character.frame.width < wide - 10 }, object: nil, timeout: 10),
+                           .completed, "Pinch zooms inside the stage beside the sidebar")
+            XCTAssertTrue(sidebar.exists)
+            XCTAssertGreaterThanOrEqual(scene.frame.minX, sidebar.frame.maxX)
+            picture("native-scene-sidebar-pinched")
+            let landscape = scene.frame
+            XCUIDevice.shared.orientation = .portrait
+            app.activate()
+            XCTAssertEqual(waitForPhonePredicate(NSPredicate { _, _ in
+                !sidebar.exists && scene.frame.width > 0 && scene.frame != landscape
+            }, object: nil, timeout: 10), .completed, "The stage returns to the portrait column")
+            restoreNativeCameraSize(scene, character: character, full: full)
+        }
+    }
+
+    private func restoreNativeCameraSize(_ scene: XCUIElement, character: XCUIElement, full: CGFloat) {
+        let current = character.frame.width
+        guard current > 0 else { return XCTFail("The first mate must be visible before restoring its size") }
+        if current < full - 1 { scene.pinch(withScale: (full / current) * 1.25, velocity: 2) }
+        XCTAssertEqual(waitForPhonePredicate(NSPredicate { _, _ in abs(character.frame.width - full) < 1 }, object: nil, timeout: 10),
+                       .completed, "The next check starts at full size")
     }
 
     /// INF-1066 and the project's keyboard rule: browse the same live scene without touching it.
@@ -340,7 +468,8 @@ extension PhoneJourney {
                            "\(name): Now reads \(shown.label), the desktop reads \(now)")
         }
         for (field, id) in [("status", "crew-summary-status"), ("project", "crew-summary-project"), ("plan", "crew-summary-plan"),
-                            ("model", "crew-summary-model"), ("change", "crew-summary-change"), ("review", "crew-summary-review")] {
+                            ("model", "crew-summary-model"), ("change", "crew-summary-change"), ("review", "crew-summary-review"),
+                            ("priority", "crew-summary-priority")] {
             let shown = preview.staticTexts[id]
             if let words = want[field] as? String, !words.isEmpty {
                 XCTAssertEqual(shown.label, words, "\(name): \(field) as the desktop says it")
@@ -389,6 +518,12 @@ extension PhoneJourney {
             XCTAssertTrue(reasoning.label.hasPrefix(words), "\(name): the record's reasoning reads \(reasoning.label), the desktop reads \(words)")
         } else {
             XCTAssertFalse(reasoning.exists, "\(name): the desktop's record shows no reasoning")
+        }
+        // The approved priority plan: the record's top row draws the task's priority mark before its key.
+        if let words = want["priority"] as? String {
+            let mark = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'task-priority-'")).firstMatch
+            XCTAssertTrue(mark.waitForPresence(timeout: 10), "\(name): the record draws the priority mark")
+            XCTAssertEqual(mark.label, words, "\(name): the record's mark says the desktop's word")
         }
         // INF-2935, the captain's direction A: the record lists each task it waits on by its key under Waits on, as the
         // Mac's record does.
@@ -713,6 +848,13 @@ extension PhoneJourney {
         XCTAssertNil(payload["taskId"])
         picture("message-about-past-card")
         tapOnPhone(app.buttons["put-aside-card"])
+        XCTAssertTrue(app.staticTexts["Past"].waitForAbsence(timeout: 10), app.debugDescription)
+        showCard(try XCTUnwrap(sent["title"] as? String))
+        let writer = app.staticTexts["card-model"]
+        XCTAssertTrue(writer.waitForPresence(timeout: 10), app.debugDescription)
+        XCTAssertEqual(writer.label, try XCTUnwrap(sent["writer"] as? String))
+        waitForShownBodyRevealed()
+        try await appearances("firstmate-card-writer", showing: writer)
     }
 }
 

@@ -2,6 +2,7 @@ import type { AccountView } from "@shared/accounts";
 import type { QuotaProviderView, QuotaSnapshotView } from "@shared/quota";
 import { providerScopes } from "@shared/quotaSignals";
 import { describe, expect, it, vi } from "vitest";
+import { choiceOver } from "../../../tests/helpers/accountSelectors";
 import { Flagship } from "../orchestrator/flagship";
 import type { ModelRuntime } from "../pi/types";
 import { effectiveFromProvider } from "../quota/catalog";
@@ -81,8 +82,9 @@ function snapshot(
   reason: string | undefined,
   status: QuotaProviderView["status"] = "unavailable",
   lastReason?: string,
+  freshAt = NOW - 2 * MINUTE,
 ) {
-  const fresh = FRESH.map(([id, left]) => reading(id, left, NOW - 2 * MINUTE));
+  const fresh = FRESH.map(([id, left]) => reading(id, left, freshAt));
   const last = reading(HELD, 20, LAST_READ);
   const before: QuotaSnapshotView = {
     generatedAt: new Date(LAST_READ).toISOString(),
@@ -161,6 +163,7 @@ function computerPick(latest: QuotaSnapshotView, at: number) {
     { providers: [], accounts, quota: latest },
     [{ provider: "anthropic-claude", id: "claude-fable-5-2", name: "Claude Fable 5.2" }],
     at,
+    choiceOver("Mac mini", { providers: [], accounts, quota: latest }, () => at),
   ).accounts.get("anthropic-claude");
 }
 
@@ -287,7 +290,15 @@ describe("a held Claude account's last reading in routing", () => {
     const latest = snapshot("renewal_unchanged");
     const held = latest.providers.find((row) => row.accountId === HELD);
     expect(effectiveFromProvider(held, AFTER_WEEKLY_RESET)).toEqual({});
-    expect(computerPick(latest, AFTER_WEEKLY_RESET)).not.toBe(HELD);
+    // That computer's report then reads the other accounts again, as the home reads its own: a
+    // reading older than 30 minutes is unknown on every computer alike (INF-11370, report age).
+    const reported = snapshot(
+      "renewal_unchanged",
+      undefined,
+      undefined,
+      AFTER_WEEKLY_RESET - 2 * MINUTE,
+    );
+    expect(computerPick(reported, AFTER_WEEKLY_RESET)).not.toBe(HELD);
   });
 
   it("does not count a window with no reset time", () => {

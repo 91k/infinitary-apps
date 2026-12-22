@@ -52,6 +52,14 @@ describe("modelReasonLine", () => {
     expect(modelReasonLine(reason("R2", "high", review))).toBe("Reviewing FI3-423");
   });
 
+  // INF-9161: a review kept on the builder's provider for allowance says so.
+  it("says a review stayed on the builder's provider when the allowance kept it there", () => {
+    const review = { kind: "review", reviewOf: "INF-123" } as const;
+    expect(modelReasonLine(reason("R9", "high", { ...review, kept: true }))).toBe(
+      "Reviewing INF-123 on the builder's provider",
+    );
+  });
+
   it("puts the captain's own choice of model before any level", () => {
     expect(modelReasonLine(reason("R0", "premium", { named: true }))).toBe(
       "You asked for this model",
@@ -59,7 +67,7 @@ describe("modelReasonLine", () => {
     expect(modelReasonLine(reason("R4", "medium", { basis: "FI3-419", pinned: true }))).toBe(
       "You pinned this model in Settings",
     );
-    expect(modelReasonLine(reason("R1a", "premium"))).toBe("You asked for premium");
+    expect(modelReasonLine(reason("R1a", "premium"))).toBe("You asked for an on demand model");
   });
 
   it("says so when the model or the level asked for could not serve", () => {
@@ -68,7 +76,7 @@ describe("modelReasonLine", () => {
       "None of your models for hard tasks could take it",
     );
     expect(modelReasonLine({ rule: "R1a", asked: "premium", served: "high" })).toBe(
-      "None of your premium models could take it",
+      "None of your on demand models could take it",
     );
   });
 

@@ -26,6 +26,11 @@ import UIKit
     var pencilTop: Bool { didSet { PhonePencilTop.save(pencilTop) } }
     /// Whether this device has seen an Apple Pencil, which brings that switch into Settings → Appearance.
     private(set) var pencilSeen: Bool
+    /// INF-9611: Swipe to decide (`PhoneSwipeToDecide`), off by default, saved on this device only.
+    var swipeToDecide: Bool { didSet { PhoneSwipeToDecide.save(swipeToDecide) } }
+    /// INF-14053: Group crew animation (`PhoneCrewGrouping`), saved on this device only; nil until this device chooses
+    /// or first hears the computer's own choice.
+    var crewGrouping: String? { didSet { if let crewGrouping { PhoneCrewGrouping.save(crewGrouping) } } }
 
     init() {
         look = PhoneLook.saved()
@@ -38,6 +43,8 @@ import UIKit
         foldSeen = PhoneFoldSplit.foldSeen()
         pencilTop = PhonePencilTop.saved()
         pencilSeen = PhonePencilTop.pencilSeen()
+        swipeToDecide = PhoneSwipeToDecide.saved()
+        crewGrouping = PhoneCrewGrouping.saved()
         duoPanelsShown = UserDefaults.standard.bool(forKey: Self.duoPanelsKey)
     }
 
@@ -46,6 +53,12 @@ import UIKit
         guard !foldSeen else { return }
         foldSeen = true
         PhoneFoldSplit.saveFoldSeen()
+    }
+
+    /// A computer's own crew grouping was heard: a device that has not chosen starts from it, once, and keeps it.
+    func heardCrewGrouping(_ grouping: String?) {
+        guard crewGrouping == nil, let seeded = PhoneCrewGrouping.seed(heard: grouping) else { return }
+        crewGrouping = seeded
     }
 
     /// The window saw an Apple Pencil touch or hover, or iPadOS expects Pencil input.

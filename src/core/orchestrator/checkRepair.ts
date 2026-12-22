@@ -1,8 +1,10 @@
 import { type CheckChangeInput, type CheckRepairLedger, failingRun } from "@shared/checkRepair";
-import { type ForgeCheck, isRedCheckState } from "../forge";
+import { appTool } from "../axi/appToolWords";
+import { type ForgeCheck, isFullCommitId, isRedCheckState } from "../forge";
 import type { TaskDelivery, TaskRecord } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
 import { liveWaitCycle, waitCycleWords } from "../tasks/waitCycles";
+import { approvalOwner } from "./mergeIssuerWords";
 
 export const BASELINE_OBSERVATIONS_NEXT =
   "changed default-branch check observations and the named task closing wake you to judge whether the wait is cleared.";
@@ -97,6 +99,14 @@ export function declareCheckAction(
       read: false,
       text: "Check declaration refused: provide one declaration with evidence.",
     };
+  // A settlement matches its repair's head exactly, so a head that names no version (a
+  // placeholder, a shortened id) could never be settled and would stay listed as open in
+  // every reading's facts (INF-12362).
+  if (input.repair && !isFullCommitId(input.repair.headSha))
+    return {
+      read: false,
+      text: `Repair refused: its headSha, "${input.repair.headSha}", is not a full commit id. Commit and push the fix, then declare it with its new head's full id as git rev-parse HEAD prints it; the settlement names that same id.`,
+    };
   const declaration = input.declaration;
   if (declaration) {
     if (
@@ -171,7 +181,7 @@ export function declareCheckAction(
     text: input.diagnosis
       ? `Diagnosis recorded with evidence.${input.diagnosis.dependencyTask && tasks.resolve(input.diagnosis.dependencyTask) ? dependencyWords(tasks, tasks.resolve(input.diagnosis.dependencyTask)!) : ""}`
       : input.declaration?.verdict === "answered"
-        ? `Answer to the merge queue's removal recorded with evidence. The captain's kept merge approval sends ${input.declaration.headSha} to that queue once more, when your turn ends. Put up no card for it.`
+        ? `Answer to the merge queue's removal recorded with evidence. ${approvalOwner(task.delivery?.mergeAuthorization?.issuer, true)} kept merge approval sends ${input.declaration.headSha} to that queue once more, when your turn ends. Put up no card for it.`
         : "Crew check declaration recorded with evidence. No merge was authorized.",
   };
 }
@@ -201,11 +211,11 @@ export function declareRunCheck(
     ] as const
   ).filter((field) => input[field] !== undefined);
   if (other.length)
-    return `check_change refused: this task makes an effect and ships no change, so it records only a diagnosis, a rerun or a flake declaration of a run you read, not ${other.join(", ")}.`;
+    return `${appTool("check_change")} refused: this task makes an effect and ships no change, so it records only a diagnosis, a rerun or a flake declaration of a run you read, not ${other.join(", ")}.`;
   if (!input.diagnosis && !input.rerun && !input.declaration)
-    return "check_change here reads nothing: this task has no pull request. Read a run with read_workflow, then record its diagnosis, reserve its rerun with rerun, or declare a flake.";
+    return `${appTool("check_change")} here reads nothing: this task has no pull request. Read a run with ${appTool("read_workflow")}, then record its diagnosis, reserve its rerun with rerun, or declare a flake.`;
   if (input.declaration && input.declaration.verdict !== "flake")
-    return "check_change refused: this task has no repair to settle; declare only a flake.";
+    return `${appTool("check_change")} refused: this task has no repair to settle; declare only a flake.`;
   return declareCheckAction(tasks, taskId, input, at).text;
 }
 

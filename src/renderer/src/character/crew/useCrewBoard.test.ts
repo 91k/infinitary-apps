@@ -3,7 +3,7 @@ import { type SlotModelView, TRACKED_FAMILIES } from "@shared/modelSlots";
 import { taskFactsOf } from "@shared/taskFacts";
 import type { TaskView } from "@shared/tasks";
 import { describe, expect, it } from "vitest";
-import { crewFacts, crewModelNames } from "./useCrewBoard";
+import { crewFacts, crewLabelNames, crewModelNames } from "./useCrewBoard";
 
 const rule = TRACKED_FAMILIES.openrouter;
 if (!rule || rule === "every" || !rule.ids[1]) throw new Error("Missing OpenRouter example");
@@ -52,6 +52,87 @@ describe("crew name projection", () => {
         modelNames([model]),
       ),
     ).toEqual({});
+  });
+});
+
+// INF-13224's plan, approved by the captain: "a choice between a few options:
+// model name, task key, or a short max-3-word desc of the task". A key or a
+// short title shows from arrival, before a model is assigned.
+describe("crew label choice", () => {
+  const arrived = {
+    ...task,
+    model: null,
+    key: "INF-13224",
+    title: "Plan crewmate labels: model, task key or short description",
+  };
+  it("shows the task's key, with or without a model", () => {
+    expect(crewLabelNames([{ ...arrived, model: task.model }], "key", modelNames([model]))).toEqual(
+      { crew: "INF-13224" },
+    );
+    expect(crewLabelNames([arrived], "key", modelNames([model]))).toEqual({ crew: "INF-13224" });
+  });
+  it("shows the short title as written, else the title cut after its third word", () => {
+    expect(
+      crewLabelNames(
+        [{ ...arrived, shortTitle: "Crew label choice" }],
+        "short",
+        modelNames([model]),
+      ),
+    ).toEqual({ crew: "Crew label choice" });
+    expect(crewLabelNames([arrived], "short", modelNames([model]))).toEqual({
+      crew: "Plan crewmate labels…",
+    });
+  });
+  // INF-15093: a review's title is the host's "Review: " before its builder's
+  // title, so its cut read "Review: App change…". The captain chose a label
+  // saying it is a review and naming the builder: "Review: Draft PR send".
+  describe("a reviewer", () => {
+    const builder = { ...arrived, id: "builder", key: "INF-12258" };
+    const reviewer = {
+      ...arrived,
+      key: "INF-14961",
+      title: "Review: Plan crewmate labels: model, task key or short description",
+      reviewOf: "builder",
+    };
+    it("names its builder's short title, else its builder's cut title", () => {
+      expect(
+        crewLabelNames(
+          [{ ...builder, shortTitle: "Draft PR send" }, reviewer],
+          "short",
+          modelNames([model]),
+        ),
+      ).toEqual({ builder: "Draft PR send", crew: "Review: Draft PR send" });
+      expect(crewLabelNames([builder, reviewer], "short", modelNames([model])).crew).toBe(
+        "Review: Plan crewmate labels…",
+      );
+    });
+    it("names a builder that is on the board but not in orbit", () => {
+      expect(
+        crewLabelNames(
+          [{ ...builder, status: "open" as const }, reviewer],
+          "short",
+          modelNames([model]),
+        ),
+      ).toEqual({ crew: "Review: Plan crewmate labels…" });
+    });
+    it("keeps its own short title with no builder on the board", () => {
+      expect(crewLabelNames([reviewer], "short", modelNames([model]))).toEqual({
+        crew: "Review: Plan crewmate…",
+      });
+    });
+    it("shows its own key under Task key", () => {
+      expect(crewLabelNames([builder, reviewer], "key", modelNames([model])).crew).toBe(
+        "INF-14961",
+      );
+    });
+  });
+  it("keeps Model's empty label before assignment", () => {
+    expect(crewLabelNames([arrived], "model", modelNames([model]))).toEqual({});
+  });
+  it("labels only crew in orbit", () => {
+    expect(crewLabelNames([{ ...arrived, status: "done" }], "key", modelNames([model]))).toEqual(
+      {},
+    );
   });
 });
 
@@ -105,6 +186,7 @@ describe("crew summary facts", () => {
       delivery: null,
       // The task's own browser is the record's read alone.
       browser: null,
+      priority: null,
     });
   });
   it("has an entry only for crew in orbit", () => {

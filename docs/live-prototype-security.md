@@ -1,10 +1,10 @@
 # Live-prototype sandbox security review
 
 The checklist for the agent-authored-HTML surface (decision D-9).
-Re-run this review whenever `prototypeSrcdoc.ts`, `PrototypeBody.tsx`, the frame bridge (`src/shared/plugins/frameScript.ts` with the `frame*Script.ts` fragments it splices in, and its messages in `src/shared/plugins/bridge.ts`), the frame document builder (`src/shared/plugins/frameDocument.ts`), the frame scheme (`src/main/frames/`), the frame watchdog (`FrameController`), the frame realm's lib or runtime (`scripts/frame-lib.ts`, `src/renderer/src/frameRealm/`), the project-font check (`src/core/fontFormat.ts`, `src/core/pi/fontFaces.ts`, the font probe in `src/main/mediaProbe.ts`), or the frame CSP changes.
+Re-run this review whenever `prototypeSrcdoc.ts`, `PrototypeBody.tsx`, the frame bridge (`src/shared/plugins/frameScript.ts` with the `frame*Script.ts` fragments it splices in, and its messages in `src/shared/plugins/bridge.ts`), the frame document builder (`src/shared/plugins/frameDocument.ts`), the frame scheme (`src/main/frames/`), the frame watchdog (`FrameController`), the frame realm's lib or runtime (`scripts/frame-lib.ts`, `src/renderer/src/frameRealm/`), the project-font check (`src/core/fontFormat.ts`, `src/core/pi/fontFaces.ts`, the font probe in `src/main/mediaProbe.ts`), the windows' WebRTC setting (`web-contents-created` in `src/main/app.ts`), the frames' WebRTC guard (`src/shared/plugins/frameWebRtc.ts`, and `src/shared/plugins/frameBodyGuard.ts` for a whole body), or the frame CSP changes.
 The sandbox token list, the focus policy and the frame CSP are one shared definition (`src/shared/plugins/containment.ts`, UI plugin system phases 0 and 1, `docs/ui-plugins.md`); a change there is a change here.
 Template mounts share the sandbox, CSP sources, bridge validation, and served-document vehicle.
-Their script contract differs: a plugin runs only its single `template.script`, while a card mount hash-pins each inline script in its markup.
+Their script contract differs: a plugin runs only its single `template.script`, while a card mount hash-pins each script its markup runs, each opening with the WebRTC guard.
 Card mounts also use a host and capacity pool of their own.
 
 The `live-prototype` card kind is retired; a working preview is now simply a decision whose body brings its own style sheet, canvas, or a script outside every figure (`docs/card-authoring.md`, "The preview is the decision").
@@ -48,13 +48,13 @@ What changed is where a script-bearing body is served, not what the frame may do
 
 - Vehicle.
   A body containing `<script>` is not rendered through srcdoc (it would inherit the app CSP, which admits no agent hash).
-  The host serves it as a mount instead, and the markup goes out UNCHANGED: the registry parses it once with htmlparser2, hashes every inline `<script>` that has no `src`, and pins those hashes into that mount's own CSP (`inlineScripts` in `src/main/frames/frameMounts.ts`).
+  The host serves it as a mount instead, and the markup goes out unchanged but for the WebRTC guard at the start of each script that runs: the registry parses it once with htmlparser2, writes the guard into every inline `<script>` that has no `src` and is not a data block, and pins the guarded texts' hashes into that mount's own CSP (`guardFrameScripts` in `src/shared/plugins/frameBodyGuard.ts`, served by `src/main/frames/frameMounts.ts`).
   A `<script src>` stays in the document and never loads - nothing hashed it and `default-src 'none'` refuses the fetch.
-  On the srcdoc vehicle the policy pins the bridge alone, so a script that arrives there runs never.
+  On the srcdoc vehicle the policy pins the bridge and, for a shared card, the app's vote drawing alone, so a script that arrives there runs never.
 - Policy.
-  The host serves the document with `frameCsp([...hashes])`, the existing seam template mounts use: `default-src 'none'`, no connect, media, frame, or worker source, `font-src app-frame:` and `img-src data: app-frame:` only, and `script-src` = the bridge hash plus that card's own script hashes.
+  The host serves the document with `frameCsp([...hashes])`, the existing seam template mounts use: `default-src 'none'`, no connect, media, frame, or worker source, `font-src app-frame:` and `img-src data: app-frame:` only, and `script-src` = the bridge hash plus that card's own script hashes, and on a shared card the vote drawing's hash.
   A script injected at run time has no hash and never executes (e2e).
-  The bridge is the only host-owned script a frame carries: the `fm.viz` figure helper was deleted with contract v2.5, which took its hash out of every scripted body's `script-src`, and a body that wants a figure hand-writes the SVG.
+  The bridge is the only host-owned script a frame carries, besides a shared card's vote drawing ("A shared card's counts" below): the `fm.viz` figure helper was deleted with contract v2.5, which took its hash out of every scripted body's `script-src`, and a body that wants a figure hand-writes the SVG.
 - Isolation.
   A card mount is served at a host of its own, `app-frame://card-<random id>/` (`FrameMountRegistry`, `CARD_MOUNT_CAP` on its own), not under `mount/`: a site is scheme plus host and the browser shares one renderer process per site, so a card under a common host would share - and could wedge - the process every plugin panel runs in.
   Measured: a `while (true)` card under the shared host froze a sibling frame, and removing it did not unfreeze the sibling; at its own host the sibling kept painting.
@@ -179,6 +179,15 @@ The frame's policy is unchanged: the part's script is an inline script of the se
 - The part goes in when the markup is built (`cardBodyMarkup`), before the window's mount or the phone's parent page hashes the body's scripts, so the policy pins exactly the code the build shipped.
 - The part's code is the same code a body could already carry inline, so a body gains no reach it did not have; the generator refuses a part whose code would close its own element or open a comment.
 
+## A shared card's counts (INF-14513)
+
+A card shared as a link shows in the app how many people of the link voted on each option (`docs/card-links.md`, "What came in from the link").
+A shared card's frame also runs `FRAME_VOTE_AUTHOR_SCRIPT`, the app's own drawing of those counts, pinned by `FRAME_VOTE_AUTHOR_SHA256` in the mount's policy and in the window's own policy, which srcdoc card frames inherit.
+
+- The drawing reads the card's questions and draws a count beside each option and a line under the question; it picks nothing and sends no vote.
+- The frame hears only numbers: no name or note from the link enters the card's frame, so the card's own scripts see counts at most.
+- The script is the app's own code, the same for every card; a body cannot supply or change it.
+
 ## Phone cards
 
 Both native WebKit views set `allowsLinkPreview = false`, so system long-press previews cannot load a link outside the card’s script policy.
@@ -186,8 +195,8 @@ Both native WebKit views set `allowsLinkPreview = false`, so system long-press p
 The phone uses the same card bridge, validators and stylesheet in a generated offline bundle, but WebKit rather than Chromium supplies its web process.
 `CardWebHost` owns one nonpersistent WKWebView for the shown card; native SwiftUI owns every effect-bearing footer button, close and reply outside it.
 The trusted parent assigns the body as an opaque `sandbox="allow-scripts"` iframe’s `srcdoc`, never as parent markup.
-Its broad inline script permission is narrowed by the child’s own `frameCsp` containing the bridge hash and the hashes of only the body’s original inline scripts.
-The parent parses those scripts in an inert document and asks native CryptoKit to hash their parsed text; it never grants an external script source, event handler, eval or dynamically invented script.
+Its broad inline script permission is narrowed by the child’s own `frameCsp` containing the bridge hash and the hashes of only the body’s original inline scripts, each opening with the WebRTC guard ("WebRTC", below).
+The parent reads those scripts with the Mac's own reader (`guardFrameScripts`) and asks native CryptoKit to hash their guarded text; it never grants an external script source, event handler, eval or dynamically invented script.
 Both policies refuse network connections, and the child admits only the app’s in-process font and picture scheme plus inline pictures.
 Navigation delegates refuse every destination except the initial parent and its srcdoc child, including meta refresh, and deny new windows and media-capture permissions.
 
@@ -204,6 +213,7 @@ A settle card's fact strip is drawn by a second host of the same kind, read-only
 A crewmate's open card's live reads (INF-5531 piece 2) cross the same boundary as a panel's on the phone: the sandboxed body still asks only its parent, through bridge v2's `subscribe` and `unsubscribe`, and the parent answers with the Mac's own subscription owner (`FrameSubscriptions`), catalog and `ReadExecutor`, held to the reads and views the card declared.
 The parent's one new native word is `ask`, which native code passes only while the card grants a read and only on a read's channel (`PhonePanelRequest.cardReads`: the panels' reads, the record's `sql` read and the card list its board read is presented against), never a change, a panel's store, files, background work or integrations.
 Native code decides the grant from the card itself (`CardWebHost.liveReads`): the card's crewmate's declaration while the card is neither past nor ended, and none for a fact strip or a cover; when a card ends, its body loses each subscription at once, whether it is shown or kept loaded beside the shown card (`PhoneCardBodies.declare`).
+Android's card page holds the same grant and passes `ask` on the same channels (the kit's `PhoneCardReads`, `CardBody`), admitting messages only from its own origin's main frame (`docs/android.md`, "Home").
 The body's network, sandbox tokens, CSP and bridge are unchanged, and a value it reads can leave it only as the Mac's can, through one of its declared effect-free actions.
 A part opened live in its cover, such as the map, is drawn by another host of the same kind with no actions, so it answers nothing while its own controls still work; the only thing it hands back to the card is the part's place, which the card's part reads as its own data.
 Native code checks an action against the mounted card again and stamps it `frame`; it cannot become a footer click even if the body writes `chrome` in its message.
@@ -226,6 +236,48 @@ None gives an authored body permission to press a native effect button.
 The native test home carries an ordinary interactive form beside attempted fetch/image exfiltration, parent DOM access, a direct child-to-native message, an effect-bearing action and an injected script.
 Its journey checks the boundary result and the real home’s received calls and saved card outcomes; an answer sent on the phone is checked through the home’s past-card and thread readers.
 An out-of-reach attempt must add no action after reconnection.
+
+## WebRTC (INF-14667, INF-14701)
+
+No frame policy covers WebRTC: under the sandbox and `default-src 'none'`, a script that holds an `RTCPeerConnection` can still name a STUN or TURN server, and neither Chromium nor WebKit honours a CSP `webrtc 'block'`.
+Its packets carry the computer's address out, and a TURN server's challenge makes the next request carry a user name the script chose, so words the card shows or reads could leave with them.
+
+The main process sets `disable_non_proxied_udp` on every web contents the app creates (`web-contents-created` in `src/main/app.ts`), as the task browser does for its own page, so no page or frame in the app's windows, a card's, a panel's or the shell's own, sends WebRTC over UDP.
+That setting leaves TURN over TCP open: Chromium opens it straight to the server when no proxy is set, and a proxy on the session would carry the app's own requests too.
+Neither WKWebView nor Android's WebView has a public setting for WebRTC, and the web view setting of Lockdown Mode on iOS turns WebRTC off only together with WebAudio, WebGL and other features card bodies use, so the card views do not set it.
+
+So no script of a card or a panel holds the constructor (`src/shared/plugins/frameWebRtc.ts`): every script a card's or panel's frame lets run opens with a guard that deletes `RTCPeerConnection` and `webkitRTCPeerConnection` from its realm before any of the author's code runs.
+- The bridge opens with the classic guard, so a body's realm has no constructor before the body's first script.
+- A card mount pins each script the body runs with the guard at its start, after a leading `"use strict"` directive so the directive still holds (`guardFrameScripts`); the desktop mount (`FrameMountRegistry`) and the phones' card page (`ios/Infinitary/CardRuntime/cardHost.ts`, on the iPhone, iPad and Android) serve and hash the same guarded text.
+  A data block, a `<script>` whose type is no script type such as `application/json` or `importmap`, never runs and is not pinned.
+  A template's one script takes the same guard.
+- Every file of a panel's compiled graph opens with the module guard (`readPanelGraph`), on the desktop and on the phones, which read the same bytes from the core.
+  The module guard first checks that `globalThis` is the realm's own: a module that declares a binding of that name throws before its own code, so it cannot turn the guard's delete onto its own binding.
+
+Each script carries the guard, not only the first: a script can make a `srcdoc` frame, which inherits the body's policy, and run any pinned script or panel file again there in a fresh realm, so the first script to run in any realm deletes the constructor before anything else runs.
+A frame a script makes with no `srcdoc` gets an opaque origin of its own, so the script cannot reach into it for that frame's constructor.
+The frame realm's lib files (`app-frame://lib/`) carry no guard: they are the app's own code, which makes no WebRTC connection.
+`RTCIceTransport` and WebRTC's other interfaces open no connection without an `RTCPeerConnection`.
+Calls use no WebRTC: the window captures the microphone with `getUserMedia` and the core carries the audio over its own sockets (`docs/live-voice.md`, "Audio"), and frames get no camera or microphone (`src/main/security/permissions.ts`), so the guard takes nothing a card or panel could do.
+
+A card body asks a local stand-in STUN and TURN server (`tests/e2e/stunStandIn.ts`, `tests/e2e/scenarios/cardWebRtc.ts`) from a classic and a module script, directly, from a frame it makes, and by running each script again in a `srcdoc` frame: every way reads refused and the stand-in hears nothing, on the desktop (`tests/e2e/card-containment.spec.ts`), the iPhone (`PhoneJourney+CardsForm.swift`) and Android (`CardsFormJourney.kt`); the iPad shows cards in the iPhone's card view.
+`tests/e2e/installed-panel-containment.spec.ts` asks the same of an added panel's module and of that module run again in a `srcdoc` frame.
+The card journey also shows the window's setting alone on the app's own page, which keeps its constructor: no UDP reaches the stand-in, and TURN over TCP does.
+`src/main/frames/cardScriptGuard.property.test.ts` checks over generated card markup that every pinned script opens with the guard and that each script the author wrote runs behind it, unchanged.
+
+## Cards shared as links
+
+A card shared as a link draws on a public web page for anyone with the link (`docs/card-links.md`), so its frame faces every browser rather than the app's own Chromium.
+The page builds the card's document with the same `buildFrameDocument`, bridge and card stylesheet, under `shareFrameCsp`: `default-src 'none'`, typefaces and pictures as `data:` addresses only, `base-uri` and `form-action` refused, and scripts only by hash.
+The document runs in an opaque `sandbox="allow-scripts"` frame loaded from a second address, which writes the document its parent hands it and serves nothing else; the page's own `frame-src` names only that first page, so a card that navigates its frame elsewhere is refused, and its `allow` attribute refuses every permission-gated feature.
+The page outside the frame holds the link's key, the viewer's key, names and every typed word; the frame hears only bridge messages and vote state with no names, its typing fields are read-only, and every bridge request is refused.
+
+A card's own scripts never run there: a card that carries any shows a warning page instead.
+`tests/share-page/containment.spec.ts` measures each engine with the card's scripts on: the frame's policy stops every request, but Chromium and WebKit both let a sandboxed page with no network open a WebRTC connection to a STUN or TURN server the card names, which can carry what it read; no policy directive covers WebRTC, and a frame of the card's own gives it a fresh `RTCPeerConnection`.
+So the page draws only cards without scripts of their own, and runs only the app's own scripts in them.
+Link presses ask first and show the whole address, and only https addresses open, never one on the viewer's own computer, in a new window with no opener or referrer.
+The page takes every `<link>`, `noscript` and `template` element out of the card's markup, cleans `srcdoc` documents the same way and refuses a card stylesheet holding `</style`, since a preconnect or DNS hint connects outside every content policy (WebKit opens the connection in the test), and serves the frame with `X-DNS-Prefetch-Control: off` and `Connection-Allowlist: ()`.
+The bot check's script, a third party's, runs in its own frame (`check.html`) at the card frame's address, never in the page whose address holds the key; it hears nothing from the page and answers only to the page's address.
 
 ## The frame realm (one plugin vehicle, Phase A item 4)
 
@@ -269,7 +321,7 @@ Its gestures are declared from what it was granted (`framePanelActions`; `docs/u
 - Its own page speaks to its rail (`rail.summarize`, `rail.show`): words in its own collapsed header, and whether it shows at all when its presence is its code's.
 - A mouse click on one of its controls marked with one of its own commands names that command's key at the bottom of the window (`keys.clicked`, `docs/keyboard.md` "The key reminder"), only for its own panel's commands and only while its frame holds the window's focus; it reads and moves nothing.
 
-A card it puts up comes to the front, and opening, bringing forward, aiming and moving count, only while its frame holds the window's focus, which only the captain's click or key gives it (`whenFrameHoldsFocus`); otherwise a card waits behind the one the captain is reading and the rest does nothing, so a script can neither take the stage from the captain, aim the captain's words, nor move the captain's work.
+A card it puts up comes to the front, and opening, bringing forward, aiming and moving count, only while its frame holds the window's focus, which only the captain's click or key gives it (`frameHoldsFocus`); otherwise a card waits behind the one the captain is reading and the rest does nothing, so a script can neither take the stage from the captain, aim the captain's words, nor move the captain's work.
 Any other action id is refused (`action_not_declared`).
 Its view state is the count of presses of its own header buttons, with how the latest came, and of F6's focus asks (`asks`), the task ids of the records the captain has open and the shown entry's task when it reads the board (`view`), whether it is collapsed, and, in a card's frame, that card's data, revision and kept place.
 The bridge keeps the first of these pushes, `inf.birthState`, so the page counts presses from its birth; it reads nothing the page was not already pushed, and `FRAME_BRIDGE_SHA256` moved with it.
@@ -281,9 +333,10 @@ A panel's own stylesheet is part of it too: `board.css.mjs`, a module whose defa
 Only the shown card has a frame, so a panel's cards waiting their turn hold no process and count against no cap.
 
 **What one of the captain's own panels adds.**
-Its frame is declared everything above that its manifest asks for, and two actions more.
+Its frame is declared everything above that its manifest asks for, and three actions more.
 `server.invoke` hands an action's name and input to its own `server.ts` through `inf:plugins:invoke`, which runs in the panel's own process (`PanelRuntimes`); the value is checked like any input and capped at a store value's size, 256 KiB, and a draft's page reaches only its draft's server.
 `panel.body` tells the window whether its body drew or stopped and why, which is only the words `place_panel` reads back.
+`files.show` opens a file its `server.ts` kept in the app's viewer, by id alone and only while its frame holds focus ("A panel's kept files" under "The file viewer's frame").
 A crewmate's draft is bound apart: its own store slice, set by the host from the mount, cards that reach no stack, and no gesture that ever counts.
 
 **Isolation.**
@@ -302,6 +355,43 @@ A second panel that runs away is torn down while its sibling keeps drawing.
 The lib's own code (React, the design library) runs in every panel frame; a bug there is a bug in each frame, contained by the same boundary.
 The pins protect the lib's integrity, not its correctness.
 
+## The file viewer's frame
+
+Outside issue #623 asks to see a PDF or a recording a crewmate made without leaving the app.
+A card file's row, on an open card, a past card and a task's Files tab, offers View beside Save when the file's own first bytes say a kind the viewer draws (`viewableType`, `src/shared/viewableFiles.ts`): a PDF (`%PDF-` in its first 1,024 bytes), an MP4, MOV or M4V (`ftyp` brand) or WebM (EBML document type), a PNG, JPEG, WebP or GIF, and an MP3, M4A or WAV.
+The host records that kind when it keeps the file (`card-file-kind.md`), and the window's process judges the bytes again on every press, so a file's name never decides and a copy that changed refuses.
+A PDF past 256 MB, or a file whose bytes say no such kind, keeps Save alone; the viewer says why.
+
+**The frame.**
+The file draws in a frame of its own, never in a card's or a panel's, and every word, button and key the captain reads or presses is the window's own chrome around it (the design skill's FileViewer).
+
+- Host: each press of View mints `app-frame://view-<32 hex>/` in the window's process (`FileViews`, `src/main/frames/fileViews.ts`), so each view is its own site and its own renderer process; Close forgets it, and at most four views are kept, the oldest going first.
+- Sandbox: `FRAME_SANDBOX` (`allow-scripts` alone) and `FRAME_ALLOW`, as every frame: an opaque origin, no parent DOM, no storage, no navigation, no popups.
+- Policy (`fileViewerCsp`): `default-src 'none'; style-src 'unsafe-inline'; script-src '<import map hash>' app-frame://lib/viewer/` and, for a recording or a sound, `media-src app-frame://view-<id>/file`, for a picture `img-src app-frame://view-<id>/file`, for a PDF nothing more.
+  No `connect-src`, `font-src`, `worker-src`, `frame-src` or `'unsafe-eval'`.
+  `FRAME_CSP`, `frameCsp`, `panelFrameCsp` and the app's own CSP are unchanged.
+- Scripts: the viewer's own modules, built into the frame lib under `viewer/` (`scripts/frame-lib.ts`) and pinned twice like every lib file: the lib host serves only pinned bytes, and the document's import map carries each file's `integrity`.
+  PDF.js 4.10.38 is one of them, run with `isEvalSupported: false` and XFA off, with no scripting or annotation layer, so a PDF runs no code of its own and a link in it never navigates.
+  Its parser runs in the frame's own thread: its worker module is imported, never started as a Worker, whose source the policy refuses.
+- What the host serves: the view's document at its root, and its file at `file`, a byte range at a time, typed by what the bytes said and never sniffed, to `GET` alone; any other path, a query, a closed or unminted view, or a PDF's `file` is a 404.
+  Each range is answered to its own end, an open-ended one to the file's end: Chromium's player reads no `Content-Range` outside `http` and `https`, so on this scheme it takes an answer's length as the rest of the file, and an answer cut short ends the recording there.
+  The answer streams, and each piece is read through `inf:cards:file` only as the player takes its bytes, as Save reads it, from the home or the computer that keeps the copy, and checked against the size and SHA-256 the view opened with, so a copy replaced under an open view serves nothing more.
+- A PDF has no address at all: the window reads its pieces (`inf:cards:view-piece`) and hands them to the frame over `postMessage`, one at a time.
+- Bridge: the window accepts messages only from that frame's own `contentWindow` and parses each against `fileViewFromFrameSchema` (ready, pages, media state, a picture's size, failed, a key from a closed list); the frame accepts messages only from its parent and only in the shapes of `src/shared/fileViewerBridge.ts`.
+- Playback: a recording or a sound plays only on the captain's own press of Play or Space, one pass, never looping; it pauses when the window hides, stops a card's playing clip, and the ambient music steps aside while it sounds.
+
+**A panel's kept files.**
+A page of the captain's own panel with a `server.ts` shows a file that server kept (`docs/personal-panels.md`, "Files a panel shows") in the same viewer, through `FileViews.openKept`.
+The panel's frame asks with the `files.show` action, which the window runs only while that frame holds focus, and it sends an id alone: the viewer reads pieces through `inf:plugins:kept-file`, which the core answers only for a file in that panel's own index, so a page never names a path and never reaches another panel's files.
+The panel's frame never loads the file, and `panelFrameCsp` is unchanged.
+
+**Checked.**
+`fileViews.property.test.ts` checks the rules "the viewer frame reaches only the one file it opened" and "an answer carries every byte of the range asked, to its end" across generated runs of opening, closing, replacing kept copies and asking near-miss addresses and ranges; `fileViews.test.ts` pins the refusals, the document, ranges across pieces and the cap; `containment.test.ts` the policy's shape for each kind; `tests/e2e/card-file-viewer.spec.ts` plays a recording whose pictures lie past the first piece to its end, and asks the real frame for the lib, its own file, a network address and the model scheme by `fetch`, and each is refused.
+
+**Residual.**
+PDF.js parses a document the captain did not write, inside the frame; a parser bug is contained by the frame's own process, its opaque origin and its policy, which leave it no network, no storage and nothing of the window.
+A PDF's embedded fonts load through `FontFace` from its own bytes, which the policy does not govern; they draw only in that frame.
+
 ## Containment model
 
 - Host: `<iframe sandbox="allow-scripts">`, never `allow-same-origin`.
@@ -313,8 +403,8 @@ The pins protect the lib's integrity, not its correctness.
   Residual: on that path, a script that keeps its frame's thread busy until the captain has clicked or typed again, and only then takes focus back, keeps it.
 - Frame CSP: `default-src 'none'; style-src 'unsafe-inline'; font-src app-frame:; img-src data: app-frame:; script-src '<bridge hash>'` plus, for a mount that runs scripts, that mount's own script hashes; a card body on the srcdoc vehicle has `font-src app-frame://fonts` instead.
   The bridge hash permits exactly the injected bridge (v2: actions, reads, fetch, theme, resize, links, drafts, pictures, demos, task keys, watchdog pong, focus notices).
-  A card body's own inline script runs only on the mount path above, by the hash the host computed; on srcdoc nothing of the body's executes.
-  Every network-capable source (connect, media, frame, worker) remains at none; `font-src` admits only the shell's own scheme, which serves the vendored typefaces in-process and, at its `typefaces` host, a preview's checked project fonts, and `img-src` only `data:`, which names no host, and that same scheme, whose `images` host serves only verified card pictures (`containment.test.ts` pins both).
+  A card body's own inline script runs only on the mount path above, by the hash the host computed of its text with the WebRTC guard at its start; on srcdoc nothing of the body's executes.
+  Every network-capable source (connect, media, frame, worker) remains at none, and WebRTC, which no source covers, is closed by the window's own setting and the scripts' guard ("WebRTC", above); `font-src` admits only the shell's own scheme, which serves the vendored typefaces in-process and, at its `typefaces` host, a preview's checked project fonts, and `img-src` only `data:`, which names no host, and that same scheme, whose `images` host serves only verified card pictures (`containment.test.ts` pins both).
 - Bridge channel: postMessage only.
   The parent accepts messages exclusively from the frame's own contentWindow and zod-parses the closed envelope (`FrameController`).
   It clamps resize requests, checks links against the safe external-link policy, shows a clicked picture only when its source is one of the host's own `images` copies exactly as minted or a `data:` PNG, JPEG, GIF or WebP (`viewablePictures`, `src/shared/cardPictures.ts`) - the app page then draws it with a plain `<img>`, which runs nothing, under the app CSP's own `img-src 'self' data: app-frame:` - plays a demo only when its recording is one of the host's own `media` copies that the card's own verified body names (`demoSources`, `isPlayableDemoSource`) with a viewable poster, and starts it at once only when the window holds user activation, which a body's script cannot give - the app page plays it in its own `<video>` under the app CSP's `media-src 'self' app-frame://media`, a card's frame still loading no media - drops any action id the card did not declare, takes a task-key gesture (`rest`, `leave`, `open`) only on a key matching `TASK_KEY_EXACT` that it told that very document - so a body points only at tasks it names, and opening one is the Tasks panel's own open path, with no effect - bounds action values, refuses reads the plugin did not declare, caps subscriptions and in-flight requests per frame, and forwards `fetch` to the core's mediated seam, which refuses every call until a grant is served.
@@ -328,8 +418,9 @@ The pins protect the lib's integrity, not its correctness.
 - [x] Network exfiltration
   - `fetch` rejects and `<img src=http…>` never loads (e2e-tested, for card bodies and for a served template mount alike).
     A card's own script that calls `fetch` against a live local server fails, and the server records zero requests (`tests/e2e/card-containment.spec.ts`, its scripted corpus).
-  - A run-time-injected `<script>` never executes inside a template or card mount: only the bridge, a plugin mount's single `template.script`, and a card mount's original inline scripts are hash-pinned (e2e-tested for both).
+  - A run-time-injected `<script>` never executes inside a template or card mount: only the bridge, a plugin mount's single `template.script`, and a card mount's original inline scripts, each opening with the WebRTC guard, are hash-pinned (e2e-tested for both).
   - No websocket, beacon, or form submission targets resolve (`default-src 'none'`, no `allow-forms`).
+  - WebRTC sends no UDP from a desktop frame (`disable_non_proxied_udp` on every web contents), and no card's or panel's script holds an `RTCPeerConnection` on the desktop or the phones, since every script a frame runs opens with the guard (e2e-tested on the desktop, the iPhone and Android, and property-tested over card markup; "WebRTC", above).
 - [x] postMessage spoofing
   - Messages from other windows/frames are ignored (source identity check).
   - Malformed payloads are dropped by schema validation.
@@ -339,7 +430,7 @@ The pins protect the lib's integrity, not its correctness.
   - The frame is destroyed with its card; one frame exists per visible card (the stack shows one card at a time), plus the prepared next card's held page, which runs none of its own code.
     Scripted card mounts are capped separately (`CARD_MOUNT_CAP`), so cards cannot exhaust the template mounts the app's own panels use.
   - A runaway script (`while (true)`, a hot animation loop) wedges only its own renderer process (Isolation, above).
-    The frame watchdog in `FrameController`, armed for scripted card mounts, pings the bridge every `FRAME_WATCHDOG_INTERVAL_MS`; a frame that leaves `FRAME_WATCHDOG_MISSES` pings in a row unanswered is torn down, and the card body shows "This card stopped responding." with a Retry.
+    The frame watchdog in `FrameController`, armed for scripted card mounts, pings the bridge every `FRAME_WATCHDOG_INTERVAL_MS` while the window's page shows, its clock stopped while the page is hidden; a frame that leaves `FRAME_WATCHDOG_MISSES` pings in a row unanswered is torn down, and the card body shows "This card stopped responding." with a Retry.
     A tick at which the main process has not answered the previous tick's question (`inf:frames:alive`) counts nothing, because the frame's answers pass through that process; a page that is stuck on its own is still torn down.
     The clock starts when the host points the iframe at the mount, not at the bridge's `ready`: a script that loops at parse time can wedge its frame before that `ready` reaches the host (observed in the e2e), so a document not born within the same number of intervals is torn down too.
     The iframe is removed and the served document unmounted; the browser reaps the orphaned process on its own.
@@ -405,4 +496,14 @@ On `find-mark` the window sends back only offsets into those words, which match 
 A page's own script can see the highlights and the opened section, and so can learn which of its own words matched; it learns nothing it did not already show, and never the typed words themselves.
 An authored script can post its own `find-text` or `found`: the window takes each only for the read and mark it asked for, by document, number and mark, so a forged answer changes at most that card's own count or scroll, never another card's.
 The window never acts on a box beyond scrolling the card's one scroller.
+The messages add no frame permission, network access or host action declaration; sandbox tokens and CSP sources stay unchanged, and the bridge hash is repinned with its script.
+
+## Selecting words by keys
+
+Moving a cursor and selecting words by keys (`docs/keyboard.md`, "Selecting words by keys") are started and driven only by the window's `visual`, `cursor-key`, `cursor-scroll`, `cursor-question` and `move` messages, which the bridge takes only from its parent for the current document id, so a card's own script cannot start or move the cursor or selection by posting to itself.
+While visual selection or cursor typing holds frame focus, the bridge moves or acts only for a trusted, non-composing press (outside typing controls for visual mode), or for the window's own `move`; a script's made-up `KeyboardEvent` does nothing.
+`y` copies with the document's own copy command inside that trusted press, so a page's script cannot copy through the mode, and the window's copy command is never asked to copy on the frame's word.
+The bridge's `visual-exit` and `visual-moved` messages carry only the box and closed cursor state (`mode`, bounded option count 0–9, field flag, carry flag, and focus-return signal `frame`/`buttons`/`card`), never card words; the window ignores `visual-moved` whenever focus rests outside that card, and honors `focus` and `mode` at most once for its own latest unexpired cursor request (and only a `focus` value that request can produce, never an accumulating credit, with visual starts never unlocking button focus, or while that frame already holds focus in active visual or cursor-typing mode), so a card's own script can never pull focus from the main message or another control, put the window into cursor mode at rest, or move focus onto a card's buttons unsolicited.
+While that frame holds the window's active cursor or visual mode in the same mode, a focus-less `visual-moved` may still refresh the strip's option/field state and scroll the card.
+The `annotate` message's `keys` flag only moves focus back to that card's body after Queue, instead of to Point at.
 The messages add no frame permission, network access or host action declaration; sandbox tokens and CSP sources stay unchanged, and the bridge hash is repinned with its script.

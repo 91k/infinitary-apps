@@ -5,16 +5,20 @@ import type {
   PanelTaskRow,
 } from "@infinitary/contracts";
 import {
-  countsAsWorking,
+  closedPastWeek,
   foldForSearch,
   NOW_GROUP_TITLES,
   NOW_GROUPS,
   type NowGroup,
   nowGroupOf,
   nowGroupsOf,
+  TASK_PRIORITY_GROUPS,
+  type TaskPriorityGroup,
+  taskPriorityGroupOf,
   taskStatusOf,
   WORKING_RESTS,
   type WorkingRest,
+  workingCountsOf,
   workingRestOf,
 } from "@infinitary/ui";
 import * as m from "./messages.generated";
@@ -117,6 +121,22 @@ function startMarks(task: PanelTaskRow): StartMarks {
 /** Whether the task's last start failed (Could not start), so it waits in Backlog for Try again. */
 export function startFailed(task: PanelTaskRow): boolean {
   return startMarks(task).startNotice != null;
+}
+
+/**
+ * The dated wait line under a row: under a Queued row, a pinned one that would
+ * list there, and any row whose start failed, so a Backlog row says why too.
+ * The phones' fixture reads it, so both phone apps draw the same rows.
+ */
+export function rowWaitLine(
+  task: PanelTaskRow,
+  group: PanelGroup,
+  home: NowGroup | null | undefined,
+): string | undefined {
+  if (task.status !== "open" || !task.queueWait) return undefined;
+  return group === "queued" || home === "queued" || startFailed(task)
+    ? task.queueWait.line
+    : undefined;
 }
 
 /**
@@ -263,7 +283,13 @@ const groupsByBoard = new WeakMap<PanelTaskBoard, ReadonlyMap<string, NowGroup |
 function groupsOf(board: PanelTaskBoard): ReadonlyMap<string, NowGroup | null> {
   let groups = groupsByBoard.get(board);
   if (!groups) {
-    groups = nowGroupsOf(board);
+    // Work closed before the board's week lists in no done · 7d group, such
+    // as a plan the board holds as the parent of open parts (`closedPastWeek`).
+    const grouped = nowGroupsOf(board);
+    for (const task of board.tasks)
+      if (grouped.get(task.id) === "landed" && closedPastWeek(task, board.at))
+        grouped.set(task.id, null);
+    groups = grouped;
     groupsByBoard.set(board, groups);
   }
   return groups;
@@ -322,9 +348,10 @@ export function rowControlsOf(
  * Rows per group: sorted by priority then age (landed newest first, and
  * Backlog's failed starts first, `backlogOrder`), a child placed under its
  * parent when both are in the same group. A pinned
- * task lists in Pinned, whatever its state or age, in the order it was
- * pinned, newest last (INF-3127), and its parts move there with it, under
- * it (INF-3512, `pinnedRowsOf`); each task lists once.
+ * task lists in Pinned, whatever its state or age, by priority, then in the
+ * order it was pinned, newest last (INF-3127, INF-11097's question 2), and
+ * its parts move there with it, under it (INF-3512, `pinnedRowsOf`); each
+ * task lists once.
  */
 export function rowsOf(board: PanelTaskBoard, filter: NowFilter): Map<PanelGroup, NowRow[]> {
   const taskGroups = groupsOf(board);
@@ -419,7 +446,9 @@ function pinnedRowsOf(
 ): { rows: NowRow[]; held: ReadonlySet<string> } {
   const pins = board.tasks.filter(isPinned);
   if (pins.length === 0) return { rows: [], held: new Set() };
-  pins.sort((a, b) => (a.pinnedAt ?? 0) - (b.pinnedAt ?? 0));
+  // INF-11097's plan, the captain's answer to question 2: "By priority, then
+  // the order you pinned them"; the phone's PhoneTaskList ranks them alike.
+  pins.sort((a, b) => a.priority - b.priority || (a.pinnedAt ?? 0) - (b.pinnedAt ?? 0));
   const byId = new Map(board.tasks.map((task) => [task.id, task]));
   const partsOf = new Map<string, PanelTaskRow[]>();
   for (const task of board.tasks) {
@@ -495,7 +524,7 @@ export type ProjectChip = { id: string | null; key: string };
 
 /**
  * The project chips: the project key as the filter handle, only for
- * projects with rows, and only when more than one has any.
+ * non-archived projects with rows, and only when more than one has any.
  */
 export function projectChipsOf(board: PanelTaskBoard): ProjectChip[] {
   const groups = groupsOf(board);
@@ -504,7 +533,9 @@ export function projectChipsOf(board: PanelTaskBoard): ProjectChip[] {
       .filter((task) => groups.get(task.id) != null || isPinned(task))
       .map((task) => task.projectId),
   );
-  const projects = board.projects.filter((project) => withRows.has(project.id));
+  const projects = board.projects.filter(
+    (project) => !project.archived && withRows.has(project.id),
+  );
   if (projects.length < 2) return [];
   return [
     { id: null, key: m.nowPanelBoardAllProjects() },
@@ -572,23 +603,48 @@ export function tagChipsOf(board: PanelTaskBoard, filter: NowFilter): TagChip[] 
 /** A tag group's key: `tag:` and the tag's id, or `tag:none` for No tag. */
 export type TagGroupKey = `tag:${string}`;
 
-/** A group of the list: one of the panel's own, or a tag's while grouping by tag. */
-export type ListGroup = PanelGroup | TagGroupKey;
+/** A priority group's key: `priority:` and its level, urgent, high, normal or low. */
+export type PriorityGroupKey = `priority:${TaskPriorityGroup}`;
+
+/**
+ * A group gathered from the status groups (`gatheredRowsOf`) while grouping
+ * by tag or by priority: it lists its tasks flat, folds on a press of its
+ * heading and draws a bar while folded.
+ */
+export type GatheredGroupKey = TagGroupKey | PriorityGroupKey;
+
+/** A group of the list: one of the panel's own, or a gathered one while grouping by tag or priority. */
+export type ListGroup = PanelGroup | GatheredGroupKey;
 
 export const tagGroupKey = (tag: string): TagGroupKey => `tag:${tag}`;
+
+export const priorityGroupKey = (level: TaskPriorityGroup): PriorityGroupKey => `priority:${level}`;
 
 export function isTagGroup(group: ListGroup): group is TagGroupKey {
   return group.startsWith("tag:");
 }
 
-/** How Tasks orders its groups: by what happens next, or by tag (Group tasks). */
-export type Grouping = "status" | "tag";
+export function isPriorityGroup(group: ListGroup): group is PriorityGroupKey {
+  return group.startsWith("priority:");
+}
+
+export function isGatheredGroup(group: ListGroup): group is GatheredGroupKey {
+  return isTagGroup(group) || isPriorityGroup(group);
+}
+
+/** A priority group's level: what its key names after `priority:`. */
+export function priorityGroupLevel(group: PriorityGroupKey): TaskPriorityGroup {
+  return group.slice("priority:".length) as TaskPriorityGroup;
+}
+
+/** How Tasks orders its groups: by what happens next, by tag, or by priority (Group tasks). */
+export type Grouping = "status" | "tag" | "priority";
 
 /** The panel store's key for the Group tasks choice. */
 export const GROUPING_KEY = "grouping";
 
 export function groupingOf(value: unknown): Grouping {
-  return value === "tag" ? "tag" : "status";
+  return value === "tag" || value === "priority" ? value : "status";
 }
 
 /** The panel store's key for the tag groups a press opened; every one starts folded. */
@@ -600,33 +656,73 @@ export function openTagGroupsOf(value: unknown): TagGroupKey[] {
     : [];
 }
 
-export type TagGroup = { group: TagGroupKey; name: string; rows: NowRow[] };
+/**
+ * The panel store's key for the priority groups as last pressed open; until
+ * the first press, urgent and high start open and normal and low folded
+ * (INF-11097's plan, the captain's answer B to question 1).
+ */
+export const OPEN_PRIORITY_GROUPS_KEY = "openPriorityGroups";
 
-/** The groups a tag group gathers its rows from, in the order it lists them. */
-const TAG_GROUP_SOURCES: readonly NowGroup[] = ["waiting", "working", "queued", "backlog"];
+export const PRIORITY_GROUPS_OPEN_FIRST: readonly PriorityGroupKey[] = [
+  "priority:urgent",
+  "priority:high",
+];
+
+export function openPriorityGroupsOf(value: unknown): PriorityGroupKey[] {
+  if (!Array.isArray(value)) return [...PRIORITY_GROUPS_OPEN_FIRST];
+  const keys = new Set<string>(TASK_PRIORITY_GROUPS.map(priorityGroupKey));
+  return value.filter((key): key is PriorityGroupKey => typeof key === "string" && keys.has(key));
+}
+
+/** A gathered group: its key, its heading's words, and its rows in order. */
+export type GatheredGroup<Key extends GatheredGroupKey = GatheredGroupKey> = {
+  group: Key;
+  name: string;
+  rows: NowRow[];
+};
+
+export type TagGroup = GatheredGroup<TagGroupKey>;
+
+export type PriorityGroup = GatheredGroup<PriorityGroupKey>;
+
+/** The status groups a gathered group takes its rows from, in the order it lists them. */
+const GATHERED_SOURCES: readonly NowGroup[] = ["waiting", "working", "queued", "backlog"];
 
 /**
- * The groups Tasks lists by tag (design skill NowPanel, "By tag"): one per
- * tag of the project that a task waiting on you, working, queued or in the
- * backlog carries, alphabetically, then No tag. A group lists each such task
- * once, flat, nearest first - waiting on you, working, queued, then backlog -
- * each row keeping the group it would list in by status, so it reads as it
- * does there; a task with two tags lists under both. Pinned and Done keep
- * their rows, so a pinned task lists there alone.
+ * Every task waiting on you, working, queued or in the backlog, once, flat,
+ * nearest first - waiting on you, working, queued, then backlog, each in its
+ * status group's own order - each row keeping the group it would list in by
+ * status, so it reads as it does there. Pinned and Done keep their rows, so
+ * a pinned task lists there alone.
  */
-export function tagGroupsOf(
-  rows: ReadonlyMap<PanelGroup, NowRow[]>,
-  project: Pick<PanelProject, "tags">,
-): TagGroup[] {
+export function gatheredRowsOf(rows: ReadonlyMap<PanelGroup, NowRow[]>): NowRow[] {
   const seen = new Set<string>();
   const source: NowRow[] = [];
-  for (const group of TAG_GROUP_SOURCES) {
+  for (const group of GATHERED_SOURCES) {
     for (const row of rows.get(group) ?? []) {
       if (seen.has(row.task.id)) continue;
       seen.add(row.task.id);
       source.push({ ...row, depth: 0 });
     }
   }
+  return source;
+}
+
+/**
+ * The groups Tasks lists by tag (design skill NowPanel, "By tag"): one per
+ * tag of the project that a gathered task carries (`gatheredRowsOf`),
+ * alphabetically, then No tag; a task with two tags lists under both. Each
+ * group ranks its rows by priority first (INF-11097's plan, the captain's
+ * words "even in other grouping, we should use priority to rank within each
+ * group"), then in the gathered order: waiting on you, working, queued,
+ * backlog, oldest first.
+ */
+export function tagGroupsOf(
+  rows: ReadonlyMap<PanelGroup, NowRow[]>,
+  project: Pick<PanelProject, "tags">,
+): TagGroup[] {
+  // A stable sort, so the gathered order breaks each tie of priority.
+  const source = gatheredRowsOf(rows).sort((a, b) => a.task.priority - b.task.priority);
   const groups: TagGroup[] = [];
   for (const tag of project.tags ?? []) {
     const tagged = source.filter((row) => carriesTag(row.task, tag.id));
@@ -640,11 +736,31 @@ export function tagGroupsOf(
 }
 
 /**
- * A folded tag group's bar: one segment per task in the group's order,
+ * The groups Tasks lists by priority (design skill NowPanel, "By priority"):
+ * urgent, high, normal and low, each listing every gathered task of its
+ * level (`gatheredRowsOf`) once, in the gathered order; a task whose number
+ * reads no level, such as a card put away with no task, lists under normal.
+ * A level no task holds has no group.
+ */
+export function priorityGroupsOf(
+  rows: ReadonlyMap<PanelGroup, NowRow[]>,
+  words: (level: TaskPriorityGroup) => string,
+): PriorityGroup[] {
+  const source = gatheredRowsOf(rows);
+  return TASK_PRIORITY_GROUPS.flatMap((level) => {
+    const listed = source.filter((row) => taskPriorityGroupOf(row.task.priority) === level);
+    return listed.length > 0
+      ? [{ group: priorityGroupKey(level), name: words(level), rows: listed }]
+      : [];
+  });
+}
+
+/**
+ * A folded gathered group's bar: one segment per task in the group's order,
  * waiting on you in blue, working in ember and the rest as outlines, the
  * colors of a collapsed task's parts bar (`partsBarOf`).
  */
-export function tagGroupBarOf(group: TagGroup): PartSegment[] {
+export function gatheredGroupBarOf(group: GatheredGroup): PartSegment[] {
   return group.rows.map(({ task, group: home }) => ({
     state: home === "waiting" ? "waiting" : home === "working" ? "working" : "rest",
     id: task.id,
@@ -652,47 +768,51 @@ export function tagGroupBarOf(group: TagGroup): PartSegment[] {
 }
 
 /**
- * The rows a tag group still lists while folded (the captain's choice 1b on
- * INF-6803's plan): its tasks waiting on you, so no decision hides behind a
- * fold, as a collapsed task never hides a part waiting on you (`foldRows`).
+ * The rows a gathered group still lists while folded (the captain's choice
+ * 1b on INF-6803's plan, kept for priority groups by INF-11097's): its tasks
+ * waiting on you, so no decision hides behind a fold, as a collapsed task
+ * never hides a part waiting on you (`foldRows`).
  */
-export function foldedTagRowsOf(rows: readonly NowRow[]): NowRow[] {
+export function foldedGatheredRowsOf(rows: readonly NowRow[]): NowRow[] {
   return rows.filter((row) => row.group === "waiting");
 }
 
 /**
- * The rows a folded group still lists: a tag group's tasks waiting on you
- * (`foldedTagRowsOf`), and Backlog's tasks whose start failed (INF-8181's
- * plan, the captain's answer "First in Backlog: the board's column and
- * list, and the panel's group even while folded"), so the count the
- * collapsed header says is a row the panel shows.
+ * The rows a folded group still lists: a gathered group's tasks waiting on
+ * you (`foldedGatheredRowsOf`), and Backlog's tasks whose start failed
+ * (INF-8181's plan, the captain's answer "First in Backlog: the board's
+ * column and list, and the panel's group even while folded"), so the count
+ * the collapsed header says is a row the panel shows.
  */
 export function foldedRowsOf(group: ListGroup, rows: readonly NowRow[]): NowRow[] {
-  if (isTagGroup(group)) return foldedTagRowsOf(rows);
+  if (isGatheredGroup(group)) return foldedGatheredRowsOf(rows);
   return group === "backlog" ? rows.filter((row) => startFailed(row.task)) : [];
 }
 
 /**
- * Tasks' groups by tag, from its groups by status: Pinned, the tag groups,
- * then Done and Earlier matches. Waiting on you has no group of its own; its
- * tasks list in their tag groups (`tagGroupsOf`).
+ * Tasks' groups by tag or by priority, from its groups by status: Pinned,
+ * the gathered groups, then Done and Earlier matches. Waiting on you,
+ * Working, Queued and Backlog have no group of their own; their tasks list
+ * in the gathered groups (`tagGroupsOf`, `priorityGroupsOf`). A tag group's
+ * rows take nav keys of their group, since a task with two tags lists
+ * twice; a priority group's rows keep plain ones, since each lists once.
  */
-export function byTagGroupsOf(
+export function gatheredNavGroupsOf(
   byStatus: readonly NavGroup[],
-  tagGroups: readonly TagGroup[],
-  isOpen: (group: TagGroupKey) => boolean,
+  gathered: readonly GatheredGroup[],
+  isOpen: (group: GatheredGroupKey) => boolean,
 ): NavGroup[] {
   const kept = (groups: readonly PanelGroup[]) =>
     byStatus.filter(({ group }) => groups.includes(group as PanelGroup));
-  const tagged = tagGroups.map(({ group, rows }) => ({
+  const listed = gathered.map(({ group, rows }) => ({
     group,
     open: isOpen(group),
     collapsible: true,
     taskIds: rows.map((row) => row.task.id),
-    foldedTaskIds: foldedTagRowsOf(rows).map((row) => row.task.id),
-    byTag: true,
+    foldedTaskIds: foldedGatheredRowsOf(rows).map((row) => row.task.id),
+    byTag: isTagGroup(group),
   }));
-  return [...kept(["pinned"]), ...tagged, ...kept(["landed", "earlier"])];
+  return [...kept(["pinned"]), ...listed, ...kept(["landed", "earlier"])];
 }
 
 /** The newest write among the rows the panel lists, for the lag measure. */
@@ -737,11 +857,13 @@ export function leftOutDone(board: PanelTaskBoard, projectId: string | null = nu
  * What the collapsed panel says it holds, in order of who moves next
  * (INF-8181's plan): how many tasks wait on the captain, the part that
  * matters while any do, how many could not start while any could not, and
- * how many are working. A zero waiting count is said only on rest while
- * any task could not start, so the narrowest rail still draws that news.
- * Each task counts by its own state (`nowGroupOf`): a parent the Working
- * group shows only beside a working child is not working itself (FI3-1049),
- * and a task resting at Working's end is not working (`countsAsWorking`).
+ * how many are working now and, while any are, how many stand idle. A zero
+ * waiting count is said only on rest while any task could not start, so the
+ * narrowest rail still draws that news. Each task counts by its own state
+ * (`workingCountsOf`): a parent the Working group shows only beside a working
+ * child counts as itself (FI3-1049), a task resting at Working's end counts
+ * in none, and the rest of Working splits by its row's mark, ember working
+ * now and cyan idle (INF-9261).
  * Focused on a project, only its tasks count, as the top bar's pill counts
  * them (src/shared/projectFocus.ts).
  */
@@ -753,14 +875,9 @@ export function summaryOf(
   board: PanelTaskBoard,
   projectId: string | null = null,
 ): PanelSummaryPart[] {
-  let waiting = 0;
-  let working = 0;
   const tasks =
     projectId === null ? board.tasks : board.tasks.filter((task) => task.projectId === projectId);
-  for (const task of tasks) {
-    if (nowGroupOf(task) === "waiting") waiting += 1;
-    else if (countsAsWorking(task)) working += 1;
-  }
+  const { waiting, working, idle } = workingCountsOf(tasks);
   const failed = failedStartCount(tasks);
   return [
     {
@@ -769,18 +886,21 @@ export function summaryOf(
     },
     ...(failed > 0 ? [{ text: m.nowPanelSummaryFailed({ count: failed }) }] : []),
     { text: m.nowPanelSummaryWorking({ count: working }) },
+    ...(idle > 0 ? [{ text: m.nowPanelSummaryIdle({ count: idle }) }] : []),
   ];
 }
 
 /**
  * How far a task's parts are along (INF-3823's plan, direction B, the
  * captain's choice "Every task filed under it, reviews and dropped ones
- * included, as the app counts today"): every task filed under it, finished
- * or dropped ones counted as finished, from the row's own counts. Null on a
- * task with no parts.
+ * included, as the app counts today"): every task filed under it at any
+ * depth (INF-13436's plan, the captain's choice "Count and bar read the
+ * whole tree"), finished or dropped ones counted as finished, from the
+ * row's own counts - its tree's where the host sent them, its direct parts'
+ * otherwise. Null on a task with no parts.
  */
 export function partsCountOf(task: PanelTaskRow): { closed: number; total: number } | null {
-  const { closed, total } = task.children;
+  const { closed, total } = task.children.tree ?? task.children;
   return total > 0 ? { closed, total } : null;
 }
 
@@ -815,24 +935,81 @@ export type PartSegment = {
 };
 
 /**
- * A collapsed parent's bar: one segment per part, the finished ones first,
- * in the order they closed, then each open part in its order - waiting on
- * you, working now, or not finished. The board lists every open task, so a
- * part the board does not hold is finished; a count the board cannot match
- * reads not finished. Each segment names its part (INF-4147's plan,
- * direction B), so a rest on it opens that part's summary: a finished part
- * from the row's `closedIds`, an open one from the board; a segment with no
- * name to give (an older home's finished parts, or padding) names none.
+ * The closed tasks the board holds under each task, by parent: the parents
+ * of live work, each list in the order they closed, as the host's
+ * `closedIds` lists them.
+ */
+const closedPartsByBoard = new WeakMap<PanelTaskBoard, ReadonlyMap<string, PanelTaskRow[]>>();
+
+function closedPartsOf(board: PanelTaskBoard): ReadonlyMap<string, PanelTaskRow[]> {
+  let parts = closedPartsByBoard.get(board);
+  if (!parts) {
+    const next = new Map<string, PanelTaskRow[]>();
+    for (const task of board.tasks) {
+      if (task.parentId === null || (task.status !== "done" && task.status !== "dropped")) continue;
+      const list = next.get(task.parentId) ?? [];
+      list.push(task);
+      next.set(task.parentId, list);
+    }
+    for (const list of next.values())
+      list.sort((a, b) => (a.closedAt ?? 0) - (b.closedAt ?? 0) || a.createdAt - b.createdAt);
+    parts = next;
+    closedPartsByBoard.set(board, parts);
+  }
+  return parts;
+}
+
+/**
+ * The open tasks under a task at any depth, in the order the bar draws
+ * them: each open part by priority then age, followed by the open tasks
+ * under it, then the open tasks under each finished part the board holds,
+ * in the order those parts closed. The board holds every parent of live
+ * work, so no open task under the task is missed.
+ */
+function openTreeOf(board: PanelTaskBoard, task: PanelTaskRow): PanelTaskRow[] {
+  const open = openPartsOf(board);
+  const closed = closedPartsOf(board);
+  const listed: PanelTaskRow[] = [];
+  // A row met twice would be a loop of parents, which the graph refuses to write.
+  const seen = new Set<string>([task.id]);
+  const walk = (id: string) => {
+    for (const part of [...(open.get(id) ?? []), ...(closed.get(id) ?? [])]) {
+      if (seen.has(part.id)) continue;
+      seen.add(part.id);
+      if (part.status !== "done" && part.status !== "dropped") listed.push(part);
+      walk(part.id);
+    }
+  };
+  walk(task.id);
+  return listed;
+}
+
+/**
+ * A collapsed parent's bar: one segment per task its count reads
+ * (`partsCountOf`), the finished ones first, in the order they closed, then
+ * each open one in its order - waiting on you, working now, or not
+ * finished. With the host's tree counts the bar reads every task under it
+ * at any depth, so work under a finished part shows (INF-13436's plan, the
+ * captain's choice "Count and bar read the whole tree"), each open task in
+ * `openTreeOf`'s order; without them, its direct parts. The board lists
+ * every open task, so a task the board does not hold is finished; a count
+ * the board cannot match reads not finished. Each segment names its task
+ * (INF-4147's plan, direction B), so a rest on it opens that task's
+ * summary: a finished one from the row's `closedIds`, an open one from the
+ * board; a segment with no name to give (an older home's finished parts,
+ * or padding) names none.
  */
 export function partsBarOf(board: PanelTaskBoard, task: PanelTaskRow): PartSegment[] {
   const count = partsCountOf(task);
   if (!count) return [];
-  const closedIds = task.children.closedIds ?? [];
+  const { tree } = task.children;
+  const closedIds = tree?.closedIds ?? task.children.closedIds ?? [];
   const bar: PartSegment[] = Array.from({ length: count.closed }, (_, index) => ({
     state: "done" as const,
     id: closedIds[index] ?? null,
   }));
-  for (const part of openPartsOf(board).get(task.id) ?? []) {
+  const open = tree ? openTreeOf(board, task) : (openPartsOf(board).get(task.id) ?? []);
+  for (const part of open) {
     if (bar.length >= count.total) break;
     const group = nowGroupOf(part);
     const state = group === "waiting" ? "waiting" : group === "working" ? "working" : "rest";

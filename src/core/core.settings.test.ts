@@ -17,7 +17,6 @@ import { automationWords } from "./orchestrator/scheduler";
 import { createAppTools } from "./pi/appTools";
 import { catalogRefreshesSettled } from "./pi/modelRuntime";
 import { NO_PLACED_TASK } from "./placed/placedWork";
-import { keptJobsAt } from "./tasks/keptJobs";
 import { seedTask } from "./tasks/seedTask";
 import { keptRoot } from "./tasks/taskStops";
 
@@ -184,6 +183,7 @@ describe("the core, driven with no Electron in the process", () => {
       "window-wash": { strength: 30 },
       "window-size": { size: 110 },
       "crew-model-names": { visible: false },
+      "crew-labels": { label: "off" },
       "ambient-music": { on: true, paused: false, style: "quiet-cove", volume: 25 },
       notifications: { enabled: false },
       "cost-limit": { limit: { usd: 75 } },
@@ -283,7 +283,7 @@ describe("the core, driven with no Electron in the process", () => {
         value: { limit: { usd: -1 } },
         evidence: "Set a negative limit",
       });
-      expect(Array.isArray(JSON.parse(malformed.text))).toBe(true);
+      expect(malformed.text).toBe("value.limit.usd is -1, and more than 0 pass.");
       expect((await core.dispatch("inf:settings:cost-limit:get", [])).limit).toEqual({
         none: true,
       });
@@ -444,6 +444,7 @@ describe("the core, driven with no Electron in the process", () => {
       "panel-remove",
       "integration-remove",
       "delete-outside",
+      "forge-commit-identity",
       "forge-sign-out",
       "dictation",
       "account-keep-going",
@@ -660,7 +661,8 @@ describe("the core, driven with no Electron in the process", () => {
     );
     expect(
       (await core.dispatch("inf:feed:recent", [])).filter(
-        (line) => line.text === `First mate · saved the standing direction "${rule}"`,
+        (line) =>
+          line.text === `First mate · saved the standing direction "${rule}" (not heard from you)`,
       ),
     ).toHaveLength(1);
     expect(await core.dispatch("inf:knowledge:direction", [{ id: "fix-merge" }])).toMatchObject({
@@ -696,9 +698,42 @@ describe("the core, driven with no Electron in the process", () => {
     expect(listed.current.directions).toContainEqual(
       expect.objectContaining({ id: "d:fix-merge" }),
     );
+    // Real dispatcher trail wiring for revise: heard revise of an unheard
+    // direction notes now heard, and uncited revise of a heard direction notes
+    // no longer heard (INF-9679 f-activity-revise-wiring-untested).
+    const ruleConfirmed = `${rule} Confirmed in Knowledge.`;
+    await core.dispatch("inf:knowledge:direction:set", [
+      {
+        op: "revise",
+        id: "d:fix-merge",
+        expectedRevision: 1,
+        text: ruleConfirmed,
+        reason: "Confirmed in Knowledge.",
+      },
+    ]);
+    expect(
+      (await core.dispatch("inf:feed:recent", [])).filter(
+        (line) =>
+          line.text ===
+          `Captain · revised the standing direction "${ruleConfirmed}" (now heard from you)`,
+      ),
+    ).toHaveLength(1);
+    const ruleDropped = `${rule} Reworded without citing.`;
     await change.run({
       action: "direction",
-      value: { op: "retire", id: "d:fix-merge", expectedRevision: 1 },
+      value: { op: "revise", id: "d:fix-merge", expectedRevision: 2, text: ruleDropped },
+      evidence: "Reworded without citing.",
+    });
+    expect(
+      (await core.dispatch("inf:feed:recent", [])).filter(
+        (line) =>
+          line.text ===
+          `First mate · revised the standing direction "${ruleDropped}" (no longer heard from you)`,
+      ),
+    ).toHaveLength(1);
+    await change.run({
+      action: "direction",
+      value: { op: "retire", id: "d:fix-merge", expectedRevision: 3 },
       evidence: "The captain retired it.",
     });
     const after = JSON.parse((await state.run({ area: "general" })).text).find(
@@ -927,7 +962,7 @@ describe("the core, driven with no Electron in the process", () => {
   // keeps it, removed through app_change with the captain's ask as evidence:
   // its remove runs, it leaves the list, and one feed line names the first mate.
   it("removes a job kept running past its task's close when the first mate is asked", async () => {
-    const jobs = keptJobsAt(core.services.paths.crewmatesDir);
+    const jobs = core.services.leftovers.keptJobs;
     const folder = join(keptRoot(core.services.paths.crewmatesDir), "task-9-s1");
     mkdirSync(folder, { recursive: true });
     const marker = join(folder, "backup.timer");
@@ -979,7 +1014,7 @@ describe("the core, driven with no Electron in the process", () => {
   // finish takes the job off the list, runs nothing, and its feed line says
   // the job may still run on that computer.
   it("forgets a kept job on the captain's click with a feed line that it may still run", async () => {
-    const jobs = keptJobsAt(core.services.paths.crewmatesDir);
+    const jobs = core.services.leftovers.keptJobs;
     const folder = join(keptRoot(core.services.paths.crewmatesDir), "task-8-s1");
     mkdirSync(folder, { recursive: true });
     const label = "Weekly photo sync";
@@ -1013,7 +1048,7 @@ describe("the core, driven with no Electron in the process", () => {
       const text = (await state.run({ read: name, ...(args ? { args } : {}) })).text;
       return text.startsWith("{") ? JSON.parse(text) : text;
     };
-    const jobs = keptJobsAt(core.services.paths.crewmatesDir);
+    const jobs = core.services.leftovers.keptJobs;
     const folder = join(keptRoot(core.services.paths.crewmatesDir), "task-7-s1");
     mkdirSync(folder, { recursive: true });
     jobs.record(
@@ -1440,12 +1475,15 @@ describe("the core, driven with no Electron in the process", () => {
   // Intent: the approved plan's "a core request that re-reads the grant and
   // reuses the first mate's request builder, run as the captain with the
   // panel named on the feed". Fixture: the look panel (tests/fixtures/panel-settings/look),
-  // saved into the workspace as a crewmate saves one.
+  // saved into the workspace as a crewmate saves one and read as the end of its
+  // turn reads the workspace: the folder watch's backup reads only for a few
+  // seconds after activity, so a save later in a slow run waits on the watch alone.
   it("runs a panel's change of a setting it was granted as the captain, naming the panel, and re-reads the grant each time", async () => {
     const folder = join(core.paths.personalWorkspaceDir, "look");
     cpSync(join(process.cwd(), "tests", "fixtures", "panel-settings", "look"), folder, {
       recursive: true,
     });
+    await core.services.personal.refresh();
     const granted = async () =>
       (await core.dispatch("inf:plugins:personal:list", [])).extensions.find(
         (extension) => extension.id === "look",
@@ -1506,6 +1544,7 @@ describe("the core, driven with no Electron in the process", () => {
       const manifest = JSON.parse(readFileSync(at, "utf8"));
       const project = ["theme", "window-size", "project-settings"];
       writeFileSync(at, JSON.stringify({ ...manifest, actions: project }));
+      await core.services.personal.refresh();
       await expect.poll(granted, { timeout: 30_000 }).toEqual(project);
       const repo = (await core.dispatch("inf:repos:list", []))[0];
       const elsewhere = join(core.paths.personalWorkspaceDir, "elsewhere");
@@ -1523,6 +1562,7 @@ describe("the core, driven with no Electron in the process", () => {
 
       // The grant taken out of the manifest: the next change is refused.
       writeFileSync(at, JSON.stringify({ ...manifest, actions: ["window-size"] }));
+      await core.services.personal.refresh();
       await expect.poll(granted, { timeout: 30_000 }).toEqual(["window-size"]);
       expect(
         (await core.dispatch("inf:plugins:settings:change", ["look", "theme", before])).ok,
@@ -1535,201 +1575,43 @@ describe("the core, driven with no Electron in the process", () => {
     }
   });
 
-  it("brings a closed card forward through the one show-card door for the captain and Firstmate alike", async () => {
-    const events: FmEvent[] = [];
-    const detach = core.events.subscribe((channel, payload) => {
-      if (channel === "inf:event") events.push(payload as FmEvent);
+  // INF-13579: a Connect on a Windows welcome screen waited for hours behind
+  // a Settings change that never ended, with nothing shown.
+  it("starts a sign-in at once while an earlier Settings change still runs", async () => {
+    let finish: () => void = () => {};
+    const reading = new Promise<void>((resolve) => {
+      finish = resolve;
     });
-    let wake: "captain" | "scheduled" | "other" = "captain";
-    const tools = createAppTools({
-      dispatch: core.dispatch,
-      actor: () => ({ kind: "firstmate", wake }),
+    let signalStarted: () => void = () => {};
+    const started = new Promise<void>((resolve) => {
+      signalStarted = resolve;
     });
-    const change = tools.find((t) => t.name === "app_change");
-    const state = tools.find((t) => t.name === "app_state");
-    if (!change || !state) throw new Error("Missing app tools");
-    const ask = (value: unknown) =>
-      change.run({ action: "show-card", value, evidence: "captain asked for the earlier plan" });
-    const shown = () => events.filter((e) => e.type === "past_card_shown");
-    const operations = () => core.services.tasks.list().filter((t) => t.kind === "operation");
-    const supervisor = core.services.supervisor;
-    try {
-      supervisor.cards.hostCards.addSystemNoteCard("card-show-open", "Still open", "On the stage.");
-      supervisor.cards.hostCards.addSystemNoteCard(
-        "card-show-past",
-        "An earlier plan",
-        "What it said.",
-      );
-      supervisor.pressNote("card-show-past");
-      const stack = async () => (await core.dispatch("inf:cards:list", [])).map((c) => c.id);
-      const stackBefore = await stack();
-      const pastBefore = await core.dispatch("inf:cards:past", ["card-show-past"]);
-      const operationsBefore = operations().length;
-      // Firstmate discovers the door and how to find the id from the catalog.
-      const line = JSON.parse((await state.run({ area: "general" })).text).find(
-        (l: { action: string }) => l.action === "show-card",
-      );
-      expect(line).toMatchObject({
-        captainAllowed: true,
-        firstmateAllowed: true,
-        allowedNow: true,
+    const held = vi
+      .spyOn(core.services.deviceSignIns, "readAllowance")
+      .mockImplementation(async () => {
+        signalStarted();
+        await reading;
       });
-      expect(line.line).toContain("resolution.card.id");
-      // Firstmate's pointing: the stage is told, one line is written, no card is made.
-      expect(JSON.parse((await ask({ cardId: "card-show-past" })).text).action).toBe("show-card");
-      expect(shown()).toEqual([{ type: "past_card_shown", cardId: "card-show-past" }]);
-      expect(operations()).toHaveLength(operationsBefore + 1);
-      expect(events.filter((e) => e.type === "personalized").map((e) => [e.text, e.actor])).toEqual(
-        [['showed the earlier card "An earlier plan"', "firstmate"]],
-      );
-      expect(await stack()).toEqual(stackBefore);
-      // The captain's own gesture takes the same door and writes no line.
-      const past = await core.dispatch("inf:cards:show-past", ["card-show-past"]);
-      expect(past.id).toBe("card-show-past");
-      expect(shown()).toHaveLength(2);
-      expect(operations()).toHaveLength(operationsBefore + 1);
-      expect(await core.dispatch("inf:cards:past", ["card-show-past"])).toEqual(pastBefore);
-      // INF-476: the asked door now restores an open minimized card, without resolving it.
-      await core.dispatch("inf:cards:minimize", ["card-show-open", true]);
-      expect(
-        (await core.dispatch("inf:cards:list", [])).find((card) => card.id === "card-show-open")
-          ?.minimized,
-      ).toBe(true);
-      expect(JSON.parse((await ask({ cardId: "card-show-open" })).text).action).toBe("show-card");
-      expect(
-        (await core.dispatch("inf:cards:list", [])).find((card) => card.id === "card-show-open"),
-      ).toMatchObject({ status: "ready" });
-      expect(events).toContainEqual({ type: "open_card_shown", cardId: "card-show-open" });
-      // Unknown cards still refuse; the compatible old door still refuses an open card.
-      expect((await ask({ cardId: "no-such-card" })).text).toContain("No card");
-      await expect(core.dispatch("inf:cards:show-past", ["card-show-open"])).rejects.toThrow(
-        /No closed card/,
-      );
-      expect(shown()).toHaveLength(2);
-      // INF-751: his request, relayed in a crewmate's report, takes the same door.
-      wake = "other";
-      expect(JSON.parse((await ask({ cardId: "card-show-past" })).text).action).toBe("show-card");
-      expect(shown()).toHaveLength(3);
+    const refresh = core.dispatch("inf:quota:refresh", []);
+    await started;
+    const add = vi.fn(async () => {
+      throw new Error("the stand-in sign-in ran");
+    });
+    const port = vi
+      .spyOn(core.services.computerPort, "at")
+      .mockReturnValue({ signIns: { add } } as unknown as ReturnType<
+        typeof core.services.computerPort.at
+      >);
+    try {
       await expect(
-        core.dispatch("inf:cards:show-past", ["card-show-past"], {
-          kind: "firstmate",
-          wake: "captain",
-          action: "theme",
-          evidence: "asked",
-        }),
-      ).rejects.toThrow(/outside its action catalog|named/);
+        core.dispatch("inf:accounts:add", ["anthropic-claude", "oauth"]),
+      ).rejects.toThrow("the stand-in sign-in ran");
+      expect(add).toHaveBeenCalledTimes(1);
     } finally {
-      detach();
-      supervisor.pressNote("card-show-open");
-    }
-  });
-
-  it("brings a release note forward through the one What's new door for the captain and Firstmate alike", async () => {
-    const events: FmEvent[] = [];
-    const detach = core.events.subscribe((channel, payload) => {
-      if (channel === "inf:event") events.push(payload as FmEvent);
-    });
-    let wake: "captain" | "other" = "captain";
-    const tools = createAppTools({
-      dispatch: core.dispatch,
-      actor: () => ({ kind: "firstmate", wake }),
-    });
-    const change = tools.find((t) => t.name === "app_change");
-    const state = tools.find((t) => t.name === "app_state");
-    if (!change || !state) throw new Error("Missing app tools");
-    const ask = (value: unknown) =>
-      change.run({ action: "show-whats-new", value, evidence: "captain asked what is new" });
-    const shown = () =>
-      events.filter((e) => e.type === "past_card_shown" || e.type === "open_card_shown");
-    const operations = () => core.services.tasks.list().filter((t) => t.kind === "operation");
-    const { settings, supervisor } = core.services;
-    const saved = settings.getReleaseTracking();
-    const delivery = (cardId: string, entryIds: string[], deliveredAt: number) => ({
-      boundary: { version: null, source: null },
-      entryIds,
-      coverage: "complete" as const,
-      cardId,
-      deliveredAt,
-    });
-    try {
-      settings.setReleaseTracking({ ...saved, deliveries: {} });
-      expect((await core.dispatch("inf:release-notes:list", [])).notes).toEqual([]);
-      await expect(core.dispatch("inf:release-notes:show", [null])).rejects.toThrow(
-        "No release notes yet.",
-      );
-      expect((await ask({})).text).toContain("No release notes yet.");
-      expect(shown()).toEqual([]);
-
-      // An earlier note that listed changes, closed; a newer one that said
-      // nothing was new, still open.
-      supervisor.cards.hostCards.addSystemNoteCard(
-        "card-note-listed",
-        "What’s new in stable 0.0.2",
-        "Changes.",
-      );
-      supervisor.pressNote("card-note-listed");
-      supervisor.cards.hostCards.addSystemNoteCard(
-        "card-note-quiet",
-        "Your alpha is now stable",
-        "Nothing new.",
-      );
-      settings.setReleaseTracking({
-        ...saved,
-        deliveries: {
-          "0.0.2": delivery("card-note-listed", ["a"], 1),
-          "0.0.3": delivery("card-note-quiet", [], 2),
-        },
-      });
-      const stack = async () => (await core.dispatch("inf:cards:list", [])).map((c) => c.id);
-      const stackBefore = await stack();
-      const operationsBefore = operations().length;
-
-      // The captain's door: the newest note that listed changes comes back
-      // read-only, past the newer one that said nothing was new; no line.
-      expect(await core.dispatch("inf:release-notes:show", [null])).toMatchObject({
-        version: "0.0.2",
-        cardId: "card-note-listed",
-        open: false,
-      });
-      expect(shown()).toEqual([{ type: "past_card_shown", cardId: "card-note-listed" }]);
-      expect(await core.dispatch("inf:release-notes:show", ["0.0.3"])).toMatchObject({
-        open: true,
-      });
-      expect(shown().at(-1)).toEqual({ type: "open_card_shown", cardId: "card-note-quiet" });
-      expect(operations()).toHaveLength(operationsBefore);
-
-      // Firstmate finds the versions in the catalog and takes the same door,
-      // with one line and no card.
-      const line = JSON.parse((await state.run({ area: "general" })).text).find(
-        (l: { action: string }) => l.action === "show-whats-new",
-      );
-      expect(line).toMatchObject({
-        firstmateAllowed: true,
-        allowedNow: true,
-        current: {
-          notes: [
-            { version: "0.0.3", listed: false },
-            { version: "0.0.2", listed: true },
-          ],
-        },
-      });
-      expect(JSON.parse((await ask({})).text).action).toBe("show-whats-new");
-      expect(shown().at(-1)).toEqual({ type: "past_card_shown", cardId: "card-note-listed" });
-      expect(operations()).toHaveLength(operationsBefore + 1);
-      expect(events.filter((e) => e.type === "personalized").map((e) => [e.text, e.actor])).toEqual(
-        [["showed the release note for 0.0.2", "firstmate"]],
-      );
-      expect(await stack()).toEqual(stackBefore);
-      expect((await ask({ version: "0.0.9" })).text).toContain("No release note for 0.0.9");
-      expect(shown()).toHaveLength(3);
-      // INF-751: his request, relayed in a crewmate's report, takes the same door.
-      wake = "other";
-      expect(JSON.parse((await ask({})).text).action).toBe("show-whats-new");
-      expect(shown()).toHaveLength(4);
-    } finally {
-      detach();
-      settings.setReleaseTracking(saved);
-      supervisor.pressNote("card-note-quiet");
+      port.mockRestore();
+      finish();
+      await refresh;
+      held.mockRestore();
     }
   });
 

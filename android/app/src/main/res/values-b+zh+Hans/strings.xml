@@ -1788,6 +1788,17 @@
     <plurals name="crewmateEarlier">
         <item quantity="other">更早的 %1$s 行未显示。</item>
     </plurals>
+    <string name="crewmateEffortAskedCaptain">你要求在它这一轮结束后把推理改为 %1$s</string>
+    <string name="crewmateEffortAskedFirstmate">你的大副要求在它这一轮结束后把推理改为 %1$s</string>
+    <string name="crewmateEffortChangedCaptain">你把它的推理从 %1$s 改为 %2$s</string>
+    <string name="crewmateEffortChangedFirstmate">你的大副把它的推理从 %1$s 改为 %2$s</string>
+    <string name="crewmateEffortChangedToCaptain">你把它的推理改为 %1$s</string>
+    <string name="crewmateEffortChangedToFirstmate">你的大副把它的推理改为 %1$s</string>
+    <string name="crewmateEffortKeptCaptain">你保留了 %1$s 推理；改为 %2$s 的更改已结束</string>
+    <string name="crewmateEffortKeptCurrentCaptain">你保留了它当前的推理；改为 %1$s 的更改已结束</string>
+    <string name="crewmateEffortKeptCurrentFirstmate">你的大副保留了它当前的推理；改为 %1$s 的更改已结束</string>
+    <string name="crewmateEffortKeptFirstmate">你的大副保留了 %1$s 推理；改为 %2$s 的更改已结束</string>
+    <string name="crewmateEffortReopenFailed">推理的更改未能重新打开它：%1$s</string>
     <string name="crewmateEmpty">暂无可显示的对话内容。</string>
     <string name="crewmateFailed">它的这一轮失败了：</string>
     <string name="crewmateField">发给船员的消息</string>
@@ -3658,7 +3669,7 @@
     <string name="phoneAddressCopyKeyInstead">或者把这台手机的密钥复制到你在那里的账户，然后再试一次。</string>
     <string name="phoneAddressKeyRefused">%1$s 没有接受这台手机的密钥，而且它不接受密码。请把这个密钥添加到你在那里的账户的授权密钥中，然后再试一次。</string>
     <string name="phoneAddressKeyRefusedPassword">%1$s 还没有接受这台手机的密钥。在那里输入一次你的密码，Infinitary 就会让密钥通过。它不会保留任何密码内容。</string>
-    <string name="phoneAddressLooking">正在这个网络上查找开启了“远程登录”的电脑…</string>
+    <string name="phoneAddressLooking">正在这个网络上查找接受 SSH 登录的电脑…</string>
     <string name="phoneAddressLookingFailed">无法在这个网络上查找电脑。你仍然可以输入地址。</string>
     <string name="phoneAddressLookingNotAllowed">iOS 不允许 Infinitary 在这个网络上查找电脑。请在“设置”中允许 Infinitary 访问“本地网络”。你仍然可以输入地址。</string>
     <string name="phoneAddressNoNetwork">这台手机不在可以查找的网络上。你仍然可以输入地址。</string>
@@ -3681,7 +3692,7 @@
     <string name="phoneAddressTrustLine">这台手机以前没有登录过 %1$s。它的指纹是：</string>
     <string name="phoneAddressTrustNamed">信任 %1$s</string>
     <string name="phoneAddressTrustWarning">只在你自己的网络上或对你自己的电脑继续。这台手机只问一次，如果指纹发生变化就会停止。</string>
-    <string name="phoneAddressTypingHelp">输入你的账户和你的电脑，就像登录它时那样。Mac 需要在“共享”设置中开启“远程登录”，Linux 需要开启 SSH。</string>
+    <string name="phoneAddressTypingHelp">输入你的账户和你的电脑，就像登录它时那样。Mac 请在“共享”设置中开启“远程登录”，Linux 请开启 SSH 服务器。</string>
     <string name="phoneAppHideKeyboard">隐藏键盘</string>
     <string name="phoneAppYourComputer">你的电脑</string>
     <string name="phoneApprovalChanged">这台手机保存的机密批准已发生变化，因此没有替换任何内容。</string>
@@ -3876,7 +3887,7 @@
     <string name="phoneHomeUpdateStillAvailable">版本 %1$s 仍然可用。</string>
     <string name="phoneIdentityNotKept">无法读取或保存这台手机的身份信息。请解锁手机后再试一次。</string>
     <string name="phoneIdentityUnreadable">无法读取这台手机的身份信息。</string>
-    <string name="phoneJoinAddressLine">一台开启了“远程登录”的电脑，例如 kun@studio。</string>
+    <string name="phoneJoinAddressLine">一台你通过 SSH 登录的 Mac 或 Linux 电脑。</string>
     <string name="phoneJoinAddressTitle">通过地址加入</string>
     <string name="phoneJoinAgain">重新加入</string>
     <string name="phoneJoinCameraFailed">无法打开相机。请改为粘贴链接。</string>
@@ -3911,7 +3922,7 @@
     <string name="phoneJoinUnavailable">你的电脑无法联系。请检查 Infinitary 是否已打开，以及两台设备是否在同一网络上。</string>
     <string name="phoneJoinUnconfirmed">无法确认这项更改。再次发送之前，请先检查你的电脑。</string>
     <string name="phoneJoinUnfinished">这台手机未能完成加入。请用电脑“设备”中的新链接再试一次。</string>
-    <string name="phoneJoinWelcomeLine">你的大副住在你的 Mac 上。加入它，就能在这里查看你的卡片和动态。</string>
+    <string name="phoneJoinWelcomeLine">你的大副住在你的电脑上。加入它，就能在这里查看你的卡片和动态。</string>
     <string name="phoneJoinWelcomeTitle">欢迎登上 Infinitary</string>
     <string name="phoneJoinWrongComputer">这不是你的链接所指的电脑。没有发送任何内容。</string>
     <string name="phoneJoinYourComputer">你的电脑</string>
@@ -3949,9 +3960,9 @@
     <string name="phoneNoticeNewCard">新卡片</string>
     <string name="phoneNoticeOpenHint">打开这张卡片</string>
     <string name="phoneNoticeReply">回复</string>
-    <string name="phonePairLinkSpent">这个链接已失效。请在 Mac 上的“设备”中创建一个新链接。</string>
-    <string name="phonePairRefused">你的 Mac 无法添加这台手机。请在“设备”中创建一个新链接，然后再试一次。</string>
-    <string name="phonePairUpdateMac">加入这台手机之前，请先更新你 Mac 上的 Infinitary。</string>
+    <string name="phonePairLinkSpent">这个链接已失效。请在电脑上的“设备”中创建一个新链接。</string>
+    <string name="phonePairRefused">你的电脑无法添加这台手机。请在“设备”中创建一个新链接，然后再试一次。</string>
+    <string name="phonePairUpdateComputer">加入这台手机之前，请先更新你电脑上的 Infinitary。</string>
     <string name="phonePanelFileMismatch">收到的文件与此面板保存的不符。请重试。</string>
     <string name="phonePanelFileWaiting">正在等待 %1$s</string>
     <string name="phonePanelIntegrity">它的一个文件与电脑声明的内容不符，所以没有运行。</string>
@@ -3962,11 +3973,11 @@
     <string name="phonePanelWebTooLarge">这个面板太大了。</string>
     <string name="phonePromptCamera">Infinitary 会扫描你在电脑上“设备”中打开的二维码，让这台手机加入它，也会拍摄你添加到回复中的照片。</string>
     <string name="phonePromptFaceId">每次使用你允许从这台设备使用的机密之前，Infinitary 都会请求面容 ID。</string>
-    <string name="phonePromptLocalNetwork">Infinitary 会在你的网络上找到你的电脑并读取它的卡片和动态；当你通过地址加入时，还会在这里列出开启了“远程登录”的电脑。</string>
+    <string name="phonePromptLocalNetwork">Infinitary 会在你的网络上找到你的电脑并读取它的卡片和动态；当你通过地址加入时，还会在这里列出接受 SSH 登录的电脑。</string>
     <string name="phonePromptMicrophone">与你的大副通话期间，Infinitary 会把你说的话发送到你的电脑，再发送到你选择的实时语音模型。</string>
     <string name="phonePromptPhotosAdd">在你选择时，Infinitary 会把卡片文件中的图片或视频存储到你的照片中。</string>
-    <string name="phonePushAskLine">%1$s 会把每张新卡片和回复只为这台 %2$s 封好。Infinitary 的中转服务只把它转交给 Apple，无法读取内容。</string>
-    <string name="phonePushAskLineGoogle">%1$s 会把每张新卡片和回复只为这台 %2$s 封好。Infinitary 的中转服务只把它转交给 Google，无法读取内容。</string>
+    <string name="phonePushAskLine">每有新卡片或回复，%1$s 都会给这台 %2$s 发一条通知。通知经过端到端加密，只有这台 %2$s 能读取。Infinitary Labs 和 Apple 只能知道有通知送达，永远看不到内容。</string>
+    <string name="phonePushAskLineGoogle">每有新卡片或回复，%1$s 都会给这台手机发一条通知。通知经过端到端加密，只有这台手机能读取。Infinitary Labs 和 Google 只能知道有通知送达，永远看不到内容。</string>
     <string name="phonePushAskTitle">每张卡片都发通知吗？</string>
     <string name="phonePushCardReady">有一张卡片已就绪</string>
     <string name="phonePushChannel">卡片</string>
@@ -4387,13 +4398,13 @@
     <plurals name="phoneShortcutWorking">
         <item quantity="other">%1$s 个任务正在进行。</item>
     </plurals>
-    <string name="phoneSshJoinAddressInvalid">请按“你的账户@你的电脑”的格式输入地址，例如 kun@studio。</string>
+    <string name="phoneSshJoinAddressInvalid">请按“你的账户@你的电脑”的格式输入地址，例如 you@desktop。</string>
     <string name="phoneSshJoinComputerTooOld">%1$s 上的 Infinitary 需要更新，这台手机才能通过地址加入它。</string>
     <string name="phoneSshJoinFailed">无法登录 %1$s。请再试一次。</string>
     <string name="phoneSshJoinHostChanged">自这台手机信任 %1$s 以来，它的指纹已发生变化。没有发送任何内容。如果你没有更改过它，可能有其他人在那个地址上响应。</string>
     <string name="phoneSshJoinKeyRefused">%1$s 没有接受这台手机的密钥。</string>
     <string name="phoneSshJoinKeyRefusedNoPassword">%1$s 没有接受这台手机的密钥，而且它不接受密码。请把这台手机的密钥复制到你在那里的账户，然后再试一次。</string>
-    <string name="phoneSshJoinLoginOff">%1$s 有响应，但不接受登录。请在 Mac 的“共享”设置中开启“远程登录”，或在 Linux 上开启 SSH 服务器。</string>
+    <string name="phoneSshJoinLoginOff">%1$s 有响应，但不接受登录。Mac 请在“共享”设置中开启“远程登录”，Linux 请开启 SSH 服务器。</string>
     <string name="phoneSshJoinNoCurl">%1$s 需要 curl，这台手机才能加入它。请在那里安装 curl，然后再试一次。</string>
     <string name="phoneSshJoinNoLink">%1$s 上的 Infinitary 无法创建链接。请在那里打开“设备”查看原因。</string>
     <string name="phoneSshJoinNotOpen">Infinitary 没有在 %1$s 上打开。请在那里打开它，然后再试一次。</string>
@@ -4837,6 +4848,12 @@
     <string name="recordDropCancel">取消</string>
     <string name="recordDropReviewStale">此任务已有变化。放弃前请再审查一次。</string>
     <string name="recordDropTask">放弃任务</string>
+    <string name="recordEffortKeep">保留 %1$s</string>
+    <string name="recordEffortKeepCurrent">保留当前推理</string>
+    <string name="recordEffortNow">立即更改</string>
+    <string name="recordEffortRunning">正在把推理改为 %1$s。它会从上一轮停下的地方继续。</string>
+    <string name="recordEffortWaiting">这一轮结束后把推理改为 %2$s。在此之前按 %1$s 工作。</string>
+    <string name="recordEffortWaitingUnknown">这一轮结束后把推理改为 %1$s。</string>
     <string name="recordFactBranch">分支</string>
     <string name="recordFactCare">把关</string>
     <string name="recordFactComputerChoice">电脑的选择</string>
@@ -5846,6 +5863,7 @@
     <string name="settingsDevicesAbilityFixedSameComputer">这是大副所在电脑上的第二个 Infinitary，那台电脑已经在接工作。</string>
     <string name="settingsDevicesAbilityFixedSettling">请等它更新完成或重新联系上。</string>
     <string name="settingsDevicesAbilityKeepOn">保持开启</string>
+    <string name="settingsDevicesAbilityMoveTo">打开即可把你的大副搬到 %1$s。只有一台电脑运行它。</string>
     <string name="settingsDevicesAbilityRun">可以运行你的大副</string>
     <string name="settingsDevicesAbilityRunHereLine">它保存着你的大副的记录。</string>
     <string name="settingsDevicesAbilityRunLine">它保留你的大副的实时副本，所以在运行大副的电脑无法联系时可以接手。</string>
@@ -5854,6 +5872,7 @@
     <string name="settingsDevicesAbilityRunsHereLine">你的大副在这里运行。只有一台电脑运行它。</string>
     <string name="settingsDevicesAbilityRunsLine">打开即可把你的大副搬到这里。只有一台电脑运行它。</string>
     <string name="settingsDevicesAbilityRunsNamed">%1$s 运行你的大副</string>
+    <string name="settingsDevicesAbilityRunsOn">你的大副在 %1$s 上运行。只有一台电脑运行它。</string>
     <string name="settingsDevicesAbilityTurnOff">关闭</string>
     <string name="settingsDevicesAbilityUnreadable">暂时无法读取每台电脑可以做什么，所以没有任何更改。</string>
     <string name="settingsDevicesAbilityWork">可以接工作</string>
@@ -5992,6 +6011,7 @@
     <string name="settingsDevicesMoveCancel">取消搬移</string>
     <string name="settingsDevicesMoveChecking">正在检查 %1$s…</string>
     <string name="settingsDevicesMoveCouldNot">无法检查 %1$s。请稍后再试。</string>
+    <string name="settingsDevicesMoveFrom">你的大副在 %1$s 上运行。要先把它搬到哪台电脑？</string>
     <string name="settingsDevicesMoveHereNamed">把你的大副搬到 %1$s</string>
     <string name="settingsDevicesMoveKeepWaiting">继续等待</string>
     <string name="settingsDevicesMoveLeavesBoth">这台电脑会让“可以控制”和“可以运行你的大副”保持打开，并继续接工作。</string>
@@ -6007,16 +6027,23 @@
     <string name="settingsDevicesMoveSay">你的大副在记录传过去时继续工作，在最后一次复制时暂停，然后在 %1$s 上运行，你的其他设备会自动跟上。</string>
     <string name="settingsDevicesMoveSecretsGoApprovers">你在这台电脑上点“立即搬移”并确认后，你的机密也会一起搬过去，用 %1$s 自己的锁密封。你的批准设备也会一起搬过去。已保存的决定在那里从空开始。</string>
     <string name="settingsDevicesMoveSecretsGoApproversHere">你在这台电脑上点“立即搬移”并确认后，你的机密也会一起搬过去，用 %1$s 自己的锁密封。你的批准设备也会一起搬过去，这台电脑也会成为其中之一。已保存的决定在那里从空开始。</string>
+    <string name="settingsDevicesMoveSecretsGoApproversHereView">你在这里点“立即搬移”并确认后，你的机密也会一起搬过去，用 %1$s 自己的锁密封。你的批准设备也会一起搬过去，这台电脑也会成为其中之一。已保存的决定在那里从空开始。</string>
+    <string name="settingsDevicesMoveSecretsGoApproversView">你在这里点“立即搬移”并确认后，你的机密也会一起搬过去，用 %1$s 自己的锁密封。你的批准设备也会一起搬过去。已保存的决定在那里从空开始。</string>
     <string name="settingsDevicesMoveSecretsGoOwn">你在这台电脑上点“立即搬移”并确认后，你的机密也会一起搬过去，用 %1$s 自己的锁密封。%1$s 有它自己的机密，所以那里的大副会问你用哪一套。</string>
+    <string name="settingsDevicesMoveSecretsGoOwnView">你在这里点“立即搬移”并确认后，你的机密也会一起搬过去，用 %1$s 自己的锁密封。%1$s 有它自己的机密，所以那里的大副会问你用哪一套。</string>
+    <string name="settingsDevicesMoveSecretsNoApprover">这个窗口无法批准转移。你的机密留在这台电脑上。搬移后，请在 %1$s 上重新添加。</string>
+    <string name="settingsDevicesMoveSecretsNotSigned">未确认转移机密。你的大副留在这台电脑上。点“立即搬移”重试。</string>
     <string name="settingsDevicesMoveSecretsRefused">你没有在这台电脑上确认，所以你的大副留在这里。按“立即搬移”可以再试一次。</string>
     <string name="settingsDevicesMoveSecretsStayClosed">你的机密会留在这台电脑上，因为它们在这里没有打开。在按“立即搬移”之前先在这台电脑上打开机密，它们就会一起过去。</string>
     <string name="settingsDevicesMoveSecretsStayNoConfirm">你的机密会留在这台电脑上，因为它无法确认你的身份。请在搬移后在 %1$s 上重新添加。</string>
     <string name="settingsDevicesMoveSecretsStayNoLock">你的机密会留在这台电脑上：%1$s 没有可保存它们的钥匙串。请在搬移后在 %1$s 上重新添加。</string>
     <string name="settingsDevicesMoveSecretsStayOlder">你的机密会留在这台电脑上：%1$s 运行的 Infinitary 版本较旧，无法接收它们。请在搬移前在那里更新，或在搬移后在 %1$s 上重新添加。</string>
+    <string name="settingsDevicesMoveStartAgainOn">在 %1$s 上重新启动我的大副</string>
     <string name="settingsDevicesMoveStartAtLogin">登录 %1$s 时启动大副</string>
     <string name="settingsDevicesMoveStartHere">在这里重新启动我的大副</string>
     <string name="settingsDevicesMoveStartHereConfirm">在这里启动</string>
     <string name="settingsDevicesMoveStartHereSure">如果 %1$s 回来，它也可能运行你的大副。你的设备会留在这台电脑上并拒绝 %1$s。</string>
+    <string name="settingsDevicesMoveStartOn">在 %1$s 上启动</string>
     <string name="settingsDevicesMoveStartedSecretsStay">正在把你的大副搬到 %1$s。你的机密无法为 %1$s 密封，所以会留在这台电脑上。</string>
     <string name="settingsDevicesMoveSwitchesOn">你的大副在那里运行后，%1$s 可以控制并运行它。</string>
     <string name="settingsDevicesMoveTo">搬到 %1$s</string>
@@ -6580,6 +6607,7 @@
     <string name="settingsIntegrationsTitle">集成</string>
     <string name="settingsIntegrationsUnreachable">无法连接到它</string>
     <string name="settingsIntegrationsUseOnUnread">无法读取。请重新选择</string>
+    <string name="settingsKeepHomeBoth">%1$s 和 %2$s 都说自己在运行你的大副，编号相同。</string>
     <string name="settingsKeepHomeFailed">大副没能保留其中一个。请再试一次。</string>
     <string name="settingsKeepHomeHere">保留这个</string>
     <string name="settingsKeepHomeLabel">两个大副</string>

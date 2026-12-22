@@ -102,8 +102,8 @@ A test cannot change the simulator's own network, so with `INFINITARY_TEST_NETWO
 
 ### Joining by its address
 
-**Join by its address** opens one field for the account and the computer, such as `kun@studio`, and an optional port, 22 when empty (INF-1183).
-Under them the sheet lists the computers on this network with Remote Login on (INF-1312): `NearbyComputers` browses `_ssh._tcp` while the sheet is typing and the app is in front, as the Mac's own By its address list does (`src/shared/nearbyMacs.ts`), and stops when the sheet closes, a join starts or the app leaves the front.
+**Join by its address** opens one field for the account and the computer, such as `you@desktop`, and an optional port, 22 when empty (INF-1183).
+Under them the sheet lists the computers on this network that accept SSH sign-ins (INF-1312): `NearbyComputers` browses `_ssh._tcp` while the sheet is typing and the app is in front, as the Mac's own By its address list does (`src/shared/nearbyMacs.ts`), and stops when the sheet closes, a join starts or the app leaves the front.
 A row names the computer and the host it resolved to; with a Your account field filled above the list, a tap fills the whole address and the port, and Continue signs in as a typed address does.
 An announcement says where to try, never who to trust: the first sign-in still asks for the fingerprint.
 When iOS has not let the app use the local network the list says to allow Local Network in Settings, and when it cannot look it says an address can still be typed.
@@ -579,7 +579,7 @@ Nothing moves while a field holds focus or while the Pencil writes on one: a wai
 An iPad on its side moves the box to the top of the stage column beside the sidebar the same way; a window with a fold and a maximized card keep the box where it was, and an iPhone, which never sees a Pencil, never changes.
 The placement is held only while the app runs, never saved or sent to the computer.
 Settings is this phone's own sheet, `PhoneSettingsSheet`, which shows one of two sides at a time under a switch at its top (INF-14041, the captain's approved plan): **First mate**, the computer's settings, and **This phone** (**This iPad** on a tablet), this device's own.
-The switch is Apple's segmented control drawn through UIKit (`PhoneSegmentedControl`), never SwiftUI's segmented Picker, which reports a press a moment after the finger lifts: a redraw anywhere in the window in that moment, such as a computer's cards arriving behind Settings, makes the Picker report the side already shown, and the press is lost (INF-15275).
+The switch, like every segmented choice on the phone (the tab strip, the wide layout's sidebar, the Conversation's Show and the pills on Settings' pages), is Apple's segmented control drawn through UIKit (`PhoneSegmentedControl`), never SwiftUI's segmented Picker, which reports a press a moment after the finger lifts: a redraw anywhere in the window in that moment, such as a computer's cards arriving behind Settings, makes the Picker report the choice already shown, and the press is lost (INF-15275, INF-16280).
 First mate opens first: the computer's row (`PhoneComputerPage`, "Several computers"), then Projects, Intelligence, Runbooks, Usage, Automation and Integrations, the desktop's names in the desktop's order.
 This phone holds Notifications, Appearance, Secrets approvals and About.
 The left and right arrows move between the sides, mirrored in a right-to-left language, and put the ring on the side's first row.
@@ -1081,7 +1081,7 @@ The phone shows a notification for each new card and each answered reply while I
 The computer seals each one for this phone alone and posts it to Infinitary's relay, which wakes the phone through Apple; the computer's half, the shapes and what the relay receives are `docs/phone-push.md`.
 `PhonePushes` (`InfinitaryKit/Sources/InfinitaryKit/PhonePush.swift`) holds the phone's half, and `PhoneAppDelegate` (`InfinitaryApp/PhonePushApp.swift`) hands it what iOS gives the app.
 
-Once after joining a computer whose welcome lists `phone-push`, the phone asks in one sentence whether to get a notification for each card, saying the computer seals each one for this device and the relay cannot read it.
+Once after joining a computer whose welcome lists `phone-push`, the phone asks whether to get a notification for each card, saying the computer sends this device one for each new card and reply, that they are end-to-end encrypted so only this device can read them, and that Infinitary Labs and Apple can tell one arrived but never what it says.
 Turn on goes on to iOS's own question; Not now is kept, so the phone does not ask again, and Settings → This phone → Notifications offers Turn on later.
 That row says whether notifications are on, or off in the device's own Settings with Change in Settings opening Infinitary's page there; a computer without the change is named for an update, as the Google row does.
 

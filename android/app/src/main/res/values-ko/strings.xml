@@ -1788,6 +1788,17 @@
     <plurals name="crewmateEarlier">
         <item quantity="other">앞의 %1$s줄은 보이지 않아요.</item>
     </plurals>
+    <string name="crewmateEffortAskedCaptain">내가 차례가 끝나면 추론을 %1$s(으)로 바꾸도록 요청했어요</string>
+    <string name="crewmateEffortAskedFirstmate">일등항해사가 차례가 끝나면 추론을 %1$s(으)로 바꾸도록 요청했어요</string>
+    <string name="crewmateEffortChangedCaptain">내가 추론을 %1$s에서 %2$s(으)로 바꿨어요</string>
+    <string name="crewmateEffortChangedFirstmate">일등항해사가 추론을 %1$s에서 %2$s(으)로 바꿨어요</string>
+    <string name="crewmateEffortChangedToCaptain">내가 추론을 %1$s(으)로 바꿨어요</string>
+    <string name="crewmateEffortChangedToFirstmate">일등항해사가 추론을 %1$s(으)로 바꿨어요</string>
+    <string name="crewmateEffortKeptCaptain">내가 %1$s 추론을 유지했어요. %2$s(으)로의 변경은 끝났어요</string>
+    <string name="crewmateEffortKeptCurrentCaptain">내가 현재 추론을 유지했어요. %1$s(으)로의 변경은 끝났어요</string>
+    <string name="crewmateEffortKeptCurrentFirstmate">일등항해사가 현재 추론을 유지했어요. %1$s(으)로의 변경은 끝났어요</string>
+    <string name="crewmateEffortKeptFirstmate">일등항해사가 %1$s 추론을 유지했어요. %2$s(으)로의 변경은 끝났어요</string>
+    <string name="crewmateEffortReopenFailed">추론 변경으로 다시 열지 못했어요: %1$s</string>
     <string name="crewmateEmpty">아직 보여 줄 대화 내용이 없어요.</string>
     <string name="crewmateFailed">이번 차례가 실패했어요:</string>
     <string name="crewmateField">선원에게 보낼 메시지</string>
@@ -3658,7 +3669,7 @@
     <string name="phoneAddressCopyKeyInstead">또는 이 휴대폰의 키를 그곳의 계정에 복사한 다음 다시 시도하세요.</string>
     <string name="phoneAddressKeyRefused">%1$s에서 이 휴대폰의 키를 받아들이지 않았고, 암호도 받지 않아요. 그곳 계정의 승인된 키에 이 키를 추가한 다음 다시 시도하세요.</string>
     <string name="phoneAddressKeyRefusedPassword">%1$s에서 아직 이 휴대폰의 키를 받아들이지 않았어요. 그곳의 암호를 한 번 입력하면 Infinitary가 키를 등록해요. 암호는 전혀 보관하지 않아요.</string>
-    <string name="phoneAddressLooking">이 네트워크에서 원격 로그인이 켜진 컴퓨터를 찾는 중…</string>
+    <string name="phoneAddressLooking">이 네트워크에서 SSH 로그인을 받는 컴퓨터를 찾는 중…</string>
     <string name="phoneAddressLookingFailed">이 네트워크에서 컴퓨터를 찾을 수 없었어요. 주소를 직접 입력할 수도 있어요.</string>
     <string name="phoneAddressLookingNotAllowed">iOS가 Infinitary에 이 네트워크의 컴퓨터를 찾도록 허용하지 않았어요. 설정에서 Infinitary의 로컬 네트워크를 허용하세요. 주소를 직접 입력할 수도 있어요.</string>
     <string name="phoneAddressNoNetwork">이 휴대폰은 살펴볼 수 있는 네트워크에 있지 않아요. 주소를 직접 입력할 수도 있어요.</string>
@@ -3681,7 +3692,7 @@
     <string name="phoneAddressTrustLine">이 휴대폰은 전에 %1$s에 로그인한 적이 없어요. 지문은 다음과 같아요:</string>
     <string name="phoneAddressTrustNamed">%1$s 신뢰</string>
     <string name="phoneAddressTrustWarning">내 네트워크나 내 컴퓨터에서만 계속하세요. 이 휴대폰은 한 번만 묻고, 지문이 바뀌면 멈춰요.</string>
-    <string name="phoneAddressTypingHelp">로그인할 때처럼 계정과 컴퓨터를 입력하세요. Mac의 공유 설정에서 원격 로그인을 켜거나, Linux에서는 SSH를 켜야 해요.</string>
+    <string name="phoneAddressTypingHelp">로그인할 때처럼 계정과 컴퓨터를 입력하세요. Mac에서는 공유 설정에서 원격 로그인을, Linux에서는 SSH 서버를 켜세요.</string>
     <string name="phoneAppHideKeyboard">키보드 숨기기</string>
     <string name="phoneAppYourComputer">내 컴퓨터</string>
     <string name="phoneApprovalChanged">이 휴대폰에 저장된 비밀 정보 승인이 바뀌어서 아무것도 교체하지 않았어요.</string>
@@ -3876,7 +3887,7 @@
     <string name="phoneHomeUpdateStillAvailable">버전 %1$s은(는) 여전히 사용할 수 있어요.</string>
     <string name="phoneIdentityNotKept">이 휴대폰의 신원 정보를 읽거나 보관할 수 없어요. 휴대폰 잠금을 해제하고 다시 시도하세요.</string>
     <string name="phoneIdentityUnreadable">이 휴대폰의 신원 정보를 읽을 수 없어요.</string>
-    <string name="phoneJoinAddressLine">원격 로그인이 켜진 컴퓨터, 예: kun@studio.</string>
+    <string name="phoneJoinAddressLine">SSH로 로그인하는 Mac 또는 Linux 컴퓨터.</string>
     <string name="phoneJoinAddressTitle">주소로 연결</string>
     <string name="phoneJoinAgain">다시 연결</string>
     <string name="phoneJoinCameraFailed">카메라를 열 수 없어요. 대신 링크를 붙여 넣으세요.</string>
@@ -3911,7 +3922,7 @@
     <string name="phoneJoinUnavailable">컴퓨터에 연락이 닿지 않아요. Infinitary가 열려 있고 두 기기가 같은 네트워크에 있는지 확인하세요.</string>
     <string name="phoneJoinUnconfirmed">변경을 확인할 수 없었어요. 다시 보내기 전에 컴퓨터를 확인하세요.</string>
     <string name="phoneJoinUnfinished">이 휴대폰이 연결을 마치지 못했어요. 컴퓨터의 기기에서 새 링크로 다시 시도하세요.</string>
-    <string name="phoneJoinWelcomeLine">일등항해사는 Mac에 있어요. 연결하면 여기에서 카드와 활동을 볼 수 있어요.</string>
+    <string name="phoneJoinWelcomeLine">일등항해사는 컴퓨터에 있어요. 연결하면 여기에서 카드와 활동을 볼 수 있어요.</string>
     <string name="phoneJoinWelcomeTitle">Infinitary 승선을 환영해요</string>
     <string name="phoneJoinWrongComputer">링크가 가리키는 컴퓨터가 아니에요. 아무것도 보내지 않았어요.</string>
     <string name="phoneJoinYourComputer">내 컴퓨터</string>
@@ -3949,9 +3960,9 @@
     <string name="phoneNoticeNewCard">새 카드</string>
     <string name="phoneNoticeOpenHint">카드를 열어요</string>
     <string name="phoneNoticeReply">답장</string>
-    <string name="phonePairLinkSpent">이 링크는 더 이상 쓸 수 없어요. Mac의 기기에서 새 링크를 만드세요.</string>
-    <string name="phonePairRefused">Mac에서 이 휴대폰을 추가할 수 없었어요. 기기에서 새 링크를 만들고 다시 시도하세요.</string>
-    <string name="phonePairUpdateMac">이 휴대폰을 연결하기 전에 Mac의 Infinitary를 업데이트하세요.</string>
+    <string name="phonePairLinkSpent">이 링크는 더 이상 쓸 수 없어요. 컴퓨터의 기기에서 새 링크를 만드세요.</string>
+    <string name="phonePairRefused">컴퓨터에서 이 휴대폰을 추가할 수 없었어요. 기기에서 새 링크를 만들고 다시 시도하세요.</string>
+    <string name="phonePairUpdateComputer">이 휴대폰을 연결하기 전에 컴퓨터의 Infinitary를 업데이트하세요.</string>
     <string name="phonePanelFileMismatch">받은 파일이 이 패널이 보관한 것과 맞지 않아요. 다시 시도하세요.</string>
     <string name="phonePanelFileWaiting">%1$s 기다리는 중</string>
     <string name="phonePanelIntegrity">파일 하나가 컴퓨터가 알려 준 내용과 맞지 않아 실행하지 않았어요.</string>
@@ -3962,11 +3973,11 @@
     <string name="phonePanelWebTooLarge">패널이 너무 커요.</string>
     <string name="phonePromptCamera">Infinitary는 이 휴대폰이 컴퓨터에 연결할 수 있도록 컴퓨터의 기기에서 연 코드를 스캔하고, 답장에 추가할 사진을 찍어요.</string>
     <string name="phonePromptFaceId">Infinitary는 이 기기에서 허용하는 비밀 정보 사용마다 먼저 Face ID를 요청해요.</string>
-    <string name="phonePromptLocalNetwork">Infinitary는 네트워크에서 컴퓨터를 찾아 그 카드와 활동을 읽고, 주소로 연결할 때 원격 로그인이 켜진 컴퓨터를 여기에 나열해요.</string>
+    <string name="phonePromptLocalNetwork">Infinitary는 네트워크에서 컴퓨터를 찾아 그 카드와 활동을 읽고, 주소로 연결할 때 SSH 로그인을 받는 컴퓨터를 여기에 나열해요.</string>
     <string name="phonePromptMicrophone">일등항해사와 통화하는 동안 Infinitary가 말한 내용을 컴퓨터로 보내고, 컴퓨터는 이를 고르신 실시간 음성 모델로 보내요.</string>
     <string name="phonePromptPhotosAdd">카드 파일의 사진이나 동영상을 선택하면 Infinitary가 사진에 저장해요.</string>
-    <string name="phonePushAskLine">%1$s은(는) 새 카드와 답장을 이 %2$s만 열 수 있게 봉인해요. Infinitary 중계 서버는 그것을 Apple에 전달할 뿐 읽을 수 없어요.</string>
-    <string name="phonePushAskLineGoogle">%1$s은(는) 새 카드와 답장을 이 %2$s만 열 수 있게 봉인해요. Infinitary 중계 서버는 그것을 Google에 전달할 뿐 읽을 수 없어요.</string>
+    <string name="phonePushAskLine">%1$s은(는) 새 카드와 답장마다 이 %2$s에 알림을 보내요. 알림은 종단간 암호화되어 이 %2$s만 읽을 수 있어요. Infinitary Labs와 Apple은 알림이 왔다는 것만 알 수 있고, 내용은 절대 알 수 없어요.</string>
+    <string name="phonePushAskLineGoogle">%1$s은(는) 새 카드와 답장마다 이 휴대폰에 알림을 보내요. 알림은 종단간 암호화되어 이 휴대폰만 읽을 수 있어요. Infinitary Labs와 Google은 알림이 왔다는 것만 알 수 있고, 내용은 절대 알 수 없어요.</string>
     <string name="phonePushAskTitle">카드마다 알림을 받을까요?</string>
     <string name="phonePushCardReady">카드가 준비됐어요</string>
     <string name="phonePushChannel">카드</string>
@@ -4387,13 +4398,13 @@
     <plurals name="phoneShortcutWorking">
         <item quantity="other">작업 %1$s개가 진행 중이에요.</item>
     </plurals>
-    <string name="phoneSshJoinAddressInvalid">주소를 계정과 컴퓨터로 입력하세요. 예: kun@studio.</string>
+    <string name="phoneSshJoinAddressInvalid">주소를 계정과 컴퓨터로 입력하세요. 예: you@desktop.</string>
     <string name="phoneSshJoinComputerTooOld">이 휴대폰이 주소로 연결하려면 %1$s의 Infinitary를 업데이트해야 해요.</string>
     <string name="phoneSshJoinFailed">%1$s에 로그인할 수 없었어요. 다시 시도하세요.</string>
     <string name="phoneSshJoinHostChanged">이 휴대폰이 %1$s을(를) 신뢰한 뒤로 지문이 바뀌었어요. 아무것도 보내지 않았어요. 직접 바꾼 것이 아니라면 다른 누군가가 그 주소에서 응답하고 있을 수 있어요.</string>
     <string name="phoneSshJoinKeyRefused">%1$s에서 이 휴대폰의 키를 받아들이지 않았어요.</string>
     <string name="phoneSshJoinKeyRefusedNoPassword">%1$s에서 이 휴대폰의 키를 받아들이지 않았고, 암호도 받지 않아요. 이 휴대폰의 키를 그곳의 계정에 복사한 다음 다시 시도하세요.</string>
-    <string name="phoneSshJoinLoginOff">%1$s이(가) 응답했지만 로그인은 받지 않아요. Mac의 공유 설정에서 원격 로그인을 켜거나, Linux에서는 SSH 서버를 켜세요.</string>
+    <string name="phoneSshJoinLoginOff">%1$s이(가) 응답했지만 로그인은 받지 않아요. Mac에서는 공유 설정에서 원격 로그인을, Linux에서는 SSH 서버를 켜세요.</string>
     <string name="phoneSshJoinNoCurl">이 휴대폰이 연결하려면 %1$s에 curl이 필요해요. 그곳에 curl을 설치한 다음 다시 시도하세요.</string>
     <string name="phoneSshJoinNoLink">%1$s의 Infinitary가 링크를 만들 수 없었어요. 그곳의 기기를 열어 이유를 확인하세요.</string>
     <string name="phoneSshJoinNotOpen">%1$s에서 Infinitary가 열려 있지 않아요. 그곳에서 연 다음 다시 시도하세요.</string>
@@ -4837,6 +4848,12 @@
     <string name="recordDropCancel">취소</string>
     <string name="recordDropReviewStale">이 작업이 바뀌었어요. 중단하기 전에 다시 검토하세요.</string>
     <string name="recordDropTask">작업 중단</string>
+    <string name="recordEffortKeep">%1$s 유지</string>
+    <string name="recordEffortKeepCurrent">현재 추론 유지</string>
+    <string name="recordEffortNow">지금 바꾸기</string>
+    <string name="recordEffortRunning">추론을 %1$s(으)로 바꾸는 중입니다. 지난 차례가 멈춘 곳부터 이어갑니다.</string>
+    <string name="recordEffortWaiting">이 차례가 끝나면 추론을 %2$s(으)로 바꿉니다. 그때까지 %1$s(으)로 작업합니다.</string>
+    <string name="recordEffortWaitingUnknown">이 차례가 끝나면 추론을 %1$s(으)로 바꿉니다.</string>
     <string name="recordFactBranch">분기</string>
     <string name="recordFactCare">주의 수준</string>
     <string name="recordFactComputerChoice">컴퓨터 선택</string>
@@ -5846,6 +5863,7 @@
     <string name="settingsDevicesAbilityFixedSameComputer">일등항해사 컴퓨터의 두 번째 Infinitary예요. 작업은 그 컴퓨터가 이미 맡고 있어요.</string>
     <string name="settingsDevicesAbilityFixedSettling">업데이트가 끝나거나 다시 연락이 닿을 때까지 기다리세요.</string>
     <string name="settingsDevicesAbilityKeepOn">켠 채로 두기</string>
+    <string name="settingsDevicesAbilityMoveTo">켜면 일등항해사를 %1$s(으)로 옮겨요. 일등항해사는 한 컴퓨터에서만 실행돼요.</string>
     <string name="settingsDevicesAbilityRun">일등항해사를 실행할 수 있음</string>
     <string name="settingsDevicesAbilityRunHereLine">일등항해사의 기록을 갖고 있어요.</string>
     <string name="settingsDevicesAbilityRunLine">일등항해사의 실시간 사본을 두므로, 일등항해사를 실행하는 컴퓨터에 연락이 닿지 않으면 이어받을 수 있어요.</string>
@@ -5854,6 +5872,7 @@
     <string name="settingsDevicesAbilityRunsHereLine">일등항해사가 여기에서 실행돼요. 일등항해사는 한 컴퓨터에서만 실행돼요.</string>
     <string name="settingsDevicesAbilityRunsLine">켜면 일등항해사를 여기로 옮겨요. 일등항해사는 한 컴퓨터에서만 실행돼요.</string>
     <string name="settingsDevicesAbilityRunsNamed">%1$s 컴퓨터가 일등항해사를 실행 중</string>
+    <string name="settingsDevicesAbilityRunsOn">일등항해사가 %1$s에서 실행돼요. 일등항해사는 한 컴퓨터에서만 실행돼요.</string>
     <string name="settingsDevicesAbilityTurnOff">끄기</string>
     <string name="settingsDevicesAbilityUnreadable">지금은 각 컴퓨터가 할 수 있는 일을 읽을 수 없어 아무것도 바뀌지 않았어요.</string>
     <string name="settingsDevicesAbilityWork">작업을 맡을 수 있음</string>
@@ -5992,6 +6011,7 @@
     <string name="settingsDevicesMoveCancel">옮기기 취소</string>
     <string name="settingsDevicesMoveChecking">%1$s 확인 중…</string>
     <string name="settingsDevicesMoveCouldNot">%1$s을(를) 확인하지 못했어요. 잠시 후 다시 시도하세요.</string>
+    <string name="settingsDevicesMoveFrom">일등항해사가 %1$s에서 실행돼요. 먼저 어느 컴퓨터로 옮길까요?</string>
     <string name="settingsDevicesMoveHereNamed">일등항해사를 %1$s(으)로 옮기기</string>
     <string name="settingsDevicesMoveKeepWaiting">계속 기다리기</string>
     <string name="settingsDevicesMoveLeavesBoth">이 컴퓨터는 조작할 수 있음과 일등항해사를 실행할 수 있음을 켠 채로 두고, 작업도 계속 맡아요.</string>
@@ -6007,16 +6027,23 @@
     <string name="settingsDevicesMoveSay">일등항해사는 기록이 옮겨지는 동안 계속 일하다가 마지막 복사를 위해 잠시 멈추고, 그다음 %1$s에서 실행돼요. 다른 기기들도 알아서 따라와요.</string>
     <string name="settingsDevicesMoveSecretsGoApprovers">지금 옮기기에서 이 컴퓨터로 확인하면 비밀 정보도 %1$s 자체 잠금으로 봉인되어 함께 옮겨져요. 승인 기기도 함께 옮겨져요. 저장된 선택은 그곳에서 비어 있는 상태로 시작해요.</string>
     <string name="settingsDevicesMoveSecretsGoApproversHere">지금 옮기기에서 이 컴퓨터로 확인하면 비밀 정보도 %1$s 자체 잠금으로 봉인되어 함께 옮겨져요. 승인 기기도 함께 옮겨지고, 이 컴퓨터도 승인 기기가 돼요. 저장된 선택은 그곳에서 비어 있는 상태로 시작해요.</string>
+    <string name="settingsDevicesMoveSecretsGoApproversHereView">지금 옮기기에서 여기서 확인하면 비밀 정보도 %1$s 자체 잠금으로 봉인되어 함께 옮겨져요. 승인 기기도 함께 옮겨지고, 이 컴퓨터도 승인 기기가 돼요. 저장된 선택은 그곳에서 비어 있는 상태로 시작해요.</string>
+    <string name="settingsDevicesMoveSecretsGoApproversView">지금 옮기기에서 여기서 확인하면 비밀 정보도 %1$s 자체 잠금으로 봉인되어 함께 옮겨져요. 승인 기기도 함께 옮겨져요. 저장된 선택은 그곳에서 비어 있는 상태로 시작해요.</string>
     <string name="settingsDevicesMoveSecretsGoOwn">지금 옮기기에서 이 컴퓨터로 확인하면 비밀 정보도 %1$s 자체 잠금으로 봉인되어 함께 옮겨져요. %1$s에는 자체 비밀 정보가 있어서 그곳의 일등항해사가 어느 것을 쓸지 물어봐요.</string>
+    <string name="settingsDevicesMoveSecretsGoOwnView">지금 옮기기에서 여기서 확인하면 비밀 정보도 %1$s 자체 잠금으로 봉인되어 함께 옮겨져요. %1$s에는 자체 비밀 정보가 있어서 그곳의 일등항해사가 어느 것을 쓸지 물어봐요.</string>
+    <string name="settingsDevicesMoveSecretsNoApprover">이 창에서는 전송을 승인할 수 없어요. 비밀 정보는 이 컴퓨터에 남아요. 옮긴 뒤 %1$s에 다시 추가하세요.</string>
+    <string name="settingsDevicesMoveSecretsNotSigned">비밀 정보 전송을 확인하지 않았어요. 일등항해사는 이 컴퓨터에 남아요. 지금 옮기기를 눌러 다시 시도하세요.</string>
     <string name="settingsDevicesMoveSecretsRefused">이 컴퓨터에서 확인하지 않아서 일등항해사는 여기 남아요. 다시 시도하려면 지금 옮기기를 누르세요.</string>
     <string name="settingsDevicesMoveSecretsStayClosed">비밀 정보가 여기서 열려 있지 않아서 이 컴퓨터에 남아요. 지금 옮기기를 누르기 전에 이 컴퓨터에서 비밀 정보를 열면 함께 옮겨져요.</string>
     <string name="settingsDevicesMoveSecretsStayNoConfirm">이 컴퓨터에는 본인을 확인할 방법이 없어서 비밀 정보가 여기에 남아요. 옮긴 뒤 %1$s에서 다시 추가하세요.</string>
     <string name="settingsDevicesMoveSecretsStayNoLock">비밀 정보는 이 컴퓨터에 남아요. %1$s에는 보관할 키체인이 없어요. 옮긴 뒤 %1$s에서 다시 추가하세요.</string>
     <string name="settingsDevicesMoveSecretsStayOlder">비밀 정보는 이 컴퓨터에 남아요. %1$s의 Infinitary가 오래된 버전이라 받을 수 없어요. 옮기기 전에 그곳에서 업데이트하거나, 옮긴 뒤 %1$s에서 다시 추가하세요.</string>
+    <string name="settingsDevicesMoveStartAgainOn">일등항해사를 %1$s에서 다시 시작</string>
     <string name="settingsDevicesMoveStartAtLogin">%1$s에 로그인할 때 일등항해사 시작</string>
     <string name="settingsDevicesMoveStartHere">일등항해사를 여기서 다시 시작</string>
     <string name="settingsDevicesMoveStartHereConfirm">여기서 시작</string>
     <string name="settingsDevicesMoveStartHereSure">%1$s이(가) 돌아오면 그쪽에서도 일등항해사가 실행될 수 있습니다. 기기는 이 컴퓨터에 남고 %1$s을(를) 거부합니다.</string>
+    <string name="settingsDevicesMoveStartOn">%1$s에서 시작</string>
     <string name="settingsDevicesMoveStartedSecretsStay">일등항해사를 %1$s(으)로 옮기는 중이에요. 비밀 정보를 %1$s용으로 봉인하지 못해서 이 컴퓨터에 남아요.</string>
     <string name="settingsDevicesMoveSwitchesOn">일등항해사가 그곳에서 실행되면 %1$s 컴퓨터가 일등항해사를 조작하고 실행할 수 있어요.</string>
     <string name="settingsDevicesMoveTo">%1$s(으)로 옮기기</string>
@@ -6580,6 +6607,7 @@
     <string name="settingsIntegrationsTitle">연동</string>
     <string name="settingsIntegrationsUnreachable">연락이 닿지 않았음</string>
     <string name="settingsIntegrationsUseOnUnread">읽을 수 없어요. 다시 고르세요</string>
+    <string name="settingsKeepHomeBoth">%1$s 및 %2$s 모두 같은 번호의 일등항해사를 실행한다고 알려 왔어요.</string>
     <string name="settingsKeepHomeFailed">일등항해사가 하나를 남기지 못했어요. 다시 시도하세요.</string>
     <string name="settingsKeepHomeHere">이쪽 남기기</string>
     <string name="settingsKeepHomeLabel">일등항해사 둘</string>

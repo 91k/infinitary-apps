@@ -149,7 +149,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | --- | --- | --- |
 | `src/core/freeze/freezeRecorder.integration.test.ts` | a worker thread watching the test's own main thread on the real clock, which the test holds busy and waiting, once after loading 30 MB of source | 10 s (Mac fastest per case 1.1 s, 1.4 s with the source) |
 | `src/core/storage/storageThreads.integration.test.ts` | a Node process of its own per case that loads the database thread or the transcript copy thread through the module runner and must end on its own once its last answer is printed | 5 s default (Mac slowest case 0.38 s) |
-| `tests/scale-check.test.ts` | a record of the captain's size seeded through the app's writers (3,400 closed tasks, then 13,600), and the first mate, the crew's minute pass and the board read over it | 300 s (Mac fastest 33 s, on a loaded host) |
+| `tests/scale-check.test.ts` | independent records seeded through the app's writers (3,400 and 13,600 closed tasks, then 1,487 live beside 3,400 closed) and the repeated reads over them | 300 s (Mac fastest 33 s, on a loaded host) |
 | `tests/browser-fresh-home.test.ts` | the browser layer's fresh and seeded homes: a real core booted three times on throwaway folders, which asks a login shell for its search path and runs git, and a headless Chromium | 5 s default (Linux check slowest case 0.40 s, Mac fastest per case 0.77 s); 10 s on the Chromium case (Linux fastest 1.46 s) |
 | `tests/frame-lib.test.ts` | a Vite build of the frame realm's library under `NODE_ENV=development`, as `pnpm dev` starts it | 10 s (Mac fastest 2.0 s) |
 | `tests/dev-starter.test.ts` | real git in a throwaway copy that `pnpm dev`'s starter moves forward and back | 5 s default (Mac slowest case 0.15 s) |
@@ -318,7 +318,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `tests/installed-update-fixtures.test.ts` | real ASAR archives, SQLite, scratch saved-work moves, child-command failures and ZIP ticket-byte comparisons; no signing | 5 s default |
 | `tests/installer-packaging.test.ts` | actual packaging commands with a stopping packager stand-in and the executable environment guard; no signing | 5 s default |
 | `tests/detach-disk-image.test.ts` | `scripts/detach-disk-image.sh` with stand-in `hdiutil` and `lsof` replaying a busy unmount | 5 s default |
-| `tests/apt-install.test.ts` | `scripts/apt-install.sh` with stand-in `sudo` and `apt-get` replaying apt's simulated plans | 5 s default |
+| `tests/apt-install.test.ts` | `scripts/apt-install.sh` with stand-in `sudo` and `apt-get` replaying apt's simulated plans and a refresh a refusing source fails | 5 s default |
 | `tests/on-screen.test.ts` | `scripts/on-screen.sh` with stand-in `xvfb-run` and `node` answering the pointer's park | 5 s default |
 | `tests/wsl-evidence.test.ts` | `scripts/wsl-evidence.sh` and `scripts/wsl-computer.sh`'s `seal` with the system's `openssl`: two 3072-bit RSA keys made, an archive sealed and opened | 5 s default (Mac fastest of the slowest case 0.38 s) |
 | `tests/wsl-over-ssh.test.ts` | `scripts/wsl-over-ssh.sh` with stand-in `ssh` and `scp` recording each command line and copying into a scratch folder standing in for the PC's | 5 s default (Mac whole file 0.7 s) |

@@ -1944,6 +1944,17 @@
         <item quantity="many">%1$s linhas anteriores não são mostradas.</item>
         <item quantity="other">%1$s linhas anteriores não são mostradas.</item>
     </plurals>
+    <string name="crewmateEffortAskedCaptain">você pediu raciocínio %1$s quando o turno dele terminar</string>
+    <string name="crewmateEffortAskedFirstmate">seu imediato pediu raciocínio %1$s quando o turno dele terminar</string>
+    <string name="crewmateEffortChangedCaptain">você mudou o raciocínio dele de %1$s para %2$s</string>
+    <string name="crewmateEffortChangedFirstmate">seu imediato mudou o raciocínio dele de %1$s para %2$s</string>
+    <string name="crewmateEffortChangedToCaptain">você mudou o raciocínio dele para %1$s</string>
+    <string name="crewmateEffortChangedToFirstmate">seu imediato mudou o raciocínio dele para %1$s</string>
+    <string name="crewmateEffortKeptCaptain">você manteve o raciocínio %1$s; a mudança para %2$s terminou</string>
+    <string name="crewmateEffortKeptCurrentCaptain">você manteve o raciocínio atual dele; a mudança para %1$s terminou</string>
+    <string name="crewmateEffortKeptCurrentFirstmate">seu imediato manteve o raciocínio atual dele; a mudança para %1$s terminou</string>
+    <string name="crewmateEffortKeptFirstmate">seu imediato manteve o raciocínio %1$s; a mudança para %2$s terminou</string>
+    <string name="crewmateEffortReopenFailed">a mudança de raciocínio não conseguiu reabri-la: %1$s</string>
     <string name="crewmateEmpty">Ainda não há linhas da sessão para mostrar.</string>
     <string name="crewmateFailed">O turno dele falhou:</string>
     <string name="crewmateField">Mensagem ao tripulante</string>
@@ -3916,7 +3927,7 @@
     <string name="phoneAddressCopyKeyInstead">Ou copie a chave deste celular para a sua conta lá e tente de novo.</string>
     <string name="phoneAddressKeyRefused">%1$s não aceitou a chave deste celular e não aceita senha. Adicione esta chave às chaves autorizadas da sua conta lá e tente de novo.</string>
     <string name="phoneAddressKeyRefusedPassword">%1$s ainda não aceitou a chave deste celular. Digite sua senha de lá uma vez e o Infinitary faz a chave ser aceita. Ele não guarda nada da senha.</string>
-    <string name="phoneAddressLooking">Procurando computadores nesta rede com a Sessão Remota ativada…</string>
+    <string name="phoneAddressLooking">Procurando computadores nesta rede que aceitam login por SSH…</string>
     <string name="phoneAddressLookingFailed">Não foi possível procurar computadores nesta rede. Você ainda pode digitar um endereço.</string>
     <string name="phoneAddressLookingNotAllowed">O iOS não deixou o Infinitary procurar computadores nesta rede. Permita Rede Local para o Infinitary em Ajustes. Você ainda pode digitar um endereço.</string>
     <string name="phoneAddressNoNetwork">Este celular não está em uma rede onde possa procurar. Você ainda pode digitar um endereço.</string>
@@ -3941,7 +3952,7 @@
     <string name="phoneAddressTrustLine">Este celular nunca fez login em %1$s. A impressão digital dele é:</string>
     <string name="phoneAddressTrustNamed">Confiar em %1$s</string>
     <string name="phoneAddressTrustWarning">Só continue na sua própria rede ou com o seu próprio computador. Este celular pergunta uma vez e para se a impressão digital mudar algum dia.</string>
-    <string name="phoneAddressTypingHelp">Digite sua conta e seu computador, como faria para fazer login nele. A Sessão Remota precisa estar ativada nos ajustes de Compartilhamento do seu Mac, ou o SSH no Linux.</string>
+    <string name="phoneAddressTypingHelp">Digite sua conta e seu computador, como faria para fazer login nele. Em um Mac, ative a Sessão Remota nos ajustes de Compartilhamento; no Linux, o servidor SSH.</string>
     <string name="phoneAppHideKeyboard">Ocultar teclado</string>
     <string name="phoneAppYourComputer">Seu computador</string>
     <string name="phoneApprovalChanged">A aprovação de Segredos salva neste celular mudou, então nada foi substituído.</string>
@@ -4144,7 +4155,7 @@
     <string name="phoneHomeUpdateStillAvailable">A versão %1$s continua disponível.</string>
     <string name="phoneIdentityNotKept">Não foi possível ler nem guardar a identidade deste celular. Desbloqueie o celular e tente de novo.</string>
     <string name="phoneIdentityUnreadable">Não foi possível ler a identidade deste celular.</string>
-    <string name="phoneJoinAddressLine">Um computador com a Sessão Remota ativada, como kun@studio.</string>
+    <string name="phoneJoinAddressLine">Um Mac ou computador Linux em que você faz login por SSH.</string>
     <string name="phoneJoinAddressTitle">Conectar pelo endereço</string>
     <string name="phoneJoinAgain">Conectar de novo</string>
     <string name="phoneJoinCameraFailed">Não foi possível abrir a câmera. Cole o link.</string>
@@ -4179,7 +4190,7 @@
     <string name="phoneJoinUnavailable">Seu computador está fora de alcance. Verifique se o Infinitary está aberto e se os dois dispositivos estão na mesma rede.</string>
     <string name="phoneJoinUnconfirmed">Não foi possível confirmar a alteração. Verifique seu computador antes de enviá-la de novo.</string>
     <string name="phoneJoinUnfinished">Este celular não conseguiu terminar de se conectar. Tente de novo com um novo link em Dispositivos no seu computador.</string>
-    <string name="phoneJoinWelcomeLine">Seu imediato mora no seu Mac. Conecte-se a ele para ler aqui seus cartões e a Atividade.</string>
+    <string name="phoneJoinWelcomeLine">Seu imediato mora no seu computador. Conecte-se a ele para ler aqui seus cartões e a Atividade.</string>
     <string name="phoneJoinWelcomeTitle">Bem-vindo a bordo do Infinitary</string>
     <string name="phoneJoinWrongComputer">Este não é o computador indicado pelo seu link. Nada foi enviado.</string>
     <string name="phoneJoinYourComputer">seu computador</string>
@@ -4219,9 +4230,9 @@
     <string name="phoneNoticeNewCard">Novo cartão</string>
     <string name="phoneNoticeOpenHint">Abre o cartão</string>
     <string name="phoneNoticeReply">Resposta</string>
-    <string name="phonePairLinkSpent">Este link não funciona mais. Crie um novo em Dispositivos no seu Mac.</string>
-    <string name="phonePairRefused">Seu Mac não conseguiu adicionar este celular. Crie um novo link em Dispositivos e tente de novo.</string>
-    <string name="phonePairUpdateMac">Atualize o Infinitary no seu Mac antes de conectar este celular.</string>
+    <string name="phonePairLinkSpent">Este link não funciona mais. Crie um novo em Dispositivos no seu computador.</string>
+    <string name="phonePairRefused">Seu computador não conseguiu adicionar este celular. Crie um novo link em Dispositivos e tente de novo.</string>
+    <string name="phonePairUpdateComputer">Atualize o Infinitary no seu computador antes de conectar este celular.</string>
     <string name="phonePanelFileMismatch">O arquivo que chegou não corresponde ao que este painel guardou. Tente de novo.</string>
     <string name="phonePanelFileWaiting">Aguardando %1$s</string>
     <string name="phonePanelIntegrity">Um dos arquivos dele não correspondia ao que o computador disse que contém, então ele não foi executado.</string>
@@ -4232,11 +4243,11 @@
     <string name="phonePanelWebTooLarge">O painel é grande demais.</string>
     <string name="phonePromptCamera">O Infinitary lê o código que você abre em Dispositivos no seu computador para que este celular possa se conectar a ele, e tira as fotos que você adiciona a uma resposta.</string>
     <string name="phonePromptFaceId">O Infinitary pede o Face ID antes de cada uso dos seus segredos que você permitir neste dispositivo.</string>
-    <string name="phonePromptLocalNetwork">O Infinitary encontra seu computador e lê os cartões e a Atividade dele na sua rede, e lista aqui os computadores com a Sessão Remota ativada quando você se conecta por um endereço.</string>
+    <string name="phonePromptLocalNetwork">O Infinitary encontra seu computador e lê os cartões e a Atividade dele na sua rede, e lista aqui os computadores que aceitam login por SSH quando você se conecta por um endereço.</string>
     <string name="phonePromptMicrophone">Durante uma ligação com seu imediato, o Infinitary envia o que você diz ao seu computador e, dali, ao modelo de voz ao vivo que você escolheu.</string>
     <string name="phonePromptPhotosAdd">O Infinitary salva nas suas fotos uma imagem ou um vídeo do arquivo de um cartão quando você escolhe.</string>
-    <string name="phonePushAskLine">%1$s lacra cada cartão e resposta novos só para este %2$s. O retransmissor do Infinitary os repassa à Apple e não consegue lê-los.</string>
-    <string name="phonePushAskLineGoogle">%1$s lacra cada cartão e resposta novos só para este %2$s. O retransmissor do Infinitary os repassa à Google e não consegue lê-los.</string>
+    <string name="phonePushAskLine">%1$s envia a este %2$s uma notificação para cada cartão e resposta novos. Elas são criptografadas de ponta a ponta, então só este %2$s consegue lê-las. A Infinitary Labs e a Apple podem ver que uma notificação chegou, mas nunca o que ela diz.</string>
+    <string name="phonePushAskLineGoogle">%1$s envia a este celular uma notificação para cada cartão e resposta novos. Elas são criptografadas de ponta a ponta, então só este celular consegue lê-las. A Infinitary Labs e a Google podem ver que uma notificação chegou, mas nunca o que ela diz.</string>
     <string name="phonePushAskTitle">Receber uma notificação para cada cartão?</string>
     <string name="phonePushCardReady">Há um cartão pronto</string>
     <string name="phonePushChannel">Cartões</string>
@@ -4697,13 +4708,13 @@
         <item quantity="many">%1$s tarefas estão em andamento.</item>
         <item quantity="other">%1$s tarefas estão em andamento.</item>
     </plurals>
-    <string name="phoneSshJoinAddressInvalid">Digite o endereço como sua conta e seu computador, por exemplo kun@studio.</string>
+    <string name="phoneSshJoinAddressInvalid">Digite o endereço como sua conta e seu computador, por exemplo you@desktop.</string>
     <string name="phoneSshJoinComputerTooOld">O Infinitary em %1$s precisa de uma atualização antes que este celular possa se conectar a ele pelo endereço.</string>
     <string name="phoneSshJoinFailed">Não foi possível fazer login em %1$s. Tente de novo.</string>
     <string name="phoneSshJoinHostChanged">A impressão digital de %1$s mudou desde que este celular passou a confiar nele. Nada foi enviado. Se você não a mudou, outra pessoa pode estar respondendo nesse endereço.</string>
     <string name="phoneSshJoinKeyRefused">%1$s não aceitou a chave deste celular.</string>
     <string name="phoneSshJoinKeyRefusedNoPassword">%1$s não aceitou a chave deste celular e não aceita senha. Copie a chave deste celular para a sua conta lá e tente de novo.</string>
-    <string name="phoneSshJoinLoginOff">%1$s respondeu, mas não para login. Ative a Sessão Remota nos ajustes de Compartilhamento do seu Mac, ou o servidor SSH no Linux.</string>
+    <string name="phoneSshJoinLoginOff">%1$s respondeu, mas não para login. Em um Mac, ative a Sessão Remota nos ajustes de Compartilhamento; no Linux, o servidor SSH.</string>
     <string name="phoneSshJoinNoCurl">%1$s precisa do curl para que este celular se conecte a ele. Instale o curl lá e tente de novo.</string>
     <string name="phoneSshJoinNoLink">O Infinitary em %1$s não conseguiu criar um link. Abra Dispositivos lá para ver o motivo.</string>
     <string name="phoneSshJoinNotOpen">O Infinitary não está aberto em %1$s. Abra-o lá e tente de novo.</string>
@@ -5197,6 +5208,12 @@
     <string name="recordDropCancel">Cancelar</string>
     <string name="recordDropReviewStale">Esta tarefa mudou. Revise-a de novo antes de abandoná-la.</string>
     <string name="recordDropTask">Abandonar tarefa</string>
+    <string name="recordEffortKeep">Manter %1$s</string>
+    <string name="recordEffortKeepCurrent">Manter o raciocínio atual</string>
+    <string name="recordEffortNow">Mudar agora</string>
+    <string name="recordEffortRunning">Mudando o raciocínio para %1$s. Continua de onde o último turno parou.</string>
+    <string name="recordEffortWaiting">O raciocínio vai mudar para %2$s quando este turno terminar. Até lá, trabalha em %1$s.</string>
+    <string name="recordEffortWaitingUnknown">O raciocínio vai mudar para %1$s quando este turno terminar.</string>
     <string name="recordFactBranch">Branch</string>
     <string name="recordFactCare">Cuidado</string>
     <string name="recordFactComputerChoice">Escolha do computador</string>
@@ -6272,6 +6289,7 @@
     <string name="settingsDevicesAbilityFixedSameComputer">É um segundo Infinitary no computador do imediato, que já aceita o trabalho.</string>
     <string name="settingsDevicesAbilityFixedSettling">Espere até ele terminar de atualizar ou ser alcançado de novo.</string>
     <string name="settingsDevicesAbilityKeepOn">Manter ativado</string>
+    <string name="settingsDevicesAbilityMoveTo">Ative para mudar seu imediato para %1$s. Só um computador o executa.</string>
     <string name="settingsDevicesAbilityRun">Pode executar seu imediato</string>
     <string name="settingsDevicesAbilityRunHereLine">Ele guarda o registro do seu imediato.</string>
     <string name="settingsDevicesAbilityRunLine">Ele mantém uma cópia ao vivo do seu imediato, então pode assumir se o computador que o executa estiver fora de alcance.</string>
@@ -6280,6 +6298,7 @@
     <string name="settingsDevicesAbilityRunsHereLine">Seu imediato roda aqui. Só um computador o executa.</string>
     <string name="settingsDevicesAbilityRunsLine">Ative para mudar seu imediato para cá. Só um computador o executa.</string>
     <string name="settingsDevicesAbilityRunsNamed">%1$s executa seu imediato</string>
+    <string name="settingsDevicesAbilityRunsOn">Seu imediato roda em %1$s. Só um computador o executa.</string>
     <string name="settingsDevicesAbilityTurnOff">Desativar</string>
     <string name="settingsDevicesAbilityUnreadable">Não é possível ler agora o que cada computador pode fazer, então nada mudou.</string>
     <string name="settingsDevicesAbilityWork">Pode aceitar trabalho</string>
@@ -6422,6 +6441,7 @@
     <string name="settingsDevicesMoveCancel">Cancelar a mudança</string>
     <string name="settingsDevicesMoveChecking">Verificando %1$s…</string>
     <string name="settingsDevicesMoveCouldNot">Não foi possível verificar %1$s. Tente de novo em instantes.</string>
+    <string name="settingsDevicesMoveFrom">Seu imediato roda em %1$s. Para qual computador mudá-lo primeiro?</string>
     <string name="settingsDevicesMoveHereNamed">Mudar seu imediato para %1$s</string>
     <string name="settingsDevicesMoveKeepWaiting">Continuar esperando</string>
     <string name="settingsDevicesMoveLeavesBoth">Este computador mantém Pode controlar e Pode executar seu imediato ativados e continua aceitando trabalho.</string>
@@ -6437,16 +6457,23 @@
     <string name="settingsDevicesMoveSay">Seu imediato continua trabalhando enquanto o registro passa, pausa para a última cópia e então roda em %1$s, e seus outros dispositivos acompanham sozinhos.</string>
     <string name="settingsDevicesMoveSecretsGoApprovers">Seus Segredos vão junto, selados com o próprio cadeado de %1$s, assim que você confirmar neste computador em Mudar agora. Seus dispositivos que aprovam também vão junto. Escolhas salvas começam vazias lá.</string>
     <string name="settingsDevicesMoveSecretsGoApproversHere">Seus Segredos vão junto, selados com o próprio cadeado de %1$s, assim que você confirmar neste computador em Mudar agora. Seus dispositivos que aprovam vão junto, e este computador passa a ser um deles. Escolhas salvas começam vazias lá.</string>
+    <string name="settingsDevicesMoveSecretsGoApproversHereView">Seus Segredos vão junto, selados com o próprio cadeado de %1$s, assim que você confirmar aqui em Mudar agora. Seus dispositivos que aprovam vão junto, e este computador passa a ser um deles. Escolhas salvas começam vazias lá.</string>
+    <string name="settingsDevicesMoveSecretsGoApproversView">Seus Segredos vão junto, selados com o próprio cadeado de %1$s, assim que você confirmar aqui em Mudar agora. Seus dispositivos que aprovam também vão junto. Escolhas salvas começam vazias lá.</string>
     <string name="settingsDevicesMoveSecretsGoOwn">Seus Segredos vão junto, selados com o próprio cadeado de %1$s, assim que você confirmar neste computador em Mudar agora. %1$s tem Segredos próprios, então seu imediato lá pergunta quais usar.</string>
+    <string name="settingsDevicesMoveSecretsGoOwnView">Seus Segredos vão junto, selados com o próprio cadeado de %1$s, assim que você confirmar aqui em Mudar agora. %1$s tem Segredos próprios, então seu imediato lá pergunta quais usar.</string>
+    <string name="settingsDevicesMoveSecretsNoApprover">Esta janela não pode aprovar a transferência. Seus Segredos ficam neste computador. Adicione-os de novo em %1$s após a mudança.</string>
+    <string name="settingsDevicesMoveSecretsNotSigned">A transferência de Segredos não foi confirmada. Seu imediato fica neste computador. Pressione Mudar agora para tentar de novo.</string>
     <string name="settingsDevicesMoveSecretsRefused">Você não confirmou neste computador, então seu imediato fica aqui. Pressione Mudar agora para tentar de novo.</string>
     <string name="settingsDevicesMoveSecretsStayClosed">Seus Segredos ficam neste computador porque não estão abertos aqui. Abra Segredos neste computador antes de tocar em Mudar agora, e eles vão junto.</string>
     <string name="settingsDevicesMoveSecretsStayNoConfirm">Seus Segredos ficam neste computador porque ele não tem como confirmar que é você. Adicione-os de novo em %1$s depois da mudança.</string>
     <string name="settingsDevicesMoveSecretsStayNoLock">Seus Segredos ficam neste computador: %1$s não tem um chaveiro para guardá-los. Adicione-os de novo em %1$s depois da mudança.</string>
     <string name="settingsDevicesMoveSecretsStayOlder">Seus Segredos ficam neste computador: %1$s roda um Infinitary mais antigo que não consegue recebê-los. Atualize-o lá antes da mudança, ou adicione-os de novo em %1$s depois.</string>
+    <string name="settingsDevicesMoveStartAgainOn">Iniciar meu imediato de novo em %1$s</string>
     <string name="settingsDevicesMoveStartAtLogin">Iniciar o imediato ao fazer login em %1$s</string>
     <string name="settingsDevicesMoveStartHere">Iniciar meu imediato aqui de novo</string>
     <string name="settingsDevicesMoveStartHereConfirm">Iniciar aqui</string>
     <string name="settingsDevicesMoveStartHereSure">Se %1$s voltar, ele também pode executar seu imediato. Seus dispositivos ficam com este computador e recusam %1$s.</string>
+    <string name="settingsDevicesMoveStartOn">Iniciar em %1$s</string>
     <string name="settingsDevicesMoveStartedSecretsStay">Mudando seu imediato para %1$s. Não foi possível selar seus Segredos para %1$s, então eles ficam neste computador.</string>
     <string name="settingsDevicesMoveSwitchesOn">Assim que seu imediato rodar lá, %1$s pode controlá-lo e executá-lo.</string>
     <string name="settingsDevicesMoveTo">Mudar para %1$s</string>
@@ -7054,6 +7081,7 @@
     <string name="settingsIntegrationsTitle">Integrações</string>
     <string name="settingsIntegrationsUnreachable">não foi possível contatar</string>
     <string name="settingsIntegrationsUseOnUnread">Não foi possível ler. Escolha de novo</string>
+    <string name="settingsKeepHomeBoth">Tanto %1$s quanto %2$s dizem que executam seu imediato com o mesmo número.</string>
     <string name="settingsKeepHomeFailed">Seu imediato não conseguiu manter um. Tente de novo.</string>
     <string name="settingsKeepHomeHere">Manter este</string>
     <string name="settingsKeepHomeLabel">Dois imediatos</string>

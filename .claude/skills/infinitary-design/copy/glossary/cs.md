@@ -117,6 +117,7 @@ A count, a price or a version a person types keeps the form the app reads, such 
 | early run (a held batch's checks run with its fix before the fix is approved) | předběžný běh | |
 | End access (on a secret's row) | Ukončit přístup | Ends what Allow for this task allowed. |
 | End call / Mute / Unmute (a call's buttons) | Ukončit hovor / Ztlumit / Zrušit ztlumení | The app's own words; "zavěsit" for hanging up in prose. |
+| end-to-end encrypted (a phone's card notifications) | koncově šifrovaná (upozornění) | The ask after joining says only that phone can read them; say what it means, never "zapečetěná". |
 | endpoint | koncový bod | |
 | estimated (Usage) | odhad | "odhadem 12 $". |
 | event (an automation waits for) | událost | |

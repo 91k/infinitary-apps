@@ -2022,6 +2022,17 @@
         <item quantity="many">%1$s wcześniejszych wierszy nie jest pokazanych.</item>
         <item quantity="other">%1$s wcześniejszego wiersza nie jest pokazane.</item>
     </plurals>
+    <string name="crewmateEffortAskedCaptain">na twoją prośbę rozumowanie zmieni się na %1$s, gdy skończy się jego tura</string>
+    <string name="crewmateEffortAskedFirstmate">na prośbę twojego pierwszego oficera rozumowanie zmieni się na %1$s, gdy skończy się jego tura</string>
+    <string name="crewmateEffortChangedCaptain">rozumowanie zmienione przez ciebie z %1$s na %2$s</string>
+    <string name="crewmateEffortChangedFirstmate">rozumowanie zmienione przez twojego pierwszego oficera z %1$s na %2$s</string>
+    <string name="crewmateEffortChangedToCaptain">rozumowanie zmienione przez ciebie na %1$s</string>
+    <string name="crewmateEffortChangedToFirstmate">rozumowanie zmienione przez twojego pierwszego oficera na %1$s</string>
+    <string name="crewmateEffortKeptCaptain">rozumowanie %1$s zostawione przez ciebie; zmiana na %2$s zakończona</string>
+    <string name="crewmateEffortKeptCurrentCaptain">obecne rozumowanie zostawione przez ciebie; zmiana na %1$s zakończona</string>
+    <string name="crewmateEffortKeptCurrentFirstmate">obecne rozumowanie zostawione przez twojego pierwszego oficera; zmiana na %1$s zakończona</string>
+    <string name="crewmateEffortKeptFirstmate">rozumowanie %1$s zostawione przez twojego pierwszego oficera; zmiana na %2$s zakończona</string>
+    <string name="crewmateEffortReopenFailed">zmiana rozumowania nie mogła go ponownie otworzyć: %1$s</string>
     <string name="crewmateEmpty">Nie ma jeszcze wierszy rozmowy do pokazania.</string>
     <string name="crewmateFailed">Jego tura się nie powiodła:</string>
     <string name="crewmateField">Wiadomość do członka załogi</string>
@@ -4045,7 +4056,7 @@
     <string name="phoneAddressCopyKeyInstead">Możesz też skopiować klucz tego telefonu na swoje konto na tym komputerze i spróbować ponownie.</string>
     <string name="phoneAddressKeyRefused">Komputer %1$s nie przyjął klucza tego telefonu i nie przyjmuje hasła. Dodaj ten klucz do autoryzowanych kluczy swojego konta na tym komputerze i spróbuj ponownie.</string>
     <string name="phoneAddressKeyRefusedPassword">Komputer %1$s nie przyjął jeszcze klucza tego telefonu. Wpisz raz swoje hasło do tego komputera, a Infinitary doda tam klucz. Hasło nie jest nigdzie zachowywane.</string>
-    <string name="phoneAddressLooking">Szukanie w tej sieci komputerów z włączonym „Zdalnym logowaniem”…</string>
+    <string name="phoneAddressLooking">Szukanie w tej sieci komputerów, które przyjmują logowanie przez SSH…</string>
     <string name="phoneAddressLookingFailed">Nie udało się poszukać komputerów w tej sieci. Nadal możesz wpisać adres.</string>
     <string name="phoneAddressLookingNotAllowed">iOS nie pozwolił Infinitary szukać komputerów w tej sieci. Zezwól Infinitary na dostęp do sieci lokalnej w Ustawieniach. Nadal możesz wpisać adres.</string>
     <string name="phoneAddressNoNetwork">Ten telefon nie jest w sieci, w której może szukać. Nadal możesz wpisać adres.</string>
@@ -4071,7 +4082,7 @@
     <string name="phoneAddressTrustLine">Ten telefon nie logował się dotąd na komputerze %1$s. Odcisk klucza tego komputera:</string>
     <string name="phoneAddressTrustNamed">Zaufaj komputerowi %1$s</string>
     <string name="phoneAddressTrustWarning">Kontynuuj tylko we własnej sieci lub z własnym komputerem. Ten telefon pyta raz i przerywa, jeśli odcisk klucza kiedykolwiek się zmieni.</string>
-    <string name="phoneAddressTypingHelp">Wpisz swoje konto i swój komputer tak, jak przy logowaniu się na nim. Na Macu w ustawieniach Udostępnianie musi być włączone „Zdalne logowanie”, a w systemie Linux – SSH.</string>
+    <string name="phoneAddressTypingHelp">Wpisz swoje konto i swój komputer tak, jak przy logowaniu się na nim. Na Macu włącz „Zdalne logowanie” w ustawieniach Udostępniania, a w systemie Linux – serwer SSH.</string>
     <string name="phoneAppHideKeyboard">Ukryj klawiaturę</string>
     <string name="phoneAppYourComputer">Twój komputer</string>
     <string name="phoneApprovalChanged">Zatwierdzanie sekretów zapisane na tym telefonie zmieniło się, więc niczego nie zastąpiono.</string>
@@ -4278,7 +4289,7 @@
     <string name="phoneHomeUpdateStillAvailable">Wersja %1$s jest nadal dostępna.</string>
     <string name="phoneIdentityNotKept">Nie udało się odczytać ani zachować tożsamości tego telefonu. Odblokuj telefon i spróbuj ponownie.</string>
     <string name="phoneIdentityUnreadable">Nie udało się odczytać tożsamości tego telefonu.</string>
-    <string name="phoneJoinAddressLine">Komputer z włączonym „Zdalnym logowaniem”, w postaci kun@studio.</string>
+    <string name="phoneJoinAddressLine">Mac lub komputer z systemem Linux, na który logujesz się przez SSH.</string>
     <string name="phoneJoinAddressTitle">Połącz się przez adres</string>
     <string name="phoneJoinAgain">Połącz ponownie</string>
     <string name="phoneJoinCameraFailed">Nie udało się otworzyć aparatu. Wklej link.</string>
@@ -4313,7 +4324,7 @@
     <string name="phoneJoinUnavailable">Twój komputer jest poza zasięgiem. Sprawdź, czy Infinitary jest otwarte i czy oba urządzenia są w tej samej sieci.</string>
     <string name="phoneJoinUnconfirmed">Nie udało się potwierdzić zmiany. Sprawdź swój komputer, zanim wyślesz ją ponownie.</string>
     <string name="phoneJoinUnfinished">Ten telefon nie mógł dokończyć łączenia. Spróbuj ponownie z nowym linkiem z Urządzeń na swoim komputerze.</string>
-    <string name="phoneJoinWelcomeLine">Twój pierwszy oficer mieszka na twoim Macu. Połącz się z nim, aby czytać tu swoje karty i Aktywność.</string>
+    <string name="phoneJoinWelcomeLine">Twój pierwszy oficer mieszka na twoim komputerze. Połącz się z nim, aby czytać tu swoje karty i Aktywność.</string>
     <string name="phoneJoinWelcomeTitle">Witaj na pokładzie Infinitary</string>
     <string name="phoneJoinWrongComputer">To nie jest komputer, który wskazuje twój link. Niczego nie wysłano.</string>
     <string name="phoneJoinYourComputer">twój komputer</string>
@@ -4354,9 +4365,9 @@
     <string name="phoneNoticeNewCard">Nowa karta</string>
     <string name="phoneNoticeOpenHint">Otwiera kartę</string>
     <string name="phoneNoticeReply">Odpowiedz</string>
-    <string name="phonePairLinkSpent">Ten link już nie działa. Utwórz nowy w Urządzeniach na swoim Macu.</string>
-    <string name="phonePairRefused">Twój Mac nie mógł dodać tego telefonu. Utwórz nowy link w Urządzeniach i spróbuj ponownie.</string>
-    <string name="phonePairUpdateMac">Zaktualizuj Infinitary na swoim Macu, zanim połączysz z nim ten telefon.</string>
+    <string name="phonePairLinkSpent">Ten link już nie działa. Utwórz nowy w Urządzeniach na swoim komputerze.</string>
+    <string name="phonePairRefused">Twój komputer nie mógł dodać tego telefonu. Utwórz nowy link w Urządzeniach i spróbuj ponownie.</string>
+    <string name="phonePairUpdateComputer">Zaktualizuj Infinitary na swoim komputerze, zanim połączysz z nim ten telefon.</string>
     <string name="phonePanelFileMismatch">Plik, który dotarł, nie zgadza się z tym, co zachował ten panel. Spróbuj ponownie.</string>
     <string name="phonePanelFileWaiting">Czekam na komputer %1$s</string>
     <string name="phonePanelIntegrity">Jeden z jego plików nie zgadzał się z tym, co według komputera powinien zawierać, więc nie został uruchomiony.</string>
@@ -4367,11 +4378,11 @@
     <string name="phonePanelWebTooLarge">Panel jest za duży.</string>
     <string name="phonePromptCamera">Infinitary skanuje kod, który otwierasz w Urządzeniach na swoim komputerze, aby ten telefon mógł się z nim połączyć, oraz robi zdjęcia, które dodajesz do odpowiedzi.</string>
     <string name="phonePromptFaceId">Infinitary prosi o Face ID przed każdym użyciem twoich sekretów, na które zezwalasz z tego urządzenia.</string>
-    <string name="phonePromptLocalNetwork">Infinitary znajduje twój komputer i czyta jego karty i Aktywność w twojej sieci, a gdy łączysz się przez adres, pokazuje listę komputerów z włączonym „Zdalnym logowaniem”.</string>
+    <string name="phonePromptLocalNetwork">Infinitary znajduje twój komputer i czyta jego karty i Aktywność w twojej sieci, a gdy łączysz się przez adres, pokazuje listę komputerów, które przyjmują logowanie przez SSH.</string>
     <string name="phonePromptMicrophone">Podczas połączenia z twoim pierwszym oficerem Infinitary wysyła to, co mówisz, na twój komputer, a stamtąd do wybranego przez ciebie modelu głosu na żywo.</string>
     <string name="phonePromptPhotosAdd">Infinitary zapisuje obraz lub wideo z pliku karty w twoich zdjęciach, gdy tak zdecydujesz.</string>
-    <string name="phonePushAskLine">Komputer %1$s pieczętuje każdą nową kartę i odpowiedź wyłącznie dla tego urządzenia (%2$s). Przekaźnik Infinitary przekazuje je do Apple i nie może ich odczytać.</string>
-    <string name="phonePushAskLineGoogle">Komputer %1$s pieczętuje każdą nową kartę i odpowiedź wyłącznie dla tego urządzenia (%2$s). Przekaźnik Infinitary przekazuje je do Google i nie może ich odczytać.</string>
+    <string name="phonePushAskLine">Komputer %1$s wysyła na to urządzenie (%2$s) powiadomienie o każdej nowej karcie i odpowiedzi. Są szyfrowane end-to-end, więc odczytać je może tylko to urządzenie. Infinitary Labs i Apple widzą, że powiadomienie przyszło, ale nigdy, co zawiera.</string>
+    <string name="phonePushAskLineGoogle">Komputer %1$s wysyła na ten telefon powiadomienie o każdej nowej karcie i odpowiedzi. Są szyfrowane end-to-end, więc odczytać je może tylko ten telefon. Infinitary Labs i Google widzą, że powiadomienie przyszło, ale nigdy, co zawiera.</string>
     <string name="phonePushAskTitle">Otrzymywać powiadomienie o każdej karcie?</string>
     <string name="phonePushCardReady">Karta jest gotowa</string>
     <string name="phonePushChannel">Karty</string>
@@ -4852,13 +4863,13 @@
         <item quantity="many">%1$s zadań jest w toku.</item>
         <item quantity="other">%1$s zadania jest w toku.</item>
     </plurals>
-    <string name="phoneSshJoinAddressInvalid">Wpisz adres jako swoje konto i swój komputer, na przykład kun@studio.</string>
+    <string name="phoneSshJoinAddressInvalid">Wpisz adres jako swoje konto i swój komputer, na przykład you@desktop.</string>
     <string name="phoneSshJoinComputerTooOld">Infinitary na komputerze %1$s wymaga aktualizacji, zanim ten telefon połączy się z nim po adresie.</string>
     <string name="phoneSshJoinFailed">Nie udało się zalogować na komputerze %1$s. Spróbuj ponownie.</string>
     <string name="phoneSshJoinHostChanged">Odcisk klucza komputera %1$s zmienił się, odkąd ten telefon mu zaufał. Nic nie wysłano. Jeśli to nie twoja zmiana, pod tym adresem może odpowiadać ktoś inny.</string>
     <string name="phoneSshJoinKeyRefused">Komputer %1$s nie przyjął klucza tego telefonu.</string>
     <string name="phoneSshJoinKeyRefusedNoPassword">Komputer %1$s nie przyjął klucza tego telefonu i nie przyjmuje haseł. Skopiuj klucz tego telefonu na swoje konto na tym komputerze, a potem spróbuj ponownie.</string>
-    <string name="phoneSshJoinLoginOff">Komputer %1$s odpowiedział, ale nie pozwala na logowanie. Włącz „Zdalne logowanie” w ustawieniach Udostępniania na Macu albo serwer SSH w systemie Linux.</string>
+    <string name="phoneSshJoinLoginOff">Komputer %1$s odpowiedział, ale nie pozwala na logowanie. Na Macu włącz „Zdalne logowanie” w ustawieniach Udostępniania, a w systemie Linux – serwer SSH.</string>
     <string name="phoneSshJoinNoCurl">Komputer %1$s potrzebuje programu curl, aby ten telefon mógł się z nim połączyć. Zainstaluj tam curl, a potem spróbuj ponownie.</string>
     <string name="phoneSshJoinNoLink">Infinitary na komputerze %1$s nie mogło utworzyć łącza. Otwórz tam Urządzenia, aby zobaczyć dlaczego.</string>
     <string name="phoneSshJoinNotOpen">Infinitary nie jest otwarte na komputerze %1$s. Otwórz je tam, a potem spróbuj ponownie.</string>
@@ -5377,6 +5388,12 @@
     <string name="recordDropCancel">Anuluj</string>
     <string name="recordDropReviewStale">To zadanie się zmieniło. Przejrzyj je ponownie, zanim je porzucisz.</string>
     <string name="recordDropTask">Porzuć zadanie</string>
+    <string name="recordEffortKeep">Zostaw %1$s</string>
+    <string name="recordEffortKeepCurrent">Zostaw obecne rozumowanie</string>
+    <string name="recordEffortNow">Zmień teraz</string>
+    <string name="recordEffortRunning">Trwa zmiana rozumowania na %1$s. Praca będzie kontynuowana od miejsca, w którym zatrzymała się ostatnia tura.</string>
+    <string name="recordEffortWaiting">Zmiana rozumowania na %2$s nastąpi po zakończeniu tej tury. Do tego czasu działa na poziomie %1$s.</string>
+    <string name="recordEffortWaitingUnknown">Zmiana rozumowania na %1$s nastąpi po zakończeniu tej tury.</string>
     <string name="recordFactBranch">Gałąź</string>
     <string name="recordFactCare">Staranność</string>
     <string name="recordFactComputerChoice">Wybór komputera</string>
@@ -6485,6 +6502,7 @@
     <string name="settingsDevicesAbilityFixedSameComputer">To drugie Infinitary na komputerze pierwszego oficera, który już przyjmuje pracę.</string>
     <string name="settingsDevicesAbilityFixedSettling">Poczekaj, aż skończy się jego aktualizacja albo ponowne łączenie z nim.</string>
     <string name="settingsDevicesAbilityKeepOn">Zostaw włączone</string>
+    <string name="settingsDevicesAbilityMoveTo">Włącz, aby przenieść twojego pierwszego oficera na komputer %1$s. Działa tylko na jednym komputerze.</string>
     <string name="settingsDevicesAbilityRun">Może uruchamiać twojego pierwszego oficera</string>
     <string name="settingsDevicesAbilityRunHereLine">Przechowuje dziennik twojego pierwszego oficera.</string>
     <string name="settingsDevicesAbilityRunLine">Przechowuje aktualną kopię twojego pierwszego oficera, więc może przejąć pracę, gdy komputer, na którym on działa, jest poza zasięgiem.</string>
@@ -6493,6 +6511,7 @@
     <string name="settingsDevicesAbilityRunsHereLine">Twój pierwszy oficer działa tutaj. Działa tylko na jednym komputerze.</string>
     <string name="settingsDevicesAbilityRunsLine">Włącz, aby przenieść tu twojego pierwszego oficera. Działa tylko na jednym komputerze.</string>
     <string name="settingsDevicesAbilityRunsNamed">Urządzenie %1$s uruchamia twojego pierwszego oficera</string>
+    <string name="settingsDevicesAbilityRunsOn">Twój pierwszy oficer działa na komputerze %1$s. Działa tylko na jednym komputerze.</string>
     <string name="settingsDevicesAbilityTurnOff">Wyłącz</string>
     <string name="settingsDevicesAbilityUnreadable">Nie można teraz odczytać, co wolno każdemu komputerowi, więc nic się nie zmieniło.</string>
     <string name="settingsDevicesAbilityWork">Może przyjmować pracę</string>
@@ -6637,6 +6656,7 @@
     <string name="settingsDevicesMoveCancel">Anuluj przeniesienie</string>
     <string name="settingsDevicesMoveChecking">Sprawdzanie komputera %1$s…</string>
     <string name="settingsDevicesMoveCouldNot">Nie udało się sprawdzić komputera %1$s. Spróbuj ponownie za chwilę.</string>
+    <string name="settingsDevicesMoveFrom">Twój pierwszy oficer działa na komputerze %1$s. Na który komputer najpierw go przenieść?</string>
     <string name="settingsDevicesMoveHereNamed">Przenieś swojego pierwszego oficera na komputer %1$s</string>
     <string name="settingsDevicesMoveKeepWaiting">Czekaj dalej</string>
     <string name="settingsDevicesMoveLeavesBoth">Na tym komputerze pozostają włączone „Może sterować twoim pierwszym oficerem” i „Może uruchamiać twojego pierwszego oficera”, a on sam nadal przyjmuje pracę.</string>
@@ -6652,16 +6672,23 @@
     <string name="settingsDevicesMoveSay">Twój pierwszy oficer pracuje dalej, gdy jego dziennik jest przenoszony, robi pauzę na ostatnią kopię, a potem zacznie działać na komputerze %1$s. Twoje pozostałe urządzenia podążą za nim same.</string>
     <string name="settingsDevicesMoveSecretsGoApprovers">Twoje Sekrety przeniosą się razem z nim, zapieczętowane własnym zamkiem komputera %1$s, gdy potwierdzisz to na tym komputerze po kliknięciu „Przenieś teraz”. Przeniosą się też twoje urządzenia zatwierdzające. Zapisane wybory zaczną tam od zera.</string>
     <string name="settingsDevicesMoveSecretsGoApproversHere">Twoje Sekrety przeniosą się razem z nim, zapieczętowane własnym zamkiem komputera %1$s, gdy potwierdzisz to na tym komputerze po kliknięciu „Przenieś teraz”. Przeniosą się też twoje urządzenia zatwierdzające, a ten komputer stanie się jednym z nich. Zapisane wybory zaczną tam od zera.</string>
+    <string name="settingsDevicesMoveSecretsGoApproversHereView">Twoje Sekrety przeniosą się razem z nim, zapieczętowane własnym zamkiem komputera %1$s, gdy potwierdzisz to tutaj po kliknięciu „Przenieś teraz”. Przeniosą się też twoje urządzenia zatwierdzające, a ten komputer stanie się jednym z nich. Zapisane wybory zaczną tam od zera.</string>
+    <string name="settingsDevicesMoveSecretsGoApproversView">Twoje Sekrety przeniosą się razem z nim, zapieczętowane własnym zamkiem komputera %1$s, gdy potwierdzisz to tutaj po kliknięciu „Przenieś teraz”. Przeniosą się też twoje urządzenia zatwierdzające. Zapisane wybory zaczną tam od zera.</string>
     <string name="settingsDevicesMoveSecretsGoOwn">Twoje Sekrety przeniosą się razem z nim, zapieczętowane własnym zamkiem komputera %1$s, gdy potwierdzisz to na tym komputerze po kliknięciu „Przenieś teraz”. Komputer %1$s ma też własne Sekrety, więc twój pierwszy oficer będzie tam pytać, których użyć.</string>
+    <string name="settingsDevicesMoveSecretsGoOwnView">Twoje Sekrety przeniosą się razem z nim, zapieczętowane własnym zamkiem komputera %1$s, gdy potwierdzisz to tutaj po kliknięciu „Przenieś teraz”. Komputer %1$s ma też własne Sekrety, więc twój pierwszy oficer będzie tam pytać, których użyć.</string>
+    <string name="settingsDevicesMoveSecretsNoApprover">W tym oknie nie można zatwierdzić przeniesienia. Twoje Sekrety zostają na tym komputerze. Po przeniesieniu dodaj je ponownie na komputerze %1$s.</string>
+    <string name="settingsDevicesMoveSecretsNotSigned">Nie potwierdzono przeniesienia Sekretów. Twój pierwszy oficer zostaje na tym komputerze. Kliknij „Przenieś teraz”, aby spróbować ponownie.</string>
     <string name="settingsDevicesMoveSecretsRefused">Nie potwierdzono na tym komputerze, więc twój pierwszy oficer zostaje tutaj. Kliknij „Przenieś teraz”, aby spróbować ponownie.</string>
     <string name="settingsDevicesMoveSecretsStayClosed">Twoje Sekrety zostają na tym komputerze, bo nie są tu otwarte. Otwórz Sekrety na tym komputerze, zanim klikniesz „Przenieś teraz”, a przeniosą się razem z nim.</string>
     <string name="settingsDevicesMoveSecretsStayNoConfirm">Twoje Sekrety zostają na tym komputerze, bo nie ma on jak potwierdzić, że to ty. Po przeniesieniu dodaj je ponownie na komputerze %1$s.</string>
     <string name="settingsDevicesMoveSecretsStayNoLock">Twoje Sekrety zostają na tym komputerze: komputer %1$s nie ma pęku kluczy, który mógłby je przechować. Po przeniesieniu dodaj je ponownie na komputerze %1$s.</string>
     <string name="settingsDevicesMoveSecretsStayOlder">Twoje Sekrety zostają na tym komputerze: na komputerze %1$s działa starsza wersja Infinitary, która nie może ich przyjąć. Zaktualizuj ją tam przed przeniesieniem albo dodaj Sekrety ponownie na komputerze %1$s po przeniesieniu.</string>
+    <string name="settingsDevicesMoveStartAgainOn">Uruchom mojego pierwszego oficera ponownie na komputerze %1$s</string>
     <string name="settingsDevicesMoveStartAtLogin">Uruchamiaj pierwszego oficera przy logowaniu na komputerze %1$s</string>
     <string name="settingsDevicesMoveStartHere">Uruchom mojego pierwszego oficera znów tutaj</string>
     <string name="settingsDevicesMoveStartHereConfirm">Uruchom tutaj</string>
     <string name="settingsDevicesMoveStartHereSure">Jeśli komputer %1$s wróci, on też może uruchomić twojego pierwszego oficera. Twoje urządzenia zostaną przy tym komputerze i odmówią komputerowi %1$s.</string>
+    <string name="settingsDevicesMoveStartOn">Uruchom na komputerze %1$s</string>
     <string name="settingsDevicesMoveStartedSecretsStay">Trwa przenoszenie twojego pierwszego oficera na komputer %1$s. Twoich Sekretów nie udało się zapieczętować dla komputera %1$s, więc zostają na tym komputerze.</string>
     <string name="settingsDevicesMoveSwitchesOn">Gdy twój pierwszy oficer zacznie tam działać, komputer %1$s będzie mógł nim sterować i go uruchamiać.</string>
     <string name="settingsDevicesMoveTo">Przenieś na komputer %1$s</string>
@@ -7291,6 +7318,7 @@
     <string name="settingsIntegrationsTitle">Integracje</string>
     <string name="settingsIntegrationsUnreachable">poza zasięgiem</string>
     <string name="settingsIntegrationsUseOnUnread">Nie udało się odczytać. Wybierz ponownie</string>
+    <string name="settingsKeepHomeBoth">Komputery %1$s i %2$s zgłaszają, że działa na nich twój pierwszy oficer z tym samym numerem.</string>
     <string name="settingsKeepHomeFailed">Twojemu pierwszemu oficerowi nie udało się zostawić jednego z nich. Spróbuj ponownie.</string>
     <string name="settingsKeepHomeHere">Zostaw ten</string>
     <string name="settingsKeepHomeLabel">Dwóch pierwszych oficerów</string>

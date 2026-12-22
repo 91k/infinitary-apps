@@ -1788,6 +1788,17 @@
     <plurals name="crewmateEarlier">
         <item quantity="other">これより前の%1$s行は表示されていません。</item>
     </plurals>
+    <string name="crewmateEffortAskedCaptain">あなたがターン終了後に推論を %1$s に変えるよう頼みました</string>
+    <string name="crewmateEffortAskedFirstmate">一等航海士がターン終了後に推論を %1$s に変えるよう頼みました</string>
+    <string name="crewmateEffortChangedCaptain">あなたが推論を %1$s から %2$s に変えました</string>
+    <string name="crewmateEffortChangedFirstmate">一等航海士が推論を %1$s から %2$s に変えました</string>
+    <string name="crewmateEffortChangedToCaptain">あなたが推論を %1$s に変えました</string>
+    <string name="crewmateEffortChangedToFirstmate">一等航海士が推論を %1$s に変えました</string>
+    <string name="crewmateEffortKeptCaptain">あなたが推論を %1$s のままにしました。%2$s への変更は終わりました</string>
+    <string name="crewmateEffortKeptCurrentCaptain">あなたが今の推論のままにしました。%1$s への変更は終わりました</string>
+    <string name="crewmateEffortKeptCurrentFirstmate">一等航海士が今の推論のままにしました。%1$s への変更は終わりました</string>
+    <string name="crewmateEffortKeptFirstmate">一等航海士が推論を %1$s のままにしました。%2$s への変更は終わりました</string>
+    <string name="crewmateEffortReopenFailed">推論の変更で再び開けませんでした: %1$s</string>
     <string name="crewmateEmpty">表示できる会話の行はまだありません。</string>
     <string name="crewmateFailed">ターンが失敗しました：</string>
     <string name="crewmateField">乗組員へのメッセージ</string>
@@ -3658,7 +3669,7 @@
     <string name="phoneAddressCopyKeyInstead">または、このスマートフォンのキーをそこでのアカウントにコピーしてから、もう一度お試しください。</string>
     <string name="phoneAddressKeyRefused">%1$s はこのスマートフォンのキーを受け入れず、パスワードも使えません。このキーをそこでのアカウントの承認済みキーに追加してから、もう一度お試しください。</string>
     <string name="phoneAddressKeyRefusedPassword">%1$s はまだこのスマートフォンのキーを受け入れていません。そこでのパスワードを一度入力すると、Infinitary がキーを登録します。パスワードは一切保存しません。</string>
-    <string name="phoneAddressLooking">このネットワーク上でリモートログインがオンのコンピューターを探しています…</string>
+    <string name="phoneAddressLooking">このネットワーク上で SSH のサインインを受け付けるコンピューターを探しています…</string>
     <string name="phoneAddressLookingFailed">このネットワーク上でコンピューターを探せませんでした。アドレスを入力することもできます。</string>
     <string name="phoneAddressLookingNotAllowed">iOS が、このネットワーク上でコンピューターを探すことを Infinitary に許可していません。「設定」で Infinitary の「ローカルネットワーク」を許可してください。アドレスを入力することもできます。</string>
     <string name="phoneAddressNoNetwork">このスマートフォンは検索できるネットワークに接続していません。アドレスを入力することもできます。</string>
@@ -3681,7 +3692,7 @@
     <string name="phoneAddressTrustLine">このスマートフォンは以前に %1$s にサインインしたことがありません。フィンガープリントは次のとおりです：</string>
     <string name="phoneAddressTrustNamed">%1$s を信頼</string>
     <string name="phoneAddressTrustWarning">続行するのは、自分のネットワーク上か自分のコンピューターの場合だけにしてください。このスマートフォンが確認するのは一度だけで、フィンガープリントが変わった場合は停止します。</string>
-    <string name="phoneAddressTypingHelp">サインインするときと同じように、アカウントとコンピューターを入力してください。Mac の「共有」設定で「リモートログイン」を、Linux では SSH をオンにしておく必要があります。</string>
+    <string name="phoneAddressTypingHelp">サインインするときと同じように、アカウントとコンピューターを入力してください。Mac では「共有」設定で「リモートログイン」を、Linux では SSH サーバーをオンにしてください。</string>
     <string name="phoneAppHideKeyboard">キーボードを隠す</string>
     <string name="phoneAppYourComputer">コンピューター</string>
     <string name="phoneApprovalChanged">このスマートフォンに保存されたシークレットの承認が変更されたため、何も置き換えられていません。</string>
@@ -3876,7 +3887,7 @@
     <string name="phoneHomeUpdateStillAvailable">バージョン %1$s は引き続き利用できます。</string>
     <string name="phoneIdentityNotKept">このスマートフォンの識別情報を読み込むか保存することができませんでした。スマートフォンのロックを解除して、もう一度お試しください。</string>
     <string name="phoneIdentityUnreadable">このスマートフォンの識別情報を読み込めませんでした。</string>
-    <string name="phoneJoinAddressLine">リモートログインがオンのコンピューター（例：kun@studio）。</string>
+    <string name="phoneJoinAddressLine">SSH でサインインする Mac または Linux のコンピューター。</string>
     <string name="phoneJoinAddressTitle">アドレスで接続</string>
     <string name="phoneJoinAgain">もう一度接続</string>
     <string name="phoneJoinCameraFailed">カメラを開けませんでした。代わりにリンクを貼り付けてください。</string>
@@ -3911,7 +3922,7 @@
     <string name="phoneJoinUnavailable">コンピューターと連絡がつきません。Infinitary が開いていて、両方のデバイスが同じネットワークにあることを確認してください。</string>
     <string name="phoneJoinUnconfirmed">変更を確認できませんでした。もう一度送信する前に、コンピューターを確認してください。</string>
     <string name="phoneJoinUnfinished">このスマートフォンは接続を完了できませんでした。コンピューターの「デバイス」から新しいリンクを使って、もう一度お試しください。</string>
-    <string name="phoneJoinWelcomeLine">一等航海士は Mac にいます。接続すると、カードとアクティビティをここで確認できます。</string>
+    <string name="phoneJoinWelcomeLine">一等航海士はあなたのコンピューターにいます。接続すると、カードとアクティビティをここで確認できます。</string>
     <string name="phoneJoinWelcomeTitle">Infinitary へようこそ</string>
     <string name="phoneJoinWrongComputer">これはリンクが示すコンピューターではありません。何も送信されていません。</string>
     <string name="phoneJoinYourComputer">コンピューター</string>
@@ -3949,9 +3960,9 @@
     <string name="phoneNoticeNewCard">新しいカード</string>
     <string name="phoneNoticeOpenHint">カードを開きます</string>
     <string name="phoneNoticeReply">返信</string>
-    <string name="phonePairLinkSpent">このリンクはもう使えません。Mac の「デバイス」で新しいリンクを作成してください。</string>
-    <string name="phonePairRefused">Mac はこのスマートフォンを追加できませんでした。「デバイス」で新しいリンクを作成して、もう一度お試しください。</string>
-    <string name="phonePairUpdateMac">このスマートフォンを接続する前に、Mac の Infinitary をアップデートしてください。</string>
+    <string name="phonePairLinkSpent">このリンクはもう使えません。コンピューターの「デバイス」で新しいリンクを作成してください。</string>
+    <string name="phonePairRefused">コンピューターはこのスマートフォンを追加できませんでした。「デバイス」で新しいリンクを作成して、もう一度お試しください。</string>
+    <string name="phonePairUpdateComputer">このスマートフォンを接続する前に、コンピューターの Infinitary をアップデートしてください。</string>
     <string name="phonePanelFileMismatch">届いたファイルがこのパネルの保存したものと一致しません。もう一度試してください。</string>
     <string name="phonePanelFileWaiting">%1$s を待っています</string>
     <string name="phonePanelIntegrity">ファイルの1つがコンピューターの示した内容と一致しなかったため、実行しませんでした。</string>
@@ -3962,11 +3973,11 @@
     <string name="phonePanelWebTooLarge">パネルが大きすぎます。</string>
     <string name="phonePromptCamera">Infinitary は、このスマートフォンをコンピューターに接続するために、コンピューターの「デバイス」で開いたコードを読み取ります。また、返信に添付する写真を撮影します。</string>
     <string name="phonePromptFaceId">Infinitary は、このデバイスから許可するシークレットの使用のたびに Face ID を求めます。</string>
-    <string name="phonePromptLocalNetwork">Infinitary は、ネットワーク上でコンピューターを見つけてそのカードとアクティビティを読み込みます。また、アドレスで接続するときに、リモートログインがオンのコンピューターをここに一覧表示します。</string>
+    <string name="phonePromptLocalNetwork">Infinitary は、ネットワーク上でコンピューターを見つけてそのカードとアクティビティを読み込みます。また、アドレスで接続するときに、SSH のサインインを受け付けるコンピューターをここに一覧表示します。</string>
     <string name="phonePromptMicrophone">一等航海士との通話中、Infinitary はあなたが話した内容をコンピュータに送り、そこからあなたが選んだライブ音声モデルに送ります。</string>
     <string name="phonePromptPhotosAdd">カードのファイルの画像やビデオを、選んだときに Infinitary が写真に保存します。</string>
-    <string name="phonePushAskLine">%1$s は新しいカードと返信をこの %2$s だけのために封じます。Infinitary の中継サーバーはそれを Apple に渡すだけで、読むことはできません。</string>
-    <string name="phonePushAskLineGoogle">%1$s は新しいカードと返信をこの %2$s だけのために封じます。Infinitary の中継サーバーはそれを Google に渡すだけで、読むことはできません。</string>
+    <string name="phonePushAskLine">%1$s は、新しいカードと返信のたびにこの %2$s へ通知を送ります。通知はエンドツーエンドで暗号化されるため、読めるのはこの %2$s だけです。Infinitary Labs と Apple にわかるのは通知が届いたことだけで、内容はわかりません。</string>
+    <string name="phonePushAskLineGoogle">%1$s は、新しいカードと返信のたびにこのスマートフォンへ通知を送ります。通知はエンドツーエンドで暗号化されるため、読めるのはこのスマートフォンだけです。Infinitary Labs と Google にわかるのは通知が届いたことだけで、内容はわかりません。</string>
     <string name="phonePushAskTitle">カードごとに通知を受け取りますか？</string>
     <string name="phonePushCardReady">カードが届いています</string>
     <string name="phonePushChannel">カード</string>
@@ -4387,13 +4398,13 @@
     <plurals name="phoneShortcutWorking">
         <item quantity="other">%1$s 件のタスクが作業中です。</item>
     </plurals>
-    <string name="phoneSshJoinAddressInvalid">アドレスは、アカウントとコンピューターを kun@studio のように入力してください。</string>
+    <string name="phoneSshJoinAddressInvalid">アドレスは、アカウントとコンピューターを you@desktop のように入力してください。</string>
     <string name="phoneSshJoinComputerTooOld">このスマートフォンがアドレスで接続するには、%1$s の Infinitary をアップデートする必要があります。</string>
     <string name="phoneSshJoinFailed">%1$s にサインインできませんでした。もう一度お試しください。</string>
     <string name="phoneSshJoinHostChanged">このスマートフォンが信頼した後で、%1$s のフィンガープリントが変わりました。何も送信されていません。心当たりがない場合、そのアドレスで別の誰かが応答している可能性があります。</string>
     <string name="phoneSshJoinKeyRefused">%1$s はこのスマートフォンのキーを受け入れませんでした。</string>
     <string name="phoneSshJoinKeyRefusedNoPassword">%1$s はこのスマートフォンのキーを受け入れず、パスワードも使えません。このスマートフォンのキーをそこでのアカウントにコピーしてから、もう一度お試しください。</string>
-    <string name="phoneSshJoinLoginOff">%1$s は応答しましたが、サインインを受け付けていません。Mac の「共有」設定で「リモートログイン」を、Linux では SSH サーバーをオンにしてください。</string>
+    <string name="phoneSshJoinLoginOff">%1$s は応答しましたが、サインインを受け付けていません。Mac では「共有」設定で「リモートログイン」を、Linux では SSH サーバーをオンにしてください。</string>
     <string name="phoneSshJoinNoCurl">このスマートフォンが接続するには、%1$s に curl が必要です。そこで curl をインストールしてから、もう一度お試しください。</string>
     <string name="phoneSshJoinNoLink">%1$s の Infinitary はリンクを作成できませんでした。そこで「デバイス」を開いて理由を確認してください。</string>
     <string name="phoneSshJoinNotOpen">%1$s で Infinitary が開いていません。そこで開いてから、もう一度お試しください。</string>
@@ -4837,6 +4848,12 @@
     <string name="recordDropCancel">キャンセル</string>
     <string name="recordDropReviewStale">このタスクは変更されました。取りやめる前にもう一度確認してください。</string>
     <string name="recordDropTask">タスクを取りやめ</string>
+    <string name="recordEffortKeep">%1$s のままにする</string>
+    <string name="recordEffortKeepCurrent">今の推論のままにする</string>
+    <string name="recordEffortNow">今すぐ変える</string>
+    <string name="recordEffortRunning">推論を %1$s に変えています。前のターンが止まったところから続けます。</string>
+    <string name="recordEffortWaiting">このターンが終わったら推論を %2$s に変えます。それまでは %1$s で作業します。</string>
+    <string name="recordEffortWaitingUnknown">このターンが終わったら推論を %1$s に変えます。</string>
     <string name="recordFactBranch">ブランチ</string>
     <string name="recordFactCare">慎重さ</string>
     <string name="recordFactComputerChoice">コンピューターの選択</string>
@@ -5846,6 +5863,7 @@
     <string name="settingsDevicesAbilityFixedSameComputer">一等航海士のコンピューター上の2つ目の Infinitary です。作業はそのコンピューターがすでに引き受けています。</string>
     <string name="settingsDevicesAbilityFixedSettling">更新が終わるか、再び連絡がつくまでお待ちください。</string>
     <string name="settingsDevicesAbilityKeepOn">オンのままにする</string>
+    <string name="settingsDevicesAbilityMoveTo">オンにすると一等航海士を %1$s へ移します。一等航海士を実行するコンピューターは1台だけです。</string>
     <string name="settingsDevicesAbilityRun">一等航海士を実行できる</string>
     <string name="settingsDevicesAbilityRunHereLine">一等航海士の記録を持っています。</string>
     <string name="settingsDevicesAbilityRunLine">一等航海士の最新のコピーを常に置いているため、一等航海士を実行するコンピューターと連絡がつかないときに引き継げます。</string>
@@ -5854,6 +5872,7 @@
     <string name="settingsDevicesAbilityRunsHereLine">一等航海士はここで動いています。一等航海士を実行するコンピューターは1台だけです。</string>
     <string name="settingsDevicesAbilityRunsLine">オンにすると一等航海士をここへ移します。一等航海士を実行するコンピューターは1台だけです。</string>
     <string name="settingsDevicesAbilityRunsNamed">%1$s は一等航海士を実行している</string>
+    <string name="settingsDevicesAbilityRunsOn">一等航海士は %1$s で動いています。一等航海士を実行するコンピューターは1台だけです。</string>
     <string name="settingsDevicesAbilityTurnOff">オフにする</string>
     <string name="settingsDevicesAbilityUnreadable">各コンピューターにできることを今は読み取れないため、何も変更されていません。</string>
     <string name="settingsDevicesAbilityWork">作業を引き受けられる</string>
@@ -5992,6 +6011,7 @@
     <string name="settingsDevicesMoveCancel">移動をキャンセル</string>
     <string name="settingsDevicesMoveChecking">%1$s を確認しています…</string>
     <string name="settingsDevicesMoveCouldNot">%1$s を確認できませんでした。少ししてからもう一度お試しください。</string>
+    <string name="settingsDevicesMoveFrom">一等航海士は %1$s で動いています。まずどのコンピューターへ移しますか？</string>
     <string name="settingsDevicesMoveHereNamed">一等航海士を %1$s へ移す</string>
     <string name="settingsDevicesMoveKeepWaiting">待ち続ける</string>
     <string name="settingsDevicesMoveLeavesBoth">このコンピューターは「操作できる」と「一等航海士を実行できる」をオンのままにし、作業も引き受け続けます。</string>
@@ -6007,16 +6027,23 @@
     <string name="settingsDevicesMoveSay">一等航海士は記録を移している間も作業を続け、最後のコピーのために一時停止してから %1$s で動きます。ほかのデバイスも自動でついていきます。</string>
     <string name="settingsDevicesMoveSecretsGoApprovers">「今すぐ移す」でこのコンピューターで確認すると、シークレットも %1$s 自身の鍵で封をして一緒に移ります。承認するデバイスも一緒に移ります。保存された判断は、そこでは空から始まります。</string>
     <string name="settingsDevicesMoveSecretsGoApproversHere">「今すぐ移す」でこのコンピューターで確認すると、シークレットも %1$s 自身の鍵で封をして一緒に移ります。承認するデバイスも一緒に移り、このコンピューターもその一つになります。保存された判断は、そこでは空から始まります。</string>
+    <string name="settingsDevicesMoveSecretsGoApproversHereView">「今すぐ移す」でここで確認すると、シークレットも %1$s 自身の鍵で封をして一緒に移ります。承認するデバイスも一緒に移り、このコンピューターもその一つになります。保存された判断は、そこでは空から始まります。</string>
+    <string name="settingsDevicesMoveSecretsGoApproversView">「今すぐ移す」でここで確認すると、シークレットも %1$s 自身の鍵で封をして一緒に移ります。承認するデバイスも一緒に移ります。保存された判断は、そこでは空から始まります。</string>
     <string name="settingsDevicesMoveSecretsGoOwn">「今すぐ移す」でこのコンピューターで確認すると、シークレットも %1$s 自身の鍵で封をして一緒に移ります。%1$s には独自のシークレットがあるため、そこで一等航海士がどちらを使うか尋ねます。</string>
+    <string name="settingsDevicesMoveSecretsGoOwnView">「今すぐ移す」でここで確認すると、シークレットも %1$s 自身の鍵で封をして一緒に移ります。%1$s には独自のシークレットがあるため、そこで一等航海士がどちらを使うか尋ねます。</string>
+    <string name="settingsDevicesMoveSecretsNoApprover">このウィンドウでは転送を承認できません。シークレットはこのコンピューターに残ります。移動後に %1$s でもう一度追加してください。</string>
+    <string name="settingsDevicesMoveSecretsNotSigned">シークレットの転送を確認できませんでした。一等航海士はこのコンピューターに残ります。「今すぐ移す」を押してやり直してください。</string>
     <string name="settingsDevicesMoveSecretsRefused">このコンピューターで確認しなかったため、一等航海士はここに残ります。もう一度試すには「今すぐ移す」を押してください。</string>
     <string name="settingsDevicesMoveSecretsStayClosed">シークレットはここで開かれていないため、このコンピューターに残ります。「今すぐ移す」を押す前にこのコンピューターでシークレットを開くと、一緒に移ります。</string>
     <string name="settingsDevicesMoveSecretsStayNoConfirm">このコンピューターには本人確認の手段がないため、シークレットはここに残ります。移した後に %1$s でもう一度追加してください。</string>
     <string name="settingsDevicesMoveSecretsStayNoLock">シークレットはこのコンピューターに残ります。%1$s には保管できるキーチェーンがありません。移した後に %1$s でもう一度追加してください。</string>
     <string name="settingsDevicesMoveSecretsStayOlder">シークレットはこのコンピューターに残ります。%1$s の Infinitary は古く、受け取れません。移す前にそちらで更新するか、移した後に %1$s でもう一度追加してください。</string>
+    <string name="settingsDevicesMoveStartAgainOn">一等航海士を %1$s でもう一度起動</string>
     <string name="settingsDevicesMoveStartAtLogin">%1$s へのサインイン時に一等航海士を起動する</string>
     <string name="settingsDevicesMoveStartHere">一等航海士をここでもう一度起動</string>
     <string name="settingsDevicesMoveStartHereConfirm">ここで起動</string>
     <string name="settingsDevicesMoveStartHereSure">%1$s が戻ってくると、そちらでも一等航海士が動くかもしれません。デバイスはこのコンピューターに留まり、%1$s を拒否します。</string>
+    <string name="settingsDevicesMoveStartOn">%1$s で起動</string>
     <string name="settingsDevicesMoveStartedSecretsStay">一等航海士を %1$s へ移しています。シークレットを %1$s 用に封をできなかったため、このコンピューターに残ります。</string>
     <string name="settingsDevicesMoveSwitchesOn">一等航海士がそちらで動き始めたら、%1$s はそれを操作し、実行できます。</string>
     <string name="settingsDevicesMoveTo">%1$s へ移す</string>
@@ -6580,6 +6607,7 @@
     <string name="settingsIntegrationsTitle">連携</string>
     <string name="settingsIntegrationsUnreachable">接続できませんでした</string>
     <string name="settingsIntegrationsUseOnUnread">読み取れませんでした。もう一度選んでください</string>
+    <string name="settingsKeepHomeBoth">%1$s と %2$s が、同じ番号の一等航海士を実行していると伝えています。</string>
     <string name="settingsKeepHomeFailed">一等航海士はどちらも残せませんでした。もう一度お試しください。</string>
     <string name="settingsKeepHomeHere">こちらを残す</string>
     <string name="settingsKeepHomeLabel">2 人の一等航海士</string>

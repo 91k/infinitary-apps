@@ -397,6 +397,7 @@ The card lint refuses an agent's own card that holds a password field and points
 ### Bringing secrets from another tool
 
 A captain who keeps secrets in another tool, such as Automic Vault, a `.env` file or the macOS Keychain, brings them into Secrets without any agent holding a value (INF-4718's plan): the reverse of `inject`.
+A value the crew can make itself, such as a random token, is kept the same way from a generator such as `openssl rand -hex 32`, never asked of the captain; the `ask` and `bring` help both say so.
 A crewmate runs `infinitary-secrets-axi bring --from '<JSON>' --reason '<why>' --id <bring>`, where `--from` names the tool in its own word, the source, how its output holds secrets and the names it wants (`SecretBringRequest`, `bring.ts`).
 The source is a program to run, `{"run": [argv], "folder"?}`, or a file to read, `{"file": "<absolute path>"}`.
 `reads` says how the output holds them: `value` is one secret (exactly one named), `lines` is `NAME=value` lines as a `.env` file writes them, and `env0` is entries ended by a zero byte, as `/usr/bin/env -0` prints; `trim: "newline"` drops one line end from a `value`.
@@ -1134,7 +1135,15 @@ The same archive also travels with the first mate's copy on another computer, bu
 A move's sealed file may also hold the approving devices, sealed apart from the archive under a key derived from its key and naming the move's lock (`carriedApprovers.ts`); `adoptStandby` stages the fresh generation with them only when the lock that opened the archive is that one, so a copy's takeover and a restore stay empty.
 Where Secrets on that computer hold no value of their own it asks no confirmation of its own, since that computer's lock already holds the captain's confirmation.
 The Settings controller replaces values a computer already keeps only when the captain chose the copy's on that computer's card, and then `adoptStandby` asks a fresh confirmation there first, as a restore does; a refusal keeps both sets as they are.
-A move seals the same archive to the computer it moves to (`docs/devices.md`, "Secrets in a move"): `ProtectedSecrets.confirmMove` asks this computer's fresh confirmation, naming that computer, and a yes keeps one pass in the owner's memory, bound to the move and that computer's lock; `sealForMove` spends it, only for its own move, and hands the lock to the callback with the archive and the devices that approve now, so no file or other caller can name a lock to seal to.
+A move seals the same archive to the computer it moves to (`docs/devices.md`, "Secrets in a move"): `ProtectedSecrets.confirmMove` requires fresh confirmation where Move now was pressed, naming the destination, and a yes keeps one pass in the owner's memory, bound to the move and that computer's lock; `sealForMove` spends it, only for its own move, and hands the lock to the callback with the archive and the devices that approve now, so no file or other caller can name a lock to seal to.
+
+For a move from a controlling window, only that enrolled approving Mac or Windows PC can sign (`move-from-a-view`).
+The first mate takes the requesting computer from the paired connection, checks that it still controls and approves, and sends a challenge to its window only, expiring with the window request.
+The window accepts a single challenge for the destination of its pending Move now, asks Touch ID or the Mac password or Windows Hello, and signs with its existing enrollment key.
+The decision names the home, device and generation, a move-specific request, a fresh nonce and expiry, and a digest binding the paired computer, destination id and name, the complete public lock and the authority revision (`moveApproval.ts`).
+The owner checks the signature and continued enrollment before issuing the pass and refuses to spend it after the authority changes.
+A decline or missing signature leaves the first mate in place, without a prompt on the old home.
+A window that cannot approve sees before moving that the Secrets stay behind; an existing sealed copy at the destination still needs no move confirmation.
 
 ### Starting over
 

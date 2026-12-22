@@ -64068,6 +64068,406 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${count} earlier lines are not shown.`;
     }
   }
+  function crewmateEffortAskedCaptain(input2) {
+    const to = input2.to;
+    switch (currentLanguage()) {
+      case "ar":
+        return `طلبتَ الاستدلال ${to} عند انتهاء دوره`;
+      case "cs":
+        return `na vaši žádost se po skončení kola změní uvažování na úroveň ${to}`;
+      case "de":
+        return `du hast Denkaufwand ${to} gewünscht, sobald sein Durchgang endet`;
+      case "es":
+        return `pediste razonamiento ${to} cuando termine su turno`;
+      case "fr":
+        return `vous avez demandé un raisonnement ${to} à la fin de son tour`;
+      case "ja":
+        return `あなたがターン終了後に推論を ${to} に変えるよう頼みました`;
+      case "ko":
+        return `내가 차례가 끝나면 추론을 ${to}(으)로 바꾸도록 요청했어요`;
+      case "pl":
+        return `na twoją prośbę rozumowanie zmieni się na ${to}, gdy skończy się jego tura`;
+      case "pt-BR":
+        return `você pediu raciocínio ${to} quando o turno dele terminar`;
+      case "ru":
+        return `вы попросили рассуждения ${to}, когда закончится его ход`;
+      case "vi":
+        return `bạn đã yêu cầu suy luận ${to} khi lượt của nó kết thúc`;
+      case "zh-Hans":
+        return `你要求在它这一轮结束后把推理改为 ${to}`;
+      case "zh-Hant":
+        return `你要求在它這一輪結束後把推理改為 ${to}`;
+      case "en-XA":
+        return `[ýöû ášķéð ƒöŕ ${to} ŕéášöñîñĝ ŵĥéñ îţš ţûŕñ éñðš ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮you asked for ‬${to}‮ reasoning when its turn ends‬`;
+    }
+    return `you asked for ${to} reasoning when its turn ends`;
+  }
+  function crewmateEffortAskedFirstmate(input2) {
+    const to = input2.to;
+    switch (currentLanguage()) {
+      case "ar":
+        return `طلب نائب القبطان الاستدلال ${to} عند انتهاء دوره`;
+      case "cs":
+        return `váš první důstojník požádal, aby se po skončení kola změnilo uvažování na úroveň ${to}`;
+      case "de":
+        return `dein erster Offizier hat Denkaufwand ${to} gewünscht, sobald sein Durchgang endet`;
+      case "es":
+        return `tu primer oficial pidió razonamiento ${to} cuando termine su turno`;
+      case "fr":
+        return `votre second a demandé un raisonnement ${to} à la fin de son tour`;
+      case "ja":
+        return `一等航海士がターン終了後に推論を ${to} に変えるよう頼みました`;
+      case "ko":
+        return `일등항해사가 차례가 끝나면 추론을 ${to}(으)로 바꾸도록 요청했어요`;
+      case "pl":
+        return `na prośbę twojego pierwszego oficera rozumowanie zmieni się na ${to}, gdy skończy się jego tura`;
+      case "pt-BR":
+        return `seu imediato pediu raciocínio ${to} quando o turno dele terminar`;
+      case "ru":
+        return `ваш старпом попросил рассуждения ${to}, когда закончится его ход`;
+      case "vi":
+        return `thuyền phó của bạn đã yêu cầu suy luận ${to} khi lượt của nó kết thúc`;
+      case "zh-Hans":
+        return `你的大副要求在它这一轮结束后把推理改为 ${to}`;
+      case "zh-Hant":
+        return `你的大副要求在它這一輪結束後把推理改為 ${to}`;
+      case "en-XA":
+        return `[ýöûŕ ƒîŕšţ ɱáţé ášķéð ƒöŕ ${to} ŕéášöñîñĝ ŵĥéñ îţš ţûŕñ éñðš ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮your first mate asked for ‬${to}‮ reasoning when its turn ends‬`;
+    }
+    return `your first mate asked for ${to} reasoning when its turn ends`;
+  }
+  function crewmateEffortChangedCaptain(input2) {
+    const from = input2.from;
+    const to = input2.to;
+    switch (currentLanguage()) {
+      case "ar":
+        return `غيّرتَ استدلاله من ${from} إلى ${to}`;
+      case "cs":
+        return `na váš pokyn změněno uvažování z úrovně ${from} na úroveň ${to}`;
+      case "de":
+        return `du hast den Denkaufwand von ${from} zu ${to} geändert`;
+      case "es":
+        return `cambiaste su razonamiento de ${from} a ${to}`;
+      case "fr":
+        return `vous avez fait passer son raisonnement de ${from} à ${to}`;
+      case "ja":
+        return `あなたが推論を ${from} から ${to} に変えました`;
+      case "ko":
+        return `내가 추론을 ${from}에서 ${to}(으)로 바꿨어요`;
+      case "pl":
+        return `rozumowanie zmienione przez ciebie z ${from} na ${to}`;
+      case "pt-BR":
+        return `você mudou o raciocínio dele de ${from} para ${to}`;
+      case "ru":
+        return `вы сменили его рассуждения с ${from} на ${to}`;
+      case "vi":
+        return `bạn đã đổi suy luận của nó từ ${from} sang ${to}`;
+      case "zh-Hans":
+        return `你把它的推理从 ${from} 改为 ${to}`;
+      case "zh-Hant":
+        return `你把它的推理從 ${from} 改為 ${to}`;
+      case "en-XA":
+        return `[ýöû çĥáñĝéð îţš ŕéášöñîñĝ ƒŕöɱ ${from} ţö ${to} ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮you changed its reasoning from ‬${from}‮ to ‬${to}`;
+    }
+    return `you changed its reasoning from ${from} to ${to}`;
+  }
+  function crewmateEffortChangedFirstmate(input2) {
+    const from = input2.from;
+    const to = input2.to;
+    switch (currentLanguage()) {
+      case "ar":
+        return `غيّر نائب القبطان استدلاله من ${from} إلى ${to}`;
+      case "cs":
+        return `váš první důstojník změnil uvažování z úrovně ${from} na úroveň ${to}`;
+      case "de":
+        return `dein erster Offizier hat den Denkaufwand von ${from} zu ${to} geändert`;
+      case "es":
+        return `tu primer oficial cambió su razonamiento de ${from} a ${to}`;
+      case "fr":
+        return `votre second a fait passer son raisonnement de ${from} à ${to}`;
+      case "ja":
+        return `一等航海士が推論を ${from} から ${to} に変えました`;
+      case "ko":
+        return `일등항해사가 추론을 ${from}에서 ${to}(으)로 바꿨어요`;
+      case "pl":
+        return `rozumowanie zmienione przez twojego pierwszego oficera z ${from} na ${to}`;
+      case "pt-BR":
+        return `seu imediato mudou o raciocínio dele de ${from} para ${to}`;
+      case "ru":
+        return `ваш старпом сменил его рассуждения с ${from} на ${to}`;
+      case "vi":
+        return `thuyền phó của bạn đã đổi suy luận của nó từ ${from} sang ${to}`;
+      case "zh-Hans":
+        return `你的大副把它的推理从 ${from} 改为 ${to}`;
+      case "zh-Hant":
+        return `你的大副把它的推理從 ${from} 改為 ${to}`;
+      case "en-XA":
+        return `[ýöûŕ ƒîŕšţ ɱáţé çĥáñĝéð îţš ŕéášöñîñĝ ƒŕöɱ ${from} ţö ${to} ~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮your first mate changed its reasoning from ‬${from}‮ to ‬${to}`;
+    }
+    return `your first mate changed its reasoning from ${from} to ${to}`;
+  }
+  function crewmateEffortChangedToCaptain(input2) {
+    const to = input2.to;
+    switch (currentLanguage()) {
+      case "ar":
+        return `غيّرتَ استدلاله إلى ${to}`;
+      case "cs":
+        return `na váš pokyn změněno uvažování na úroveň ${to}`;
+      case "de":
+        return `du hast den Denkaufwand zu ${to} geändert`;
+      case "es":
+        return `cambiaste su razonamiento a ${to}`;
+      case "fr":
+        return `vous avez fait passer son raisonnement à ${to}`;
+      case "ja":
+        return `あなたが推論を ${to} に変えました`;
+      case "ko":
+        return `내가 추론을 ${to}(으)로 바꿨어요`;
+      case "pl":
+        return `rozumowanie zmienione przez ciebie na ${to}`;
+      case "pt-BR":
+        return `você mudou o raciocínio dele para ${to}`;
+      case "ru":
+        return `вы сменили его рассуждения на ${to}`;
+      case "vi":
+        return `bạn đã đổi suy luận của nó sang ${to}`;
+      case "zh-Hans":
+        return `你把它的推理改为 ${to}`;
+      case "zh-Hant":
+        return `你把它的推理改為 ${to}`;
+      case "en-XA":
+        return `[ýöû çĥáñĝéð îţš ŕéášöñîñĝ ţö ${to} ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮you changed its reasoning to ‬${to}`;
+    }
+    return `you changed its reasoning to ${to}`;
+  }
+  function crewmateEffortChangedToFirstmate(input2) {
+    const to = input2.to;
+    switch (currentLanguage()) {
+      case "ar":
+        return `غيّر نائب القبطان استدلاله إلى ${to}`;
+      case "cs":
+        return `váš první důstojník změnil uvažování na úroveň ${to}`;
+      case "de":
+        return `dein erster Offizier hat den Denkaufwand zu ${to} geändert`;
+      case "es":
+        return `tu primer oficial cambió su razonamiento a ${to}`;
+      case "fr":
+        return `votre second a fait passer son raisonnement à ${to}`;
+      case "ja":
+        return `一等航海士が推論を ${to} に変えました`;
+      case "ko":
+        return `일등항해사가 추론을 ${to}(으)로 바꿨어요`;
+      case "pl":
+        return `rozumowanie zmienione przez twojego pierwszego oficera na ${to}`;
+      case "pt-BR":
+        return `seu imediato mudou o raciocínio dele para ${to}`;
+      case "ru":
+        return `ваш старпом сменил его рассуждения на ${to}`;
+      case "vi":
+        return `thuyền phó của bạn đã đổi suy luận của nó sang ${to}`;
+      case "zh-Hans":
+        return `你的大副把它的推理改为 ${to}`;
+      case "zh-Hant":
+        return `你的大副把它的推理改為 ${to}`;
+      case "en-XA":
+        return `[ýöûŕ ƒîŕšţ ɱáţé çĥáñĝéð îţš ŕéášöñîñĝ ţö ${to} ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮your first mate changed its reasoning to ‬${to}`;
+    }
+    return `your first mate changed its reasoning to ${to}`;
+  }
+  function crewmateEffortKeptCaptain(input2) {
+    const running = input2.running;
+    const to = input2.to;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أبقيتَ على الاستدلال ${running}؛ انتهى التغيير إلى ${to}`;
+      case "cs":
+        return `na váš pokyn zůstává uvažování na úrovni ${running}; změna na úroveň ${to} skončila`;
+      case "de":
+        return `du hast Denkaufwand ${running} behalten; der Wechsel zu ${to} ist beendet`;
+      case "es":
+        return `mantuviste el razonamiento ${running}; el cambio a ${to} terminó`;
+      case "fr":
+        return `vous avez gardé le raisonnement ${running} ; le passage à ${to} a pris fin`;
+      case "ja":
+        return `あなたが推論を ${running} のままにしました。${to} への変更は終わりました`;
+      case "ko":
+        return `내가 ${running} 추론을 유지했어요. ${to}(으)로의 변경은 끝났어요`;
+      case "pl":
+        return `rozumowanie ${running} zostawione przez ciebie; zmiana na ${to} zakończona`;
+      case "pt-BR":
+        return `você manteve o raciocínio ${running}; a mudança para ${to} terminou`;
+      case "ru":
+        return `вы оставили рассуждения ${running}; смена на ${to} отменена`;
+      case "vi":
+        return `bạn đã giữ suy luận ${running}; việc đổi sang ${to} đã kết thúc`;
+      case "zh-Hans":
+        return `你保留了 ${running} 推理；改为 ${to} 的更改已结束`;
+      case "zh-Hant":
+        return `你保留了 ${running} 推理；改為 ${to} 的變更已結束`;
+      case "en-XA":
+        return `[ýöû ķéþţ ${running} ŕéášöñîñĝ; ţĥé çĥáñĝé ţö ${to} éñðéð ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮you kept ‬${running}‮ reasoning; the change to ‬${to}‮ ended‬`;
+    }
+    return `you kept ${running} reasoning; the change to ${to} ended`;
+  }
+  function crewmateEffortKeptCurrentCaptain(input2) {
+    const to = input2.to;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أبقيتَ على استدلاله الحالي؛ انتهى التغيير إلى ${to}`;
+      case "cs":
+        return `na váš pokyn zůstává aktuální uvažování; změna na úroveň ${to} skončila`;
+      case "de":
+        return `du hast den aktuellen Denkaufwand behalten; der Wechsel zu ${to} ist beendet`;
+      case "es":
+        return `mantuviste su razonamiento actual; el cambio a ${to} terminó`;
+      case "fr":
+        return `vous avez gardé son raisonnement actuel ; le passage à ${to} a pris fin`;
+      case "ja":
+        return `あなたが今の推論のままにしました。${to} への変更は終わりました`;
+      case "ko":
+        return `내가 현재 추론을 유지했어요. ${to}(으)로의 변경은 끝났어요`;
+      case "pl":
+        return `obecne rozumowanie zostawione przez ciebie; zmiana na ${to} zakończona`;
+      case "pt-BR":
+        return `você manteve o raciocínio atual dele; a mudança para ${to} terminou`;
+      case "ru":
+        return `вы оставили текущие рассуждения; смена на ${to} отменена`;
+      case "vi":
+        return `bạn đã giữ suy luận hiện tại của nó; việc đổi sang ${to} đã kết thúc`;
+      case "zh-Hans":
+        return `你保留了它当前的推理；改为 ${to} 的更改已结束`;
+      case "zh-Hant":
+        return `你保留了它目前的推理；改為 ${to} 的變更已結束`;
+      case "en-XA":
+        return `[ýöû ķéþţ îţš çûŕŕéñţ ŕéášöñîñĝ; ţĥé çĥáñĝé ţö ${to} éñðéð ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮you kept its current reasoning; the change to ‬${to}‮ ended‬`;
+    }
+    return `you kept its current reasoning; the change to ${to} ended`;
+  }
+  function crewmateEffortKeptCurrentFirstmate(input2) {
+    const to = input2.to;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أبقى نائب القبطان على استدلاله الحالي؛ انتهى التغيير إلى ${to}`;
+      case "cs":
+        return `váš první důstojník ponechal aktuální uvažování; změna na úroveň ${to} skončila`;
+      case "de":
+        return `dein erster Offizier hat den aktuellen Denkaufwand behalten; der Wechsel zu ${to} ist beendet`;
+      case "es":
+        return `tu primer oficial mantuvo su razonamiento actual; el cambio a ${to} terminó`;
+      case "fr":
+        return `votre second a gardé son raisonnement actuel ; le passage à ${to} a pris fin`;
+      case "ja":
+        return `一等航海士が今の推論のままにしました。${to} への変更は終わりました`;
+      case "ko":
+        return `일등항해사가 현재 추론을 유지했어요. ${to}(으)로의 변경은 끝났어요`;
+      case "pl":
+        return `obecne rozumowanie zostawione przez twojego pierwszego oficera; zmiana na ${to} zakończona`;
+      case "pt-BR":
+        return `seu imediato manteve o raciocínio atual dele; a mudança para ${to} terminou`;
+      case "ru":
+        return `ваш старпом оставил текущие рассуждения; смена на ${to} отменена`;
+      case "vi":
+        return `thuyền phó của bạn đã giữ suy luận hiện tại của nó; việc đổi sang ${to} đã kết thúc`;
+      case "zh-Hans":
+        return `你的大副保留了它当前的推理；改为 ${to} 的更改已结束`;
+      case "zh-Hant":
+        return `你的大副保留了它目前的推理；改為 ${to} 的變更已結束`;
+      case "en-XA":
+        return `[ýöûŕ ƒîŕšţ ɱáţé ķéþţ îţš çûŕŕéñţ ŕéášöñîñĝ; ţĥé çĥáñĝé ţö ${to} éñðéð ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮your first mate kept its current reasoning; the change to ‬${to}‮ ended‬`;
+    }
+    return `your first mate kept its current reasoning; the change to ${to} ended`;
+  }
+  function crewmateEffortKeptFirstmate(input2) {
+    const running = input2.running;
+    const to = input2.to;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أبقى نائب القبطان على الاستدلال ${running}؛ انتهى التغيير إلى ${to}`;
+      case "cs":
+        return `váš první důstojník ponechal uvažování na úrovni ${running}; změna na úroveň ${to} skončila`;
+      case "de":
+        return `dein erster Offizier hat Denkaufwand ${running} behalten; der Wechsel zu ${to} ist beendet`;
+      case "es":
+        return `tu primer oficial mantuvo el razonamiento ${running}; el cambio a ${to} terminó`;
+      case "fr":
+        return `votre second a gardé le raisonnement ${running} ; le passage à ${to} a pris fin`;
+      case "ja":
+        return `一等航海士が推論を ${running} のままにしました。${to} への変更は終わりました`;
+      case "ko":
+        return `일등항해사가 ${running} 추론을 유지했어요. ${to}(으)로의 변경은 끝났어요`;
+      case "pl":
+        return `rozumowanie ${running} zostawione przez twojego pierwszego oficera; zmiana na ${to} zakończona`;
+      case "pt-BR":
+        return `seu imediato manteve o raciocínio ${running}; a mudança para ${to} terminou`;
+      case "ru":
+        return `ваш старпом оставил рассуждения ${running}; смена на ${to} отменена`;
+      case "vi":
+        return `thuyền phó của bạn đã giữ suy luận ${running}; việc đổi sang ${to} đã kết thúc`;
+      case "zh-Hans":
+        return `你的大副保留了 ${running} 推理；改为 ${to} 的更改已结束`;
+      case "zh-Hant":
+        return `你的大副保留了 ${running} 推理；改為 ${to} 的變更已結束`;
+      case "en-XA":
+        return `[ýöûŕ ƒîŕšţ ɱáţé ķéþţ ${running} ŕéášöñîñĝ; ţĥé çĥáñĝé ţö ${to} éñðéð ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮your first mate kept ‬${running}‮ reasoning; the change to ‬${to}‮ ended‬`;
+    }
+    return `your first mate kept ${running} reasoning; the change to ${to} ended`;
+  }
+  function crewmateEffortReopenFailed(input2) {
+    const message = input2.message;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر على تغيير الاستدلال إعادة فتحها: ${message}`;
+      case "cs":
+        return `po změně uvažování se úkol nepodařilo znovu otevřít: ${message}`;
+      case "de":
+        return `die Änderung des Denkaufwands konnte es nicht wieder öffnen: ${message}`;
+      case "es":
+        return `el cambio de razonamiento no pudo reabrirla: ${message}`;
+      case "fr":
+        return `le changement de raisonnement n’a pas pu la rouvrir : ${message}`;
+      case "ja":
+        return `推論の変更で再び開けませんでした: ${message}`;
+      case "ko":
+        return `추론 변경으로 다시 열지 못했어요: ${message}`;
+      case "pl":
+        return `zmiana rozumowania nie mogła go ponownie otworzyć: ${message}`;
+      case "pt-BR":
+        return `a mudança de raciocínio não conseguiu reabri-la: ${message}`;
+      case "ru":
+        return `смена рассуждений не смогла снова открыть её: ${message}`;
+      case "vi":
+        return `việc đổi mức suy luận không mở lại được: ${message}`;
+      case "zh-Hans":
+        return `推理的更改未能重新打开它：${message}`;
+      case "zh-Hant":
+        return `推理的變更未能重新開啟它：${message}`;
+      case "en-XA":
+        return `[îţš çĥáñĝé öƒ ŕéášöñîñĝ çöûļð ñöţ ŕéöþéñ îţ: ${message} ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮its change of reasoning could not reopen it: ‬${message}`;
+    }
+    return `its change of reasoning could not reopen it: ${message}`;
+  }
   function crewmateEmpty() {
     switch (currentLanguage()) {
       case "ar":
@@ -126059,6 +126459,221 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Drop task`;
   }
+  function recordEffortKeep(input2) {
+    const running = input2.running;
+    switch (currentLanguage()) {
+      case "ar":
+        return `الإبقاء على ${running}`;
+      case "cs":
+        return `Ponechat úroveň ${running}`;
+      case "de":
+        return `${running} behalten`;
+      case "es":
+        return `Mantener ${running}`;
+      case "fr":
+        return `Garder ${running}`;
+      case "ja":
+        return `${running} のままにする`;
+      case "ko":
+        return `${running} 유지`;
+      case "pl":
+        return `Zostaw ${running}`;
+      case "pt-BR":
+        return `Manter ${running}`;
+      case "ru":
+        return `Оставить ${running}`;
+      case "vi":
+        return `Giữ ${running}`;
+      case "zh-Hans":
+        return `保留 ${running}`;
+      case "zh-Hant":
+        return `保留 ${running}`;
+      case "en-XA":
+        return `[Ķééþ ${running} ~~]`;
+      case "ar-XB":
+        return `‮Keep ‬${running}`;
+    }
+    return `Keep ${running}`;
+  }
+  function recordEffortKeepCurrent() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الإبقاء على الاستدلال الحالي`;
+      case "cs":
+        return `Ponechat aktuální uvažování`;
+      case "de":
+        return `Aktuellen Denkaufwand behalten`;
+      case "es":
+        return `Mantener el razonamiento actual`;
+      case "fr":
+        return `Garder le raisonnement actuel`;
+      case "ja":
+        return `今の推論のままにする`;
+      case "ko":
+        return `현재 추론 유지`;
+      case "pl":
+        return `Zostaw obecne rozumowanie`;
+      case "pt-BR":
+        return `Manter o raciocínio atual`;
+      case "ru":
+        return `Оставить текущие рассуждения`;
+      case "vi":
+        return `Giữ suy luận hiện tại`;
+      case "zh-Hans":
+        return `保留当前推理`;
+      case "zh-Hant":
+        return `保留目前的推理`;
+      case "en-XA":
+        return `[Ķééþ çûŕŕéñţ ŕéášöñîñĝ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Keep current reasoning‬`;
+    }
+    return `Keep current reasoning`;
+  }
+  function recordEffortNow() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `التغيير الآن`;
+      case "cs":
+        return `Změnit hned`;
+      case "de":
+        return `Jetzt ändern`;
+      case "es":
+        return `Cambiar ahora`;
+      case "fr":
+        return `Changer maintenant`;
+      case "ja":
+        return `今すぐ変える`;
+      case "ko":
+        return `지금 바꾸기`;
+      case "pl":
+        return `Zmień teraz`;
+      case "pt-BR":
+        return `Mudar agora`;
+      case "ru":
+        return `Сменить сейчас`;
+      case "vi":
+        return `Đổi ngay`;
+      case "zh-Hans":
+        return `立即更改`;
+      case "zh-Hant":
+        return `立即更改`;
+      case "en-XA":
+        return `[Çĥáñĝé ñöŵ ~~~~]`;
+      case "ar-XB":
+        return `‮Change now‬`;
+    }
+    return `Change now`;
+  }
+  function recordEffortRunning(input2) {
+    const to = input2.to;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يتغيّر الاستدلال إلى ${to} الآن. يواصل من حيث توقف الدور الأخير.`;
+      case "cs":
+        return `Právě se mění uvažování na úroveň ${to}. Naváže tam, kde skončilo poslední kolo.`;
+      case "de":
+        return `Denkaufwand wechselt jetzt zu ${to}. Es macht dort weiter, wo der letzte Durchgang aufgehört hat.`;
+      case "es":
+        return `Cambiando el razonamiento a ${to}. Retoma donde se detuvo el último turno.`;
+      case "fr":
+        return `Passage du raisonnement à ${to}. Il reprend là où le dernier tour s'est arrêté.`;
+      case "ja":
+        return `推論を ${to} に変えています。前のターンが止まったところから続けます。`;
+      case "ko":
+        return `추론을 ${to}(으)로 바꾸는 중입니다. 지난 차례가 멈춘 곳부터 이어갑니다.`;
+      case "pl":
+        return `Trwa zmiana rozumowania na ${to}. Praca będzie kontynuowana od miejsca, w którym zatrzymała się ostatnia tura.`;
+      case "pt-BR":
+        return `Mudando o raciocínio para ${to}. Continua de onde o último turno parou.`;
+      case "ru":
+        return `Рассуждения меняются на ${to}. Работа продолжится с того места, где остановился последний ход.`;
+      case "vi":
+        return `Đang đổi suy luận sang ${to}. Nó tiếp tục từ chỗ lượt trước dừng lại.`;
+      case "zh-Hans":
+        return `正在把推理改为 ${to}。它会从上一轮停下的地方继续。`;
+      case "zh-Hant":
+        return `正在把推理改為 ${to}。它會從上一輪停下的地方繼續。`;
+      case "en-XA":
+        return `[Çĥáñĝîñĝ ŕéášöñîñĝ ţö ${to} ñöŵ. Îţ þîçķš ûþ ŵĥéŕé ţĥé ļášţ ţûŕñ šţöþþéð. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Changing reasoning to ‬${to}‮ now. It picks up where the last turn stopped.‬`;
+    }
+    return `Changing reasoning to ${to} now. It picks up where the last turn stopped.`;
+  }
+  function recordEffortWaiting(input2) {
+    const running = input2.running;
+    const to = input2.to;
+    switch (currentLanguage()) {
+      case "ar":
+        return `سيتغيّر الاستدلال إلى ${to} عند انتهاء هذا الدور. يعمل على ${running} حتى ذلك الحين.`;
+      case "cs":
+        return `Po skončení tohoto kola se uvažování změní na úroveň ${to}. Do té doby pracuje na úrovni ${running}.`;
+      case "de":
+        return `Denkaufwand wechselt zu ${to}, sobald dieser Durchgang endet. Bis dahin arbeitet es mit ${running}.`;
+      case "es":
+        return `El razonamiento cambiará a ${to} cuando termine este turno. Hasta entonces trabaja en ${running}.`;
+      case "fr":
+        return `Le raisonnement passe à ${to} à la fin de ce tour. D'ici là, il travaille en ${running}.`;
+      case "ja":
+        return `このターンが終わったら推論を ${to} に変えます。それまでは ${running} で作業します。`;
+      case "ko":
+        return `이 차례가 끝나면 추론을 ${to}(으)로 바꿉니다. 그때까지 ${running}(으)로 작업합니다.`;
+      case "pl":
+        return `Zmiana rozumowania na ${to} nastąpi po zakończeniu tej tury. Do tego czasu działa na poziomie ${running}.`;
+      case "pt-BR":
+        return `O raciocínio vai mudar para ${to} quando este turno terminar. Até lá, trabalha em ${running}.`;
+      case "ru":
+        return `Рассуждения сменятся на ${to}, когда закончится этот ход. До тех пор работает на уровне ${running}.`;
+      case "vi":
+        return `Sẽ đổi suy luận sang ${to} khi lượt này kết thúc. Đến lúc đó vẫn làm việc ở mức ${running}.`;
+      case "zh-Hans":
+        return `这一轮结束后把推理改为 ${to}。在此之前按 ${running} 工作。`;
+      case "zh-Hant":
+        return `這一輪結束後把推理改為 ${to}。在此之前按 ${running} 工作。`;
+      case "en-XA":
+        return `[Çĥáñĝîñĝ ŕéášöñîñĝ ţö ${to} ŵĥéñ ţĥîš ţûŕñ éñðš. Îţ ŵöŕķš áţ ${running} ûñţîļ ţĥéñ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Changing reasoning to ‬${to}‮ when this turn ends. It works at ‬${running}‮ until then.‬`;
+    }
+    return `Changing reasoning to ${to} when this turn ends. It works at ${running} until then.`;
+  }
+  function recordEffortWaitingUnknown(input2) {
+    const to = input2.to;
+    switch (currentLanguage()) {
+      case "ar":
+        return `سيتغيّر الاستدلال إلى ${to} عند انتهاء هذا الدور.`;
+      case "cs":
+        return `Po skončení tohoto kola se uvažování změní na úroveň ${to}.`;
+      case "de":
+        return `Denkaufwand wechselt zu ${to}, sobald dieser Durchgang endet.`;
+      case "es":
+        return `El razonamiento cambiará a ${to} cuando termine este turno.`;
+      case "fr":
+        return `Le raisonnement passe à ${to} à la fin de ce tour.`;
+      case "ja":
+        return `このターンが終わったら推論を ${to} に変えます。`;
+      case "ko":
+        return `이 차례가 끝나면 추론을 ${to}(으)로 바꿉니다.`;
+      case "pl":
+        return `Zmiana rozumowania na ${to} nastąpi po zakończeniu tej tury.`;
+      case "pt-BR":
+        return `O raciocínio vai mudar para ${to} quando este turno terminar.`;
+      case "ru":
+        return `Рассуждения сменятся на ${to}, когда закончится этот ход.`;
+      case "vi":
+        return `Sẽ đổi suy luận sang ${to} khi lượt này kết thúc.`;
+      case "zh-Hans":
+        return `这一轮结束后把推理改为 ${to}。`;
+      case "zh-Hant":
+        return `這一輪結束後把推理改為 ${to}。`;
+      case "en-XA":
+        return `[Çĥáñĝîñĝ ŕéášöñîñĝ ţö ${to} ŵĥéñ ţĥîš ţûŕñ éñðš. ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Changing reasoning to ‬${to}‮ when this turn ends.‬`;
+    }
+    return `Changing reasoning to ${to} when this turn ends.`;
+  }
   function recordFactBranch() {
     switch (currentLanguage()) {
       case "ar":
@@ -162599,6 +163214,42 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Keep it on`;
   }
+  function settingsDevicesAbilityMoveTo(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `فعّله لنقل نائب القبطان إلى ${device}. حاسوب واحد فقط يشغّله.`;
+      case "cs":
+        return `Zapnutím přesunete vašeho prvního důstojníka na počítač ${device}. Spouští ho jen jeden počítač.`;
+      case "de":
+        return `Schalte ein, um deinen ersten Offizier auf ${device} umzuziehen. Nur ein Computer führt ihn aus.`;
+      case "es":
+        return `Actívalo para mudar tu primer oficial a ${device}. Solo una computadora lo ejecuta.`;
+      case "fr":
+        return `Activez pour déplacer votre second sur ${device}. Un seul ordinateur le fait tourner.`;
+      case "ja":
+        return `オンにすると一等航海士を ${device} へ移します。一等航海士を実行するコンピューターは1台だけです。`;
+      case "ko":
+        return `켜면 일등항해사를 ${device}(으)로 옮겨요. 일등항해사는 한 컴퓨터에서만 실행돼요.`;
+      case "pl":
+        return `Włącz, aby przenieść twojego pierwszego oficera na komputer ${device}. Działa tylko na jednym komputerze.`;
+      case "pt-BR":
+        return `Ative para mudar seu imediato para ${device}. Só um computador o executa.`;
+      case "ru":
+        return `Включите, чтобы перенести старпома на ${device}. Запускать его может только один компьютер.`;
+      case "vi":
+        return `Bật để chuyển thuyền phó của bạn sang ${device}. Chỉ một máy tính chạy thuyền phó.`;
+      case "zh-Hans":
+        return `打开即可把你的大副搬到 ${device}。只有一台电脑运行它。`;
+      case "zh-Hant":
+        return `開啟即可把你的大副搬到 ${device}。只有一台電腦執行它。`;
+      case "en-XA":
+        return `[Ţûŕñ öñ ţö ɱöṽé ýöûŕ ƒîŕšţ ɱáţé ţö ${device}. Öñļý öñé çöɱþûţéŕ ŕûñš îţ. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Turn on to move your first mate to ‬${device}‮. Only one computer runs it.‬`;
+    }
+    return `Turn on to move your first mate to ${device}. Only one computer runs it.`;
+  }
   function settingsDevicesAbilityRun() {
     switch (currentLanguage()) {
       case "ar":
@@ -162880,6 +163531,42 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${device}‮ runs your first mate‬`;
     }
     return `${device} runs your first mate`;
+  }
+  function settingsDevicesAbilityRunsOn(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يعمل نائب القبطان على ${device}. حاسوب واحد فقط يشغّله.`;
+      case "cs":
+        return `Váš první důstojník běží na počítači ${device}. Spouští ho jen jeden počítač.`;
+      case "de":
+        return `Dein erster Offizier läuft auf ${device}. Nur ein Computer führt ihn aus.`;
+      case "es":
+        return `Tu primer oficial se ejecuta en ${device}. Solo una computadora lo ejecuta.`;
+      case "fr":
+        return `Votre second tourne sur ${device}. Un seul ordinateur le fait tourner.`;
+      case "ja":
+        return `一等航海士は ${device} で動いています。一等航海士を実行するコンピューターは1台だけです。`;
+      case "ko":
+        return `일등항해사가 ${device}에서 실행돼요. 일등항해사는 한 컴퓨터에서만 실행돼요.`;
+      case "pl":
+        return `Twój pierwszy oficer działa na komputerze ${device}. Działa tylko na jednym komputerze.`;
+      case "pt-BR":
+        return `Seu imediato roda em ${device}. Só um computador o executa.`;
+      case "ru":
+        return `Ваш старпом работает на ${device}. Запускать его может только один компьютер.`;
+      case "vi":
+        return `Thuyền phó của bạn chạy trên ${device}. Chỉ một máy tính chạy thuyền phó.`;
+      case "zh-Hans":
+        return `你的大副在 ${device} 上运行。只有一台电脑运行它。`;
+      case "zh-Hant":
+        return `你的大副在 ${device} 上執行。只有一台電腦執行它。`;
+      case "en-XA":
+        return `[Ýöûŕ ƒîŕšţ ɱáţé ŕûñš öñ ${device}. Öñļý öñé çöɱþûţéŕ ŕûñš îţ. ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your first mate runs on ‬${device}‮. Only one computer runs it.‬`;
+    }
+    return `Your first mate runs on ${device}. Only one computer runs it.`;
   }
   function settingsDevicesAbilityTurnOff() {
     switch (currentLanguage()) {
@@ -167814,6 +168501,42 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Could not check ${device}. Try again in a moment.`;
   }
+  function settingsDevicesMoveFrom(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يعمل نائب القبطان على ${device}. إلى أي حاسوب تنقله أولًا؟`;
+      case "cs":
+        return `Váš první důstojník běží na počítači ${device}. Na který počítač se má přesunout nejdřív?`;
+      case "de":
+        return `Dein erster Offizier läuft auf ${device}. Auf welchen Computer soll er zuerst umziehen?`;
+      case "es":
+        return `Tu primer oficial se ejecuta en ${device}. ¿A qué computadora mudarlo primero?`;
+      case "fr":
+        return `Votre second tourne sur ${device}. Vers quel ordinateur le déplacer d’abord ?`;
+      case "ja":
+        return `一等航海士は ${device} で動いています。まずどのコンピューターへ移しますか？`;
+      case "ko":
+        return `일등항해사가 ${device}에서 실행돼요. 먼저 어느 컴퓨터로 옮길까요?`;
+      case "pl":
+        return `Twój pierwszy oficer działa na komputerze ${device}. Na który komputer najpierw go przenieść?`;
+      case "pt-BR":
+        return `Seu imediato roda em ${device}. Para qual computador mudá-lo primeiro?`;
+      case "ru":
+        return `Ваш старпом работает на ${device}. На какой компьютер сначала его перенести?`;
+      case "vi":
+        return `Thuyền phó của bạn chạy trên ${device}. Chuyển thuyền phó sang máy tính nào trước?`;
+      case "zh-Hans":
+        return `你的大副在 ${device} 上运行。要先把它搬到哪台电脑？`;
+      case "zh-Hant":
+        return `你的大副在 ${device} 上執行。要先把它搬到哪台電腦？`;
+      case "en-XA":
+        return `[Ýöûŕ ƒîŕšţ ɱáţé ŕûñš öñ ${device}. Ŵĥîçĥ çöɱþûţéŕ šĥöûļð îţ ɱöṽé ţö ƒîŕšţ? ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your first mate runs on ‬${device}‮. Which computer should it move to first?‬`;
+    }
+    return `Your first mate runs on ${device}. Which computer should it move to first?`;
+  }
   function settingsDevicesMoveHereNamed(input2) {
     const device = input2.device;
     switch (currentLanguage()) {
@@ -168346,6 +169069,78 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Your Secrets go along, sealed with ${device}'s own lock, once you confirm on this computer at Move now. Your approving devices go along, and this computer becomes one. Saved choices start empty there.`;
   }
+  function settingsDevicesMoveSecretsGoApproversHereView(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تنتقل أسرارك أيضًا، مختومة بقفل ${device} الخاص، بعد أن تؤكد هنا عند «النقل الآن». تنتقل الأجهزة التي توافق، ويصبح هذا الحاسوب واحدًا منها. تبدأ القرارات المحفوظة فارغة هناك.`;
+      case "cs":
+        return `Vaše tajné údaje se přesunou také, zapečetěné vlastním zámkem počítače ${device}, jakmile to potvrdíte tady u „Přesunout teď“. Přesunou se i vaše schvalující zařízení a tento počítač se stane jedním z nich. Uložené volby tam budou zpočátku prázdné.`;
+      case "de":
+        return `Deine Geheimnisse ziehen mit, versiegelt mit dem eigenen Schloss von ${device}, sobald du hier bei „Jetzt umziehen“ bestätigst. Deine freigebenden Geräte ziehen mit, und dieser Computer wird eines davon. Gespeicherte Entscheidungen beginnen dort leer.`;
+      case "es":
+        return `Tus Secretos se mudan también, sellados con el propio candado de ${device}, cuando confirmes aquí al pulsar Mudar ahora. Tus dispositivos que aprueban se mudan, y esta computadora pasa a ser uno de ellos. Las decisiones guardadas empiezan vacías allí.`;
+      case "fr":
+        return `Vos Secrets suivent, scellés avec le verrou propre à ${device}, une fois que vous confirmez ici avec Déplacer maintenant. Vos appareils d’approbation suivent, et cet ordinateur en devient un. Les choix enregistrés repartent de zéro là-bas.`;
+      case "ja":
+        return `「今すぐ移す」でここで確認すると、シークレットも ${device} 自身の鍵で封をして一緒に移ります。承認するデバイスも一緒に移り、このコンピューターもその一つになります。保存された判断は、そこでは空から始まります。`;
+      case "ko":
+        return `지금 옮기기에서 여기서 확인하면 비밀 정보도 ${device} 자체 잠금으로 봉인되어 함께 옮겨져요. 승인 기기도 함께 옮겨지고, 이 컴퓨터도 승인 기기가 돼요. 저장된 선택은 그곳에서 비어 있는 상태로 시작해요.`;
+      case "pl":
+        return `Twoje Sekrety przeniosą się razem z nim, zapieczętowane własnym zamkiem komputera ${device}, gdy potwierdzisz to tutaj po kliknięciu „Przenieś teraz”. Przeniosą się też twoje urządzenia zatwierdzające, a ten komputer stanie się jednym z nich. Zapisane wybory zaczną tam od zera.`;
+      case "pt-BR":
+        return `Seus Segredos vão junto, selados com o próprio cadeado de ${device}, assim que você confirmar aqui em Mudar agora. Seus dispositivos que aprovam vão junto, e este computador passa a ser um deles. Escolhas salvas começam vazias lá.`;
+      case "ru":
+        return `Ваши Секреты переедут вместе с ним, запечатанные собственным замком компьютера ${device}, когда вы подтвердите это здесь кнопкой «Перенести сейчас». Устройства, которые одобряют использование секретов, тоже переедут, и этот компьютер станет одним из них. Сохранённых решений там поначалу не будет.`;
+      case "vi":
+        return `Bí mật của bạn sẽ chuyển theo, được niêm phong bằng khóa riêng của ${device}, ngay khi bạn xác nhận tại đây ở bước Chuyển ngay. Các thiết bị duyệt của bạn cũng chuyển theo, và máy tính này trở thành một trong số đó. Các lựa chọn đã lưu sẽ bắt đầu trống ở đó.`;
+      case "zh-Hans":
+        return `你在这里点“立即搬移”并确认后，你的机密也会一起搬过去，用 ${device} 自己的锁密封。你的批准设备也会一起搬过去，这台电脑也会成为其中之一。已保存的决定在那里从空开始。`;
+      case "zh-Hant":
+        return `你在這裡按「立即搬移」並確認後，你的機密也會一起搬過去，用 ${device} 自己的鎖密封。你的核准裝置也會一起搬過去，這台電腦也會成為其中之一。已儲存的決定在那裡從空開始。`;
+      case "en-XA":
+        return `[Ýöûŕ Šéçŕéţš ĝö áļöñĝ, šéáļéð ŵîţĥ ${device}'š öŵñ ļöçķ, öñçé ýöû çöñƒîŕɱ ĥéŕé áţ Ṁöṽé ñöŵ. Ýöûŕ áþþŕöṽîñĝ ðéṽîçéš ĝö áļöñĝ, áñð ţĥîš çöɱþûţéŕ ƀéçöɱéš öñé. Šáṽéð çĥöîçéš šţáŕţ éɱþţý ţĥéŕé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your Secrets go along, sealed with ‬${device}‮'s own lock, once you confirm here at Move now. Your approving devices go along, and this computer becomes one. Saved choices start empty there.‬`;
+    }
+    return `Your Secrets go along, sealed with ${device}'s own lock, once you confirm here at Move now. Your approving devices go along, and this computer becomes one. Saved choices start empty there.`;
+  }
+  function settingsDevicesMoveSecretsGoApproversView(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تنتقل أسرارك أيضًا، مختومة بقفل ${device} الخاص، بعد أن تؤكد هنا عند «النقل الآن». تنتقل الأجهزة التي توافق أيضًا. تبدأ القرارات المحفوظة فارغة هناك.`;
+      case "cs":
+        return `Vaše tajné údaje se přesunou také, zapečetěné vlastním zámkem počítače ${device}, jakmile to potvrdíte tady u „Přesunout teď“. Přesunou se i vaše schvalující zařízení. Uložené volby tam budou zpočátku prázdné.`;
+      case "de":
+        return `Deine Geheimnisse ziehen mit, versiegelt mit dem eigenen Schloss von ${device}, sobald du hier bei „Jetzt umziehen“ bestätigst. Deine freigebenden Geräte ziehen auch mit. Gespeicherte Entscheidungen beginnen dort leer.`;
+      case "es":
+        return `Tus Secretos se mudan también, sellados con el propio candado de ${device}, cuando confirmes aquí al pulsar Mudar ahora. Tus dispositivos que aprueban también se mudan. Las decisiones guardadas empiezan vacías allí.`;
+      case "fr":
+        return `Vos Secrets suivent, scellés avec le verrou propre à ${device}, une fois que vous confirmez ici avec Déplacer maintenant. Vos appareils d’approbation suivent aussi. Les choix enregistrés repartent de zéro là-bas.`;
+      case "ja":
+        return `「今すぐ移す」でここで確認すると、シークレットも ${device} 自身の鍵で封をして一緒に移ります。承認するデバイスも一緒に移ります。保存された判断は、そこでは空から始まります。`;
+      case "ko":
+        return `지금 옮기기에서 여기서 확인하면 비밀 정보도 ${device} 자체 잠금으로 봉인되어 함께 옮겨져요. 승인 기기도 함께 옮겨져요. 저장된 선택은 그곳에서 비어 있는 상태로 시작해요.`;
+      case "pl":
+        return `Twoje Sekrety przeniosą się razem z nim, zapieczętowane własnym zamkiem komputera ${device}, gdy potwierdzisz to tutaj po kliknięciu „Przenieś teraz”. Przeniosą się też twoje urządzenia zatwierdzające. Zapisane wybory zaczną tam od zera.`;
+      case "pt-BR":
+        return `Seus Segredos vão junto, selados com o próprio cadeado de ${device}, assim que você confirmar aqui em Mudar agora. Seus dispositivos que aprovam também vão junto. Escolhas salvas começam vazias lá.`;
+      case "ru":
+        return `Ваши Секреты переедут вместе с ним, запечатанные собственным замком компьютера ${device}, когда вы подтвердите это здесь кнопкой «Перенести сейчас». Устройства, которые одобряют использование секретов, тоже переедут. Сохранённых решений там поначалу не будет.`;
+      case "vi":
+        return `Bí mật của bạn sẽ chuyển theo, được niêm phong bằng khóa riêng của ${device}, ngay khi bạn xác nhận tại đây ở bước Chuyển ngay. Các thiết bị duyệt của bạn cũng chuyển theo. Các lựa chọn đã lưu sẽ bắt đầu trống ở đó.`;
+      case "zh-Hans":
+        return `你在这里点“立即搬移”并确认后，你的机密也会一起搬过去，用 ${device} 自己的锁密封。你的批准设备也会一起搬过去。已保存的决定在那里从空开始。`;
+      case "zh-Hant":
+        return `你在這裡按「立即搬移」並確認後，你的機密也會一起搬過去，用 ${device} 自己的鎖密封。你的核准裝置也會一起搬過去。已儲存的決定在那裡從空開始。`;
+      case "en-XA":
+        return `[Ýöûŕ Šéçŕéţš ĝö áļöñĝ, šéáļéð ŵîţĥ ${device}'š öŵñ ļöçķ, öñçé ýöû çöñƒîŕɱ ĥéŕé áţ Ṁöṽé ñöŵ. Ýöûŕ áþþŕöṽîñĝ ðéṽîçéš ĝö áļöñĝ ţöö. Šáṽéð çĥöîçéš šţáŕţ éɱþţý ţĥéŕé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your Secrets go along, sealed with ‬${device}‮'s own lock, once you confirm here at Move now. Your approving devices go along too. Saved choices start empty there.‬`;
+    }
+    return `Your Secrets go along, sealed with ${device}'s own lock, once you confirm here at Move now. Your approving devices go along too. Saved choices start empty there.`;
+  }
   function settingsDevicesMoveSecretsGoOwn(input2) {
     const device = input2.device;
     switch (currentLanguage()) {
@@ -168381,6 +169176,113 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Your Secrets go along, sealed with ‬${device}‮'s own lock, once you confirm on this computer at Move now. ‬${device}‮ keeps Secrets of its own, so your first mate there asks which to use.‬`;
     }
     return `Your Secrets go along, sealed with ${device}'s own lock, once you confirm on this computer at Move now. ${device} keeps Secrets of its own, so your first mate there asks which to use.`;
+  }
+  function settingsDevicesMoveSecretsGoOwnView(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تنتقل أسرارك أيضًا، مختومة بقفل ${device} الخاص، بعد أن تؤكد هنا عند «النقل الآن». لدى ${device} أسرار خاصة به، لذا يسألك نائب القبطان هناك أيها يستخدم.`;
+      case "cs":
+        return `Vaše tajné údaje se přesunou také, zapečetěné vlastním zámkem počítače ${device}, jakmile to potvrdíte tady u „Přesunout teď“. Počítač ${device} má vlastní tajné údaje, takže se vás tam první důstojník zeptá, které použít.`;
+      case "de":
+        return `Deine Geheimnisse ziehen mit, versiegelt mit dem eigenen Schloss von ${device}, sobald du hier bei „Jetzt umziehen“ bestätigst. ${device} hat eigene Geheimnisse, also fragt dein erster Offizier dort, welche er verwenden soll.`;
+      case "es":
+        return `Tus Secretos se mudan también, sellados con el propio candado de ${device}, cuando confirmes aquí al pulsar Mudar ahora. ${device} tiene Secretos propios, así que tu primer oficial allí te pregunta cuáles usar.`;
+      case "fr":
+        return `Vos Secrets suivent, scellés avec le verrou propre à ${device}, une fois que vous confirmez ici avec Déplacer maintenant. ${device} a ses propres Secrets, donc votre second vous demande là-bas lesquels utiliser.`;
+      case "ja":
+        return `「今すぐ移す」でここで確認すると、シークレットも ${device} 自身の鍵で封をして一緒に移ります。${device} には独自のシークレットがあるため、そこで一等航海士がどちらを使うか尋ねます。`;
+      case "ko":
+        return `지금 옮기기에서 여기서 확인하면 비밀 정보도 ${device} 자체 잠금으로 봉인되어 함께 옮겨져요. ${device}에는 자체 비밀 정보가 있어서 그곳의 일등항해사가 어느 것을 쓸지 물어봐요.`;
+      case "pl":
+        return `Twoje Sekrety przeniosą się razem z nim, zapieczętowane własnym zamkiem komputera ${device}, gdy potwierdzisz to tutaj po kliknięciu „Przenieś teraz”. Komputer ${device} ma też własne Sekrety, więc twój pierwszy oficer będzie tam pytać, których użyć.`;
+      case "pt-BR":
+        return `Seus Segredos vão junto, selados com o próprio cadeado de ${device}, assim que você confirmar aqui em Mudar agora. ${device} tem Segredos próprios, então seu imediato lá pergunta quais usar.`;
+      case "ru":
+        return `Ваши Секреты переедут вместе с ним, запечатанные собственным замком компьютера ${device}, когда вы подтвердите это здесь кнопкой «Перенести сейчас». На компьютере ${device} есть свои Секреты, поэтому старпом там спросит, какие использовать.`;
+      case "vi":
+        return `Bí mật của bạn sẽ chuyển theo, được niêm phong bằng khóa riêng của ${device}, ngay khi bạn xác nhận tại đây ở bước Chuyển ngay. ${device} có sẵn Bí mật riêng, nên thuyền phó ở đó sẽ hỏi nên dùng bộ nào.`;
+      case "zh-Hans":
+        return `你在这里点“立即搬移”并确认后，你的机密也会一起搬过去，用 ${device} 自己的锁密封。${device} 有它自己的机密，所以那里的大副会问你用哪一套。`;
+      case "zh-Hant":
+        return `你在這裡按「立即搬移」並確認後，你的機密也會一起搬過去，用 ${device} 自己的鎖密封。${device} 有它自己的機密，所以那裡的大副會問你要用哪一套。`;
+      case "en-XA":
+        return `[Ýöûŕ Šéçŕéţš ĝö áļöñĝ, šéáļéð ŵîţĥ ${device}'š öŵñ ļöçķ, öñçé ýöû çöñƒîŕɱ ĥéŕé áţ Ṁöṽé ñöŵ. ${device} ķééþš Šéçŕéţš öƒ îţš öŵñ, šö ýöûŕ ƒîŕšţ ɱáţé ţĥéŕé ášķš ŵĥîçĥ ţö ûšé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your Secrets go along, sealed with ‬${device}‮'s own lock, once you confirm here at Move now. ‬${device}‮ keeps Secrets of its own, so your first mate there asks which to use.‬`;
+    }
+    return `Your Secrets go along, sealed with ${device}'s own lock, once you confirm here at Move now. ${device} keeps Secrets of its own, so your first mate there asks which to use.`;
+  }
+  function settingsDevicesMoveSecretsNoApprover(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يمكن لهذه النافذة الموافقة على النقل. تبقى أسرارك على هذا الحاسوب. أضفها مجددًا على ${device} بعد النقل.`;
+      case "cs":
+        return `V tomto okně nelze přenos schválit. Vaše tajné údaje zůstávají na tomto počítači. Po přesunu je na počítači ${device} přidejte znovu.`;
+      case "de":
+        return `Dieses Fenster kann die Übertragung nicht freigeben. Deine Geheimnisse bleiben auf diesem Computer. Füge sie nach dem Umzug auf ${device} erneut hinzu.`;
+      case "es":
+        return `Esta ventana no puede aprobar la transferencia. Tus Secretos se quedan en esta computadora. Vuelve a agregarlos en ${device} después de la mudanza.`;
+      case "fr":
+        return `Cette fenêtre ne peut pas approuver le transfert. Vos Secrets restent sur cet ordinateur. Ajoutez-les à nouveau sur ${device} après le déplacement.`;
+      case "ja":
+        return `このウィンドウでは転送を承認できません。シークレットはこのコンピューターに残ります。移動後に ${device} でもう一度追加してください。`;
+      case "ko":
+        return `이 창에서는 전송을 승인할 수 없어요. 비밀 정보는 이 컴퓨터에 남아요. 옮긴 뒤 ${device}에 다시 추가하세요.`;
+      case "pl":
+        return `W tym oknie nie można zatwierdzić przeniesienia. Twoje Sekrety zostają na tym komputerze. Po przeniesieniu dodaj je ponownie na komputerze ${device}.`;
+      case "pt-BR":
+        return `Esta janela não pode aprovar a transferência. Seus Segredos ficam neste computador. Adicione-os de novo em ${device} após a mudança.`;
+      case "ru":
+        return `В этом окне нельзя одобрить перенос. Ваши Секреты останутся на этом компьютере. После переноса добавьте их заново на компьютере ${device}.`;
+      case "vi":
+        return `Cửa sổ này không thể duyệt việc chuyển. Bí mật của bạn ở lại trên máy tính này. Hãy thêm lại trên ${device} sau khi chuyển.`;
+      case "zh-Hans":
+        return `这个窗口无法批准转移。你的机密留在这台电脑上。搬移后，请在 ${device} 上重新添加。`;
+      case "zh-Hant":
+        return `這個視窗無法核准移轉。你的機密留在這台電腦上。搬移後，請在 ${device} 上重新加入。`;
+      case "en-XA":
+        return `[Ţĥîš ŵîñðöŵ çáññöţ áþþŕöṽé á ţŕáñšƒéŕ. Ýöûŕ Šéçŕéţš šţáý öñ ţĥîš çöɱþûţéŕ. Åðð ţĥéɱ áĝáîñ öñ ${device} áƒţéŕ ţĥé ɱöṽé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This window cannot approve a transfer. Your Secrets stay on this computer. Add them again on ‬${device}‮ after the move.‬`;
+    }
+    return `This window cannot approve a transfer. Your Secrets stay on this computer. Add them again on ${device} after the move.`;
+  }
+  function settingsDevicesMoveSecretsNotSigned() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يتأكّد نقل الأسرار. يبقى نائب القبطان على هذا الحاسوب. اضغط «النقل الآن» للمحاولة مجددًا.`;
+      case "cs":
+        return `Přenos tajných údajů nebyl potvrzen. Váš první důstojník zůstává na tomto počítači. Chcete-li to zkusit znovu, stiskněte „Přesunout teď“.`;
+      case "de":
+        return `Die Übertragung der Geheimnisse wurde nicht bestätigt. Dein erster Offizier bleibt auf diesem Computer. Drücke „Jetzt umziehen“, um es erneut zu versuchen.`;
+      case "es":
+        return `No se confirmó la transferencia de Secretos. Tu primer oficial se queda en esta computadora. Pulsa Mudar ahora para volver a intentarlo.`;
+      case "fr":
+        return `Vous n’avez pas confirmé le transfert des Secrets. Votre second reste sur cet ordinateur. Appuyez sur Déplacer maintenant pour réessayer.`;
+      case "ja":
+        return `シークレットの転送を確認できませんでした。一等航海士はこのコンピューターに残ります。「今すぐ移す」を押してやり直してください。`;
+      case "ko":
+        return `비밀 정보 전송을 확인하지 않았어요. 일등항해사는 이 컴퓨터에 남아요. 지금 옮기기를 눌러 다시 시도하세요.`;
+      case "pl":
+        return `Nie potwierdzono przeniesienia Sekretów. Twój pierwszy oficer zostaje na tym komputerze. Kliknij „Przenieś teraz”, aby spróbować ponownie.`;
+      case "pt-BR":
+        return `A transferência de Segredos não foi confirmada. Seu imediato fica neste computador. Pressione Mudar agora para tentar de novo.`;
+      case "ru":
+        return `Перенос Секретов не подтверждён. Ваш старпом остаётся на этом компьютере. Нажмите «Перенести сейчас», чтобы повторить попытку.`;
+      case "vi":
+        return `Việc chuyển Bí mật chưa được xác nhận. Thuyền phó của bạn ở lại trên máy tính này. Nhấn Chuyển ngay để thử lại.`;
+      case "zh-Hans":
+        return `未确认转移机密。你的大副留在这台电脑上。点“立即搬移”重试。`;
+      case "zh-Hant":
+        return `未確認移轉機密。你的大副留在這台電腦上。按「立即搬移」重試。`;
+      case "en-XA":
+        return `[Ţĥé ţŕáñšƒéŕ öƒ Šéçŕéţš ŵáš ñöţ çöñƒîŕɱéð. Ýöûŕ ƒîŕšţ ɱáţé šţáýš öñ ţĥîš çöɱþûţéŕ. Þŕéšš Ṁöṽé ñöŵ ţö ţŕý áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The transfer of Secrets was not confirmed. Your first mate stays on this computer. Press Move now to try again.‬`;
+    }
+    return `The transfer of Secrets was not confirmed. Your first mate stays on this computer. Press Move now to try again.`;
   }
   function settingsDevicesMoveSecretsRefused() {
     switch (currentLanguage()) {
@@ -168560,6 +169462,42 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Your Secrets stay on this computer: ${device} runs an older Infinitary that cannot take them. Update it there before the move, or add them again on ${device} afterwards.`;
   }
+  function settingsDevicesMoveStartAgainOn(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `شغّل نائب القبطان على ${device} مجددًا`;
+      case "cs":
+        return `Znovu spustit prvního důstojníka na počítači ${device}`;
+      case "de":
+        return `Meinen ersten Offizier wieder auf ${device} starten`;
+      case "es":
+        return `Volver a iniciar mi primer oficial en ${device}`;
+      case "fr":
+        return `Relancer mon second sur ${device}`;
+      case "ja":
+        return `一等航海士を ${device} でもう一度起動`;
+      case "ko":
+        return `일등항해사를 ${device}에서 다시 시작`;
+      case "pl":
+        return `Uruchom mojego pierwszego oficera ponownie na komputerze ${device}`;
+      case "pt-BR":
+        return `Iniciar meu imediato de novo em ${device}`;
+      case "ru":
+        return `Снова запустить старпома на ${device}`;
+      case "vi":
+        return `Khởi chạy lại thuyền phó của tôi trên ${device}`;
+      case "zh-Hans":
+        return `在 ${device} 上重新启动我的大副`;
+      case "zh-Hant":
+        return `在 ${device} 上重新啟動我的大副`;
+      case "en-XA":
+        return `[Šţáŕţ ɱý ƒîŕšţ ɱáţé öñ ${device} áĝáîñ ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Start my first mate on ‬${device}‮ again‬`;
+    }
+    return `Start my first mate on ${device} again`;
+  }
   function settingsDevicesMoveStartAtLogin(input2) {
     const device = input2.device;
     switch (currentLanguage()) {
@@ -168701,6 +169639,42 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮If ‬${device}‮ comes back, it may run your first mate too. Your devices stay with this computer and refuse ‬${device}‮.‬`;
     }
     return `If ${device} comes back, it may run your first mate too. Your devices stay with this computer and refuse ${device}.`;
+  }
+  function settingsDevicesMoveStartOn(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `شغّله على ${device}`;
+      case "cs":
+        return `Spustit na počítači ${device}`;
+      case "de":
+        return `Auf ${device} starten`;
+      case "es":
+        return `Iniciarlo en ${device}`;
+      case "fr":
+        return `Le lancer sur ${device}`;
+      case "ja":
+        return `${device} で起動`;
+      case "ko":
+        return `${device}에서 시작`;
+      case "pl":
+        return `Uruchom na komputerze ${device}`;
+      case "pt-BR":
+        return `Iniciar em ${device}`;
+      case "ru":
+        return `Запустить на ${device}`;
+      case "vi":
+        return `Khởi chạy trên ${device}`;
+      case "zh-Hans":
+        return `在 ${device} 上启动`;
+      case "zh-Hant":
+        return `在 ${device} 上啟動`;
+      case "en-XA":
+        return `[Šţáŕţ îţ öñ ${device} ~~~~]`;
+      case "ar-XB":
+        return `‮Start it on ‬${device}`;
+    }
+    return `Start it on ${device}`;
   }
   function settingsDevicesMoveStartedSecretsStay(input2) {
     const device = input2.device;
@@ -189211,6 +190185,43 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Couldn't be read. Choose again‬`;
     }
     return `Couldn't be read. Choose again`;
+  }
+  function settingsKeepHomeBoth(input2) {
+    const home = input2.home;
+    const other = input2.other;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يقول كل من ${home} و${other} إنه يشغّل نائب القبطان بالرقم نفسه.`;
+      case "cs":
+        return `Počítače ${home} a ${other} oba tvrdí, že spouštějí vašeho prvního důstojníka se stejným číslem.`;
+      case "de":
+        return `${home} und ${other} melden beide, dass dein erster Offizier dort mit derselben Nummer läuft.`;
+      case "es":
+        return `Tanto ${home} como ${other} dicen que ejecutan a tu primer oficial con el mismo número.`;
+      case "fr":
+        return `${home} et ${other} indiquent tous deux qu’ils font tourner votre second avec le même numéro.`;
+      case "ja":
+        return `${home} と ${other} が、同じ番号の一等航海士を実行していると伝えています。`;
+      case "ko":
+        return `${home} 및 ${other} 모두 같은 번호의 일등항해사를 실행한다고 알려 왔어요.`;
+      case "pl":
+        return `Komputery ${home} i ${other} zgłaszają, że działa na nich twój pierwszy oficer z tym samym numerem.`;
+      case "pt-BR":
+        return `Tanto ${home} quanto ${other} dizem que executam seu imediato com o mesmo número.`;
+      case "ru":
+        return `И ${home}, и ${other} сообщают, что у них работает ваш старпом с одним и тем же номером.`;
+      case "vi":
+        return `Cả ${home} và ${other} đều báo đang chạy thuyền phó của bạn với cùng một số.`;
+      case "zh-Hans":
+        return `${home} 和 ${other} 都说自己在运行你的大副，编号相同。`;
+      case "zh-Hant":
+        return `${home} 和 ${other} 都說自己在執行你的大副，編號相同。`;
+      case "en-XA":
+        return `[${home} áñð ${other} ƀöţĥ šáý ţĥéý ŕûñ ýöûŕ ƒîŕšţ ɱáţé ŵîţĥ ţĥé šáɱé ñûɱƀéŕ. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${home}‮ and ‬${other}‮ both say they run your first mate with the same number.‬`;
+    }
+    return `${home} and ${other} both say they run your first mate with the same number.`;
   }
   function settingsKeepHomeFailed() {
     switch (currentLanguage()) {
@@ -280786,6 +281797,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     crewmateCompacted,
     crewmateCut,
     crewmateEarlier,
+    crewmateEffortAskedCaptain,
+    crewmateEffortAskedFirstmate,
+    crewmateEffortChangedCaptain,
+    crewmateEffortChangedFirstmate,
+    crewmateEffortChangedToCaptain,
+    crewmateEffortChangedToFirstmate,
+    crewmateEffortKeptCaptain,
+    crewmateEffortKeptCurrentCaptain,
+    crewmateEffortKeptCurrentFirstmate,
+    crewmateEffortKeptFirstmate,
+    crewmateEffortReopenFailed,
     crewmateEmpty,
     crewmateFailed,
     crewmateField,
@@ -282403,6 +283425,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     recordDropCancel,
     recordDropReviewStale,
     recordDropTask,
+    recordEffortKeep,
+    recordEffortKeepCurrent,
+    recordEffortNow,
+    recordEffortRunning,
+    recordEffortWaiting,
+    recordEffortWaitingUnknown,
     recordFactBranch,
     recordFactCare,
     recordFactComputerChoice,
@@ -283346,6 +284374,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsDevicesAbilityFixedSameComputer,
     settingsDevicesAbilityFixedSettling,
     settingsDevicesAbilityKeepOn,
+    settingsDevicesAbilityMoveTo,
     settingsDevicesAbilityRun,
     settingsDevicesAbilityRunHereLine,
     settingsDevicesAbilityRunLine,
@@ -283354,6 +284383,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsDevicesAbilityRunsHereLine,
     settingsDevicesAbilityRunsLine,
     settingsDevicesAbilityRunsNamed,
+    settingsDevicesAbilityRunsOn,
     settingsDevicesAbilityTurnOff,
     settingsDevicesAbilityUnreadable,
     settingsDevicesAbilityWork,
@@ -283488,6 +284518,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsDevicesMoveCancel,
     settingsDevicesMoveChecking,
     settingsDevicesMoveCouldNot,
+    settingsDevicesMoveFrom,
     settingsDevicesMoveHereNamed,
     settingsDevicesMoveKeepWaiting,
     settingsDevicesMoveLeavesBoth,
@@ -283503,16 +284534,23 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsDevicesMoveSay,
     settingsDevicesMoveSecretsGoApprovers,
     settingsDevicesMoveSecretsGoApproversHere,
+    settingsDevicesMoveSecretsGoApproversHereView,
+    settingsDevicesMoveSecretsGoApproversView,
     settingsDevicesMoveSecretsGoOwn,
+    settingsDevicesMoveSecretsGoOwnView,
+    settingsDevicesMoveSecretsNoApprover,
+    settingsDevicesMoveSecretsNotSigned,
     settingsDevicesMoveSecretsRefused,
     settingsDevicesMoveSecretsStayClosed,
     settingsDevicesMoveSecretsStayNoConfirm,
     settingsDevicesMoveSecretsStayNoLock,
     settingsDevicesMoveSecretsStayOlder,
+    settingsDevicesMoveStartAgainOn,
     settingsDevicesMoveStartAtLogin,
     settingsDevicesMoveStartHere,
     settingsDevicesMoveStartHereConfirm,
     settingsDevicesMoveStartHereSure,
+    settingsDevicesMoveStartOn,
     settingsDevicesMoveStartedSecretsStay,
     settingsDevicesMoveSwitchesOn,
     settingsDevicesMoveTo,
@@ -284032,6 +285070,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsIntegrationsTitle,
     settingsIntegrationsUnreachable,
     settingsIntegrationsUseOnUnread,
+    settingsKeepHomeBoth,
     settingsKeepHomeFailed,
     settingsKeepHomeHere,
     settingsKeepHomeLabel,
@@ -287902,6 +288941,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "crewmateCompacted": [],
     "crewmateCut": ["count"],
     "crewmateEarlier": ["count"],
+    "crewmateEffortAskedCaptain": ["to"],
+    "crewmateEffortAskedFirstmate": ["to"],
+    "crewmateEffortChangedCaptain": ["from", "to"],
+    "crewmateEffortChangedFirstmate": ["from", "to"],
+    "crewmateEffortChangedToCaptain": ["to"],
+    "crewmateEffortChangedToFirstmate": ["to"],
+    "crewmateEffortKeptCaptain": ["running", "to"],
+    "crewmateEffortKeptCurrentCaptain": ["to"],
+    "crewmateEffortKeptCurrentFirstmate": ["to"],
+    "crewmateEffortKeptFirstmate": ["running", "to"],
+    "crewmateEffortReopenFailed": ["message"],
     "crewmateEmpty": [],
     "crewmateFailed": [],
     "crewmateField": [],
@@ -289519,6 +290569,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "recordDropCancel": [],
     "recordDropReviewStale": [],
     "recordDropTask": [],
+    "recordEffortKeep": ["running"],
+    "recordEffortKeepCurrent": [],
+    "recordEffortNow": [],
+    "recordEffortRunning": ["to"],
+    "recordEffortWaiting": ["running", "to"],
+    "recordEffortWaitingUnknown": ["to"],
     "recordFactBranch": [],
     "recordFactCare": [],
     "recordFactComputerChoice": [],
@@ -290462,6 +291518,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsDevicesAbilityFixedSameComputer": [],
     "settingsDevicesAbilityFixedSettling": [],
     "settingsDevicesAbilityKeepOn": [],
+    "settingsDevicesAbilityMoveTo": ["device"],
     "settingsDevicesAbilityRun": [],
     "settingsDevicesAbilityRunHereLine": [],
     "settingsDevicesAbilityRunLine": [],
@@ -290470,6 +291527,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsDevicesAbilityRunsHereLine": [],
     "settingsDevicesAbilityRunsLine": [],
     "settingsDevicesAbilityRunsNamed": ["device"],
+    "settingsDevicesAbilityRunsOn": ["device"],
     "settingsDevicesAbilityTurnOff": [],
     "settingsDevicesAbilityUnreadable": [],
     "settingsDevicesAbilityWork": [],
@@ -290604,6 +291662,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsDevicesMoveCancel": [],
     "settingsDevicesMoveChecking": ["device"],
     "settingsDevicesMoveCouldNot": ["device"],
+    "settingsDevicesMoveFrom": ["device"],
     "settingsDevicesMoveHereNamed": ["device"],
     "settingsDevicesMoveKeepWaiting": [],
     "settingsDevicesMoveLeavesBoth": [],
@@ -290619,16 +291678,23 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsDevicesMoveSay": ["device"],
     "settingsDevicesMoveSecretsGoApprovers": ["device"],
     "settingsDevicesMoveSecretsGoApproversHere": ["device"],
+    "settingsDevicesMoveSecretsGoApproversHereView": ["device"],
+    "settingsDevicesMoveSecretsGoApproversView": ["device"],
     "settingsDevicesMoveSecretsGoOwn": ["device"],
+    "settingsDevicesMoveSecretsGoOwnView": ["device"],
+    "settingsDevicesMoveSecretsNoApprover": ["device"],
+    "settingsDevicesMoveSecretsNotSigned": [],
     "settingsDevicesMoveSecretsRefused": [],
     "settingsDevicesMoveSecretsStayClosed": [],
     "settingsDevicesMoveSecretsStayNoConfirm": ["device"],
     "settingsDevicesMoveSecretsStayNoLock": ["device"],
     "settingsDevicesMoveSecretsStayOlder": ["device"],
+    "settingsDevicesMoveStartAgainOn": ["device"],
     "settingsDevicesMoveStartAtLogin": ["device"],
     "settingsDevicesMoveStartHere": [],
     "settingsDevicesMoveStartHereConfirm": [],
     "settingsDevicesMoveStartHereSure": ["device"],
+    "settingsDevicesMoveStartOn": ["device"],
     "settingsDevicesMoveStartedSecretsStay": ["device"],
     "settingsDevicesMoveSwitchesOn": ["device"],
     "settingsDevicesMoveTo": ["device"],
@@ -291148,6 +292214,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsIntegrationsTitle": [],
     "settingsIntegrationsUnreachable": [],
     "settingsIntegrationsUseOnUnread": [],
+    "settingsKeepHomeBoth": ["home", "other"],
     "settingsKeepHomeFailed": [],
     "settingsKeepHomeHere": [],
     "settingsKeepHomeLabel": [],
@@ -303777,6 +304844,8 @@ ${FRAME_KEYBOARD_SCRIPT}
        * waits for an update there (docs/view.md, "A first mate on an older version").
        */
       devicesNeedUpdateThere: literal(true).optional(),
+      /** The home lists `move-from-a-view`: this window can offer the move, copy and keep-one controls. */
+      moveFromView: literal(true).optional(),
       /**
        * This computer dials the first mate at addresses it keeps, rather than
        * only through that computer's own SSH, so while it is out of reach
@@ -310276,6 +311345,19 @@ ${FRAME_KEYBOARD_SCRIPT}
     running: string(),
     state: _enum(["waiting", "switching"])
   });
+  const effortSwitchSchema = object({
+    at: number(),
+    by: _enum(["captain", "firstmate"]),
+    running: reasoningSchema.shape.level.optional(),
+    before: reasoningChoiceSchema.optional(),
+    /** Asked while a reopen opened the conversation, after that open read the record. */
+    opening: literal(true).optional()
+  });
+  const effortSwitchViewSchema = object({
+    to: reasoningSchema.shape.level,
+    running: reasoningSchema.shape.level.optional(),
+    state: _enum(["waiting", "switching"])
+  });
   const switchMissSchema = _enum([
     "provider",
     "unserved",
@@ -310476,6 +311558,8 @@ ${FRAME_KEYBOARD_SCRIPT}
     hours_watch: hoursWatchSchema.optional(),
     /** A switch to another model waiting for its crewmate's turn to end, written only by the host (`modelSwitchSchema`). */
     model_switch: modelSwitchSchema.optional(),
+    /** A change of effort waiting for its crewmate's turn to end, written only by the host (`effortSwitchSchema`). */
+    effort_switch: effortSwitchSchema.optional(),
     /** A cancelled move the computer it waited on has not confirmed yet, written only by the host (`moveCancelSchema`). */
     move_cancel: moveCancelSchema.optional(),
     /** The commit this Mac last brought home of its branch on a computer that runs work, written only by the host (`homeCopySchema`). */
@@ -312433,6 +313517,13 @@ ${FRAME_KEYBOARD_SCRIPT}
      * "The model menu"): it runs on a model, and where it runs is in reach.
      */
     modelSwitchable: literal(true).optional(),
+    /**
+     * A change of started work's reasoning effort that waits for its
+     * crewmate's turn to end or reopens the conversation now
+     * (docs/task-record.md, "Changing a started task's effort"). Absent
+     * otherwise, and on an older home.
+     */
+    effortSwitch: effortSwitchViewSchema.optional(),
     kind: taskKindSchema,
     title: string(),
     /**

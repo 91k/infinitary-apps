@@ -2022,6 +2022,17 @@
         <item quantity="many">%1$s staršího řádku se nezobrazuje.</item>
         <item quantity="other">%1$s starších řádků se nezobrazuje.</item>
     </plurals>
+    <string name="crewmateEffortAskedCaptain">na vaši žádost se po skončení kola změní uvažování na úroveň %1$s</string>
+    <string name="crewmateEffortAskedFirstmate">váš první důstojník požádal, aby se po skončení kola změnilo uvažování na úroveň %1$s</string>
+    <string name="crewmateEffortChangedCaptain">na váš pokyn změněno uvažování z úrovně %1$s na úroveň %2$s</string>
+    <string name="crewmateEffortChangedFirstmate">váš první důstojník změnil uvažování z úrovně %1$s na úroveň %2$s</string>
+    <string name="crewmateEffortChangedToCaptain">na váš pokyn změněno uvažování na úroveň %1$s</string>
+    <string name="crewmateEffortChangedToFirstmate">váš první důstojník změnil uvažování na úroveň %1$s</string>
+    <string name="crewmateEffortKeptCaptain">na váš pokyn zůstává uvažování na úrovni %1$s; změna na úroveň %2$s skončila</string>
+    <string name="crewmateEffortKeptCurrentCaptain">na váš pokyn zůstává aktuální uvažování; změna na úroveň %1$s skončila</string>
+    <string name="crewmateEffortKeptCurrentFirstmate">váš první důstojník ponechal aktuální uvažování; změna na úroveň %1$s skončila</string>
+    <string name="crewmateEffortKeptFirstmate">váš první důstojník ponechal uvažování na úrovni %1$s; změna na úroveň %2$s skončila</string>
+    <string name="crewmateEffortReopenFailed">po změně uvažování se úkol nepodařilo znovu otevřít: %1$s</string>
     <string name="crewmateEmpty">Zatím tu nejsou žádné řádky konverzace.</string>
     <string name="crewmateFailed">Jeho kolo selhalo:</string>
     <string name="crewmateField">Zpráva pro člena posádky</string>
@@ -4045,7 +4056,7 @@
     <string name="phoneAddressCopyKeyInstead">Nebo zkopírujte klíč tohoto telefonu do svého účtu na tom počítači a zkuste to znovu.</string>
     <string name="phoneAddressKeyRefused">Počítač %1$s nepřijal klíč tohoto telefonu a heslo nepřijímá. Přidejte tento klíč mezi autorizované klíče svého účtu na tom počítači a zkuste to znovu.</string>
     <string name="phoneAddressKeyRefusedPassword">Počítač %1$s zatím klíč tohoto telefonu nepřijal. Jednou zadejte své heslo k tomuto počítači a Infinitary klíč povolí. Z hesla si nic neponechá.</string>
-    <string name="phoneAddressLooking">Hledají se počítače v této síti, které mají zapnuté „Vzdálené přihlášení“…</string>
+    <string name="phoneAddressLooking">Hledají se počítače v této síti, které přijímají přihlášení přes SSH…</string>
     <string name="phoneAddressLookingFailed">Počítače v této síti se nepodařilo vyhledat. Adresu můžete i tak zadat.</string>
     <string name="phoneAddressLookingNotAllowed">Systém iOS nepovolil aplikaci Infinitary hledat počítače v této síti. V Nastavení zapněte u aplikace Infinitary volbu „Místní síť“. Adresu můžete i tak zadat.</string>
     <string name="phoneAddressNoNetwork">Tento telefon není v žádné síti, ve které by mohl hledat. Adresu můžete i tak zadat.</string>
@@ -4071,7 +4082,7 @@
     <string name="phoneAddressTrustLine">Tento telefon se k počítači %1$s ještě nepřihlásil. Jeho otisk je:</string>
     <string name="phoneAddressTrustNamed">Důvěřovat počítači %1$s</string>
     <string name="phoneAddressTrustWarning">Pokračujte jen ve své vlastní síti nebo se svým vlastním počítačem. Tento telefon se zeptá jen jednou a zastaví se, pokud se otisk někdy změní.</string>
-    <string name="phoneAddressTypingHelp">Zadejte svůj účet a počítač tak, jak byste se k němu přihlašovali. Na Macu musí být v nastavení Sdílení zapnuté „Vzdálené přihlášení“, na Linuxu SSH.</string>
+    <string name="phoneAddressTypingHelp">Zadejte svůj účet a počítač tak, jak byste se k němu přihlašovali. Na Macu zapněte „Vzdálené přihlášení“ v nastavení Sdílení. Na Linuxu zapněte SSH server.</string>
     <string name="phoneAppHideKeyboard">Skrýt klávesnici</string>
     <string name="phoneAppYourComputer">Váš počítač</string>
     <string name="phoneApprovalChanged">Uložené schvalování tajných údajů v tomto telefonu se změnilo, proto nebylo nic nahrazeno.</string>
@@ -4278,7 +4289,7 @@
     <string name="phoneHomeUpdateStillAvailable">Verze %1$s je stále k dispozici.</string>
     <string name="phoneIdentityNotKept">Identitu tohoto telefonu se nepodařilo přečíst ani uložit. Odemkněte telefon a zkuste to znovu.</string>
     <string name="phoneIdentityUnreadable">Identitu tohoto telefonu se nepodařilo přečíst.</string>
-    <string name="phoneJoinAddressLine">Počítač, který má zapnuté „Vzdálené přihlášení“, například kun@studio.</string>
+    <string name="phoneJoinAddressLine">Mac nebo počítač s Linuxem, ke kterému se přihlašujete přes SSH.</string>
     <string name="phoneJoinAddressTitle">Připojit se přes adresu</string>
     <string name="phoneJoinAgain">Znovu připojit</string>
     <string name="phoneJoinCameraFailed">Fotoaparát se nepodařilo otevřít. Vložte místo toho odkaz.</string>
@@ -4313,7 +4324,7 @@
     <string name="phoneJoinUnavailable">Váš počítač je mimo dosah. Zkontrolujte, že je aplikace Infinitary otevřená a obě zařízení jsou ve stejné síti.</string>
     <string name="phoneJoinUnconfirmed">Změnu se nepodařilo potvrdit. Než ji odešlete znovu, zkontrolujte svůj počítač.</string>
     <string name="phoneJoinUnfinished">Tento telefon nemohl dokončit připojení. Zkuste to znovu s novým odkazem ze sekce „Zařízení“ na svém počítači.</string>
-    <string name="phoneJoinWelcomeLine">Váš první důstojník žije na vašem Macu. Připojte se k němu a své karty i Aktivitu uvidíte zde.</string>
+    <string name="phoneJoinWelcomeLine">Váš první důstojník žije na vašem počítači. Připojte se k němu a své karty i Aktivitu uvidíte zde.</string>
     <string name="phoneJoinWelcomeTitle">Vítejte na palubě Infinitary</string>
     <string name="phoneJoinWrongComputer">Toto není počítač, který uvádí váš odkaz. Nic nebylo odesláno.</string>
     <string name="phoneJoinYourComputer">váš počítač</string>
@@ -4354,9 +4365,9 @@
     <string name="phoneNoticeNewCard">Nová karta</string>
     <string name="phoneNoticeOpenHint">Otevře kartu</string>
     <string name="phoneNoticeReply">Odpověď</string>
-    <string name="phonePairLinkSpent">Tento odkaz už nefunguje. Vytvořte nový v sekci „Zařízení“ na svém Macu.</string>
-    <string name="phonePairRefused">Váš Mac nemohl tento telefon přidat. Vytvořte nový odkaz v sekci „Zařízení“ a zkuste to znovu.</string>
-    <string name="phonePairUpdateMac">Než tento telefon připojíte, aktualizujte Infinitary na svém Macu.</string>
+    <string name="phonePairLinkSpent">Tento odkaz už nefunguje. Vytvořte nový v sekci „Zařízení“ na svém počítači.</string>
+    <string name="phonePairRefused">Váš počítač nemohl tento telefon přidat. Vytvořte nový odkaz v sekci „Zařízení“ a zkuste to znovu.</string>
+    <string name="phonePairUpdateComputer">Než tento telefon připojíte, aktualizujte Infinitary na svém počítači.</string>
     <string name="phonePanelFileMismatch">Soubor, který dorazil, neodpovídá tomu, co si tento panel uložil. Zkuste to znovu.</string>
     <string name="phonePanelFileWaiting">Čeká se na počítač %1$s</string>
     <string name="phonePanelIntegrity">Jeden z jeho souborů neodpovídal tomu, co o něm počítač uvedl, a proto nebyl spuštěn.</string>
@@ -4367,11 +4378,11 @@
     <string name="phonePanelWebTooLarge">Panel je příliš velký.</string>
     <string name="phonePromptCamera">Infinitary naskenuje kód, který otevřete v sekci „Zařízení“ na svém počítači, aby se k němu tento telefon mohl připojit, a pořizuje fotky, které přidáte k odpovědi.</string>
     <string name="phonePromptFaceId">Infinitary požádá o Face ID před každým použitím vašich tajných údajů, které z tohoto zařízení povolíte.</string>
-    <string name="phonePromptLocalNetwork">Infinitary ve vaší síti najde váš počítač a čte jeho karty a Aktivitu. Při připojení přes adresu zde také vypíše počítače, které mají zapnuté „Vzdálené přihlášení“.</string>
+    <string name="phonePromptLocalNetwork">Infinitary ve vaší síti najde váš počítač a čte jeho karty a Aktivitu. Při připojení přes adresu zde také vypíše počítače, které přijímají přihlášení přes SSH.</string>
     <string name="phonePromptMicrophone">Během hovoru s vaším prvním důstojníkem posílá Infinitary to, co říkáte, do vašeho počítače a odtud zvolenému modelu živého hlasu.</string>
     <string name="phonePromptPhotosAdd">Infinitary uloží obrázek nebo video ze souboru karty do vašich Fotek, když to zvolíte.</string>
-    <string name="phonePushAskLine">Počítač %1$s zapečetí každou novou kartu a odpověď jen pro tento %2$s. Přenosová služba Infinitary je předá společnosti Apple a nemůže je přečíst.</string>
-    <string name="phonePushAskLineGoogle">Počítač %1$s zapečetí každou novou kartu a odpověď jen pro toto zařízení %2$s. Přenosová služba Infinitary je předá společnosti Google a nemůže je přečíst.</string>
+    <string name="phonePushAskLine">Počítač %1$s posílá na tento %2$s upozornění na každou novou kartu a odpověď. Jsou koncově šifrovaná, takže je může přečíst jen tento %2$s. Infinitary Labs a Apple poznají, že upozornění přišlo, ale nikdy ne, co obsahuje.</string>
+    <string name="phonePushAskLineGoogle">Počítač %1$s posílá na tento telefon upozornění na každou novou kartu a odpověď. Jsou koncově šifrovaná, takže je může přečíst jen tento telefon. Infinitary Labs a Google poznají, že upozornění přišlo, ale nikdy ne, co obsahuje.</string>
     <string name="phonePushAskTitle">Dostávat upozornění na každou kartu?</string>
     <string name="phonePushCardReady">Karta je připravena</string>
     <string name="phonePushChannel">Karty</string>
@@ -4852,13 +4863,13 @@
         <item quantity="many">Rozpracováno je %1$s úkolu.</item>
         <item quantity="other">Rozpracováno je %1$s úkolů.</item>
     </plurals>
-    <string name="phoneSshJoinAddressInvalid">Zadejte adresu ve tvaru účet@počítač, například kun@studio.</string>
+    <string name="phoneSshJoinAddressInvalid">Zadejte adresu ve tvaru účet@počítač, například you@desktop.</string>
     <string name="phoneSshJoinComputerTooOld">Aplikaci Infinitary na počítači %1$s je třeba aktualizovat, aby se k němu tento telefon mohl připojit přes adresu.</string>
     <string name="phoneSshJoinFailed">Přihlášení k počítači %1$s se nezdařilo. Zkuste to znovu.</string>
     <string name="phoneSshJoinHostChanged">Otisk počítače %1$s se změnil od chvíle, kdy mu tento telefon začal důvěřovat. Nic nebylo odesláno. Pokud ke změně nedošlo z vaší strany, na této adrese možná odpovídá někdo jiný.</string>
     <string name="phoneSshJoinKeyRefused">Počítač %1$s nepřijal klíč tohoto telefonu.</string>
     <string name="phoneSshJoinKeyRefusedNoPassword">Počítač %1$s nepřijal klíč tohoto telefonu a heslo nepřijímá. Zkopírujte klíč tohoto telefonu do svého účtu na tom počítači a zkuste to znovu.</string>
-    <string name="phoneSshJoinLoginOff">Počítač %1$s odpověděl, ale ne pro přihlášení. Zapněte „Vzdálené přihlášení“ v nastavení Sdílení v macOS, nebo SSH server v Linuxu.</string>
+    <string name="phoneSshJoinLoginOff">Počítač %1$s odpověděl, ale ne pro přihlášení. Na Macu zapněte „Vzdálené přihlášení“ v nastavení Sdílení. Na Linuxu zapněte SSH server.</string>
     <string name="phoneSshJoinNoCurl">Počítač %1$s potřebuje curl, aby se k němu tento telefon mohl připojit. Nainstalujte tam curl a zkuste to znovu.</string>
     <string name="phoneSshJoinNoLink">Aplikace Infinitary na počítači %1$s nemohla vytvořit odkaz. Proč, zjistíte tam v sekci Zařízení.</string>
     <string name="phoneSshJoinNotOpen">Aplikace Infinitary na počítači %1$s není otevřená. Otevřete ji tam a zkuste to znovu.</string>
@@ -5377,6 +5388,12 @@
     <string name="recordDropCancel">Zrušit</string>
     <string name="recordDropReviewStale">Tento úkol se změnil. Než ho vzdáte, projděte si ho znovu.</string>
     <string name="recordDropTask">Vzdát úkol</string>
+    <string name="recordEffortKeep">Ponechat úroveň %1$s</string>
+    <string name="recordEffortKeepCurrent">Ponechat aktuální uvažování</string>
+    <string name="recordEffortNow">Změnit hned</string>
+    <string name="recordEffortRunning">Právě se mění uvažování na úroveň %1$s. Naváže tam, kde skončilo poslední kolo.</string>
+    <string name="recordEffortWaiting">Po skončení tohoto kola se uvažování změní na úroveň %2$s. Do té doby pracuje na úrovni %1$s.</string>
+    <string name="recordEffortWaitingUnknown">Po skončení tohoto kola se uvažování změní na úroveň %1$s.</string>
     <string name="recordFactBranch">Větev</string>
     <string name="recordFactCare">Důkladnost</string>
     <string name="recordFactComputerChoice">Volba počítače</string>
@@ -6485,6 +6502,7 @@
     <string name="settingsDevicesAbilityFixedSameComputer">Jde o druhou aplikaci Infinitary na počítači prvního důstojníka, který už práci přijímá.</string>
     <string name="settingsDevicesAbilityFixedSettling">Počkejte, až dokončí aktualizaci nebo se s ním znovu naváže spojení.</string>
     <string name="settingsDevicesAbilityKeepOn">Nechat zapnuté</string>
+    <string name="settingsDevicesAbilityMoveTo">Zapnutím přesunete vašeho prvního důstojníka na počítač %1$s. Spouští ho jen jeden počítač.</string>
     <string name="settingsDevicesAbilityRun">Může spouštět vašeho prvního důstojníka</string>
     <string name="settingsDevicesAbilityRunHereLine">Uchovává záznam vašeho prvního důstojníka.</string>
     <string name="settingsDevicesAbilityRunLine">Uchovává průběžně aktualizovanou kopii vašeho prvního důstojníka, takže ho může převzít, pokud je počítač, který ho spouští, mimo dosah.</string>
@@ -6493,6 +6511,7 @@
     <string name="settingsDevicesAbilityRunsHereLine">Váš první důstojník běží tady. Spouští ho jen jeden počítač.</string>
     <string name="settingsDevicesAbilityRunsLine">Zapnutím sem vašeho prvního důstojníka přesunete. Spouští ho jen jeden počítač.</string>
     <string name="settingsDevicesAbilityRunsNamed">Počítač %1$s spouští vašeho prvního důstojníka</string>
+    <string name="settingsDevicesAbilityRunsOn">Váš první důstojník běží na počítači %1$s. Spouští ho jen jeden počítač.</string>
     <string name="settingsDevicesAbilityTurnOff">Vypnout</string>
     <string name="settingsDevicesAbilityUnreadable">Co smějí jednotlivé počítače dělat, teď nelze načíst, takže se nic nezměnilo.</string>
     <string name="settingsDevicesAbilityWork">Může přijímat práci</string>
@@ -6637,6 +6656,7 @@
     <string name="settingsDevicesMoveCancel">Zrušit přesun</string>
     <string name="settingsDevicesMoveChecking">Ověřuje se %1$s…</string>
     <string name="settingsDevicesMoveCouldNot">Počítač %1$s se nepodařilo ověřit. Zkuste to za chvíli znovu.</string>
+    <string name="settingsDevicesMoveFrom">Váš první důstojník běží na počítači %1$s. Na který počítač se má přesunout nejdřív?</string>
     <string name="settingsDevicesMoveHereNamed">Přesunout prvního důstojníka na počítač %1$s</string>
     <string name="settingsDevicesMoveKeepWaiting">Čekat dál</string>
     <string name="settingsDevicesMoveLeavesBoth">Tento počítač si ponechá zapnuté „Může ovládat“ i „Může spouštět vašeho prvního důstojníka“ a bude dál přijímat práci.</string>
@@ -6652,16 +6672,23 @@
     <string name="settingsDevicesMoveSay">Váš první důstojník pracuje dál, zatímco se přenáší jeho záznam, na poslední kopii se pozastaví a pak poběží na počítači %1$s; vaše ostatní zařízení se přizpůsobí sama.</string>
     <string name="settingsDevicesMoveSecretsGoApprovers">Vaše tajné údaje se přesunou také, zapečetěné vlastním zámkem počítače %1$s, jakmile to na tomto počítači potvrdíte u „Přesunout teď“. Přesunou se i vaše schvalující zařízení. Uložené volby tam budou zpočátku prázdné.</string>
     <string name="settingsDevicesMoveSecretsGoApproversHere">Vaše tajné údaje se přesunou také, zapečetěné vlastním zámkem počítače %1$s, jakmile to na tomto počítači potvrdíte u „Přesunout teď“. Přesunou se i vaše schvalující zařízení a tento počítač se stane jedním z nich. Uložené volby tam budou zpočátku prázdné.</string>
+    <string name="settingsDevicesMoveSecretsGoApproversHereView">Vaše tajné údaje se přesunou také, zapečetěné vlastním zámkem počítače %1$s, jakmile to potvrdíte tady u „Přesunout teď“. Přesunou se i vaše schvalující zařízení a tento počítač se stane jedním z nich. Uložené volby tam budou zpočátku prázdné.</string>
+    <string name="settingsDevicesMoveSecretsGoApproversView">Vaše tajné údaje se přesunou také, zapečetěné vlastním zámkem počítače %1$s, jakmile to potvrdíte tady u „Přesunout teď“. Přesunou se i vaše schvalující zařízení. Uložené volby tam budou zpočátku prázdné.</string>
     <string name="settingsDevicesMoveSecretsGoOwn">Vaše tajné údaje se přesunou také, zapečetěné vlastním zámkem počítače %1$s, jakmile to na tomto počítači potvrdíte u „Přesunout teď“. Počítač %1$s má vlastní tajné údaje, takže se vás tam první důstojník zeptá, které použít.</string>
+    <string name="settingsDevicesMoveSecretsGoOwnView">Vaše tajné údaje se přesunou také, zapečetěné vlastním zámkem počítače %1$s, jakmile to potvrdíte tady u „Přesunout teď“. Počítač %1$s má vlastní tajné údaje, takže se vás tam první důstojník zeptá, které použít.</string>
+    <string name="settingsDevicesMoveSecretsNoApprover">V tomto okně nelze přenos schválit. Vaše tajné údaje zůstávají na tomto počítači. Po přesunu je na počítači %1$s přidejte znovu.</string>
+    <string name="settingsDevicesMoveSecretsNotSigned">Přenos tajných údajů nebyl potvrzen. Váš první důstojník zůstává na tomto počítači. Chcete-li to zkusit znovu, stiskněte „Přesunout teď“.</string>
     <string name="settingsDevicesMoveSecretsRefused">Na tomto počítači nepřišlo potvrzení, takže váš první důstojník zůstává tady. Chcete-li to zkusit znovu, stiskněte „Přesunout teď“.</string>
     <string name="settingsDevicesMoveSecretsStayClosed">Vaše tajné údaje zůstávají na tomto počítači, protože tu nejsou otevřené. Otevřete Tajné údaje na tomto počítači dřív, než stisknete „Přesunout teď“, a přesunou se také.</string>
     <string name="settingsDevicesMoveSecretsStayNoConfirm">Vaše tajné údaje zůstávají na tomto počítači, protože ten nemá jak ověřit vaši totožnost. Po přesunu je na počítači %1$s přidejte znovu.</string>
     <string name="settingsDevicesMoveSecretsStayNoLock">Vaše tajné údaje zůstávají na tomto počítači: počítač %1$s nemá klíčenku, která by je uchovala. Po přesunu je na počítači %1$s přidejte znovu.</string>
     <string name="settingsDevicesMoveSecretsStayOlder">Vaše tajné údaje zůstávají na tomto počítači: na počítači %1$s běží starší verze aplikace Infinitary, která je převzít nedokáže. Před přesunem ji tam aktualizujte, nebo je potom na počítači %1$s přidejte znovu.</string>
+    <string name="settingsDevicesMoveStartAgainOn">Znovu spustit prvního důstojníka na počítači %1$s</string>
     <string name="settingsDevicesMoveStartAtLogin">Spouštět prvního důstojníka, jakmile se přihlásí %1$s</string>
     <string name="settingsDevicesMoveStartHere">Znovu spustit prvního důstojníka tady</string>
     <string name="settingsDevicesMoveStartHereConfirm">Spustit tady</string>
     <string name="settingsDevicesMoveStartHereSure">Pokud se počítač %1$s vrátí, může vašeho prvního důstojníka spouštět také. Vaše zařízení zůstanou u tohoto počítače a počítač %1$s odmítnou.</string>
+    <string name="settingsDevicesMoveStartOn">Spustit na počítači %1$s</string>
     <string name="settingsDevicesMoveStartedSecretsStay">Váš první důstojník se přesouvá na počítač %1$s. Tajné údaje se pro počítač %1$s nepodařilo zapečetit, takže zůstávají na tomto počítači.</string>
     <string name="settingsDevicesMoveSwitchesOn">Jakmile tam váš první důstojník poběží, počítač %1$s ho bude moci ovládat i spouštět.</string>
     <string name="settingsDevicesMoveTo">Přesunout na počítač %1$s</string>
@@ -7291,6 +7318,7 @@
     <string name="settingsIntegrationsTitle">Integrace</string>
     <string name="settingsIntegrationsUnreachable">nepodařilo se spojit</string>
     <string name="settingsIntegrationsUseOnUnread">Nepodařilo se načíst. Vyberte znovu</string>
+    <string name="settingsKeepHomeBoth">Počítače %1$s a %2$s oba tvrdí, že spouštějí vašeho prvního důstojníka se stejným číslem.</string>
     <string name="settingsKeepHomeFailed">Váš první důstojník jednoho z nich ponechat nedokázal. Zkuste to znovu.</string>
     <string name="settingsKeepHomeHere">Ponechat tento</string>
     <string name="settingsKeepHomeLabel">Dva první důstojníci</string>

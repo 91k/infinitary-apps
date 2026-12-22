@@ -1944,6 +1944,17 @@
         <item quantity="many">%1$s lignes précédentes ne sont pas affichées.</item>
         <item quantity="other">%1$s lignes précédentes ne sont pas affichées.</item>
     </plurals>
+    <string name="crewmateEffortAskedCaptain">vous avez demandé un raisonnement %1$s à la fin de son tour</string>
+    <string name="crewmateEffortAskedFirstmate">votre second a demandé un raisonnement %1$s à la fin de son tour</string>
+    <string name="crewmateEffortChangedCaptain">vous avez fait passer son raisonnement de %1$s à %2$s</string>
+    <string name="crewmateEffortChangedFirstmate">votre second a fait passer son raisonnement de %1$s à %2$s</string>
+    <string name="crewmateEffortChangedToCaptain">vous avez fait passer son raisonnement à %1$s</string>
+    <string name="crewmateEffortChangedToFirstmate">votre second a fait passer son raisonnement à %1$s</string>
+    <string name="crewmateEffortKeptCaptain">vous avez gardé le raisonnement %1$s ; le passage à %2$s a pris fin</string>
+    <string name="crewmateEffortKeptCurrentCaptain">vous avez gardé son raisonnement actuel ; le passage à %1$s a pris fin</string>
+    <string name="crewmateEffortKeptCurrentFirstmate">votre second a gardé son raisonnement actuel ; le passage à %1$s a pris fin</string>
+    <string name="crewmateEffortKeptFirstmate">votre second a gardé le raisonnement %1$s ; le passage à %2$s a pris fin</string>
+    <string name="crewmateEffortReopenFailed">le changement de raisonnement n’a pas pu la rouvrir : %1$s</string>
     <string name="crewmateEmpty">Aucune ligne de conversation à afficher pour l’instant.</string>
     <string name="crewmateFailed">Son tour a échoué :</string>
     <string name="crewmateField">Message à l’équipier</string>
@@ -3916,7 +3927,7 @@
     <string name="phoneAddressCopyKeyInstead">Ou copiez la clé de ce téléphone dans votre compte sur cet ordinateur, puis réessayez.</string>
     <string name="phoneAddressKeyRefused">%1$s n’a pas accepté la clé de ce téléphone, et n’accepte aucun mot de passe. Ajoutez cette clé aux clés autorisées de votre compte sur cet ordinateur, puis réessayez.</string>
     <string name="phoneAddressKeyRefusedPassword">%1$s n’a pas encore accepté la clé de ce téléphone. Saisissez une fois votre mot de passe sur cet ordinateur, et Infinitary y fait accepter la clé. Il ne conserve rien du mot de passe.</string>
-    <string name="phoneAddressLooking">Recherche d’ordinateurs de ce réseau où Session à distance est activée…</string>
+    <string name="phoneAddressLooking">Recherche d’ordinateurs de ce réseau qui acceptent les connexions SSH…</string>
     <string name="phoneAddressLookingFailed">Impossible de chercher des ordinateurs sur ce réseau. Vous pouvez toujours saisir une adresse.</string>
     <string name="phoneAddressLookingNotAllowed">iOS n’a pas laissé Infinitary chercher des ordinateurs sur ce réseau. Autorisez Réseau local pour Infinitary dans Réglages. Vous pouvez toujours saisir une adresse.</string>
     <string name="phoneAddressNoNetwork">Ce téléphone n’est pas sur un réseau où il peut chercher. Vous pouvez toujours saisir une adresse.</string>
@@ -3941,7 +3952,7 @@
     <string name="phoneAddressTrustLine">Ce téléphone ne s’est encore jamais connecté à %1$s. Son empreinte est :</string>
     <string name="phoneAddressTrustNamed">Faire confiance à %1$s</string>
     <string name="phoneAddressTrustWarning">Ne poursuivez que sur votre propre réseau ou avec votre propre ordinateur. Ce téléphone demande une fois, et s’arrête si l’empreinte change un jour.</string>
-    <string name="phoneAddressTypingHelp">Saisissez votre compte et votre ordinateur, comme pour vous y connecter. Session à distance doit être activée dans les réglages Partage de votre Mac, ou SSH sous Linux.</string>
+    <string name="phoneAddressTypingHelp">Saisissez votre compte et votre ordinateur, comme pour vous y connecter. Sur un Mac, activez Session à distance dans les réglages Partage ; sous Linux, le serveur SSH.</string>
     <string name="phoneAppHideKeyboard">Masquer le clavier</string>
     <string name="phoneAppYourComputer">Votre ordinateur</string>
     <string name="phoneApprovalChanged">L’approbation des secrets enregistrée sur ce téléphone a changé, donc rien n’a été remplacé.</string>
@@ -4144,7 +4155,7 @@
     <string name="phoneHomeUpdateStillAvailable">La version %1$s est toujours disponible.</string>
     <string name="phoneIdentityNotKept">Impossible de lire ou de conserver l’identité de ce téléphone. Déverrouillez votre téléphone et réessayez.</string>
     <string name="phoneIdentityUnreadable">Impossible de lire l’identité de ce téléphone.</string>
-    <string name="phoneJoinAddressLine">Un ordinateur où Session à distance est activée, comme kun@studio.</string>
+    <string name="phoneJoinAddressLine">Un Mac ou un ordinateur Linux auquel vous vous connectez en SSH.</string>
     <string name="phoneJoinAddressTitle">Rejoindre par son adresse</string>
     <string name="phoneJoinAgain">Rejoindre de nouveau</string>
     <string name="phoneJoinCameraFailed">Impossible d’ouvrir l’appareil photo. Collez plutôt le lien.</string>
@@ -4179,7 +4190,7 @@
     <string name="phoneJoinUnavailable">Votre ordinateur est hors de portée. Vérifiez qu’Infinitary est ouvert et que les deux appareils partagent un réseau.</string>
     <string name="phoneJoinUnconfirmed">Impossible de confirmer la modification. Vérifiez votre ordinateur avant de l’envoyer de nouveau.</string>
     <string name="phoneJoinUnfinished">Ce téléphone n’a pas pu terminer de rejoindre votre ordinateur. Réessayez avec un nouveau lien depuis Appareils sur votre ordinateur.</string>
-    <string name="phoneJoinWelcomeLine">Votre second vit sur votre Mac. Rejoignez-le pour lire ici vos cartes et votre Activité.</string>
+    <string name="phoneJoinWelcomeLine">Votre second vit sur votre ordinateur. Rejoignez-le pour lire ici vos cartes et votre Activité.</string>
     <string name="phoneJoinWelcomeTitle">Bienvenue à bord d’Infinitary</string>
     <string name="phoneJoinWrongComputer">Ce n’est pas l’ordinateur que nomme votre lien. Rien n’a été envoyé.</string>
     <string name="phoneJoinYourComputer">votre ordinateur</string>
@@ -4219,9 +4230,9 @@
     <string name="phoneNoticeNewCard">Nouvelle carte</string>
     <string name="phoneNoticeOpenHint">Ouvre la carte</string>
     <string name="phoneNoticeReply">Réponse</string>
-    <string name="phonePairLinkSpent">Ce lien ne fonctionne plus. Créez-en un nouveau dans Appareils sur votre Mac.</string>
-    <string name="phonePairRefused">Votre Mac n’a pas pu ajouter ce téléphone. Créez un nouveau lien dans Appareils et réessayez.</string>
-    <string name="phonePairUpdateMac">Mettez à jour Infinitary sur votre Mac avant d’y joindre ce téléphone.</string>
+    <string name="phonePairLinkSpent">Ce lien ne fonctionne plus. Créez-en un nouveau dans Appareils sur votre ordinateur.</string>
+    <string name="phonePairRefused">Votre ordinateur n’a pas pu ajouter ce téléphone. Créez un nouveau lien dans Appareils et réessayez.</string>
+    <string name="phonePairUpdateComputer">Mettez à jour Infinitary sur votre ordinateur avant d’y joindre ce téléphone.</string>
     <string name="phonePanelFileMismatch">Le fichier reçu ne correspond pas à ce que ce panneau a gardé. Réessayez.</string>
     <string name="phonePanelFileWaiting">En attente de %1$s</string>
     <string name="phonePanelIntegrity">L’un de ses fichiers ne correspondait pas à ce que l’ordinateur annonçait, il n’a donc pas été exécuté.</string>
@@ -4232,11 +4243,11 @@
     <string name="phonePanelWebTooLarge">Le panneau est trop grand.</string>
     <string name="phonePromptCamera">Infinitary scanne le code que vous ouvrez dans Appareils sur votre ordinateur pour que ce téléphone puisse le rejoindre, et prend les photos que vous ajoutez à une réponse.</string>
     <string name="phonePromptFaceId">Infinitary demande Face ID avant chaque utilisation de vos secrets que vous autorisez depuis cet appareil.</string>
-    <string name="phonePromptLocalNetwork">Infinitary trouve votre ordinateur et lit ses cartes et son Activité sur votre réseau, et liste ici les ordinateurs où Session à distance est activée lorsque vous les rejoignez par une adresse.</string>
+    <string name="phonePromptLocalNetwork">Infinitary trouve votre ordinateur et lit ses cartes et son Activité sur votre réseau, et liste ici les ordinateurs qui acceptent les connexions SSH lorsque vous les rejoignez par une adresse.</string>
     <string name="phonePromptMicrophone">Pendant un appel avec votre second, Infinitary envoie ce que vous dites à votre ordinateur, puis au modèle de voix en direct que vous avez choisi.</string>
     <string name="phonePromptPhotosAdd">Infinitary enregistre dans vos photos une image ou une vidéo provenant du fichier d’une carte quand vous le choisissez.</string>
-    <string name="phonePushAskLine">%1$s scelle chaque nouvelle carte et réponse pour cet %2$s seul. Le relais d’Infinitary les transmet à Apple sans pouvoir les lire.</string>
-    <string name="phonePushAskLineGoogle">%1$s scelle chaque nouvelle carte et réponse pour cet %2$s seul. Le relais d’Infinitary les transmet à Google sans pouvoir les lire.</string>
+    <string name="phonePushAskLine">%1$s envoie à cet %2$s une notification pour chaque nouvelle carte et réponse. Elles sont chiffrées de bout en bout, donc seul cet %2$s peut les lire. Infinitary Labs et Apple voient qu’une notification est arrivée, jamais ce qu’elle dit.</string>
+    <string name="phonePushAskLineGoogle">%1$s envoie à ce téléphone une notification pour chaque nouvelle carte et réponse. Elles sont chiffrées de bout en bout, donc seul ce téléphone peut les lire. Infinitary Labs et Google voient qu’une notification est arrivée, jamais ce qu’elle dit.</string>
     <string name="phonePushAskTitle">Recevoir une notification pour chaque carte ?</string>
     <string name="phonePushCardReady">Une carte est prête</string>
     <string name="phonePushChannel">Cartes</string>
@@ -4697,13 +4708,13 @@
         <item quantity="many">%1$s tâches sont en cours.</item>
         <item quantity="other">%1$s tâches sont en cours.</item>
     </plurals>
-    <string name="phoneSshJoinAddressInvalid">Saisissez l’adresse sous la forme de votre compte et de votre ordinateur, comme kun@studio.</string>
+    <string name="phoneSshJoinAddressInvalid">Saisissez l’adresse sous la forme de votre compte et de votre ordinateur, comme you@desktop.</string>
     <string name="phoneSshJoinComputerTooOld">Infinitary sur %1$s doit être mis à jour avant que ce téléphone puisse le rejoindre par son adresse.</string>
     <string name="phoneSshJoinFailed">Impossible de se connecter à %1$s. Réessayez.</string>
     <string name="phoneSshJoinHostChanged">L’empreinte de %1$s a changé depuis que ce téléphone lui fait confiance. Rien n’a été envoyé. Si vous ne l’avez pas changée, quelqu’un d’autre répond peut-être à cette adresse.</string>
     <string name="phoneSshJoinKeyRefused">%1$s n’a pas accepté la clé de ce téléphone.</string>
     <string name="phoneSshJoinKeyRefusedNoPassword">%1$s n’a pas accepté la clé de ce téléphone, et n’accepte aucun mot de passe. Copiez la clé de ce téléphone dans votre compte sur cet ordinateur, puis réessayez.</string>
-    <string name="phoneSshJoinLoginOff">%1$s a répondu, mais pas pour une connexion. Activez Session à distance dans les réglages Partage de votre Mac, ou le serveur SSH sous Linux.</string>
+    <string name="phoneSshJoinLoginOff">%1$s a répondu, mais pas pour une connexion. Sur un Mac, activez Session à distance dans les réglages Partage ; sous Linux, le serveur SSH.</string>
     <string name="phoneSshJoinNoCurl">%1$s a besoin de curl pour que ce téléphone le rejoigne. Installez curl sur cet ordinateur, puis réessayez.</string>
     <string name="phoneSshJoinNoLink">Infinitary sur %1$s n’a pas pu créer de lien. Ouvrez Appareils sur cet ordinateur pour savoir pourquoi.</string>
     <string name="phoneSshJoinNotOpen">Infinitary n’est pas ouvert sur %1$s. Ouvrez-le sur cet ordinateur, puis réessayez.</string>
@@ -5197,6 +5208,12 @@
     <string name="recordDropCancel">Annuler</string>
     <string name="recordDropReviewStale">Cette tâche a changé. Regardez-la de nouveau avant de l’écarter.</string>
     <string name="recordDropTask">Écarter la tâche</string>
+    <string name="recordEffortKeep">Garder %1$s</string>
+    <string name="recordEffortKeepCurrent">Garder le raisonnement actuel</string>
+    <string name="recordEffortNow">Changer maintenant</string>
+    <string name="recordEffortRunning">Passage du raisonnement à %1$s. Il reprend là où le dernier tour s\'est arrêté.</string>
+    <string name="recordEffortWaiting">Le raisonnement passe à %2$s à la fin de ce tour. D\'ici là, il travaille en %1$s.</string>
+    <string name="recordEffortWaitingUnknown">Le raisonnement passe à %1$s à la fin de ce tour.</string>
     <string name="recordFactBranch">Branche</string>
     <string name="recordFactCare">Soin</string>
     <string name="recordFactComputerChoice">Choix de l’ordinateur</string>
@@ -6272,6 +6289,7 @@
     <string name="settingsDevicesAbilityFixedSameComputer">C’est un deuxième Infinitary sur l’ordinateur du second, qui prend déjà le travail.</string>
     <string name="settingsDevicesAbilityFixedSettling">Attendez qu’il ait fini sa mise à jour ou qu’il soit de nouveau joint.</string>
     <string name="settingsDevicesAbilityKeepOn">Laisser activé</string>
+    <string name="settingsDevicesAbilityMoveTo">Activez pour déplacer votre second sur %1$s. Un seul ordinateur le fait tourner.</string>
     <string name="settingsDevicesAbilityRun">Peut faire tourner votre second</string>
     <string name="settingsDevicesAbilityRunHereLine">Il détient la fiche de votre second.</string>
     <string name="settingsDevicesAbilityRunLine">Il garde une copie en direct de votre second, il peut donc prendre le relais si l’ordinateur qui le fait tourner est hors de portée.</string>
@@ -6280,6 +6298,7 @@
     <string name="settingsDevicesAbilityRunsHereLine">Votre second tourne ici. Un seul ordinateur le fait tourner.</string>
     <string name="settingsDevicesAbilityRunsLine">Activez pour déplacer votre second ici. Un seul ordinateur le fait tourner.</string>
     <string name="settingsDevicesAbilityRunsNamed">%1$s fait tourner votre second</string>
+    <string name="settingsDevicesAbilityRunsOn">Votre second tourne sur %1$s. Un seul ordinateur le fait tourner.</string>
     <string name="settingsDevicesAbilityTurnOff">Désactiver</string>
     <string name="settingsDevicesAbilityUnreadable">Ce que chaque ordinateur peut faire ne peut pas être lu pour l’instant, donc rien n’a changé.</string>
     <string name="settingsDevicesAbilityWork">Peut prendre du travail</string>
@@ -6422,6 +6441,7 @@
     <string name="settingsDevicesMoveCancel">Annuler le déplacement</string>
     <string name="settingsDevicesMoveChecking">Vérification de %1$s…</string>
     <string name="settingsDevicesMoveCouldNot">Impossible de vérifier %1$s. Réessayez dans un instant.</string>
+    <string name="settingsDevicesMoveFrom">Votre second tourne sur %1$s. Vers quel ordinateur le déplacer d’abord ?</string>
     <string name="settingsDevicesMoveHereNamed">Déplacer votre second vers %1$s</string>
     <string name="settingsDevicesMoveKeepWaiting">Continuer d’attendre</string>
     <string name="settingsDevicesMoveLeavesBoth">Cet ordinateur garde Peut contrôler et Peut faire tourner votre second activés, et continue de prendre du travail.</string>
@@ -6437,16 +6457,23 @@
     <string name="settingsDevicesMoveSay">Votre second continue de travailler pendant que sa fiche passe, se met en pause pour la dernière copie, puis tourne sur %1$s, et vos autres appareils suivent d’eux-mêmes.</string>
     <string name="settingsDevicesMoveSecretsGoApprovers">Vos Secrets suivent, scellés avec le verrou propre à %1$s, une fois que vous confirmez sur cet ordinateur avec Déplacer maintenant. Vos appareils d’approbation suivent aussi. Les choix enregistrés repartent de zéro là-bas.</string>
     <string name="settingsDevicesMoveSecretsGoApproversHere">Vos Secrets suivent, scellés avec le verrou propre à %1$s, une fois que vous confirmez sur cet ordinateur avec Déplacer maintenant. Vos appareils d’approbation suivent, et cet ordinateur en devient un. Les choix enregistrés repartent de zéro là-bas.</string>
+    <string name="settingsDevicesMoveSecretsGoApproversHereView">Vos Secrets suivent, scellés avec le verrou propre à %1$s, une fois que vous confirmez ici avec Déplacer maintenant. Vos appareils d’approbation suivent, et cet ordinateur en devient un. Les choix enregistrés repartent de zéro là-bas.</string>
+    <string name="settingsDevicesMoveSecretsGoApproversView">Vos Secrets suivent, scellés avec le verrou propre à %1$s, une fois que vous confirmez ici avec Déplacer maintenant. Vos appareils d’approbation suivent aussi. Les choix enregistrés repartent de zéro là-bas.</string>
     <string name="settingsDevicesMoveSecretsGoOwn">Vos Secrets suivent, scellés avec le verrou propre à %1$s, une fois que vous confirmez sur cet ordinateur avec Déplacer maintenant. %1$s a ses propres Secrets, donc votre second vous demande là-bas lesquels utiliser.</string>
+    <string name="settingsDevicesMoveSecretsGoOwnView">Vos Secrets suivent, scellés avec le verrou propre à %1$s, une fois que vous confirmez ici avec Déplacer maintenant. %1$s a ses propres Secrets, donc votre second vous demande là-bas lesquels utiliser.</string>
+    <string name="settingsDevicesMoveSecretsNoApprover">Cette fenêtre ne peut pas approuver le transfert. Vos Secrets restent sur cet ordinateur. Ajoutez-les à nouveau sur %1$s après le déplacement.</string>
+    <string name="settingsDevicesMoveSecretsNotSigned">Vous n’avez pas confirmé le transfert des Secrets. Votre second reste sur cet ordinateur. Appuyez sur Déplacer maintenant pour réessayer.</string>
     <string name="settingsDevicesMoveSecretsRefused">Vous n’avez pas confirmé sur cet ordinateur, donc votre second reste ici. Appuyez sur Déplacer maintenant pour réessayer.</string>
     <string name="settingsDevicesMoveSecretsStayClosed">Vos Secrets restent sur cet ordinateur, car ils ne sont pas ouverts ici. Ouvrez Secrets sur cet ordinateur avant d’appuyer sur Déplacer maintenant, et ils suivront.</string>
     <string name="settingsDevicesMoveSecretsStayNoConfirm">Vos Secrets restent sur cet ordinateur, car il n’a aucun moyen de vous confirmer. Ajoutez-les à nouveau sur %1$s après le déplacement.</string>
     <string name="settingsDevicesMoveSecretsStayNoLock">Vos Secrets restent sur cet ordinateur : %1$s n’a pas de trousseau pour les garder. Ajoutez-les à nouveau sur %1$s après le déplacement.</string>
     <string name="settingsDevicesMoveSecretsStayOlder">Vos Secrets restent sur cet ordinateur : %1$s exécute une version plus ancienne d’Infinitary qui ne peut pas les recevoir. Mettez-la à jour là-bas avant le déplacement, ou ajoutez-les à nouveau sur %1$s ensuite.</string>
+    <string name="settingsDevicesMoveStartAgainOn">Relancer mon second sur %1$s</string>
     <string name="settingsDevicesMoveStartAtLogin">Démarrer le second à la connexion sur %1$s</string>
     <string name="settingsDevicesMoveStartHere">Relancer mon second ici</string>
     <string name="settingsDevicesMoveStartHereConfirm">Le lancer ici</string>
     <string name="settingsDevicesMoveStartHereSure">Si %1$s revient, il pourrait aussi faire tourner votre second. Vos appareils restent avec cet ordinateur et refusent %1$s.</string>
+    <string name="settingsDevicesMoveStartOn">Le lancer sur %1$s</string>
     <string name="settingsDevicesMoveStartedSecretsStay">Déplacement de votre second vers %1$s. Vos Secrets n’ont pas pu être scellés pour %1$s, ils restent donc sur cet ordinateur.</string>
     <string name="settingsDevicesMoveSwitchesOn">Dès que votre second tourne là-bas, %1$s peut le contrôler et le faire tourner.</string>
     <string name="settingsDevicesMoveTo">Déplacer vers %1$s</string>
@@ -7054,6 +7081,7 @@
     <string name="settingsIntegrationsTitle">Intégrations</string>
     <string name="settingsIntegrationsUnreachable">injoignable</string>
     <string name="settingsIntegrationsUseOnUnread">Lecture impossible. Choisissez à nouveau</string>
+    <string name="settingsKeepHomeBoth">%1$s et %2$s indiquent tous deux qu’ils font tourner votre second avec le même numéro.</string>
     <string name="settingsKeepHomeFailed">Votre second n’a pas pu en garder un. Réessayez.</string>
     <string name="settingsKeepHomeHere">Garder celui-ci</string>
     <string name="settingsKeepHomeLabel">Deux seconds</string>

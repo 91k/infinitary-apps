@@ -2022,6 +2022,17 @@
         <item quantity="many">%1$s более ранних строк не показано.</item>
         <item quantity="other">%1$s более ранние строки не показаны.</item>
     </plurals>
+    <string name="crewmateEffortAskedCaptain">вы попросили рассуждения %1$s, когда закончится его ход</string>
+    <string name="crewmateEffortAskedFirstmate">ваш старпом попросил рассуждения %1$s, когда закончится его ход</string>
+    <string name="crewmateEffortChangedCaptain">вы сменили его рассуждения с %1$s на %2$s</string>
+    <string name="crewmateEffortChangedFirstmate">ваш старпом сменил его рассуждения с %1$s на %2$s</string>
+    <string name="crewmateEffortChangedToCaptain">вы сменили его рассуждения на %1$s</string>
+    <string name="crewmateEffortChangedToFirstmate">ваш старпом сменил его рассуждения на %1$s</string>
+    <string name="crewmateEffortKeptCaptain">вы оставили рассуждения %1$s; смена на %2$s отменена</string>
+    <string name="crewmateEffortKeptCurrentCaptain">вы оставили текущие рассуждения; смена на %1$s отменена</string>
+    <string name="crewmateEffortKeptCurrentFirstmate">ваш старпом оставил текущие рассуждения; смена на %1$s отменена</string>
+    <string name="crewmateEffortKeptFirstmate">ваш старпом оставил рассуждения %1$s; смена на %2$s отменена</string>
+    <string name="crewmateEffortReopenFailed">смена рассуждений не смогла снова открыть её: %1$s</string>
     <string name="crewmateEmpty">Строк разговора пока нет.</string>
     <string name="crewmateFailed">Его ход завершился ошибкой:</string>
     <string name="crewmateField">Сообщение члену экипажа</string>
@@ -4045,7 +4056,7 @@
     <string name="phoneAddressCopyKeyInstead">Или скопируйте ключ этого телефона в свой аккаунт на том компьютере, затем повторите попытку.</string>
     <string name="phoneAddressKeyRefused">Компьютер %1$s не принял ключ этого телефона и не принимает пароль. Добавьте этот ключ в авторизованные ключи своего аккаунта на нём, затем повторите попытку.</string>
     <string name="phoneAddressKeyRefusedPassword">Компьютер %1$s пока не принимает ключ этого телефона. Один раз введите свой пароль от него, и Infinitary добавит ключ. Пароль нигде не сохраняется.</string>
-    <string name="phoneAddressLooking">Поиск компьютеров в этой сети, где включён «Удаленный вход»…</string>
+    <string name="phoneAddressLooking">Поиск компьютеров в этой сети, которые принимают вход по SSH…</string>
     <string name="phoneAddressLookingFailed">Не удалось выполнить поиск компьютеров в этой сети. Адрес можно ввести вручную.</string>
     <string name="phoneAddressLookingNotAllowed">iOS не разрешает Infinitary искать компьютеры в этой сети. В Настройках включите для Infinitary параметр «Локальная сеть». Адрес можно ввести вручную.</string>
     <string name="phoneAddressNoNetwork">Этот телефон не подключён к сети, в которой можно выполнить поиск. Адрес можно ввести вручную.</string>
@@ -4071,7 +4082,7 @@
     <string name="phoneAddressTrustLine">Этот телефон ещё не входил на компьютер %1$s. Отпечаток компьютера:</string>
     <string name="phoneAddressTrustNamed">Доверять компьютеру %1$s</string>
     <string name="phoneAddressTrustWarning">Продолжайте, только если это ваша сеть или ваш компьютер. Этот телефон спросит один раз и остановится, если отпечаток когда-нибудь изменится.</string>
-    <string name="phoneAddressTypingHelp">Введите свой аккаунт и компьютер так же, как при входе на него. На Mac в разделе «Общий доступ» настроек должен быть включён «Удаленный вход», на Linux — SSH.</string>
+    <string name="phoneAddressTypingHelp">Введите свой аккаунт и компьютер так же, как при входе на него. На Mac включите «Удаленный вход» в разделе «Общий доступ» настроек, на Linux — SSH-сервер.</string>
     <string name="phoneAppHideKeyboard">Скрыть клавиатуру</string>
     <string name="phoneAppYourComputer">Ваш компьютер</string>
     <string name="phoneApprovalChanged">Сохранённое на этом телефоне одобрение секретов изменилось, поэтому ничего не заменено.</string>
@@ -4278,7 +4289,7 @@
     <string name="phoneHomeUpdateStillAvailable">Версия %1$s по-прежнему доступна.</string>
     <string name="phoneIdentityNotKept">Не удалось прочитать или сохранить идентификатор этого телефона. Разблокируйте телефон и повторите попытку.</string>
     <string name="phoneIdentityUnreadable">Не удалось прочитать идентификатор этого телефона.</string>
-    <string name="phoneJoinAddressLine">Компьютер, на котором включён «Удаленный вход», например kun@studio.</string>
+    <string name="phoneJoinAddressLine">Mac или компьютер с Linux, на который вы входите по SSH.</string>
     <string name="phoneJoinAddressTitle">Подключиться по адресу</string>
     <string name="phoneJoinAgain">Подключиться снова</string>
     <string name="phoneJoinCameraFailed">Не удалось открыть камеру. Вместо этого вставьте ссылку.</string>
@@ -4313,7 +4324,7 @@
     <string name="phoneJoinUnavailable">Ваш компьютер вне досягаемости. Убедитесь, что приложение Infinitary открыто и оба устройства в одной сети.</string>
     <string name="phoneJoinUnconfirmed">Не удалось подтвердить изменение. Проверьте компьютер, прежде чем отправлять снова.</string>
     <string name="phoneJoinUnfinished">Этому телефону не удалось завершить подключение. Попробуйте снова с новой ссылкой из раздела «Устройства» на вашем компьютере.</string>
-    <string name="phoneJoinWelcomeLine">Ваш старпом живёт на вашем Mac. Подключитесь к нему, чтобы читать здесь карточки и Активность.</string>
+    <string name="phoneJoinWelcomeLine">Ваш старпом живёт на вашем компьютере. Подключитесь к нему, чтобы читать здесь карточки и Активность.</string>
     <string name="phoneJoinWelcomeTitle">Добро пожаловать на борт Infinitary</string>
     <string name="phoneJoinWrongComputer">Это не тот компьютер, который указан в ссылке. Ничего не отправлено.</string>
     <string name="phoneJoinYourComputer">ваш компьютер</string>
@@ -4354,9 +4365,9 @@
     <string name="phoneNoticeNewCard">Новая карточка</string>
     <string name="phoneNoticeOpenHint">Открывает карточку</string>
     <string name="phoneNoticeReply">Ответ</string>
-    <string name="phonePairLinkSpent">Эта ссылка больше не работает. Создайте новую в разделе «Устройства» на вашем Mac.</string>
-    <string name="phonePairRefused">Ваш Mac не смог добавить этот телефон. Создайте новую ссылку в разделе «Устройства» и повторите попытку.</string>
-    <string name="phonePairUpdateMac">Обновите Infinitary на вашем Mac, прежде чем подключать этот телефон.</string>
+    <string name="phonePairLinkSpent">Эта ссылка больше не работает. Создайте новую в разделе «Устройства» на вашем компьютере.</string>
+    <string name="phonePairRefused">Ваш компьютер не смог добавить этот телефон. Создайте новую ссылку в разделе «Устройства» и повторите попытку.</string>
+    <string name="phonePairUpdateComputer">Обновите Infinitary на вашем компьютере, прежде чем подключать этот телефон.</string>
     <string name="phonePanelFileMismatch">Полученный файл не соответствует тому, что сохранила эта панель. Повторите попытку.</string>
     <string name="phonePanelFileWaiting">Ожидание компьютера %1$s</string>
     <string name="phonePanelIntegrity">Один из файлов панели не совпал с тем, что о нём сообщил компьютер, поэтому панель не запущена.</string>
@@ -4367,11 +4378,11 @@
     <string name="phonePanelWebTooLarge">Панель слишком большая.</string>
     <string name="phonePromptCamera">Infinitary сканирует код, который вы открываете в разделе «Устройства» на компьютере, чтобы этот телефон мог к нему подключиться, и снимает фото, которые вы добавляете к ответу.</string>
     <string name="phonePromptFaceId">Infinitary запрашивает Face ID перед каждым использованием ваших секретов, которое вы разрешаете с этого устройства.</string>
-    <string name="phonePromptLocalNetwork">Infinitary находит ваш компьютер и читает его карточки и Активность в вашей сети, а при подключении по адресу показывает здесь компьютеры, на которых включён «Удаленный вход».</string>
+    <string name="phonePromptLocalNetwork">Infinitary находит ваш компьютер и читает его карточки и Активность в вашей сети, а при подключении по адресу показывает здесь компьютеры, которые принимают вход по SSH.</string>
     <string name="phonePromptMicrophone">Во время звонка со старпомом Infinitary отправляет ваши слова на ваш компьютер, а оттуда — выбранной вами модели живого голоса.</string>
     <string name="phonePromptPhotosAdd">Infinitary сохраняет изображение или видео из файла карточки в Фото, когда вы это выбираете.</string>
-    <string name="phonePushAskLine">Компьютер %1$s запечатывает каждую новую карточку и ответ только для этого %2$s. Ретранслятор Infinitary передаёт их Apple и не может их прочитать.</string>
-    <string name="phonePushAskLineGoogle">Компьютер %1$s запечатывает каждую новую карточку и ответ только для этого %2$s. Ретранслятор Infinitary передаёт их Google и не может их прочитать.</string>
+    <string name="phonePushAskLine">Компьютер %1$s присылает на этот %2$s уведомление о каждой новой карточке и ответе. Они защищены сквозным шифрованием, поэтому прочитать их может только этот %2$s. Infinitary Labs и Apple видят, что уведомление пришло, но никогда — что в нём.</string>
+    <string name="phonePushAskLineGoogle">Компьютер %1$s присылает на этот телефон уведомление о каждой новой карточке и ответе. Они защищены сквозным шифрованием, поэтому прочитать их может только этот телефон. Infinitary Labs и Google видят, что уведомление пришло, но никогда — что в нём.</string>
     <string name="phonePushAskTitle">Получать уведомление о каждой карточке?</string>
     <string name="phonePushCardReady">Карточка готова</string>
     <string name="phonePushChannel">Карточки</string>
@@ -4852,13 +4863,13 @@
         <item quantity="many">%1$s задач в работе.</item>
         <item quantity="other">%1$s задачи в работе.</item>
     </plurals>
-    <string name="phoneSshJoinAddressInvalid">Введите адрес в виде аккаунта и компьютера, например kun@studio.</string>
+    <string name="phoneSshJoinAddressInvalid">Введите адрес в виде аккаунта и компьютера, например you@desktop.</string>
     <string name="phoneSshJoinComputerTooOld">Infinitary на компьютере %1$s нужно обновить, чтобы этот телефон мог подключиться к нему по адресу.</string>
     <string name="phoneSshJoinFailed">Не удалось войти на компьютер %1$s. Повторите попытку.</string>
     <string name="phoneSshJoinHostChanged">Отпечаток компьютера %1$s изменился с тех пор, как этот телефон стал ему доверять. Ничего не отправлено. Если вы его не меняли, по этому адресу может отвечать кто-то другой.</string>
     <string name="phoneSshJoinKeyRefused">Компьютер %1$s не принял ключ этого телефона.</string>
     <string name="phoneSshJoinKeyRefusedNoPassword">Компьютер %1$s не принял ключ этого телефона и не принимает пароль. Скопируйте ключ этого телефона в свой аккаунт на нём, затем повторите попытку.</string>
-    <string name="phoneSshJoinLoginOff">Компьютер %1$s ответил, но не принимает вход. Включите «Удаленный вход» в разделе «Общий доступ» настроек Mac или SSH-сервер на Linux.</string>
+    <string name="phoneSshJoinLoginOff">Компьютер %1$s ответил, но не принимает вход. На Mac включите «Удаленный вход» в разделе «Общий доступ» настроек, на Linux — SSH-сервер.</string>
     <string name="phoneSshJoinNoCurl">Чтобы этот телефон мог подключиться, на компьютере %1$s нужен curl. Установите там curl и повторите попытку.</string>
     <string name="phoneSshJoinNoLink">Не удалось создать ссылку в Infinitary на компьютере %1$s. Откройте там «Устройства», чтобы узнать причину.</string>
     <string name="phoneSshJoinNotOpen">Приложение Infinitary не открыто на компьютере %1$s. Откройте его там и повторите попытку.</string>
@@ -5377,6 +5388,12 @@
     <string name="recordDropCancel">Отменить</string>
     <string name="recordDropReviewStale">Эта задача изменилась. Посмотрите её ещё раз, прежде чем снимать.</string>
     <string name="recordDropTask">Снять задачу</string>
+    <string name="recordEffortKeep">Оставить %1$s</string>
+    <string name="recordEffortKeepCurrent">Оставить текущие рассуждения</string>
+    <string name="recordEffortNow">Сменить сейчас</string>
+    <string name="recordEffortRunning">Рассуждения меняются на %1$s. Работа продолжится с того места, где остановился последний ход.</string>
+    <string name="recordEffortWaiting">Рассуждения сменятся на %2$s, когда закончится этот ход. До тех пор работает на уровне %1$s.</string>
+    <string name="recordEffortWaitingUnknown">Рассуждения сменятся на %1$s, когда закончится этот ход.</string>
     <string name="recordFactBranch">Ветка</string>
     <string name="recordFactCare">Тщательность</string>
     <string name="recordFactComputerChoice">Выбор компьютера</string>
@@ -6485,6 +6502,7 @@
     <string name="settingsDevicesAbilityFixedSameComputer">Это второй Infinitary на компьютере старпома, который уже берёт задачи.</string>
     <string name="settingsDevicesAbilityFixedSettling">Подождите, пока компьютер закончит обновление или снова станет доступен.</string>
     <string name="settingsDevicesAbilityKeepOn">Оставить включённым</string>
+    <string name="settingsDevicesAbilityMoveTo">Включите, чтобы перенести старпома на %1$s. Запускать его может только один компьютер.</string>
     <string name="settingsDevicesAbilityRun">Может запускать вашего старпома</string>
     <string name="settingsDevicesAbilityRunHereLine">Здесь хранится журнал вашего старпома.</string>
     <string name="settingsDevicesAbilityRunLine">Он хранит актуальную копию вашего старпома, поэтому может принять роль, если компьютер, на котором тот работает, вне досягаемости.</string>
@@ -6493,6 +6511,7 @@
     <string name="settingsDevicesAbilityRunsHereLine">Ваш старпом работает здесь. Запускать его может только один компьютер.</string>
     <string name="settingsDevicesAbilityRunsLine">Включите, чтобы перенести старпома сюда. Запускать его может только один компьютер.</string>
     <string name="settingsDevicesAbilityRunsNamed">Компьютер %1$s запускает вашего старпома</string>
+    <string name="settingsDevicesAbilityRunsOn">Ваш старпом работает на %1$s. Запускать его может только один компьютер.</string>
     <string name="settingsDevicesAbilityTurnOff">Выключить</string>
     <string name="settingsDevicesAbilityUnreadable">Сейчас не удаётся прочитать, что может каждый компьютер, поэтому ничего не изменилось.</string>
     <string name="settingsDevicesAbilityWork">Может брать задачи</string>
@@ -6637,6 +6656,7 @@
     <string name="settingsDevicesMoveCancel">Отменить переезд</string>
     <string name="settingsDevicesMoveChecking">Проверка компьютера %1$s…</string>
     <string name="settingsDevicesMoveCouldNot">Не удалось проверить компьютер %1$s. Попробуйте ещё раз чуть позже.</string>
+    <string name="settingsDevicesMoveFrom">Ваш старпом работает на %1$s. На какой компьютер сначала его перенести?</string>
     <string name="settingsDevicesMoveHereNamed">Перенести старпома на компьютер %1$s</string>
     <string name="settingsDevicesMoveKeepWaiting">Подождать ещё</string>
     <string name="settingsDevicesMoveLeavesBoth">Этот компьютер оставит включёнными «Может управлять вашим старпомом» и «Может запускать вашего старпома» и продолжит брать задачи.</string>
@@ -6652,16 +6672,23 @@
     <string name="settingsDevicesMoveSay">Старпом продолжает работать, пока переходит его журнал, приостанавливается для последней копии, затем работает на компьютере %1$s, а ваши другие устройства последуют сами.</string>
     <string name="settingsDevicesMoveSecretsGoApprovers">Ваши Секреты переедут вместе с ним, запечатанные собственным замком компьютера %1$s, когда вы подтвердите это на этом компьютере кнопкой «Перенести сейчас». Устройства, которые одобряют использование секретов, тоже переедут. Сохранённых решений там поначалу не будет.</string>
     <string name="settingsDevicesMoveSecretsGoApproversHere">Ваши Секреты переедут вместе с ним, запечатанные собственным замком компьютера %1$s, когда вы подтвердите это на этом компьютере кнопкой «Перенести сейчас». Устройства, которые одобряют использование секретов, тоже переедут, и этот компьютер станет одним из них. Сохранённых решений там поначалу не будет.</string>
+    <string name="settingsDevicesMoveSecretsGoApproversHereView">Ваши Секреты переедут вместе с ним, запечатанные собственным замком компьютера %1$s, когда вы подтвердите это здесь кнопкой «Перенести сейчас». Устройства, которые одобряют использование секретов, тоже переедут, и этот компьютер станет одним из них. Сохранённых решений там поначалу не будет.</string>
+    <string name="settingsDevicesMoveSecretsGoApproversView">Ваши Секреты переедут вместе с ним, запечатанные собственным замком компьютера %1$s, когда вы подтвердите это здесь кнопкой «Перенести сейчас». Устройства, которые одобряют использование секретов, тоже переедут. Сохранённых решений там поначалу не будет.</string>
     <string name="settingsDevicesMoveSecretsGoOwn">Ваши Секреты переедут вместе с ним, запечатанные собственным замком компьютера %1$s, когда вы подтвердите это на этом компьютере кнопкой «Перенести сейчас». На компьютере %1$s есть свои Секреты, поэтому старпом там спросит, какие использовать.</string>
+    <string name="settingsDevicesMoveSecretsGoOwnView">Ваши Секреты переедут вместе с ним, запечатанные собственным замком компьютера %1$s, когда вы подтвердите это здесь кнопкой «Перенести сейчас». На компьютере %1$s есть свои Секреты, поэтому старпом там спросит, какие использовать.</string>
+    <string name="settingsDevicesMoveSecretsNoApprover">В этом окне нельзя одобрить перенос. Ваши Секреты останутся на этом компьютере. После переноса добавьте их заново на компьютере %1$s.</string>
+    <string name="settingsDevicesMoveSecretsNotSigned">Перенос Секретов не подтверждён. Ваш старпом остаётся на этом компьютере. Нажмите «Перенести сейчас», чтобы повторить попытку.</string>
     <string name="settingsDevicesMoveSecretsRefused">Вы не подтвердили перенос на этом компьютере, поэтому старпом остаётся здесь. Нажмите «Перенести сейчас», чтобы попробовать снова.</string>
     <string name="settingsDevicesMoveSecretsStayClosed">Ваши Секреты останутся на этом компьютере, потому что здесь они не открыты. Откройте Секреты на этом компьютере, прежде чем нажать «Перенести сейчас», и они переедут вместе со старпомом.</string>
     <string name="settingsDevicesMoveSecretsStayNoConfirm">Ваши Секреты останутся на этом компьютере, потому что ему нечем подтвердить, что это вы. После переезда добавьте их снова на компьютере %1$s.</string>
     <string name="settingsDevicesMoveSecretsStayNoLock">Ваши Секреты останутся на этом компьютере: на компьютере %1$s нет связки ключей, где их можно хранить. После переезда добавьте их снова на компьютере %1$s.</string>
     <string name="settingsDevicesMoveSecretsStayOlder">Ваши Секреты останутся на этом компьютере: на компьютере %1$s старая версия Infinitary, которая не может их принять. Обновите там Infinitary до переезда или потом добавьте Секреты снова на компьютере %1$s.</string>
+    <string name="settingsDevicesMoveStartAgainOn">Снова запустить старпома на %1$s</string>
     <string name="settingsDevicesMoveStartAtLogin">Запускать старпома при входе в систему на компьютере %1$s</string>
     <string name="settingsDevicesMoveStartHere">Снова запустить старпома здесь</string>
     <string name="settingsDevicesMoveStartHereConfirm">Запустить здесь</string>
     <string name="settingsDevicesMoveStartHereSure">Если компьютер %1$s вернётся, ваш старпом может заработать и на нём. Ваши устройства останутся с этим компьютером и откажут компьютеру %1$s.</string>
+    <string name="settingsDevicesMoveStartOn">Запустить на %1$s</string>
     <string name="settingsDevicesMoveStartedSecretsStay">Старпом переезжает на компьютер %1$s. Ваши Секреты не удалось запечатать для компьютера %1$s, поэтому они остаются на этом компьютере.</string>
     <string name="settingsDevicesMoveSwitchesOn">Когда ваш старпом заработает там, компьютер %1$s сможет управлять им и запускать его.</string>
     <string name="settingsDevicesMoveTo">Перенести на %1$s</string>
@@ -7291,6 +7318,7 @@
     <string name="settingsIntegrationsTitle">Интеграции</string>
     <string name="settingsIntegrationsUnreachable">не удалось связаться</string>
     <string name="settingsIntegrationsUseOnUnread">Не удалось прочитать. Выберите снова</string>
+    <string name="settingsKeepHomeBoth">И %1$s, и %2$s сообщают, что у них работает ваш старпом с одним и тем же номером.</string>
     <string name="settingsKeepHomeFailed">Ваш старпом не смог выполнить выбор. Попробуйте снова.</string>
     <string name="settingsKeepHomeHere">Оставить этот</string>
     <string name="settingsKeepHomeLabel">Два старпома</string>

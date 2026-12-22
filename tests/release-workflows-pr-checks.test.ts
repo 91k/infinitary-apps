@@ -313,6 +313,15 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     const place = ci.jobs["journeys-list"]?.steps.find((step) => step.id === "place");
     expect(place?.uses).toBe("./.github/actions/choose-journeys");
     gated.push(place);
+    // INF-16142's fix 3: journeys-list also names the Windows-only tests the change
+    // reaches, which windows-tests runs (tests/unit-repeats-workflow.test.ts).
+    const windowsTests = ci.jobs["journeys-list"]?.steps.find(
+      (step) => step.id === "windows-tests",
+    );
+    expect(windowsTests?.run).toBe(
+      'node scripts/unit-repeats.ts --reach --base "$CHANGE_BASE" --windows',
+    );
+    gated.push(windowsTests);
     const tailscaleTest = gate.find((step) => step.name === "Test built-in Tailscale helper");
     expect(tailscaleTest).toBeDefined();
     const setup = gate.filter(
@@ -395,9 +404,10 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
       ).toBe(true);
     }
     // INF-2915's plan: the critical path is a step of the build check, so
-    // ci.yml calls one other workflow: journeys.yml, for the journeys the
-    // change's chooser lists, beside the branch check.
-    expect(Object.keys(ci.calls)).toEqual(["journeys"]);
+    // ci.yml calls only journeys.yml, for the journeys the change's chooser
+    // lists, and windows.yml, for the Windows-only tests it reaches
+    // (INF-16142's fix 3), beside the branch check.
+    expect(Object.keys(ci.calls)).toEqual(["journeys", "windows-tests"]);
     // Every machine installs from the lockfile before it runs anything but a
     // change's base, notes, size headroom and paths steps, git and plain Node that need no
     // install and read the commits its checkout fetched: a pull request's
@@ -449,8 +459,8 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
           ? [
               count?.run,
               `bash scripts/languages-on-main.sh ${from}`,
-              // A pushed task branch posts the status its journeys pass; a pull request has no request route.
-              ...(eventName === "push" ? [journeyStatus?.run] : []),
+              // A pushed task branch posts the status its journeys pass and lists its Windows-only tests; a pull request has neither.
+              ...(eventName === "push" ? [journeyStatus?.run, windowsTests?.run] : []),
               // Each part that starts at once counts the parts, and a change
               // of one part runs nothing more there.
               ...AT_ONCE.map((part) => partCount?.run?.replace('"$PART"', String(part))),
@@ -1694,6 +1704,7 @@ describe("the journeys the change requests (ci.yml, journeys.yml)", () => {
       "browser-tests",
       "build",
       "journeys",
+      "windows-tests",
     ];
     expect([...(hold?.needs ?? [])].sort()).toEqual([...branchCheck].sort());
     expect(hold?.steps?.[0]?.with?.script).toContain(`context: status`);
@@ -1707,7 +1718,11 @@ describe("the journeys the change requests (ci.yml, journeys.yml)", () => {
             branchCheck.map((id) => [
               id,
               {
-                result: results[id] ?? (id === "reached-tests-wide-parts" ? "skipped" : "success"),
+                result:
+                  results[id] ??
+                  (id === "reached-tests-wide-parts" || id === "windows-tests"
+                    ? "skipped"
+                    : "success"),
                 outputs: id === "journeys-list" ? { journeys } : {},
               },
             ]),
@@ -1724,6 +1739,8 @@ describe("the journeys the change requests (ci.yml, journeys.yml)", () => {
     expect(holds("3", { "reached-tests": "cancelled" })).toBe(false);
     expect(holds("3", { "code-checks": "failure" })).toBe(false);
     expect(holds("3", { "journeys-list": "failure" })).toBe(false);
+    expect(holds("3", { "windows-tests": "success" })).toBe(true);
+    expect(holds("3", { "windows-tests": "failure" })).toBe(false);
   });
 
   it("marks the change proved only after a covering request's journey jobs all passed", () => {

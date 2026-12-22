@@ -257,6 +257,7 @@ export const TRACKED_FAMILIES: Readonly<
  * generation (docs/model-lists.md); an entry here is how a person answers
  * that failure without moving the default. Keyed provider, then starter id.
  */
+// i18n-exempt: text that is not shown - only the catalog checks and their tests read these reasons
 export const HELD_BACK: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   "openai-codex": {
     "gpt-6.1-sol":
@@ -267,6 +268,10 @@ export const HELD_BACK: Readonly<Record<string, Readonly<Record<string, string>>
   "github-copilot": {
     "claude-fable-5.1":
       "Pi 1.10.0 bundles claude-fable-5.2 for Copilot, but moving the premium starter to it is a captain call, not part of a Pi update",
+    "claude-opus-5.5":
+      "pi.dev's overlay serves claude-opus-5.6 for Copilot, but moving the high starter to it is a captain call, not part of a catalog update",
+    "claude-sonnet-5.5":
+      "pi.dev's overlay serves claude-sonnet-5.6 for Copilot, but moving the medium starter to it is a captain call, not part of a catalog update",
   },
 };
 

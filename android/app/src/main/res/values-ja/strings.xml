@@ -952,6 +952,9 @@
     </plurals>
     <string name="cardConsentUsesLine">%1$s を使用: %2$s</string>
     <string name="cardConsentUsesWhy">理由（パネル自身の言葉）:「%1$s」</string>
+    <plurals name="cardContributionUncredited">
+        <item quantity="other">%1$s 件のコミットは誰の功績にもなりません。作成者またはコミッターのアドレスがどの人にも結び付いていません</item>
+    </plurals>
     <string name="cardCreditsKeepWaiting">このまま待つ</string>
     <string name="cardCrewRefusedHeld">再開するまで、このアカウントでは新しい乗組員の作業は始まらず、すでに動いている乗組員の作業も待機します。アカウントの一時停止や削除は引き続き設定で行います。</string>
     <string name="cardCrewRefusedKeep">保留のままにする</string>
@@ -3195,6 +3198,7 @@
     <string name="mergeHeldOther">このカードの表示後に、別のプルリクエストがこのタスクの現在の変更になりました。カードがそれを表示すると、マージが戻ります。</string>
     <string name="mergeHeldPushed">このカードの表示後に新しいバージョンがプッシュされました。カードが新しいバージョンを表示すると、マージが戻ります。</string>
     <string name="mergeHeldUnpushed">このタスクのブランチに、プッシュされていない新しいコミットがあります。乗組員がそれをプッシュしてこのカードをもう一度表示すると、マージが戻ります。</string>
+    <string name="mergeLocalConflict">マージできません。%1$s の新しい作業と競合しています（%2$s）。担当の乗組員が変更を最新の状態に更新しています。</string>
     <string name="mergeReadingAllLow">指示は、すべてのリスクが低のときだけ変更をマージします。</string>
     <string name="mergeReadingAskAnyHigh">指示により、高のリスクがある変更はあなたが判断します。</string>
     <string name="mergeReadingAskHigh">指示により、%1$s が高の変更はあなたが判断します。</string>
@@ -4876,6 +4880,23 @@
     <string name="recordCareCareful">慎重</string>
     <string name="recordCareDefault">標準</string>
     <string name="recordCareQuick">クイック</string>
+    <string name="recordChecksFailed">チェックに失敗しました。</string>
+    <string name="recordChecksFailedOnBranch">ブランチ %1$s のチェックに失敗しました。</string>
+    <string name="recordChecksFailedOnBranchRound">ブランチ %1$s のチェックに失敗しました（記録上の第%2$sラウンド）。</string>
+    <string name="recordChecksFailedOnPullRequest">プルリクエスト %1$s のチェックに失敗しました。</string>
+    <string name="recordChecksFailedOnPullRequestRound">プルリクエスト %1$s のチェックに失敗しました（記録上の第%2$sラウンド）。</string>
+    <string name="recordChecksFailedRound">チェックに失敗しました（記録上の第%1$sラウンド）。</string>
+    <string name="recordChecksMergedOutside">プルリクエストはアプリの外でマージされました。</string>
+    <string name="recordChecksMergedOutsideNamed">プルリクエスト %1$s はアプリの外でマージされました。</string>
+    <string name="recordChecksPassed">チェックに合格しました。</string>
+    <string name="recordChecksPassedOnBranch">ブランチ %1$s のチェックに合格しました。</string>
+    <string name="recordChecksPassedOnPullRequest">プルリクエスト %1$s のチェックに合格しました。</string>
+    <string name="recordChecksRead">チェック：%1$s。</string>
+    <string name="recordChecksReadOnBranch">ブランチ %1$s のチェック：%2$s。</string>
+    <string name="recordChecksReadOnPullRequest">プルリクエスト %1$s のチェック：%2$s。</string>
+    <string name="recordChecksRunning">チェックを実行中です。</string>
+    <string name="recordChecksRunningOnBranch">ブランチ %1$s のチェックを実行中です。</string>
+    <string name="recordChecksRunningOnPullRequest">プルリクエスト %1$s のチェックを実行中です。</string>
     <string name="recordClosedAllFinished">配下の作業はすべて終わりました</string>
     <string name="recordClosedAnswered">回答済み</string>
     <string name="recordClosedBeforeStart">開始前にこのタスクを閉じました。</string>
@@ -8679,8 +8700,67 @@
     <string name="taskBrowserStoppedIdle">30分間使われず停止しました</string>
     <string name="taskBrowserStoppedQuit">Infinitary の終了時に停止しました</string>
     <string name="taskBrowserStoppedTaskClosed">タスクの終了とともに停止しました</string>
+    <string name="taskChecksAllowedToFail">失敗を許容</string>
+    <plurals name="taskChecksAllowedToFailCount">
+        <item quantity="other">失敗を許容 %1$s件</item>
+    </plurals>
+    <string name="taskChecksCancelled">キャンセル</string>
+    <plurals name="taskChecksCancelledCount">
+        <item quantity="other">キャンセル %1$s件</item>
+    </plurals>
+    <string name="taskChecksDidNotStart">開始されず</string>
+    <plurals name="taskChecksDidNotStartCount">
+        <item quantity="other">開始されず %1$s件</item>
+    </plurals>
+    <string name="taskChecksError">エラー</string>
+    <plurals name="taskChecksErrorCount">
+        <item quantity="other">エラー %1$s件</item>
+    </plurals>
+    <string name="taskChecksFailed">失敗</string>
+    <plurals name="taskChecksFailedCount">
+        <item quantity="other">失敗 %1$s件</item>
+    </plurals>
+    <string name="taskChecksIncomplete">取得が不完全</string>
+    <string name="taskChecksNeedsDecision">判断が必要</string>
+    <plurals name="taskChecksNeedsDecisionCount">
+        <item quantity="other">判断が必要 %1$s件</item>
+    </plurals>
+    <string name="taskChecksNeutral">中立</string>
+    <plurals name="taskChecksNeutralCount">
+        <item quantity="other">中立 %1$s件</item>
+    </plurals>
+    <string name="taskChecksNone">チェックなし</string>
+    <string name="taskChecksNoneReported">報告なし</string>
+    <string name="taskChecksOutOfDate">最新ではない</string>
+    <plurals name="taskChecksOutOfDateCount">
+        <item quantity="other">最新ではない %1$s件</item>
+    </plurals>
+    <string name="taskChecksPassed">合格</string>
+    <plurals name="taskChecksPassedCount">
+        <item quantity="other">合格 %1$s件</item>
+    </plurals>
     <string name="taskChecksRequiredNotReported">必須、未報告</string>
+    <plurals name="taskChecksRequiredNotReportedCount">
+        <item quantity="other">必須、未報告 %1$s件</item>
+    </plurals>
+    <string name="taskChecksRunning">実行中</string>
+    <plurals name="taskChecksRunningCount">
+        <item quantity="other">実行中 %1$s件</item>
+    </plurals>
+    <string name="taskChecksSkipped">スキップ</string>
+    <plurals name="taskChecksSkippedCount">
+        <item quantity="other">スキップ %1$s件</item>
+    </plurals>
+    <string name="taskChecksTimedOut">タイムアウト</string>
+    <plurals name="taskChecksTimedOutCount">
+        <item quantity="other">タイムアウト %1$s件</item>
+    </plurals>
+    <string name="taskChecksUnreadable">一部のチェックを取得できません：%1$s</string>
     <string name="taskChecksWaitingForBatch">一括プルリクエスト待ち</string>
+    <string name="taskChecksWaitingToStart">開始待ち</string>
+    <plurals name="taskChecksWaitingToStartCount">
+        <item quantity="other">開始待ち %1$s件</item>
+    </plurals>
     <string name="taskFilesListen">聴く</string>
     <string name="taskFilesNone">このタスクのカードには、まだファイル、画像、録画、サウンドクリップがありません。</string>
     <string name="taskFilesOpenPicture">画像を開く: %1$s</string>

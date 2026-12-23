@@ -510,6 +510,11 @@ export type TaskDelivery = {
   contribution?: import("@shared/contributions").ContributionRoute;
   contributionState?: import("@shared/contributions").ContributionState;
   /**
+   * Whom a contribution's own commits credit, read as its pull request opened: the card
+   * says how many credit nobody (docs/forge.md, "Contributing through an owned fork").
+   */
+  contributionCredit?: import("@shared/contributions").ContributionCredit;
+  /**
    * Whether a person's review still holds the task's pull request, as its
    * host last read it with the pull request (docs/forge.md, "A review the
    * host requires"): the merge card's words and Approval state, and the
@@ -662,6 +667,8 @@ export type TaskDelivery = {
    * working copy cannot answer keeps the last reading.
    */
   localTip?: { head: string; at: number };
+  /** A local merge refused at this commit, even if the landing branch moves again. */
+  localConflict?: { into: string; target: string; head: string; files: string[] };
   /**
    * The lines the whole offered change adds and deletes (INF-820), read by
    * the host from git at `head` against its starting commit `base`; the fact

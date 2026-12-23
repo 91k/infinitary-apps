@@ -15,6 +15,7 @@ import type { DirectionApproval, TaskDelivery, TaskRecord } from "../storage/tas
 import { failedStartOf } from "../tasks/roomRetry";
 import type { SettleRefusal } from "../tasks/taskGraph";
 import { TaskService } from "../tasks/taskService";
+import { LocalMergeConflict } from "../workspace/localLand";
 import { type MergeGuard, mergedNote, mergedReceipt, type PrOutcome } from "./changeMerge";
 import { afterMergeWords } from "./deliveryWakes";
 import type { KeptApproval } from "./keptApproval";
@@ -52,7 +53,7 @@ import {
 } from "./settleWords";
 import type { TaskClose, TaskClosing } from "./taskClose";
 import type { TaskDrop } from "./taskDrop";
-import { mergesInOwnBatch, taskContributesUpstream } from "./workShape";
+import { hasMerge, mergesInOwnBatch, taskContributesUpstream } from "./workShape";
 
 /**
  * The record's state in the words the tools and refusals use. A failed start
@@ -156,7 +157,7 @@ export class SettleService {
       if (signature !== JSON.stringify(this.host.tasks.policiesOf(record)))
         return "its policies changed; recheck the current requirements before trying again";
       if (this.locks.working(taskId)) return "its crewmate is still working";
-      if (this.host.deliverableOf(record) !== "change" || record.shape?.kind === "review")
+      if (!hasMerge(record, this.host.deliverableOf(record)))
         return `this work has no merge. ${fixedHoldWords("nothing-to-merge")}`;
       const destination = this.host.taskDelivery(taskId);
       if ((mode === "merge-pr") !== opensPullRequest(destination))
@@ -376,6 +377,16 @@ export class SettleService {
       void this.host.sweepGates(this.host.now());
       return { ok: true, text: `Merged "${record.title}" into ${into}.` };
     } catch (caught) {
+      if (caught instanceof LocalMergeConflict && this.host.localRepair) {
+        this.host.localRepair(taskId, caught.clash, actor);
+        return {
+          ok: false,
+          stop: "conflict",
+          localConflict: caught.clash,
+          // i18n-exempt: the first mate’s settle result; Activity uses the catalog.
+          text: `Cannot merge: ${caught.message} The app handed this repair to the author. No approval carries over.`,
+        };
+      }
       const message = caught instanceof Error ? caught.message : String(caught);
       return { ok: false, text: `Cannot merge: ${message}`, problem: message };
     }

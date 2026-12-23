@@ -31,6 +31,7 @@ import { E2E_MAX_WORKERS } from "./e2e/lanes";
 import { MIC_PREFLIGHT } from "./e2e/micPreflight";
 import { axiBin, computerLines, declared, repoRoot, start } from "./helpers/heavyRunLine";
 import { withoutLoadLine } from "./helpers/noLoadLine";
+import { processTable } from "./helpers/processTable";
 import { scratchDir } from "./helpers/scratchDirs";
 
 /**
@@ -406,85 +407,103 @@ function checkChangedRepo() {
   return { dir, git, write, commit };
 }
 
-function processTable(columns: string): string {
-  // The whole table grows with the computer's process count: one with a few thousand
-  // processes printed about 1.1 MB, past execFileSync's default 1 MiB maxBuffer, and the
-  // read failed with ENOBUFS.
-  return execFileSync("ps", ["-axo", columns], {
-    encoding: "utf8",
-    maxBuffer: Number.POSITIVE_INFINITY,
-  });
-}
-
 // INF-9271 part 1 (captain choice `run_size = up-to-four`): repo check and test commands
 // ask the load line themselves within 4 processors, Vitest runs within 2 (INF-10863,
 // captain choice `vitest-two`), ride an outer hold without asking,
 // and leave CI, BORROWED_PLACE and no-line shells unchanged.
 /** Whether the process `pid` is now the bare waiter `takeHeavyRunPlace` becomes, and whether an esbuild service runs under it. */
 function waitingProcess(pid: number): { waiter: boolean; esbuild: boolean } {
-  const rows = processTable("pid=,ppid=,command=")
-    .split("\n")
-    .map((row) => row.trim().match(/^(\d+)\s+(\d+)\s+(.*)$/))
-    .filter((row) => row !== null)
-    .map(([, id, parent, command]) => ({
-      id: Number(id),
-      parent: Number(parent),
-      command: command as string,
-    }));
+  const rows = processTable();
   const tree = new Set([pid]);
   for (let grew = true; grew; ) {
     grew = false;
     for (const row of rows)
-      if (tree.has(row.parent) && !tree.has(row.id)) {
-        tree.add(row.id);
+      if (tree.has(row.ppid) && !tree.has(row.pid)) {
+        tree.add(row.pid);
         grew = true;
       }
   }
-  const own = rows.find((row) => row.id === pid)?.command ?? "";
+  const own = rows.find((row) => row.pid === pid)?.command ?? "";
   return {
     waiter: own.includes(join("scripts", "heavy-run-place.ts")) && own.includes("--wait-as-hold"),
     esbuild: rows.some(
-      (row) => tree.has(row.id) && /[/\\]esbuild(\.exe)? --service/.test(row.command),
+      (row) => tree.has(row.pid) && /[/\\]esbuild(\.exe)? --service/.test(row.command),
     ),
   };
 }
 
 describe("repo checks and local Vitest runs in this computer's load line", () => {
+  // INF-16200: check:changed asked 2048 MiB for one lane while a full check of a 4-file change measured 3557 MiB,
+  // so the line admitted other runs into memory the check already used; pnpm typecheck asked the same 2048 MiB.
+  describe("the memory check:changed and pnpm typecheck ask", () => {
+    // Peaks the line's end line named for bare runs in crew sessions on the Mac mini from 16 to 20 December 2026
+    // (INF-16200): what 19 runs in 20 of each place stayed within.
+    const measured = [
+      {
+        run: "a typecheck-only check:changed",
+        needs: checkChangedNeeds("typecheck", 0),
+        runs: 22,
+        p95Mib: 3899,
+      },
+      {
+        run: "a full check:changed linting 4 files",
+        needs: checkChangedNeeds("full", 4),
+        runs: 373,
+        p95Mib: 3824,
+      },
+      {
+        run: "a full check:changed linting 100 files",
+        needs: checkChangedNeeds("full", 100),
+        runs: 35,
+        p95Mib: 4398,
+      },
+      { run: "pnpm typecheck", needs: HEAVY_RUN_NEEDS.typecheck, runs: 15, p95Mib: 3510 },
+    ];
+
+    it.each(measured)(
+      "$run asks what 19 in 20 of $runs such runs used, within half again that",
+      ({ needs, p95Mib }) => {
+        expect(needs?.memoryMib).toBeGreaterThanOrEqual(p95Mib);
+        expect(needs?.memoryMib).toBeLessThanOrEqual(p95Mib * 1.5);
+      },
+    );
+  });
+
   it("sizes check:changed scopes within 4 processors and Vitest workers within 2", () => {
     expect(LOCAL_RUN_MAX_PROCESSORS).toBe(4);
     expect(checkChangedNeeds("none", 0)).toBeUndefined();
-    expect(checkChangedNeeds("typecheck", 0)).toEqual({ processors: 2, memoryMib: 2048 });
+    expect(checkChangedNeeds("typecheck", 0)).toEqual({ processors: 2, memoryMib: 4096 });
     // INF-10790 (INF-10719 fix 1): a full check linting few files asks one lane's place, so it
     // fits beside the runs a batch merge starts; a wide change keeps the 2-lane place.
     expect(FEW_LINT_FILES).toBe(40);
-    expect(checkChangedNeeds("full", 1)).toEqual({ processors: 2, memoryMib: 2048 });
-    expect(checkChangedNeeds("full", 40)).toEqual({ processors: 2, memoryMib: 2048 });
-    expect(checkChangedNeeds("full", 41)).toEqual({ processors: 4, memoryMib: 4096 });
+    expect(checkChangedNeeds("full", 1)).toEqual({ processors: 2, memoryMib: 4096 });
+    expect(checkChangedNeeds("full", 40)).toEqual({ processors: 2, memoryMib: 4096 });
+    expect(checkChangedNeeds("full", 41)).toEqual({ processors: 4, memoryMib: 5120 });
     expect(checkChangedLanes({ processors: 2, memoryMib: 2048 })).toBe(1);
     expect(checkChangedLanes({ processors: 4, memoryMib: 4096 })).toBe(2);
     expect(vitestRunNeeds(1)).toEqual({
       workers: 1,
-      needs: { processors: 1, memoryMib: 5632 },
+      needs: { processors: 1, memoryMib: 6656 },
     });
     expect(vitestRunNeeds(2)).toEqual({
       workers: 2,
-      needs: { processors: 2, memoryMib: 6656 },
+      needs: { processors: 2, memoryMib: 7680 },
     });
     expect(vitestRunNeeds(3)).toEqual({
       workers: 2,
-      needs: { processors: 2, memoryMib: 7424 },
+      needs: { processors: 2, memoryMib: 8448 },
     });
     expect(vitestRunNeeds(12)).toEqual({
       workers: 2,
-      needs: { processors: 2, memoryMib: 9472 },
+      needs: { processors: 2, memoryMib: 10496 },
     });
     expect(vitestRunNeeds(12, 1)).toEqual({
       workers: 1,
-      needs: { processors: 1, memoryMib: 7680 },
+      needs: { processors: 1, memoryMib: 8704 },
     });
     expect(vitestRunNeeds(12, 8)).toEqual({
       workers: 2,
-      needs: { processors: 2, memoryMib: 9472 },
+      needs: { processors: 2, memoryMib: 10496 },
     });
   });
 
@@ -493,8 +512,16 @@ describe("repo checks and local Vitest runs in this computer's load line", () =>
   describe("a local Vitest run's memory", () => {
     // Peaks on the Mac mini as the line's end line named them for `node scripts/vitest-run.ts`: over files drawn at
     // random from the unit, integration and browser files (INF-16170), over INF-15404's selections of its readers,
-    // and INF-16166's run of 33 files it split.
+    // and INF-16166's run of 33 files it split. INF-11954: the five one-file runs on the Mac mini that asked 5,632 MiB on
+    // Dec 22, and two runs of browser files on the MacBook Pro, which measure less than the rest.
     const measured = [
+      { files: 1, workers: 1, peakMib: 4615 },
+      { files: 1, workers: 1, peakMib: 5903 },
+      { files: 1, workers: 1, peakMib: 6612 },
+      { files: 1, workers: 1, peakMib: 5433 },
+      { files: 1, workers: 1, peakMib: 5610 },
+      { files: 1, workers: 1, peakMib: 4283 },
+      { files: 16, workers: 2, peakMib: 6298 },
       { files: 1, workers: 1, peakMib: 4323 },
       { files: 1, workers: 1, peakMib: 5110 },
       { files: 1, workers: 1, peakMib: 5317 },
@@ -601,7 +628,7 @@ describe("repo checks and local Vitest runs in this computer's load line", () =>
     repo.commit("chore: main moves");
     repo.git("checkout", "-q", "work");
     repo.git("rebase", "-q", "main");
-    const needs = { processors: 2, memoryMib: 2048 };
+    const needs = checkChangedNeeds("typecheck", 0);
     const run = start(
       process.execPath,
       [join(repoRoot, "scripts", "check-changed.ts")],
@@ -659,8 +686,8 @@ describe("repo checks and local Vitest runs in this computer's load line", () =>
 
   // INF-10790 (INF-10719 fix 1): the place follows the files the check lints, counted by the script.
   it.each([
-    { branchFiles: 1, needs: { processors: 2, memoryMib: 2048 } },
-    { branchFiles: 41, needs: { processors: 4, memoryMib: 4096 } },
+    { branchFiles: 1, needs: checkChangedNeeds("full", 1) },
+    { branchFiles: 41, needs: checkChangedNeeds("full", 41) },
   ])(
     "check:changed --full linting $branchFiles file(s) asks $needs.processors processors and leaves the line when stopped",
     async ({ branchFiles, needs }) => {
@@ -814,15 +841,12 @@ console.log("ran with", selection.length);
     };
     delete env.INFINITARY_UNIT_TEMP_ROOT_OWNED;
     const vitestIn = (group: number) =>
-      processTable("pgid=,command=")
-        .split("\n")
-        .map((row) => row.trim().split(/\s+(.*)/s))
-        .some(
-          ([pgid, command]) =>
-            Number(pgid) === group &&
-            command?.startsWith(`${process.execPath} `) &&
-            command.includes("vitest.mjs run"),
-        );
+      processTable().some(
+        (row) =>
+          row.pgid === group &&
+          row.command.startsWith(`${process.execPath} `) &&
+          row.command.includes("vitest.mjs run"),
+      );
     const run = start(
       process.execPath,
       [join(repoRoot, "scripts", "vitest-run.ts"), "tests/job-cores.test.ts"],
@@ -980,7 +1004,7 @@ vitest.close();
         .split("\n")
         .filter((text) => text.includes("takes its own place"));
       expect(said).toEqual([
-        "pnpm check:changed takes its own place in this computer's load line (2 processors and 2048 MiB at most); " +
+        `pnpm check:changed takes its own place in this computer's load line (2 processors and ${checkChangedNeeds("typecheck", 0)?.memoryMib} MiB at most); ` +
           `run it directly, without ${LOAD_COMMAND} run, whose hold it rides now and which declares more than it needs.`,
       ]);
       expect(run.output()).not.toContain("Asking this computer's load line");

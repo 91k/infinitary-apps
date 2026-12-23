@@ -15,6 +15,7 @@ import { pngImage } from "../../../tests/helpers/images";
 import { standingApproval } from "../../../tests/helpers/settleHarness";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { condenseActivity } from "../tasks/recordActivity";
+import { seedTask } from "../tasks/seedTask";
 import { SUPERVISOR_STEER } from "./crewRuntime";
 import { REVIEW_HANDOFF_NEXT, REVIEW_NEW_HEAD_NEXT } from "./reportWakes";
 
@@ -88,10 +89,15 @@ async function reviewedBuilder(builder = fakeCrewmate()) {
     );
   const fixes = () => handoffs(builder, "Auto-fix findings");
   let inTurn = false;
+  // Each later verdict at this version finds something new: a review that keeps F1 as a fix at
+  // the version it was sent is refused (#2120), and a new finding still goes to the builder.
+  let verdicts = 0;
   const verdict = async (text: string, stop?: typeof STOP) => {
     const delivered = fixes().length;
+    const finding = verdicts === 0 ? F1 : { ...F1, id: `F1.${verdicts}` };
+    verdicts += 1;
     await specs[1]?.onReport?.(text, undefined, {
-      validation: typedReview(tasks, reviewId, { code: "findings", findings: [F1] }),
+      validation: typedReview(tasks, reviewId, { code: "findings", findings: [finding] }),
       ...(stop ? { stop } : {}),
     });
     await reportTurn(reviewer, reviewId, text);
@@ -360,6 +366,36 @@ describe("a stop the crew declared holds the review relay (#357)", () => {
         `Review round 1 at ${env.head.slice(0, 7)} found 1 thing to fix; the app sent it to the crewmate.`,
         `The app held a review handoff at ${env.head.slice(0, 7)} until the crewmate could take it.`,
       ]);
+    } finally {
+      env.repo.dispose();
+    }
+  });
+
+  // INF-15889's plan, part wait-owner: a reviewer's stop owned by other work
+  // holds the change it reads, so that change carries the wait's link, which
+  // the next-move check reads on the task the stop moved.
+  it("links a reviewer's task-owned stop onto the change it reads", async () => {
+    const env = await reviewedBuilder();
+    try {
+      await env.builderReports("F1 is answered; nothing to commit.");
+      const send = seedTask(env.tasks, {
+        id: "send",
+        title: "Send the accepted reply",
+        status: "running",
+      });
+      await env.specs[1]?.onReport?.("The review waits for the accepted reply.", undefined, {
+        validation: typedReview(env.tasks, env.reviewId, {
+          code: "findings",
+          findings: [{ ...F1, id: "F1.wait" }],
+        }),
+        stop: { ...STOP, owner: "task" },
+        waitsOn: [send.key],
+      });
+      await reportTurn(env.reviewer, env.reviewId, "The review waits for the accepted reply.");
+      await tick();
+      expect(env.inBacklog()).toBe(true);
+      expect(env.tasks.graph.waitingOn(env.taskId).map((task) => task.id)).toEqual(["send"]);
+      expect(env.tasks.graph.waitingOn(env.reviewId)).toEqual([]);
     } finally {
       env.repo.dispose();
     }

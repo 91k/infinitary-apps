@@ -17,6 +17,7 @@
   "panelChangeAutomationPauseAll": "Alle Automatisierungen pausieren",
   "panelChangeAutomationState": "Automatisierung pausieren oder fortsetzen",
   "panelChangeCardSize": "Kartengröße",
+  "panelChangeCardView": "Wartende Karten als Stapel oder Liste anzeigen",
   "panelChangeCopyStop": "Kopie auf einem anderen Computer nicht mehr führen",
   "panelChangeCostLimit": "Wann eine Aufgabe fragt, bevor sie mehr ausgibt",
   "panelChangeCrewGrouping": "Wie die Crew-Animation die Crew gruppiert",
@@ -159,5 +160,10 @@
   "panelSettingsUsage": "Nutzung",
   "panelStillWorking": "Arbeitet noch daran",
   "panelStoppedLine": "Dieses Panel zeichnet nicht mehr.",
+  "panelTitleActivity": "Aktivität",
+  "panelTitleAutomation": "Automatisierung",
+  "panelTitleBatches": "Bündel",
+  "panelTitleKnowledge": "Wissen",
+  "panelTitleTasks": "Aufgaben",
   "panelUnresponsiveLine": "Dieses Panel reagiert nicht mehr."
 }

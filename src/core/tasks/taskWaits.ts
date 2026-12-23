@@ -1,9 +1,11 @@
 import * as m from "@shared/i18n/messages.generated";
-import { providerLabel } from "@shared/modelSlots";
+import { levelName } from "@shared/levelWords";
+import { providerLabel, type Slot, slotSchema } from "@shared/modelSlots";
 import type { CrewStop } from "@shared/tasks";
 import type { TaskWait } from "@shared/taskWaits";
 import type { AccountHold, WorkPosture } from "@shared/workPosture";
 import type { TaskRecord } from "../storage/taskRecords";
+import { liveGates } from "./taskHolds";
 
 /** The posture owner supplies these from the same snapshot, including simultaneous jobs and holds. */
 export type TaskWaitFacts = {
@@ -34,6 +36,17 @@ export function waitedTaskWords(
 }
 
 /**
+ * The level a level gate waits for, read from its ref (`bucket:high`), so
+ * its wait names the level in the captain's words, never the saved value.
+ * A bucket ref no level reads, which intake refuses, names none.
+ */
+export function gateLevel(ref: string | undefined): Slot | undefined {
+  if (!ref?.startsWith("bucket:")) return undefined;
+  const level = slotSchema.safeParse(ref.slice("bucket:".length));
+  return level.success ? level.data : undefined;
+}
+
+/**
  * Where a crew filing stands (docs/task-graph.md, "The quiet ledger"):
  * `unread` while the first mate has left no verdict on it, `yours` once it
  * has, which leaves the filing to the captain's Start. Derived at every
@@ -50,7 +63,7 @@ export function crewFilingWaitWords(state: CrewFilingState): string {
 /** Pure projection of owner-held facts. No reads, command parsing or scheduling. */
 export function taskWaitsOf(input: {
   record: TaskRecord;
-  holding: readonly TaskRecord[];
+  holding: readonly Pick<TaskRecord, "id" | "key" | "status" | "activity">[];
   since: Readonly<Record<string, number>>;
   posture?: WorkPosture;
   facts?: TaskWaitFacts;
@@ -93,13 +106,13 @@ export function taskWaitsOf(input: {
         next: { kind: "next-read", at: run.nextAt },
       });
   }
-  const gate = record.gate;
+  const { continuation: gate, allowance, decision: parked } = liveGates(record);
   const back = delivery?.checkBack;
   const job = facts?.job ?? posture?.reason === "job";
   const ownsBack = Boolean(
     back &&
       record.backlogSince == null &&
-      gate?.kind === "at-time" &&
+      gate !== null &&
       gate.until === back.until &&
       (facts?.timerOwned ?? job),
   );
@@ -124,20 +137,22 @@ export function taskWaitsOf(input: {
         ? { next: { kind: "reset" as const, at: hold.resetsAt } }
         : {}),
     });
-  else if (gate?.kind === "quota-reset")
+  else if (allowance) {
+    const level = gateLevel(allowance.ref);
     waits.push({
       id: "allowance",
       kind: "allowance",
-      label: gate.ref?.startsWith("bucket:")
-        ? `${gate.ref.slice(7)} model${gate.cause === "pictures" ? " that reads pictures" : gate.cause === "empty" ? "" : " allowance"}`
-        : `${gate.ref ? providerLabel(gate.ref) : "Plan"} allowance`,
+      label: level
+        ? `${levelName(level)} model${allowance.cause === "pictures" ? " that reads pictures" : allowance.cause === "empty" ? "" : " allowance"}`
+        : `${allowance.ref ? providerLabel(allowance.ref) : "Plan"} allowance`,
       ...(record.shape?.start_wait_since?.gate !== undefined
         ? { since: record.shape.start_wait_since.gate }
         : {}),
     });
+  }
   if (
     record.backlogSince == null &&
-    gate?.kind === "at-time" &&
+    gate !== null &&
     !(back && back.until === gate.until) &&
     gate.until !== undefined
   )
@@ -156,7 +171,7 @@ export function taskWaitsOf(input: {
     });
   if (
     decision ||
-    (record.status === "open" && gate?.kind === "captain") ||
+    (record.status === "open" && parked !== null) ||
     (posture?.state === "idle" && posture.reason === "captain")
   )
     waits.push({

@@ -10,9 +10,9 @@ import {
   type FileSnapshot,
   fileOrders,
 } from "@shared/files";
-import { PHONE_DOOR_FOLDER } from "@shared/phoneLink";
 import { USER_DATA_FOLDERS } from "@shared/userDataFolders";
 import type { HostChildSpawner } from "../host";
+import { readableAppPath, readableWorkPath } from "../paths";
 import { hostPlatform } from "../platform";
 import { sha256OfFile } from "../tasks/handoverFiles";
 import {
@@ -37,7 +37,7 @@ export { FileRefusal } from "./setAside";
  * and a computer that runs work for its, which the home asks by order.
  *
  * It follows that computer's own file permissions, and refuses the app's
- * own sign-ins and keys by place (`protectedPlaces`), links followed, so a
+ * private data by place (`protectedPlaces`), links followed, so a
  * link elsewhere that points into one is refused too, and by device and
  * inode, so the same folder reached by another name is too. A file is copied
  * from the handle opened to the very file that was checked, so a link
@@ -56,35 +56,6 @@ export { FileRefusal } from "./setAside";
  * bound on what a crewmate may copy.
  */
 const QUIET_COPY_MS = 10 * 60 * 1000;
-
-/** The folders and files inside an app data folder that hold its sign-ins and keys. */
-const APP_SECRET_PLACES = [
-  "auth",
-  "accounts",
-  "forges",
-  "integrations",
-  "devices",
-  "sign-in",
-  "web-sign-ins",
-  "task-channel",
-  PHONE_DOOR_FOLDER,
-  "pi-agent",
-  "joined",
-  "decisions",
-];
-
-/** The same inside the folder a computer that runs work keeps (docs/helper.md, "Where it keeps its data"). */
-const WORK_SECRET_PLACES = [
-  "home.json",
-  "accounts",
-  "claude-login.json",
-  "claude-accounts",
-  "forges",
-  "pi-agent",
-  "task-channel",
-  "display.auth",
-  "chromium",
-];
 
 /** A file by this name is a Claude client's sign-in wherever it is. */
 const SIGN_IN_FILE_NAMES = new Set([".credentials.json"]);
@@ -110,41 +81,39 @@ export function privateFolders(home: string): string[] {
   return PRIVATE_FOLDER_NAMES.map((name) => join(home, name));
 }
 
-/**
- * The places the files command never reads on this computer: the app's own
- * sign-ins and keys, in its data folder of either flavor and in the folder
- * it runs work from, Pi's own folder, and the system's saved passwords.
- * `userData` is the app's data folder here; `workDir`, the folder it runs
- * work from when it is not `userData/work`.
- */
+/** A plain path closes the entire tree. Exceptions belong to a specific root, never to a basename anywhere below it. */
+type Place = string | { root: string; readable: (path: string) => boolean };
+export type ProtectedPlaces = readonly Place[];
+
+function rootOf(place: Place): string {
+  return typeof place === "string" ? place : place.root;
+}
+
 export function protectedPlaces(input: {
   userData: string;
   home: string;
   workDir?: string;
-}): string[] {
-  const appFolders = new Set([
+}): ProtectedPlaces {
+  const apps = new Set([
     input.userData,
     ...APP_FOLDER_NAMES.map((name) => join(dirname(input.userData), name)),
   ]);
-  const places = [...appFolders].flatMap((folder) => [
-    ...APP_SECRET_PLACES.map((name) => join(folder, name)),
-    ...WORK_SECRET_PLACES.map((name) => join(folder, "work", name)),
-  ]);
-  const { workDir } = input;
-  if (workDir) places.push(...WORK_SECRET_PLACES.map((name) => join(workDir, name)));
-  places.push(
+  const work = new Set([...apps].map((app) => join(app, "work")));
+  if (input.workDir) work.add(input.workDir);
+  return [
+    ...[...apps].map((root) => ({ root, readable: readableAppPath })),
+    ...[...work].map((root) => ({ root, readable: readableWorkPath })),
     join(input.home, ".pi"),
     join(input.home, "Library", "Keychains"),
     join(input.home, ".local", "share", "keyrings"),
-  );
-  return [...new Set(places)];
+  ];
 }
 
 export type FileReachOptions = {
   /** That computer's user's home folder, which `~` names. */
   home: string;
-  /** Absolute places refused, with everything inside them (`protectedPlaces`). */
-  protectedPlaces: readonly string[];
+  /** Closed roots and their declared exceptions (`protectedPlaces`). */
+  protectedPlaces: ProtectedPlaces;
   /**
    * This computer's user's private folders (`privateFolders`), refused with
    * everything inside them to another macOS user here (`closedToAnotherUser`).
@@ -171,7 +140,7 @@ export class FileReach {
   private readonly copies = new Map<string, SetAside>();
   private readonly now: () => number;
   private readonly caseInsensitive: boolean;
-  private protectedReal: Promise<string[]> | undefined;
+  private protectedReal: Promise<ProtectedPlaces> | undefined;
   private privateReal: Promise<string[]> | undefined;
   private emptied: Promise<void> | undefined;
 
@@ -209,7 +178,7 @@ export class FileReach {
     }
   }
 
-  /** One folder's names, with each one's kind, size and when it changed; the app's own sign-ins marked. */
+  /** One folder's names, with each one's kind, size and when it changed; closed places marked. */
   async list(path: string): Promise<FileListing> {
     const { real: folder, checked } = await this.resolve(path);
     if (!checked.isDirectory())
@@ -331,8 +300,8 @@ export class FileReach {
   /**
    * Why another macOS user on this computer is refused a path through the
    * files command, or undefined. That user reads it as itself, so its own
-   * permissions decide what it reaches; here it is refused the app's own
-   * sign-ins and keys, and anything in this computer's user's private
+   * permissions decide what it reaches; here it is refused the app's closed
+   * places, and anything in this computer's user's private
    * folders (`privatePlaces`), whatever their permissions. Asked of the path
    * as named and as this computer resolves it now, and again as that user
    * resolved it, links followed (`as` is the path the crewmate named).
@@ -351,8 +320,8 @@ export class FileReach {
   }
 
   /**
-   * A crewmate's path checked: links followed, and a place the app keeps its
-   * sign-ins or keys in refused before anything is read. Answers the real
+   * A crewmate's path checked: links followed, and protected places
+   * refused before anything is read. Answers the real
    * path and what it named when checked, which every read after must still
    * find there (`stillChecked`).
    */
@@ -376,20 +345,15 @@ export class FileReach {
     return { real, checked };
   }
 
-  /**
-   * Whether a path is one of the app's sign-ins or keys, or inside one: by
-   * its name, by place, and by device and inode (`reachesPlace`).
-   */
   private async isProtected(path: string): Promise<boolean> {
-    if (SIGN_IN_FILE_NAMES.has(basename(path))) return true;
-    this.protectedReal ??= this.keysOf(this.options.protectedPlaces);
-    if (this.within(path, await this.protectedReal)) return true;
-    return reachesPlace(path, this.options.protectedPlaces);
+    const places = this.options.protectedPlaces;
+    this.protectedReal ??= resolvedRoots(places);
+    return closed(path, places, await this.protectedReal, this.caseInsensitive);
   }
 
   private within(path: string, places: readonly string[]): boolean {
     const key = this.key(path);
-    return places.some((place) => key === place || key.startsWith(`${place}${sep}`));
+    return places.some((place) => isWithin(key, place));
   }
 
   /** Places, each as named and as its links resolve (`resolvedPlace`), compared as this disk compares. */
@@ -459,20 +423,53 @@ export function setAsideThrough(
   });
 }
 
-/**
- * Whether an existing file is one of the app's sign-ins or keys, or inside
- * one of these places (`protectedPlaces`): by its name, and by device and
- * inode for it and every folder above it, so a link or another name for one
- * is caught too. A card's files are held to it before they are copied.
- */
-export async function isProtectedFile(path: string, places: readonly string[]): Promise<boolean> {
-  return SIGN_IN_FILE_NAMES.has(basename(path)) || (await reachesPlace(path, places));
+/** Card and panel sources must pass the same rule as a file order, including links through parent folders. */
+export async function isProtectedFile(path: string, places: ProtectedPlaces): Promise<boolean> {
+  const roots = await resolvedRoots(places);
+  const insensitive = hostPlatform() === "darwin" || hostPlatform() === "win32";
+  if (await closed(normalize(path), places, roots, insensitive)) return true;
+  const real = await realpath(path).catch(() => undefined);
+  return !real || (real !== path && closed(real, places, roots, insensitive));
+}
+
+async function resolvedRoots(places: ProtectedPlaces): Promise<ProtectedPlaces> {
+  return Promise.all(
+    places.map(async (place) => {
+      const root = await resolvedPlace(rootOf(place));
+      return typeof place === "string" ? root : { ...place, root };
+    }),
+  );
+}
+
+function refuses(place: Place, tail: string): boolean {
+  return typeof place === "string" || !place.readable(tail);
+}
+
+async function closed(
+  path: string,
+  places: ProtectedPlaces,
+  resolved: ProtectedPlaces,
+  insensitive: boolean,
+): Promise<boolean> {
+  const key = insensitive ? path.toLowerCase() : path;
+  if (SIGN_IN_FILE_NAMES.has(basename(key))) return true;
+  for (const place of [...places, ...resolved]) {
+    const root = normalize(rootOf(place));
+    if (
+      isWithin(key, insensitive ? root.toLowerCase() : root) &&
+      refuses(place, path.slice(root.length + 1))
+    )
+      return true;
+  }
+  return reachesPlace(path, places);
 }
 
 function protectedRefusal(path: string): FileRefusal {
-  return new FileRefusal(
-    `${path} holds the app's own sign-ins or keys, which the files command never copies.`,
-  );
+  return new FileRefusal(protectedFileMessage(path));
+}
+
+export function protectedFileMessage(path: string): string {
+  return `${path} is protected. The files command never copies the app's own sign-ins or keys. In app data, name firstmate.db, logs/update-failures.jsonl, or a file in fleet/, crewmates/, worktrees/, default-workspace/ or kept-files/. In the work folder, use tasks/, worktrees/, default-workspace/ or kept-files/.`;
 }
 
 function privateRefusal(path: string): FileRefusal {
@@ -482,25 +479,58 @@ function privateRefusal(path: string): FileRefusal {
 }
 
 /**
- * Whether a path, or a folder above it, is one of these places by device
- * and inode. A folder has more than one path - macOS reaches every one on
+ * Check closed roots by device and inode, applying each matching root's
+ * read exceptions and checking hard links to loose files in those roots.
+ * A folder has more than one path - macOS reaches every one on
  * its data volume under /System/Volumes/Data too - so a place matched by
  * its path alone could be reached by another. Each place is looked at as
  * it is now, so one made since is found too.
  */
-async function reachesPlace(path: string, places: readonly string[]): Promise<boolean> {
-  const found = await Promise.all(places.map((place) => stat(place).catch(() => undefined)));
-  const ids = new Set(found.flatMap((facts) => (facts ? [identityOf(facts)] : [])));
-  if (ids.size === 0) return false;
+async function reachesPlace(path: string, places: ProtectedPlaces): Promise<boolean> {
+  const ids = new Map<string, Place[]>();
+  await Promise.all(
+    places.map(async (place) => {
+      const facts = await stat(rootOf(place)).catch(() => undefined);
+      if (!facts) return;
+      const id = identityOf(facts);
+      ids.set(id, [...(ids.get(id) ?? []), place]);
+    }),
+  );
+  if (!ids.size) return false;
   for (let at = path; ; at = dirname(at)) {
     const facts = await stat(at).catch(() => undefined);
-    if (facts && ids.has(identityOf(facts))) return true;
+    if (facts) {
+      const matches = ids.get(identityOf(facts));
+      if (matches?.some((place) => refuses(place, path.slice(at.length + 1)))) return true;
+      if (at === path && facts.isFile() && facts.nlink > 1 && (await linkedRootFile(facts, places)))
+        return true;
+    }
     if (dirname(at) === at) return false;
   }
 }
 
+/** A hard link has no parent in common with its source. For multiply named files
+ * check the loose files directly in each app and work root (including the grant),
+ * without walking the person's projects or following links out of the root. */
+async function linkedRootFile(file: Stats, places: ProtectedPlaces): Promise<boolean> {
+  for (const place of places) {
+    if (typeof place === "string") continue;
+    const entries = await readdir(place.root, { withFileTypes: true }).catch(() => []);
+    for (const entry of entries) {
+      if (!entry.isFile() || place.readable(entry.name)) continue;
+      const other = await lstat(join(place.root, entry.name)).catch(() => undefined);
+      if (other && identityOf(other) === identityOf(file)) return true;
+    }
+  }
+  return false;
+}
+
 function identityOf(facts: Stats): string {
   return `${facts.dev}:${facts.ino}`;
+}
+
+function isWithin(path: string, place: string): boolean {
+  return path === place || path.startsWith(`${place}${sep}`);
 }
 
 /**

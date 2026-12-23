@@ -2,6 +2,7 @@ import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import type { InboxStore } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { CacheReading } from "../storage/usageStore";
+import { liveGates } from "../tasks/taskHolds";
 import { COLD_CACHE_SHARE, cacheShare, inLookWindow, LOOK_UNTIL_MINUTES } from "./cacheHour";
 import type { KindWords, TypedWake } from "./wakes";
 
@@ -15,8 +16,9 @@ import type { KindWords, TypedWake } from "./wakes";
  * `cacheHour.ts`.
  *
  * Everything it decides on is a typed fact: the wait the record holds, the
- * usage ledger's newest rows, and what holds the task's lane. A look leaves
- * the task as it was (`CrewTurns.beginTurn`, `endTurn`).
+ * usage ledger's newest rows of the task's own conversation, and what holds
+ * the task's lane. A look leaves the task as it was (`CrewTurns.beginTurn`,
+ * `endTurn`).
  */
 
 /** Quiet looks in a row, with no other turn among them, after which looks rest until one. */
@@ -51,7 +53,10 @@ export type QuietLookFacts = {
    * waits for an update.
    */
   held: boolean;
-  /** The task's newest ledger rows, newest first (`UsageStore.cacheReadings`). */
+  /**
+   * The newest ledger rows of the task's own conversation, newest first,
+   * leaving out decision questions asked about it (`UsageStore.cacheReadings`).
+   */
   readings: () => readonly CacheReading[];
 };
 
@@ -121,8 +126,8 @@ export function quietLookWait(record: TaskRecord): QuietLookWait | undefined {
   if (watch && watch.head === delivery?.headSha) return { kind: "checks" };
   const run = delivery?.runWatches?.[0];
   if (run) return { kind: "run", name: run.name, runId: run.runId };
-  const gate = record.gate;
-  if (gate?.kind !== "at-time" || gate.until === undefined) return undefined;
+  const gate = liveGates(record).continuation;
+  if (!gate || gate.until === undefined) return undefined;
   const back = delivery?.checkBack;
   if (back && back.until === gate.until)
     return { kind: "check-back", waitingFor: back.waitingFor, until: gate.until };

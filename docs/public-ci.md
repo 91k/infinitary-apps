@@ -101,6 +101,8 @@ Keep fork workflow write tokens and secrets restricted at the host: an outside p
 It starts when `ci`, `contributors` or `docs-site` finishes a run for a pull request from another copy of the project; the project's own branches start nothing here.
 
 - It reads every job of that version's newest run of each of the three workflows and keeps the failed and timed-out ones; a run GitHub marked failed without starting a job, such as an unapproved run of a closed pull request, names nothing.
+- A run cancelled after one of its jobs failed is read as a failed run: `contributor-stop.yml` cancels the rest of a `contributors` attempt once a job fails, so such a run usually ends cancelled.
+  A cancelled run with no failed job, such as a rerun stopped before any job ended, checked nothing and writes nothing, so it leaves an earlier run's comment and label as they were; main's reading below passes over such a run by the same rule.
 - It leaves out a job whose check also failed in main's newest finished run of `main.yml` that checked something, matching the check by the innermost level of the job's name without its trigger (`scripts/ci-job-names.mjs`), so the contributor's `Integration tests (Linux; group 1/2)` and main's are one check.
   A cancelled run with no failed job, such as a paused run or one that left an outside merge to the next batch, checked nothing and is passed over; a run cancelled after a job failed, so a newer run could start, still counts.
   Only the jobs `contributors` runs through `verify.yml` and `linux-startup.yml` have a counterpart on main; main runs none of the jobs `ci` and `docs-site` run on a pull request, so those are never left out.
@@ -112,6 +114,8 @@ It starts when `ci`, `contributors` or `docs-site` finishes a run for a pull req
 - A run of the same version, such as a maintainer's rerun, reads the version again; once nothing the comment names is left for the pull request to fix, it edits the comment to say so, and when the note put the label on and both required checks pass, it takes the label off and adds `needs triage`, as the author's push does.
   The note's label comes off this way even after a maintainer's reply asking for changes; only a label already on before the note's first comment stays.
   A later failure at that version names the checks again and puts the label back, as it puts it on after a comment that named none.
+- A version the maintainer's crew pushed as an update, the `to` of a crew-update mark from an account that can write ("The Careful review check"), is no event of the author's, so the required checks leave the label on ("Intake").
+  Once every run of `ci`, `contributors` and `docs-site` at that version finished passing and both required checks pass, the note takes off the label its comment put on a version the crew's updates lead from, while that comment still names a check, and adds `needs triage`, as the author's push does; it writes no comment, since the crew's update comment already said what changed.
 - A rerun checks the same merge with `main` as the run's first attempt, since GitHub reruns a run at its first commit: it settles a failure main shared by chance, such as a flaky test or a machine fault, but a check that main's own code fix made pass fails again, and the note names it, so the author's next push checks the version against the fixed `main`.
 - A run of an older version, once a newer push replaced it, or of a closed pull request writes nothing.
 
@@ -151,7 +155,7 @@ GitHub sorts each new outside issue and pull request with no model, and a mainta
 - **Waiting on the author.**
   After each required check writes its status, it labels an outside pull request `waiting on author` while either required check fails; once both pass on the author's own event (a push, an edit, a reopening or an acceptance), the label comes off and `needs triage` goes on (`scripts/intake-labels.mjs`).
   A maintainer's event never takes the label off here, so a reply asking for changes holds although both checks pass.
-  A failed run of `ci`, `contributors` or `docs-site` also adds the label through the failed-check note, unless every failed check also fails on `main`, and a passing rerun of that version takes the note's label off again, even after such a reply ("The failed-check note").
+  A failed run of `ci`, `contributors` or `docs-site` also adds the label through the failed-check note, unless every failed check also fails on `main`, and a passing rerun of that version, or the crew's update of it whose every check passes, takes the note's label off again, even after such a reply ("The failed-check note").
 - **The triage mark.**
   `triage-mark.yml` reads each new comment (`scripts/triage-mark.mjs`).
   A comment from an account that can write to the project, judged by GitHub's collaborator permission API and never by the comment's author relation, may end with `<!-- infinitary-triage v1 disposition=NAME -->`.
@@ -176,7 +180,7 @@ GitHub sorts each new outside issue and pull request with no model, and a mainta
   An item starts waiting at the later of the label's newest addition and its author's newest comment, reopening or push.
   After 14 days it gets one reminder; 14 days after that reminder it closes, issues as not planned, with a note inviting a new one that links it.
 - **The pull request limit.**
-  The project's interaction limits allow each account without write access at most 3 open pull requests, drafts not counted; GitHub offers this setting in Settings, Moderation options, Interaction limits, and no API to read it.
+  The project's interaction limits allow each account without write access at most 3 open pull requests, drafts not counted; GitHub offers this setting in Settings, Moderation options, Interaction limits, and only the repository's admins can read it through the API (`GET /repos/{owner}/{repo}/interaction-limits/pulls/creation-cap`).
 
 The labels are `needs triage`, `waiting on author`, `accepted`, `released`, `pr-welcome`, `idea` and `question`, beside GitHub's defaults and the project's own.
 Like the agreement check, the triage mark and the timer check out only their own scripts from the default branch, never a pull request's code, read words only as data, use no secret beyond their token, hold only issue and pull request writes and run on GitHub's hosted Ubuntu; neither uses `pull_request_target` (`tests/outside-intake.test.ts`).

@@ -572,7 +572,9 @@ const REFUSALS: Readonly<
         : m.refuseNoMessageToRevert(),
   "settings.runbooks": () => null,
   "runbooks.open-folder": (s) =>
-    isView(s.thisMac) ? m.refuseRunbooksFolderOn({ computer: s.thisMac.name }) : null,
+    isView(s.thisMac) && !s.thisMac.homeSettings
+      ? m.refuseRunbooksFolderOn({ computer: s.thisMac.name })
+      : null,
   // Usage is the record of the Mac Firstmate lives on (docs/usage.md).
   "settings.usage": () => null,
   // Automation is the home's, like Usage, and a view shows it (docs/automation.md).
@@ -598,6 +600,7 @@ const REFUSALS: Readonly<
   "automation.pause-all": () => null,
   // This window's own music, wherever the first mate lives.
   "ambient.toggle": () => null,
+  "private.toggle": () => null,
   "ambient.style": () => null,
   "crew-grouping.computer": () => null,
   "crew-grouping.project": () => null,

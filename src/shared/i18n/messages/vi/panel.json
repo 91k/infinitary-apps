@@ -17,6 +17,7 @@
   "panelChangeAutomationPauseAll": "Tạm dừng mọi tự động hóa",
   "panelChangeAutomationState": "Tạm dừng hoặc tiếp tục một tự động hóa",
   "panelChangeCardSize": "Kích thước thẻ",
+  "panelChangeCardView": "Hiển thị các thẻ đang chờ dạng xếp chồng hoặc danh sách",
   "panelChangeCopyStop": "Ngừng giữ bản sao trên máy tính khác",
   "panelChangeCostLimit": "Khi nào tác vụ hỏi trước khi chi thêm",
   "panelChangeCrewGrouping": "Cách hình động nhóm thủy thủ đoàn",
@@ -157,5 +158,10 @@
   "panelSettingsUsage": "Sử dụng",
   "panelStillWorking": "Vẫn đang xử lý",
   "panelStoppedLine": "Bảng này đã ngừng hiển thị.",
+  "panelTitleActivity": "Hoạt động",
+  "panelTitleAutomation": "Tự động hóa",
+  "panelTitleBatches": "Lô gộp",
+  "panelTitleKnowledge": "Kiến thức",
+  "panelTitleTasks": "Tác vụ",
   "panelUnresponsiveLine": "Bảng này đã ngừng phản hồi."
 }

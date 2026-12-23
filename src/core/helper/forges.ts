@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { hostOfAddress, type KnownForgeHost } from "@shared/forge";
+import { firstAccountOn, signInServingProject } from "@shared/forgeAccounts";
 import {
   type CommitIdentity,
   type ForgeBrowserSignIn,
@@ -26,6 +27,7 @@ import {
   githubCliFor,
 } from "../forge";
 import type { GitSignInSource } from "../forge/gitEndpoint/openGitRoute";
+import type { ForgeSignInValues } from "../forge/signInValues";
 
 /**
  * A computer that runs work's own sign-in where projects live (docs/forge.md,
@@ -60,6 +62,8 @@ export type ComputerForgesOptions = {
   cli?: GitHubCli;
   /** A sign-in made or gone, or a change of its health or of who the host says it is. */
   onChange: () => void;
+  /** Where its sign-ins' tokens are kept, when not in their own files (`sealedSignInValues`). */
+  values?: ForgeSignInValues;
   /** Starts the clock; tests read the health themselves. */
   clock?: boolean;
   log?: (line: string) => void;
@@ -136,14 +140,18 @@ export function computerGitSource(options: {
   const store = new ForgeSignInStore(computerForgesDir(options.dataDir));
   const providers = forgeSignInProviders({ packaged: options.packaged });
   const servers = forgeSignInServers({ packaged: options.packaged });
-  const signedIn = (host: string) => {
-    const record = store.read(host);
-    return record !== undefined && record !== "unreadable";
+  const readable = (key: string) => {
+    const record = store.read(key);
+    return record !== undefined && record !== "unreadable" ? record : undefined;
   };
+  const held = (host: string) => store.accounts(host);
+  const signedIn = (host: string) => held(host).some((account) => readable(account.key));
   return {
     gitHosts: () => forgeGitHosts({ store, providers, servers }, { servers: false }),
     routedGitHosts: (hosts = []) => hosts.filter(signedIn),
-    gitSignIn: async (host) => (await options.held()).git.gitSignIn(host),
+    gitSignIn: async (key) => (await options.held()).git.gitSignIn(key),
+    keyServing: (project) => signInServingProject(project, held(project.host)),
+    keyOn: (host) => firstAccountOn(host, held(host)),
     noteGit: (line) => {
       try {
         store.appendHealth(`${new Date().toISOString()} ${line}`);
@@ -216,6 +224,7 @@ export function startComputerForges(options: ComputerForgesOptions): HeldForges 
     },
     log,
     ...(options.now ? { now: options.now } : {}),
+    ...(options.values ? { values: options.values } : {}),
   });
   told = toldOf(view());
   const nameOf = (host: string) => signIns.nameOf(host) ?? host;

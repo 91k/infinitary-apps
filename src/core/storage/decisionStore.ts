@@ -45,7 +45,8 @@ export type DecisionKind =
   | "sort"
   | "correction"
   | "merge"
-  | "merge-reading";
+  | "merge-reading"
+  | "merge-reading-told";
 
 const mergeReceiptSchema = z.object({
   outcome: decisionOutcomeSchema.optional(),
@@ -65,6 +66,41 @@ const mergeReceiptSchema = z.object({
       risk: riskDeclarationSchema.optional().catch(undefined),
     })
     .optional(),
+  /**
+   * The model's own answer before the readings were applied: its option, how
+   * it came about, who answered, a failure's word and the model's detail
+   * (a native model's certainty, or that the adapter answered in its place),
+   * so a later look can tell an abstention from a merge a reading stopped.
+   */
+  answer: z
+    .object({
+      value: z.string(),
+      outcome: decisionOutcomeSchema,
+      source: z.string().optional(),
+      reason: z.string().optional(),
+      detail: z.string().optional(),
+    })
+    .optional()
+    .catch(undefined),
+  /** The direction whose unclear or missing risk reading stopped the model's merge answer. */
+  stoppedBy: z.string().optional().catch(undefined),
+  /**
+   * On a task set at its start to merge by itself: the direction and item the
+   * first mate cited, and why its merge waits for the person when it does
+   * (`startHold`). The setting merges it otherwise; `choice` stays the
+   * question's own answer. The hold is read when the merge card goes up: a
+   * later revision or retirement of the direction, or a missing receipt, does
+   * not end the setting's approval.
+   */
+  start: z
+    .object({
+      id: z.string(),
+      revision: z.number(),
+      item: z.string().optional(),
+      hold: z.enum(["changed", "unread", "risk", "ask"]).optional(),
+    })
+    .optional()
+    .catch(undefined),
   /** Each fact the question read, digested apart, so a later reading can name what changed. */
   digest: z
     .object({
@@ -86,6 +122,17 @@ const radarReadingSchema = z.enum([
 type RadarReading = z.infer<typeof radarReadingSchema>;
 
 export type MergeReceipt = z.infer<typeof mergeReceiptSchema> & { row: number };
+
+/**
+ * Whether a merge answer leaves the merge to the person. On a task set at its
+ * start to merge by itself, only the cited direction's hold does (`startHold`),
+ * whatever the question chose; otherwise any ask answer does. The merge gate,
+ * the batch's coverage and the dispatch read it alike, so a card the app
+ * takes is never one they refuse.
+ */
+export function answerAsks(receipt: Pick<MergeReceipt, "choice" | "start">): boolean {
+  return receipt.start ? receipt.start.hold !== undefined : receipt.choice.startsWith("ask:");
+}
 export type MergeFactsDigest = NonNullable<MergeReceipt["digest"]>;
 
 const correctionFactsSchema = z.object({
@@ -490,6 +537,33 @@ export class DecisionStore {
     ).get(directionId, `${wordsSha}:${version}`) as { verdict: string | null } | undefined;
     const reading = radarReadingSchema.safeParse(row?.verdict);
     return reading.success ? { directionId, wordsSha, version, reading: reading.data } : undefined;
+  }
+
+  /**
+   * That the person was told a direction's words could not be read
+   * (`MergeReadings`): one row under kind `merge-reading-told`, keyed as a
+   * kept reading is, so the feed tells once per words and reading question
+   * version across restarts.
+   */
+  recordMergeReadingTold(
+    at: number,
+    told: { directionId: string; wordsSha: string; version: string },
+  ): void {
+    prepared(
+      this.db,
+      // i18n-exempt: the decision ledger’s prepared SQL
+      `INSERT INTO decisions (kind,task_id,at,wake,rule,facts_json) VALUES ('merge-reading-told','',?,?,?,?)`,
+    ).run(at, told.directionId, `${told.wordsSha}:${told.version}`, JSON.stringify(told));
+  }
+
+  mergeReadingTold(directionId: string, wordsSha: string, version: string): boolean {
+    return (
+      prepared(
+        this.db,
+        // i18n-exempt: the decision ledger’s prepared SQL
+        `SELECT 1 FROM decisions WHERE kind='merge-reading-told' AND wake=? AND rule=? LIMIT 1`,
+      ).get(directionId, `${wordsSha}:${version}`) !== undefined
+    );
   }
 
   /** Run a decision + its effect atomically (the store-first guarantee). */

@@ -93,6 +93,7 @@ It reads three things and stores nothing:
   A working crewmate's new line then costs a view about its own bytes; the window on the home takes these answers, a paired view or phone only when its hello lists that change, and any other reader, or one naming an older revision, gets the whole transcript.
   A reader whose tail does not fit what it holds reads the whole transcript again.
   The revision names each session by its file's name and its follower's generation, which no other follower shares, because the client's own file and the app's copy share a name: when one stands in for the other, the transcript moves too, and never keeps lines from before the swap.
+  The merge question reads only the words of the lines the captain sent (`captainSent`), which the reader keeps per task with each session file's path, inode, size and last write and the record's own part of the revision; while none of them moved, a read takes those words without reading or redacting a session, even after other tasks' reads pushed the task out of the followers and transcripts the reader keeps.
 - `tasks.crewmate.live` (`inf:tasks:crewmate:live`) is what the crewmate is writing now that its session does not hold yet, and when its running turn began: `CrewLiveText`, fed at the `broadcastEvent` seam and cleared at each call and each turn's end, and the supervisor's own turn clock.
   It is the product's own buffer, in every build: Observe's stays behind Observe's own gate (`docs/dev-observe.md`).
 - `tasks.detail`, for the chrome, the status line, the cards a card block names and the pull request a change block names.
@@ -124,7 +125,7 @@ The transcript's lines (`CrewLine`, `src/shared/crewTranscript.ts`):
 It never shows the crewmate's thinking, a system prompt, sign-ins, usage or token counts, nor the client's own notices (a background command finishing, `[Request interrupted by user]`); every string is redacted as an Observe line is (`redactObserveText`).
 The transcript keeps its newest 10,000 lines and counts the rest.
 It draws only the lines near its visible box, each measured as it draws, with the lines above and below standing as space of their height (`useWindowedRows`, [`docs/renderer.md`](renderer.md), "Long lists"), so a long session opens at its newest line as fast as a short one.
-It follows its end while the captain reads at its end, and stays where the captain scrolled otherwise.
+It follows its end while the captain reads at its end, and stays where the captain scrolled otherwise, however short their scroll up, such as a slow trackpad stroke.
 The message box under it is drawn apart from the transcript, so a streamed word never redraws the box a letter is typed into.
 A fold's whole result and a call's pictures are read when shown and let go when the tab closes, so an idle task keeps none of them in the window.
 
@@ -158,6 +159,7 @@ A card's citation reads the reply's saved caption, never its thread row with the
 A task on another computer gets each file's whole copy in its hand-over folder before the line counts as sent; a copy that cannot cross refuses the line, which stays in the box.
 A reply under a card to such a task, or a note's Got it carrying files, is refused before anything is recorded or the note closes when that computer cannot take files.
 Otherwise the reply is recorded on the lane at once, with its guidance hold, its row saying its files have not arrived, and the lane is held while they cross; then only the row's `files` fact carries them (`CrewSteer.steerReplyWithFiles`).
+Until then the row keeps the files still to cross, so a quit or crash cannot leave the crewmate reading that they did not arrive: the next launch holds the lane and copies them again first (`docs/inbox.md`, "A lane behind a hand-over of files").
 Every message sent meanwhile, the captain's too, waits on the lane behind it, and guidance marks stay in order until the conversation takes each one, through a delivery still crossing or a retry (`docs/inbox.md`), so no newer guidance mark reaches the crewmate before the reply's; guidance the lane sets aside holds the kept merge until the first mate's next message puts it back and the crewmate declares it.
 A desktop view offers them only when its home lists `crewmate-tab-files`, read again each time the link to the home comes back, and refuses a line with files, or pictures alone, to a home without it, and a line longer than one frame of the link.
 The iPhone and iPad app's Crewmate tab offers Photos from the library in its box under the same condition, and sends their pictures with the line, or alone, the same way (`docs/ios.md`, "Talk and tasks").

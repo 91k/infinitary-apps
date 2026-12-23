@@ -69,6 +69,7 @@ import type { BoundJob } from "./jobWakes";
 import type { MainBranchReading } from "./mainCheckWake";
 import type { MergedStory } from "./mergedStory";
 import type { ProjectFilter } from "./projectFilter";
+import type { PurgedFolderHolds } from "./purgedFolders";
 import type { IdleRule, ReportSortRule } from "./reportSort";
 import type { RunReading } from "./runWatch";
 import type { TypedWake, WakeFacts } from "./wakes";
@@ -342,6 +343,11 @@ export type CrewSupervisorOptions = {
   taskSelection?: (
     input: import("../storage/taskSelection").TaskSelectionInput,
   ) => Promise<import("../storage/taskSelection").TaskSelection>;
+  /**
+   * The usage ledger's rows inside a review window (`UsageStore.windowUsage`),
+   * read off the main thread where the record process runs.
+   */
+  windowUsage?: import("../tasks/taskQuery").TaskQueryReach["windowUsage"];
   automaticPlacement?: AutomaticPlacement;
   /** Whether Automatic follows a direction's hours now (`readsHours`); omitted reads as not. */
   automaticReadsHours?: () => boolean;
@@ -494,6 +500,13 @@ export type CrewSupervisorOptions = {
   commitName?: (cwd: string, taskId: string) => Promise<CommitName>;
   workspace: WorkspaceService;
   repos: RepoRegistry;
+  /**
+   * The account a project records on its host, as a wait for its sign-in
+   * names it (docs/forge.md, "Several accounts on one host"): its sign-in's
+   * key and login where this computer holds it. Absent, as in tests with no
+   * code host, a wait names the host alone.
+   */
+  forgeAccountOf?: (host: string, user: string) => { key?: string; login?: string };
   /** Resolve a project's contribution destination before starting code work, on either computer. */
   prepareContribution?: (taskId: string) => Promise<string | undefined>;
   /** The one task writer (task-system P0): every record change goes through it. */
@@ -575,8 +588,9 @@ export type CrewSupervisorOptions = {
     taskId: string,
   ) => ReturnType<import("../storage/usageStore").UsageStore["latestForTask"]>;
   /**
-   * The task's newest ledger rows, newest first, as the quiet look reads its
-   * cache (`UsageStore.cacheReadings`); absent, no look goes.
+   * The newest ledger rows of the task's own conversation, newest first, as
+   * the quiet look reads its cache (`UsageStore.cacheReadings`); absent, no
+   * look goes.
    */
   cacheReadings?: (
     taskId: string,
@@ -623,6 +637,8 @@ export type CrewSupervisorOptions = {
   quotaGateRefValid?: (ref: string) => boolean;
   /** A task's running background jobs count as liveness (R2 + P4). */
   hasRunningJobs?: (taskId: string) => boolean;
+  /** The free disk space at a folder, in bytes; the disk's own reading unless a test names one. */
+  freeBytes?: (dir: string) => number;
   /**
    * The app's job ends, over its saved job rows (`JobStore`), so a Claude
    * client's background tasks outlive a crash. Absent, the crew keeps its
@@ -657,6 +673,12 @@ export type CrewSupervisorOptions = {
   oldestLineJob?: (taskId: string, now: number) => BoundJob | undefined;
   /** Kills a task's background jobs when the task ends (R2). */
   killJobs?: (taskId: string) => void;
+  /**
+   * The purge's hold on each folder a session it let go of may still write
+   * into, kept across a quit for the next start (docs/task-retention.md).
+   * Absent, a quit before such a session closes leaves that folder (tests).
+   */
+  purgedFolders?: Pick<PurgedFolderHolds, "hold" | "release">;
   /** What a closed task left running here, stopped at its close (docs/leftover-programs.md). */
   leftovers?: {
     begin(taskId: string, after?: Promise<unknown>): Promise<void>;
@@ -814,6 +836,13 @@ export type CrewSupervisorOptions = {
    */
   readCheckWatch?: CheckWatcherHost["read"];
   /**
+   * Whether another run of the task's project runs now
+   * (`ChangeChecks.othersRunning`), for the check watch and run watch while
+   * a watched run waits in its CI's queue. Absent means such a wait counts
+   * toward the watch's bound as any other.
+   */
+  othersRunning?: CheckWatcherHost["othersRunning"];
+  /**
    * The quiet refresh's comment reading (`PullComments.readTask`,
    * docs/forge.md "Comments on a pull request"): new comments on the task's
    * pull request wake its crewmate once. Absent means none are read.
@@ -879,6 +908,11 @@ export type CrewSupervisorOptions = {
   load?: {
     forTask: (taskId: string) => import("../placed/loadLine").TaskLoad;
     available: (machine: string) => boolean;
+    /**
+     * Whether that computer's System resource scheduler is on, so its crewmate
+     * reads the words on declaring a heavy run; absent reads on.
+     */
+    scheduled?: (machine: string) => boolean;
   };
   /**
    * The task channel (docs/axi-commands.md): a task granted its browser gets

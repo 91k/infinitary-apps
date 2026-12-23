@@ -1,31 +1,28 @@
 import type { OpenEffect } from "@shared/cards";
-import { fixedHoldWords, overridePasses } from "@shared/holds";
 import { isHostAssessment } from "@shared/planCritique";
 import { assignedToFirstmate } from "@shared/routingPolicy";
 import { taskStatusSchema } from "@shared/tasks";
 import { seatTool } from "../axi/appToolWords";
 import type { TaskEventActor } from "../storage/taskEventStore";
-import type { TaskLink, TaskLinkType } from "../storage/taskLinkStore";
+import type { ClosedBlocker, TaskLink, TaskLinkType } from "../storage/taskLinkStore";
 import type { MergeAuthorization, TaskRecord, TaskStatus } from "../storage/taskRecords";
 import type { TaskReference, TaskReferenceKind } from "../storage/taskReferenceStore";
-import { baselineStands } from "./dependencyWaits";
 import { holdingWaits } from "./holdingWaits";
 import { type FirstmateGo, gateAfterEventWait } from "./queueWait";
 import { projectShares, type UntaggedWaits } from "./tagProjects";
+import { blockerCleared, liveGate, taskHolds } from "./taskHolds";
+import { TaskGraphRefusal, TaskLinkWrites } from "./taskLinkWrites";
 import { TaskService } from "./taskService";
 import { keyOrId, type TaskWriter, withShapeKey } from "./taskWriter";
-import { liveWaitCycle, waitCycleWords } from "./waitCycles";
 
-/** A graph rule refused the write; the message is meant for the agent. */
-export class TaskGraphRefusal extends Error {
-  override readonly name = "TaskGraphRefusal";
-}
+export { isLinkType, linkedLine, TaskGraphRefusal, unlinkedLine } from "./taskLinkWrites";
 
 /** The key of the dropped task's note naming the fresh task Start again filed for it (`TaskStarts.startAgain`). */
 export const START_AGAIN_KEY = "startAgain";
 
 /** A `blocks` edge into a task, with the blocker it runs from. */
 export type BlockingEdge = { link: TaskLink; task: TaskRecord };
+type AnswerMove = { waiter: TaskRecord; from: TaskRecord; to: TaskRecord[] };
 
 /** The statuses a blocker predicate holds for, so a read can ask SQLite for only those rows. */
 /**
@@ -33,6 +30,7 @@ export type BlockingEdge = { link: TaskLink; task: TaskRecord };
  * the merge that is closing the task.
  */
 const APPROVED_TO_MERGE: ReadonlySet<string> = new Set(["standing", "consumed"]);
+const APPROVED_CANDIDATES = Symbol("approved candidates");
 
 function statusesWhere(holds: (blocker: Pick<TaskRecord, "status">) => boolean): TaskStatus[] {
   return taskStatusSchema.options.filter((status) => holds({ status }));
@@ -101,7 +99,8 @@ export type SettleWay = { label: string } & (
  * - `waits-on`: a `blocks_me` promise still stands; its ways land the
  *   blocker or remove the edge - no override, the promise is the crewmate's.
  * - `unlanded-work`: a discard would destroy commits or edits nothing
- *   landed; its ways confirm the discard, or merge/land instead.
+ *   landed; its ways confirm the discard, or merge/land instead on work
+ *   that has a merge (`hasMerge`).
  * - `autonomy-off`: the Firstmate tried to merge or land a task whose
  *   effective autonomy is off, so the decision is the captain's; its one
  *   way out is the completion card's own merge button, which he clicks.
@@ -132,44 +131,6 @@ function refName(ref: SettleTaskRef): string {
 
 const MAX_HIERARCHY_WALK = 64;
 
-/** How an `unlinked` line names the edge that went, read from its `to`. */
-const LINK_WORDS: Record<TaskLinkType, string> = {
-  blocks: "blocked by",
-  "discovered-from": "discovered-from",
-  "replaced-by": "replacing",
-  related: "related",
-};
-
-/**
- * The `linked` line a new link writes on the task it points to
- * (`TaskGraph.insertLink`), naming the task it runs from by title and key.
- * An agent's read writes it again with that title marked when an unsafe
- * data reader wrote it (`servedLinkEvent`), so the line has this one writer.
- */
-export function linkedLine(type: TaskLinkType, title: string, key: string): string {
-  const named = `"${title}" (${key})`;
-  switch (type) {
-    case "blocks":
-      return `waits for ${named}`;
-    case "related":
-      return `related to ${named}`;
-    case "replaced-by":
-      return `replaces ${named}`;
-    case "discovered-from":
-      return `follow-up filed: ${named}`;
-  }
-}
-
-/** The `unlinked` line a removed link writes on the task it pointed to, as `linkedLine`. */
-export function unlinkedLine(type: TaskLinkType, title: string): string {
-  return `no longer ${LINK_WORDS[type]} "${title}"`;
-}
-
-/** Whether a saved link line's `type` is one a link has. */
-export function isLinkType(type: unknown): type is TaskLinkType {
-  return typeof type === "string" && Object.hasOwn(LINK_WORDS, type);
-}
-
 /**
  * The task graph (design sections 7 to 9): parents and children, the typed
  * links between tasks, the waits a link records, carriers and replacements,
@@ -187,11 +148,18 @@ export type ApprovedBase = {
 export class TaskGraph {
   /** The tag watcher's latest look (`holdTagged`): each task's `tagInputs` a tag held, and that tag. */
   private tagged = new Map<string, { inputs: string; tag: string }>();
+  /**
+   * The link writes and the waits they move (./taskLinkWrites.ts); callers
+   * reach them through the methods this graph keeps.
+   */
+  private readonly linkWrites: TaskLinkWrites;
 
   constructor(
     private readonly writer: TaskWriter,
     private readonly tasks: TaskService,
-  ) {}
+  ) {
+    this.linkWrites = new TaskLinkWrites(writer, tasks);
+  }
 
   /**
    * The started work waiting on this task through any `blocks` link from it
@@ -325,8 +293,12 @@ export class TaskGraph {
   }
 
   /** Every edge from or to one of these tasks, in `allLinks` order. */
-  linksTouching(ids: readonly string[]): TaskLink[] {
-    return this.writer.links.listTouching(ids);
+  linksTouching(ids: readonly string[], closed?: Map<string, ClosedBlocker>): TaskLink[] {
+    return this.writer.links.listTouching(ids, closed);
+  }
+
+  shareIncoming(id: string, links: readonly TaskLink[]): void {
+    this.writer.links.shareIncoming(id, links);
   }
 
   /**
@@ -465,10 +437,7 @@ export class TaskGraph {
     while (current && !seen.has(current.id)) {
       seen.add(current.id);
       origins.push(...this.discoveredOrigins(current.id));
-      const { key } = current;
-      current = this.replacedPredecessors(current.id).find((predecessor) =>
-        this.writer.events.hasNoteWith(predecessor.id, START_AGAIN_KEY, key),
-      );
+      current = this.startedAgainFrom(current);
     }
     return origins;
   }
@@ -630,12 +599,19 @@ export class TaskGraph {
    * the rest of its timeline.
    */
   escalatedFrom(id: string): string[] {
-    return this.writer.events.escalationRefs(id, "escalated_from");
+    return this.writer.escalationRefs(id, "escalated_from");
   }
 
   /** The attempts a stronger-model move retried this task as, by id: the other side of `escalatedFrom`. */
   escalatedTo(id: string): string[] {
-    return this.writer.events.escalationRefs(id, "escalated_to");
+    return this.writer.escalationRefs(id, "escalated_to");
+  }
+
+  /** A replaced-by link alone can also mean the work was folded into another task. */
+  startedAgainFrom(task: Pick<TaskRecord, "id" | "key">): TaskRecord | undefined {
+    return this.replacedPredecessors(task.id).find((previous) =>
+      this.writer.events.hasNoteWith(previous.id, START_AGAIN_KEY, task.key),
+    );
   }
 
   /** Predecessors are work to recover, never a spec or a routing discount. */
@@ -677,9 +653,9 @@ export class TaskGraph {
 
   /** Work whose waits left are an approved prerequisite and what its base carries (`approvedBase`). */
   private approvedCandidates(): TaskRecord[] {
-    return this.writer.store
-      .listAwaitingApproval()
-      .filter((record) => this.approvedBase(record) !== undefined);
+    return this.tasks.projectedFact(this, APPROVED_CANDIDATES, () =>
+      this.writer.store.listAwaitingApproval().filter((r) => this.approvedBase(r) !== undefined),
+    );
   }
 
   /**
@@ -697,7 +673,7 @@ export class TaskGraph {
     if (!base) return undefined;
     const waits = this.blocksIn(
       record.id,
-      statusesWhere((blocker) => !TaskService.blockerCleared(blocker)),
+      statusesWhere((blocker) => !blockerCleared(blocker)),
     );
     if (!waits.some(({ task }) => task.id === base.task.id)) return undefined;
     if (waits.some(({ task }) => task.id !== base.task.id && !base.carried.has(task.id)))
@@ -724,12 +700,11 @@ export class TaskGraph {
     among?: TaskRecord,
   ): ApprovedBase | undefined {
     const full = this.writer.store.get(record.id);
-    if (!full || this.tasks.policiesOf(full)?.delivery.value !== "queue-pr") return undefined;
-    if (full.shape?.side_effect || full.shape?.merge_from?.length) return undefined;
+    if (!full || full.shape?.side_effect || full.shape?.merge_from?.length) return undefined;
     const needs = this.needsMerge(record);
     const waits = this.blocksIn(
       record.id,
-      statusesWhere((blocker) => !TaskService.blockerCleared(blocker)),
+      statusesWhere((blocker) => !blockerCleared(blocker)),
     ).map(({ task }) => task);
     // A start mark chooses only while it names a wait still unfinished; once
     // that work merged or the wait went, the default rule picks among the rest.
@@ -758,7 +733,8 @@ export class TaskGraph {
       if (!best || carried.size > best.carried.size) best = { task, carried };
     }
     const authorization = best?.task.delivery?.mergeAuthorization;
-    if (!best || !authorization) return undefined;
+    if (!best || !authorization || this.tasks.policiesOf(full)?.delivery.value !== "queue-pr")
+      return undefined;
     return {
       task: best.task,
       head: TaskGraph.newestApproved(authorization),
@@ -929,8 +905,7 @@ export class TaskGraph {
       return undefined;
     const waits = this.blockers(record.id);
     if (waits.length === 0) return undefined;
-    if (waits.some((wait) => !TaskService.blockerCleared(wait) || this.workShipped(wait)))
-      return undefined;
+    if (waits.some((wait) => !blockerCleared(wait) || this.workShipped(wait))) return undefined;
     return waits;
   }
 
@@ -962,43 +937,40 @@ export class TaskGraph {
    * built on it that closed without a merge, a dropped one, the host's own
    * delivery machinery and other side-effect work take no wait, so a wait
    * never moves back and forth. A move that would close a cycle is skipped.
-   * Answers each move made.
+   * Answers each move made; a write opens only for a due move, as it clears the sweep's reads.
    */
-  carryAnswers(
-    actor: TaskEventActor,
-  ): { waiter: TaskRecord; from: TaskRecord; to: TaskRecord[] }[] {
-    const candidates = [
-      ...this.writer.store.listReady(),
-      ...this.writer.store.listAwaitingApproval(),
-    ].filter((record) => record.shape?.side_effect);
-    if (candidates.length === 0) return [];
+  carryAnswers(actor: TaskEventActor): AnswerMove[] {
+    const waiters = this.writer.store.listReady().concat(this.writer.store.listAwaitingApproval());
+    const moves = () => waiters.flatMap((w) => (w.shape?.side_effect ? this.answerMoves(w) : []));
+    if (moves().length === 0) return [];
     const at = this.writer.now();
     const run = this.writer.write(() =>
-      candidates.flatMap((waiter) =>
-        this.blocksIn(waiter.id, ["done"]).flatMap(({ task: from }) => {
-          if (this.workShipped(from)) return [];
-          const carriers = this.builtOn(from.id).filter(
-            (other) =>
-              other.id !== waiter.id &&
-              !other.shape?.side_effect &&
-              (TaskService.blockerHoldsClose(other) || this.workShipped(other)),
-          );
-          const [first, ...rest] = carriers;
-          if (!first || !this.carryWait(from.id, waiter.id, first.id, actor, at)) return [];
-          const to = [first];
-          for (const carrier of rest) {
-            try {
-              this.insertLink(carrier.id, waiter.id, "blocks", actor, at);
-              to.push(carrier);
-            } catch (caught) {
-              if (!(caught instanceof TaskGraphRefusal)) throw caught;
-            }
+      moves().flatMap(({ waiter, from, to: [first, ...rest] }) => {
+        if (!first || !this.carryWait(from.id, waiter.id, first.id, actor, at)) return [];
+        const to = [first];
+        for (const carrier of rest) {
+          try {
+            this.insertLink(carrier.id, waiter.id, "blocks", actor, at);
+            to.push(carrier);
+          } catch (caught) {
+            if (!(caught instanceof TaskGraphRefusal)) throw caught;
           }
-          return [{ waiter, from, to }];
-        }),
-      ),
+        }
+        return [{ waiter, from, to }];
+      }),
     );
     return run();
+  }
+
+  /** A side-effect waiter's done waits that shipped nothing, with the work each carries on in. */
+  private answerMoves(waiter: TaskRecord): AnswerMove[] {
+    return this.blocksIn(waiter.id, ["done"]).flatMap(({ task: from }) => {
+      if (this.workShipped(from)) return [];
+      const to = this.builtOn(from.id)
+        .filter((other) => other.id !== waiter.id && !other.shape?.side_effect)
+        .filter((other) => TaskService.blockerHoldsClose(other) || this.workShipped(other));
+      return to.length > 0 ? [{ waiter, from, to }] : [];
+    });
   }
 
   /**
@@ -1176,7 +1148,7 @@ export class TaskGraph {
       id,
       this.blocksIn(
         id,
-        statusesWhere((blocker) => !TaskService.blockerCleared(blocker)),
+        statusesWhere((blocker) => !blockerCleared(blocker)),
       ).map(({ task }) => task),
     );
     const record = this.writer.store.get(id);
@@ -1211,7 +1183,7 @@ export class TaskGraph {
   tagStartable(record: Pick<TaskRecord, "id" | "status" | "shape">, kept?: KeptTag): boolean {
     if (!TaskGraph.startsAtTag(record)) return true;
     // A wait added since the match, open or dropped, holds it as any wait does.
-    if (this.blockers(record.id).some((wait) => !TaskService.blockerCleared(wait))) return false;
+    if (this.blockers(record.id).some((wait) => !blockerCleared(wait))) return false;
     return this.tagHeld(record, this.mergedWaits(record), kept);
   }
 
@@ -1229,18 +1201,40 @@ export class TaskGraph {
    * `listDeadBlocked`); the gate still holds.
    */
   waitsClear(record: TaskRecord, read: { kept?: KeptTag; untaggedClears?: boolean } = {}): boolean {
+    if (record.status !== "open") return false;
+    const result = taskHolds(record, "start", {
+      restingGate: gateAfterEventWait(record),
+      waitingOn: () =>
+        this.blocksIn(
+          record.id,
+          statusesWhere((blocker) => !blockerCleared(blocker)),
+        ).map(({ task }) => task),
+      tagStartable: () => this.tagStartable(record, read.kept),
+    });
     return (
-      record.status === "open" &&
-      !TaskGraph.gateHolds(record) &&
-      (this.waitedWorkClear(record, read.kept) ||
+      !result.gate &&
+      (result.holds.length === 0 ||
         (read.untaggedClears === true && this.untaggedWaits(record) !== undefined))
     );
   }
 
-  /** Every task it waits on closed done, and for tag-moment work a matching tag holds their merged work. */
-  private waitedWorkClear(record: TaskRecord, kept: KeptTag | undefined): boolean {
-    const unclear = statusesWhere((blocker) => !TaskService.blockerCleared(blocker));
-    return this.blocksIn(record.id, unclear).length === 0 && this.tagStartable(record, kept);
+  /** Explicit Start spends a gate but not a dependency. The approved base covers only open work. */
+  requestedStartHolds<T extends TaskRecord | ClosedBlocker = TaskRecord>(
+    record: TaskRecord,
+    requested: "tool" | "captain",
+    linked: (TaskRecord | T)[] = this.blockers(record.id),
+  ) {
+    const result = taskHolds(record, "start", {
+      requested,
+      waitingOn: () => linked,
+      approvedBase: () => Boolean(this.approvedBase(record)),
+      tagStartable: () => this.tagStartable(record),
+    });
+    // The plan-parts clock still needs the closed plans even when no live wait holds Start.
+    return {
+      ...result,
+      queueWaits: result.blockers.length ? result.blockers : linked.filter(blockerCleared),
+    };
   }
 
   /**
@@ -1249,8 +1243,8 @@ export class TaskGraph {
    * rests on its own card's gate, so only another holds it, such as an
    * outside event's wait.
    */
-  static gateHolds(record: Pick<TaskRecord, "gate" | "kind" | "delivery">): boolean {
-    return record.gate !== null && record.gate.kind !== gateAfterEventWait(record)?.kind;
+  static gateHolds(record: Pick<TaskRecord, "status" | "gate" | "kind" | "delivery">): boolean {
+    return taskHolds(record, "start", { restingGate: gateAfterEventWait(record) }).gate !== null;
   }
 
   /**
@@ -1334,7 +1328,7 @@ export class TaskGraph {
     if (record.status === "open") {
       const waiting = this.waitingOn(record.id);
       const blocked = waiting.length > 0;
-      const held = record.gate !== null;
+      const held = liveGate(record) !== null;
       return {
         blocked,
         held,
@@ -1347,13 +1341,12 @@ export class TaskGraph {
       // mid-task still holds its close - so the row being held must say so
       // rather than look free until the merge refuses. A dropped blocker does
       // not hold a close (`blockerHoldsClose`), so it is no dead wait here. A
-      // gate holds an active row the way it holds an open one: a card up
-      // for the captain, or a timed wait (docs/task-graph.md).
+      // gate holds an active row only while something can end it.
       // The captain's words pass the wait (the recorded override), so a
       // released row reads free, as its Blocked by and the close gate do.
       return {
         blocked: this.holdingClose(record.id, record).length > 0,
-        held: record.gate !== null,
+        held: liveGate(record) !== null,
         ready: false,
         deadBlocker: false,
       };
@@ -1446,9 +1439,8 @@ export class TaskGraph {
    * in Blocked by (./holdingWaits.ts).
    */
   holdingClose(id: string, record = this.writer.store.get(id)): TaskRecord[] {
-    const delivery = record?.delivery;
-    if (overridePasses(delivery, "waits", delivery?.headSha)) return [];
-    return this.blockersHoldingClose(id);
+    if (!record) return this.blockersHoldingClose(id);
+    return taskHolds(record, "close", { waitingOn: () => this.blockersHoldingClose(id) }).blockers;
   }
 
   /**
@@ -1469,54 +1461,44 @@ export class TaskGraph {
 
   /**
    * The blocks rule at close time: a task that waits on another does not
-   * close until that work has closed (INF-3167): what `file_followup`'s
-   * `blocks_me` promises ("your task cannot land until this one closes"), and
-   * what every other recorded wait means too, since a wait on part of a
-   * task's work is reshaped into its own task rather than held as a wait
-   * that holds nothing. Returns the refusal naming the blockers and the
-   * ways out: the blocker's close (its merge, or `settle_task` done, why
-   * `answered`, when it is a step whose report was all the waiter needed), dropping
-   * work that is not wanted, removing a wait that names the wrong task,
-   * or the captain's override.
+   * close until that work has closed (INF-3167). The refusal names the ways
+   * that need no one first (INF-15889's plan), and the caller adds the
+   * captain's override. A wait on `carrierId`, the task a carried-on close
+   * hands the work to, holds nothing.
    */
-  blockerRefusal(id: string): SettleRefusal | undefined {
+  blockerRefusal(id: string, options: { carrierId?: string } = {}): SettleRefusal | undefined {
     // The captain's override passes a wait on live work (`waits`).
-    const holding = this.holdingClose(id);
+    const holding = this.holdingClose(id).filter((blocker) => blocker.id !== options.carrierId);
     if (holding.length === 0) return undefined;
     const task = settleRef(this.writer.store.get(id), id);
     const blockers = holding.map((blocker) => settleRef(blocker, blocker.id));
     const names = blockers.map(refName).join(", ");
     const one = holding.length === 1;
     const them = one ? "it" : "them";
-    // No `proceed_with_open`: the wait ends when the other task closes. The
-    // ways close a step whose report was all the waiter needed, or remove a
-    // wait that names the wrong task; a merge or a drop of the blocker is
-    // its own settle, and the captain's override passes the hold.
-    const ways: SettleWay[] = [];
-    for (const blocker of blockers) {
-      ways.push({
+    // No `proceed_with_open`: the wait ends when the other task closes.
+    // i18n-exempt: served to the first mate inside a close's refusal, never shown to a person
+    const ways: SettleWay[] = blockers.flatMap((blocker) => [
+      {
+        label: `Close ${task.key} as carried on by ${blocker.key}`,
+        tool: "settle_task",
+        args: { task_id: task.id, mode: "done", why: "carried_on", carried_by: blocker.id },
+      },
+      {
         label: `Close ${blocker.key} as answered`,
         tool: "settle_task",
         args: { task_id: blocker.id, mode: "done", why: "answered" },
-      });
-      ways.push({
+      },
+      {
         label: `Remove the wait on ${blocker.key}`,
         tool: "link_tasks",
         args: { from: blocker.key, to: task.key, type: "blocks", remove: true },
-      });
-    }
-    const text = `Cannot close ${task.key} while ${one ? "it waits on" : `it waits on ${holding.length} tasks`}: ${names}. The wait ends when ${one ? "that task closes" : "they close"}: merge ${them}, close ${one ? "it" : "one"} with ${seatTool("settle_task")} done, why answered, when it is a step whose report was all ${task.key} needed, or drop ${them} if the work is not wanted; remove ${one ? "the" : "a"} wait with ${seatTool("link_tasks")} remove only when it names the wrong task.`;
+      },
+    ]);
+    // i18n-exempt: served to the first mate inside a close's refusal, never shown to a person
+    const text = `Cannot close ${task.key} while ${one ? "it waits on" : `it waits on ${holding.length} tasks`}: ${names}. Leaving it waiting needs no one: the link already holds ${task.key} until ${one ? "that task closes" : "they close"}. When ${one ? "that task" : "one of them"} does ${task.key}'s work itself, close ${task.key} with ${seatTool("settle_task")} done, why carried_on, carried_by ${one ? blockers[0]?.key : "that task"}. The wait also ends when ${one ? "that task closes" : "they close"}: merge ${them}, close ${one ? "it" : "one"} with ${seatTool("settle_task")} done, why answered, when it is a step whose report was all ${task.key} needed, or drop ${them} if the work is not wanted; remove ${one ? "the" : "a"} wait with ${seatTool("link_tasks")} remove only when it names the wrong task.`;
     return { refused: "waits-on", task, tasks: blockers, ways, text };
   }
 
-  /**
-   * A typed edge. A `blocks` edge holds the waiter's start until the
-   * blocker is done and its close until the blocker closes, whoever writes
-   * it (INF-3167). `holdsMerge` records that the caller promised the hold,
-   * as a `blocks_me` filing does; it is kept as history and no reader
-   * branches on it. Idempotent; a repeat that promises the hold sets the
-   * mark and never clears one.
-   */
   link(
     fromId: string,
     toId: string,
@@ -1524,277 +1506,30 @@ export class TaskGraph {
     actor: TaskEventActor,
     holdsMerge = false,
   ): boolean {
-    const at = this.writer.now();
-    const run = this.writer.write(() => this.insertLink(fromId, toId, type, actor, at, holdsMerge));
-    return run();
+    return this.linkWrites.link(fromId, toId, type, actor, holdsMerge);
   }
 
-  /**
-   * The waits a crewmate's report names (INF-1428): one `blocks` link from
-   * each task to the waiting one, holding its start and its merge until
-   * that work closes (INF-3167), all in one write - a cycle any of them
-   * would close refuses them all. Returns the tasks newly linked.
-   */
   linkWaits(waiterId: string, blockerIds: readonly string[], actor: TaskEventActor): string[] {
-    const at = this.writer.now();
-    const run = this.writer.write(() =>
-      blockerIds.filter((fromId) => this.insertLink(fromId, waiterId, "blocks", actor, at)),
-    );
-    return run();
+    return this.linkWrites.linkWaits(waiterId, blockerIds, actor);
   }
 
   unlink(fromId: string, toId: string, type: TaskLinkType, actor: TaskEventActor): boolean {
-    const at = this.writer.now();
-    const run = this.writer.write(() => {
-      const edgeRemoved = this.writer.links.delete(fromId, toId, type);
-      // INF-1137: baseline waits live on the delivery record, not in links.
-      // Remove the standing reference too, keeping the diagnosis and failed
-      // readings intact. One removal clears both representations of a wait.
-      const record = this.writer.mustGet(toId);
-      const repair = record.delivery?.ciRepair;
-      let baselineRemoved = false;
-      if (type === "blocks" && repair) {
-        const diagnoses = repair.diagnoses.map((diagnosis) => {
-          if (
-            diagnosis.classification !== "baseline-blocked" ||
-            diagnosis.dependencyTask !== fromId ||
-            !baselineStands(record.delivery, diagnosis)
-          )
-            return diagnosis;
-          baselineRemoved = true;
-          const { dependencyTask: _dependency, ...kept } = diagnosis;
-          return kept;
-        });
-        if (baselineRemoved)
-          this.writer.writeDeliveryRecords(toId, { ciRepair: { ...repair, diagnoses } });
-      }
-      const removed = edgeRemoved || baselineRemoved;
-      if (edgeRemoved && type === "blocks" && record.status === "open") {
-        const shape = record.shape ?? { kind: "unclear" as const };
-        this.writer.patch(toId, {
-          shape: {
-            ...shape,
-            start_wait_since: {
-              ...shape.start_wait_since,
-              dependencies: at,
-            },
-          },
-          updatedAt: at,
-        });
-      }
-      if (edgeRemoved && type === "blocks") this.dropNeedsMerge(toId, fromId);
-      if (removed) {
-        this.writer.touch(fromId);
-        const from = this.writer.store.get(fromId);
-        this.writer.addEvent({
-          taskId: toId,
-          at,
-          actor,
-          kind: "unlinked",
-          text: unlinkedLine(type, from?.title ?? fromId),
-          data: { fromId, type },
-          ref: fromId,
-          feed: false,
-        });
-      }
-      return removed;
-    });
-    return run();
+    return this.linkWrites.unlink(fromId, toId, type, actor);
   }
 
-  /**
-   * Whether following `blocks` edges outward from `start` (the tasks it
-   * blocks, the tasks they block, ...) reaches `target`. Used to refuse a
-   * new edge that would close a cycle: from -> to is a cycle exactly when
-   * `to` already blocks `from`, transitively.
-   */
   blocksReaches(start: string, target: string): string[] | undefined {
-    const seen = new Set<string>([start]);
-    const stack = [[start]];
-    while (stack.length > 0) {
-      const path = stack.pop() as string[];
-      const current = path[path.length - 1] as string;
-      for (const link of this.writer.links.listFrom(current, "blocks")) {
-        if (link.toId === target) return [...path, target];
-        if (!seen.has(link.toId)) {
-          seen.add(link.toId);
-          stack.push([...path, link.toId]);
-        }
-      }
-    }
-    return undefined;
+    return this.linkWrites.blocksReaches(start, target);
   }
 
-  /**
-   * A replaced-by link carries the live waits with the work (INF-1826): each
-   * live task waiting on `fromId` now waits on `toId`, and each wait of
-   * `fromId`'s own on live work becomes `toId`'s, keeping its merge mark and
-   * when it began. A link between the two ends and the host's own delivery
-   * machinery (a review) stay where they are, and so does a wait whose move
-   * would close a cycle. Baseline waits on a delivery record are not links
-   * and do not move.
-   */
-  private moveWaits(fromId: string, toId: string, actor: TaskEventActor, at: number): void {
-    const moves = (other: TaskRecord | undefined): other is TaskRecord =>
-      !!other && other.id !== fromId && other.id !== toId && !TaskService.isDeliveryChild(other);
-    const from = this.writer.store.get(fromId);
-    const to = this.writer.store.get(toId);
-    if (from && TaskService.isDeliveryChild(from)) return;
-    if (to && TaskService.isDeliveryChild(to)) return;
-    const move = (link: TaskLink, next: { fromId: string; toId: string }) =>
-      this.moveWait(link, next, toId, actor, at);
-    for (const link of this.writer.links.listFrom(fromId, "blocks")) {
-      const waiter = this.writer.store.get(link.toId);
-      if (!moves(waiter) || TaskService.isClosed(waiter)) continue;
-      move(link, { fromId: toId, toId: waiter.id });
-    }
-    for (const link of this.writer.links.listTo(fromId, "blocks")) {
-      const blocker = this.writer.store.get(link.fromId);
-      if (!moves(blocker) || !TaskService.blockerHoldsClose(blocker)) continue;
-      move(link, { fromId: blocker.id, toId });
-    }
+  carryWait(...moved: Parameters<TaskLinkWrites["carryWait"]>): boolean {
+    return this.linkWrites.carryWait(...moved);
   }
 
-  /**
-   * A shipped slice's after-merge step carries one wait on (INF-3846 piece
-   * 4): `waiterId`'s wait on `fromId` becomes a wait on `carrierId`, the task
-   * that does the rest of the work, keeping its merge mark and when it began,
-   * and the waiter's timeline records the move as `moveWaits` does. False,
-   * with nothing changed, when there is no such wait or the move would close
-   * a cycle; the caller says why.
-   */
-  carryWait(
-    fromId: string,
-    waiterId: string,
-    carrierId: string,
-    actor: TaskEventActor,
-    at: number,
-  ): boolean {
-    const link = this.writer.links
-      .listFrom(fromId, "blocks")
-      .find((candidate) => candidate.toId === waiterId);
-    if (!link) return false;
-    return this.moveWait(link, { fromId: carrierId, toId: waiterId }, carrierId, actor, at);
-  }
-
-  private moveWait(
-    link: TaskLink,
-    next: { fromId: string; toId: string },
-    movedTo: string,
-    actor: TaskEventActor,
-    at: number,
-  ): boolean {
-    try {
-      this.insertLink(next.fromId, next.toId, "blocks", actor, at, link.holdsMerge, link.createdAt);
-    } catch (caught) {
-      if (caught instanceof TaskGraphRefusal) return false;
-      throw caught;
-    }
-    this.moveNeedsMerge(link, next);
-    this.writer.links.delete(link.fromId, link.toId, "blocks");
-    this.writer.touch(link.fromId);
-    this.writer.addEvent({
-      taskId: link.toId,
-      at,
-      actor,
-      kind: "unlinked",
-      text: unlinkedLine("blocks", this.writer.store.get(link.fromId)?.title ?? link.fromId),
-      data: { fromId: link.fromId, type: "blocks", movedTo },
-      ref: link.fromId,
-      feed: false,
-    });
-    return true;
-  }
-
-  /**
-   * A wait the waiter declared it needs merged (`shape.needs_merge`) stays a
-   * merge wait where the wait moves: off the old pair, onto the new one, in
-   * the same write as the link, so a moved wait never starts its waiter at
-   * an approval the filer ruled out.
-   */
-  private moveNeedsMerge(link: TaskLink, next: { fromId: string; toId: string }): void {
-    if (!this.dropNeedsMerge(link.toId, link.fromId)) return;
-    const target = this.writer.store.get(next.toId);
-    const blocker = this.writer.store.get(next.fromId);
-    if (!target || !blocker || this.namedInNeedsMerge(target, blocker.id).length > 0) return;
-    this.writer.patch(target.id, {
-      shape: withShapeKey(target.shape, "needs_merge", [
-        ...(target.shape?.needs_merge ?? []),
-        keyOrId(blocker),
-      ]),
-    });
+  insertLink(...linked: Parameters<TaskLinkWrites["insertLink"]>): boolean {
+    return this.linkWrites.insertLink(...linked);
   }
 
   private namedInNeedsMerge(record: TaskRecord | undefined, id: string): string[] {
-    return (record?.shape?.needs_merge ?? []).filter((ref) => this.tasks.resolve(ref)?.id === id);
-  }
-
-  /**
-   * Takes `blockerId` out of the waiter's needs_merge, in the write that
-   * removes or moves that wait, so a merge requirement never outlives its
-   * wait. Says whether the waiter had named it.
-   */
-  private dropNeedsMerge(waiterId: string, blockerId: string): boolean {
-    const waiter = this.writer.store.get(waiterId);
-    const declared = this.namedInNeedsMerge(waiter, blockerId);
-    if (!waiter || declared.length === 0) return false;
-    const rest = (waiter.shape?.needs_merge ?? []).filter((ref) => !declared.includes(ref));
-    this.writer.patch(waiter.id, {
-      shape: withShapeKey(waiter.shape, "needs_merge", rest.length ? rest : undefined),
-    });
-    return true;
-  }
-
-  insertLink(
-    fromId: string,
-    toId: string,
-    type: TaskLinkType,
-    actor: TaskEventActor,
-    at: number,
-    holdsMerge = false,
-    createdAt = at,
-    /** Facts the link's writer saves on its `linked` line, such as `linkMergeStep`'s `filed`. */
-    saved: { filed?: boolean } = {},
-  ): boolean {
-    const from = this.writer.mustGet(fromId);
-    const to = this.writer.mustGet(toId);
-    if (fromId === toId) {
-      throw new TaskGraphRefusal(`Refused: a task cannot be linked to itself (${type}).`);
-    }
-    if (type === "blocks") {
-      // Keep structural refusal even for historical ordinary links.
-      const structural = this.blocksReaches(toId, fromId);
-      if (structural) {
-        throw new TaskGraphRefusal(
-          `Refused: ${keyOrId(to)} already blocks ${keyOrId(from)} (directly or through other tasks); "${keyOrId(from)} blocks ${keyOrId(to)}" would close a cycle and nothing could ever start. ${waitCycleWords(this.tasks, [toId, ...structural.toReversed()])} ${fixedHoldWords("recorded-path")}`,
-        );
-      }
-      const cycle = liveWaitCycle(this.tasks, toId, fromId, TaskService.blockerHoldsClose);
-      if (cycle) throw new TaskGraphRefusal(`Refused: ${waitCycleWords(this.tasks, cycle)}`);
-    }
-    const created = this.writer.links.insert({
-      fromId,
-      toId,
-      type,
-      actor,
-      createdAt,
-      holdsMerge: type === "blocks" && holdsMerge,
-    });
-    if (created && type === "replaced-by") this.moveWaits(fromId, toId, actor, at);
-    if (created) {
-      // Both ends' views change (blockedBy on one, blocks on the other).
-      this.writer.touch(fromId);
-      this.writer.addEvent({
-        taskId: toId,
-        at,
-        actor,
-        kind: "linked",
-        text: linkedLine(type, from.title, keyOrId(from)),
-        data: { fromId, type, ...saved },
-        ref: fromId,
-        feed: false,
-      });
-    }
-    return created;
+    return this.linkWrites.namedInNeedsMerge(record, id);
   }
 }

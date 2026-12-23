@@ -364,10 +364,14 @@ describe("ipc contract", () => {
       "inf:cards:view-close",
       "inf:cards:view-file",
       "inf:cards:view-piece",
-      // The window's unsent message lent to the card overlay, and words the overlay kept with
-      // no window to take them (docs/card-overlay.md, "The message box").
+      // The window's unsent message lent to the card overlay, words the overlay kept with
+      // no window to take them, and words the window gives back to be kept because it was
+      // typed in as they came (docs/card-overlay.md, "The message box").
+      "inf:composer:keep",
       "inf:composer:lent",
       "inf:composer:take-kept",
+      // A move from a controlling window: only that computer's program may confirm the transfer of Secrets.
+      "inf:devices:confirm-move",
       // Control it from here, once a home turned this computer's control back on: the window follows that grant, switching only itself (docs/view.md, "A computer that cannot control").
       "inf:devices:control-from-here",
       // The approved plan for several first mates on a desktop: the list this computer
@@ -553,6 +557,7 @@ describe("ipc contract", () => {
       "inf:automation:preview",
       "inf:automation:save",
       "inf:automation:state",
+      "inf:automation:watch-preview",
       "inf:batches:list",
       "inf:browser:ask",
       "inf:browser:input",
@@ -575,6 +580,7 @@ describe("ipc contract", () => {
       "inf:call:card",
       "inf:call:end",
       "inf:call:moved",
+      "inf:call:output",
       "inf:call:shown",
       "inf:call:start",
       "inf:card-link-input:card",
@@ -659,6 +665,7 @@ describe("ipc contract", () => {
       "inf:devices:restart",
       "inf:devices:runs-on",
       "inf:devices:set-ability",
+      "inf:devices:set-scheduler",
       "inf:devices:shown",
       "inf:devices:sign-in",
       "inf:devices:sign-in:answer",
@@ -687,6 +694,9 @@ describe("ipc contract", () => {
       "inf:forges:sign-in-cli",
       "inf:forges:sign-in-key",
       "inf:forges:sign-out",
+      // docs/view.md, Settings on a view: the command owns startup, but Dock stays local.
+      "inf:home-login:get",
+      "inf:home-login:set",
       "inf:home-move:cancel",
       "inf:home-move:look-for-space",
       "inf:home-move:now",
@@ -756,8 +766,12 @@ describe("ipc contract", () => {
       // `inf:cards:file` is (docs/personal-panels.md, "Files a panel shows").
       "inf:plugins:kept-file",
       "inf:plugins:library",
+      "inf:plugins:off-panels",
       "inf:plugins:personal:list",
       "inf:plugins:personal:mounts",
+      // A panel the captain pressed in from any window may start sound on its later loads
+      // (docs/live-prototype-security.md, "Sound").
+      "inf:plugins:pressed",
       "inf:plugins:remove",
       "inf:plugins:retry",
       // The captain asked why the Batches panel on another device shows no Start or Pause:
@@ -793,6 +807,8 @@ describe("ipc contract", () => {
       "inf:retention:kept-files:set",
       "inf:retention:purge",
       "inf:retention:scope",
+      "inf:runbooks:files",
+      "inf:runbooks:read",
       ...pairedSecretsChannels,
       "inf:settings:appearance:get",
       "inf:settings:cost-limit:get",
@@ -824,6 +840,7 @@ describe("ipc contract", () => {
       "inf:settings:own-list:join",
       "inf:settings:own-list:remove",
       "inf:settings:own-themes:get",
+      "inf:settings:panels:set",
       "inf:settings:personal-resources:get",
       "inf:settings:personal-resources:set",
       "inf:settings:project-panels:apply",
@@ -871,6 +888,7 @@ describe("ipc contract", () => {
       "inf:task:pin",
       "inf:task:run",
       "inf:task:steer",
+      "inf:task:switch-effort",
       "inf:task:switch-model",
       "inf:task:switch-options",
       "inf:task:tags",
@@ -909,8 +927,9 @@ describe("ipc contract", () => {
    * home, the private sites list and the home's browser engine key it reads,
    * an unsafe data reader's integrations and web reads, which the home answers
    * under the reader's own fences (docs/agents-reach.md, "An unsafe data
-   * reader"), what a bare task command shows of its task (docs/axi-commands.md),
-   * and nothing a view or the window asks.
+   * reader"), what a bare task command shows of its task and the captain's
+   * conversation in a review window (docs/axi-commands.md), and nothing a view
+   * or the window asks.
    */
   it("lets a computer that runs work ask only the work requests", () => {
     expect([...WORK_INVOKE_CHANNELS].sort()).toEqual([
@@ -925,6 +944,7 @@ describe("ipc contract", () => {
       "inf:work:card-refused",
       "inf:work:check-change",
       "inf:work:close-card",
+      "inf:work:conversation",
       "inf:work:copy-file",
       "inf:work:download-artifact",
       "inf:work:events",

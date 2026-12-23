@@ -15,7 +15,7 @@ source:
   "#talk-instead-of-typing":
     "3adc744187b46873"
   "#call-your-first-mate":
-    "31c77a2810282e93"
+    "5af101a6ac8ac739"
   "#answer-it-on-a-card":
     "677d2fa50dbf1d37"
   "#the-whole-conversation":
@@ -106,14 +106,33 @@ Pour changer la touche, ou désactiver la dictée, utilisez **Dictée** dans [R�
 
 Pendant un appel, vous parlez à voix haute avec votre second, et il vous répond à voix haute.
 Il sait quelle carte est devant vous et fait ce que vous demandez, comme pour un message tapé.
-Lors d’un appel depuis votre ordinateur, il parcourt aussi vos cartes dès que vous le demandez : la carte suivante, précédente ou la prochaine nouvelle, une carte d’après son titre, faire défiler la carte devant vous, l’agrandir, son fil et les onglets d’une carte de tâche, et mettre la carte devant vous de côté ou ramener toutes les cartes.
+Lors d’un appel, il parcourt aussi vos cartes dès que vous le demandez : la carte suivante, précédente ou la prochaine nouvelle, une carte d’après son titre, faire défiler la carte devant vous, l’agrandir, son fil et les onglets d’une carte de tâche, et mettre la carte devant vous de côté ou ramener toutes les cartes.
+Il répond aussi pour toi à la carte au premier plan : il choisit des options, tape dans ses champs et sa zone de réponse, répond dans son fil et appuie sur un bouton en disant ses mots.
+Il n’appuie sur un bouton ou ne choisit une option que lorsque vous demandez exactement ce qu’il fait.
+Quand vous demandez quelque chose qu’aucun ne fait, par exemple une partie de ce que ferait un bouton, il met vos mots dans le fil de la carte, et votre second ou l’équipier à qui appartient la carte agit d’après eux, tels que vous les avez dits.
+Un bouton qui attend ton clic, comme une fusion, demande ton oui : ton second l'éclaire, te le relit et te demande si tu es sûr, et ne l'appuie que si tu dis oui juste après.
+Tout autre chose entre les deux, comme une autre carte qui passe au premier plan ou une carte qui change, éteint la lumière et n'appuie sur rien.
+Quelques boutons restent ton propre clic même alors : toujours autoriser ou rendre un oui permanent, une fusion qui contourne les règles de la branche, une étape que tu lances dans Terminal, garder ou apporter des secrets, et les boutons qui ouvrent les Réglages.
+Avec les modèles en direct de Gemini et Nova Sonic, qui ne marquent pas où commencent tes tours de parole, un bouton qui attend ton clic reste ton clic.
+Lors d’un appel depuis un téléphone, les boutons qui ouvrent les Réglages, vous passent le navigateur d’une tâche ou tranchent une demande de secrets attendent votre clic sur l’ordinateur.
+Une carte demandée d’après son titre passe devant où qu’elle soit, même si vous l’avez mise de côté ou qu’elle est affichée dans la carte d’une automatisation.
 Cela marche avec tous les modèles de voix en direct sauf GPT-Live, qui ne fait que parler.
 
 Choisissez d’abord un modèle de voix en direct dans Réglages → **Intelligence** → **Modèles** → **Voix en direct**.
-On y trouve les voix que vos connexions atteignent : Grok Voice avec un abonnement Grok, les modèles en direct de Gemini avec une clé Gemini que vous y ajoutez, GPT-Live et GPT-Realtime avec une [API personnalisée](/fr/subscriptions-and-quota/#custom-api) qui utilise votre clé OpenAI à `https://api.openai.com/v1`, Nova Sonic avec un compte Amazon Bedrock, et Grok Voice via OpenRouter.
+On y trouve chaque fournisseur par lequel Infinitary peut tenir un appel, que vous vous y soyez déjà connecté ou non :
+
+- **Grok** : Grok Voice, avec un abonnement Grok. Une clé API Grok ne l’inclut pas.
+- **Google** : les modèles en direct de Gemini, avec une clé Gemini que vous y ajoutez. Elle reste distincte de la clé Gemini des Décisions.
+- **OpenAI** : GPT-Live et GPT-Realtime, avec une [API personnalisée](/fr/subscriptions-and-quota/#custom-api) qui utilise votre clé OpenAI à `https://api.openai.com/v1`. Un abonnement Codex ne les inclut pas.
+- **Amazon Bedrock** : Nova 2.5 Sonic et Nova 2 Sonic, avec une connexion Amazon Bedrock qui utilise un profil AWS dans une région où Nova Sonic est proposé.
+- **OpenRouter** : Grok Voice via OpenRouter, avec une connexion OpenRouter.
+
+Chaque voix que vous pouvez choisir indique ce qu’elle sait faire pendant un appel et qui le paie.
+Un fournisseur que vous ne pouvez pas encore utiliser indique ce qu’il lui faut, pourquoi une connexion que vous avez déjà ne compte pas, et propose un bouton qui lance l’étape : une connexion dans Intelligence, la clé Gemini, ou le formulaire d’API personnalisée prérempli pour OpenAI.
+Ses voix apparaissent dès que cette étape est faite.
 Votre premier choix chez chaque fournisseur montre ce qui lui est envoyé et qui facture l’appel.
-Chaque choix passe ensuite un court appel de test, et le modèle n’est gardé que si cet appel fonctionne.
-**Désactiver les appels**, au même endroit, oublie ce choix.
+Chaque choix passe ensuite un court appel de test, et le modèle n’est gardé que si cet appel fonctionne ; s’il n’est pas gardé, la ligne en dessous dit pourquoi.
+**Appels désactivés**, en haut de la liste, oublie ce choix.
 
 Pour appeler, appuyez sur l’icône de téléphone au bout de la zone de message vide, ou appuyez sur ⌥⌘C (Ctrl+Alt+C sous Linux et Windows).
 Pendant l’appel :

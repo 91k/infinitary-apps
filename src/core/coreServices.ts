@@ -44,6 +44,7 @@ import type { CardAdds } from "./devices/cardAdds";
 import type { Computers } from "./devices/computers";
 import type { DeviceSignIns } from "./devices/deviceSignIns";
 import type { FarBuild } from "./devices/farBuilds";
+import type { HomeDevices } from "./devices/homeDevices";
 import type { NearbyMacs } from "./devices/nearby";
 import type { DevicePairing } from "./devices/pairing";
 import type { RemoteLogin } from "./devices/remoteLogin";
@@ -392,6 +393,8 @@ export type CoreServices = {
   computerResources: ComputerResources;
   computerResourceFeed: ComputerResourceFeed;
   loadLine: LoadLine;
+  /** Each computer's System resource scheduler switch (`HomeDevices.scheduler`). */
+  loadScheduler: HomeDevices["scheduler"];
   computerLoads: ComputerLoads;
   automaticPlacement: AutomaticPlacement;
   /** What the standing directions said of each computer, for its Devices row. */
@@ -430,6 +433,8 @@ export type CoreServices = {
   forgeChanges: () => Promise<ForgeChangesView>;
   forgeProjects: (host: string) => Promise<import("@shared/forges").ForgeProject[]>;
   forgeProjectsListed: (host: string) => Promise<import("@shared/forges").ForgeProjectListing>;
+  /** The code-host account a project at an origin is added with (`HomeForges.accountToAdd`). */
+  forgeAccountToAdd: (origin: string) => Promise<import("./forge/homeForges").AccountToAdd>;
   /** The one event seam: feed, Observe, and the renderer. */
   broadcastEvent: (event: FmEvent) => void;
   /**
@@ -457,6 +462,9 @@ export type CoreServices = {
    * Terminal's login is asked for its one sign-in again (`ClaudeAccountCards.signInEnded`).
    */
   claudeSignInEnded: (accountId: string) => void;
+  moveBeforeDisconnect: (
+    accountKey: string,
+  ) => Promise<import("./accounts/claudeAccountCardsHost").ClaudeDisconnect | undefined>;
   /**
    * Uses one of a Codex account's saved resets (docs/codex-client.md) and
    * says what it came to in the feed; with `deviceId` on that computer that

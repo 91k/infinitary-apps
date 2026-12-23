@@ -3,9 +3,13 @@ import { OneStream } from "./novaVoice";
 import type { SpeechDetector } from "./speechDetector";
 import {
   type Carry,
+  failureOf,
   type Said,
   VOICE_INPUT_RATE,
+  type VoiceClosed,
+  type VoiceClosedDetail,
   type VoiceEvents,
+  type VoicePressArgs,
   type VoiceSession,
 } from "./voiceSession";
 
@@ -179,7 +183,7 @@ export async function openQuietVoice(input: {
   const line = new OneStream<VoiceSession | undefined, Piece>(undefined, put);
   line.hold();
 
-  const finish = (how: "provider-closed" | "failed", detail?: string) => {
+  const finish = (how: VoiceClosed, detail?: VoiceClosedDetail) => {
     if (done) return;
     done = true;
     clearInterval(tick);
@@ -212,7 +216,7 @@ export async function openQuietVoice(input: {
           place.text = text.trim();
           trimSaid(said);
         } else addSaid(said, "USER", text);
-        events.heard(text);
+        events.heard(text, item);
       },
       said: (text) => {
         if (!live()) return;
@@ -226,7 +230,7 @@ export async function openQuietVoice(input: {
       },
       ...(events.press
         ? {
-            press: (call: { id: string; move: string; card?: string }) => {
+            press: (call: { id: string; move: string } & VoicePressArgs) => {
               if (!live()) return;
               asked.set(call.id, { session: number, request: call.move });
               events.press?.(call);
@@ -242,6 +246,7 @@ export async function openQuietVoice(input: {
           said.push(place);
           unwritten.set(item, place);
         }
+        events.taken?.(item);
       },
       provider: (event) => {
         if (live()) events.provider?.(event);
@@ -309,7 +314,7 @@ export async function openQuietVoice(input: {
         openedAt = active = Date.now();
         line.release(next);
       },
-      (error: unknown) => finish("failed", error instanceof Error ? error.message : ""),
+      (error: unknown) => finish("failed", { error: failureOf(error) }),
     );
   };
 

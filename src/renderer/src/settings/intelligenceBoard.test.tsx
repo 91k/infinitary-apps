@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { hideShownPrivate, revealPrivate } from "../app/privateOnScreen";
 import {
   FirstmateModelRow,
   FirstmateModelSelect,
@@ -159,6 +160,38 @@ describe("Firstmate account picker", () => {
   );
   const render = (chosen: string | null) => renderToStaticMarkup(select(chosen));
 
+  // docs/private-details.md, "Stand-ins": a native list's option, which no bar can cover, names an account by its
+  // stand-in until a press shows it.
+  it("names accounts labelled by their emails by two numbered stand-ins until they are shown", () => {
+    const emails = ["sam@studio.example", "sam.rivera@example.com"];
+    const byEmail = emails.map((label, index) => ({ id: `acct_claude_${index}`, label }));
+    const options = () =>
+      [
+        ...renderToStaticMarkup(
+          <FirstmateAccountSelect
+            choices={byEmail}
+            chosen="acct_claude_0"
+            saving={false}
+            onChoose={() => {}}
+          />,
+        ).matchAll(/<option[^>]*>([^<]*)<\/option>/g),
+      ].map((match) => match[1]);
+    // A detail keeps the number the window first drew it with, so other files run in this worker may have taken 1.
+    const hidden = options();
+    expect(hidden).toEqual([
+      expect.stringMatching(/^Email \d+$/),
+      expect.stringMatching(/^Email \d+$/),
+    ]);
+    expect(hidden[0]).not.toBe(hidden[1]);
+    revealPrivate(emails);
+    try {
+      expect(options()).toEqual(emails);
+    } finally {
+      hideShownPrivate();
+    }
+    expect(options()).toEqual(hidden);
+  });
+
   it("sits beside the model's dropdown in the one Firstmate row, which names both", () => {
     const html = renderToStaticMarkup(
       <FirstmateModelRow
@@ -182,7 +215,7 @@ describe("Firstmate account picker", () => {
     expect(html).not.toContain('aria-label="First mate account"');
     expect(html).not.toContain("First mate model and account");
     expect(firstmateSeatDescription()).toBe(
-      "The model your first mate itself answers with. Auto tries your models for hard tasks, then normal, premium, then simple, across your subscriptions; a change applies at the next idle moment.",
+      "The model your first mate itself answers with. Auto tries your models for hard tasks, then normal, on demand, then simple, across your subscriptions; a change applies at the next idle moment.",
     );
   });
 

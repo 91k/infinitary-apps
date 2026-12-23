@@ -3,7 +3,7 @@ source:
   start:
     "996347c04e756ac3"
   "#what-you-can-turn-off":
-    "4bb3c12c24754c83"
+    "8ee3f598bb8cade7"
   "#allow-only-some-kinds-of-remote-connection":
     "b459c032b5882e9b"
   "#ask-the-person-before-another-device-drives-a-computer":
@@ -13,7 +13,7 @@ source:
   "#the-reviewers-rules":
     "e5a1fb566fedc593"
   "#run-your-organizations-hooks":
-    "3a26bddb3fab420b"
+    "74aa58461781c436"
   "#allow-only-some-mcp-servers":
     "43eda37d3572713d"
   "#the-addresses-of-infinitarys-own-mcp-connections":
@@ -47,7 +47,7 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "df6635a9fe5bc014"
+    "bcfe0124791f5e50"
   "#what-the-keys-leave-out":
     "cd605f70e0780c4b"
   "#send-usage-errors-and-an-audit-log-to-your-collector":
@@ -91,10 +91,12 @@ Cada ajuste é um interruptor: `true` desativa a parte dele, e `false`, ou deix�
 | `disableDiagnostics` | O Diagnóstico. O Infinitary não guarda nem envia Diagnóstico do computador gerenciado nem dos celulares pareados com ele, e esquece seu ID de instalação e os eventos que aguardavam envio. |
 | `disableCardSharing` | O compartilhamento de cartões como links. Nenhum cartão oferece **Compartilhar**, e os links abertos continuam listados nos Ajustes para copiar ou encerrar. |
 | `disableUsageConnection` | Os relatórios de uso próprios da pessoa. Nenhuma conexão de relatórios pode ser adicionada ou editada nos Ajustes, e uma já salva não envia nada, enquanto **Remover** continua disponível. Uma configuração de relatórios da empresa nos ajustes gerenciados do Claude Code não é essa conexão e continua enviando relatórios. |
+| `disableSecretsWithoutAsking` | **Sempre permitida** para segredos guardados. Ajustes → **Segredos** mostra a opção desativada, o cartão de um segredo não oferece **Sempre permitir**, e cada segredo em Sempre permitida volta a perguntar antes de cada uso. O ajuste continua salvo e volta a valer quando a política é retirada. |
 
 Cada computador lê a própria política.
 Quando uma tarefa roda em outro dos computadores da pessoa, ela segue a mais rígida das políticas dos dois computadores, então uma política no computador onde o imediato mora também vale para o trabalho que ele manda para outro lugar.
 O Diagnóstico, a conexão de relatórios de uso e os cartões compartilhados enviam só do computador onde o imediato mora, então `disableDiagnostics`, `disableUsageConnection` e `disableCardSharing` valem lá.
+Segredos também decide cada uso nesse computador, então `disableSecretsWithoutAsking` vale lá.
 
 Uma versão do Infinitary que não conhece uma chave a lista nos Ajustes e não desativa nada por ela.
 
@@ -207,7 +209,7 @@ Eles rodam antes dos hooks próprios de cada pessoa, em cada ação que cobrem, 
 ```
 
 Cada evento guarda grupos de hooks, e o `matcher` de cada grupo nomeia as ações que ele cobre em todo modelo, como `Bash` para comandos de shell ou `Edit|Write` para edições e arquivos novos.
-Um tripulante no Claude ou no Antigravity chama as ferramentas do próprio Infinitary, como seus relatórios e cartões, como comandos de shell como `infinitary-task-axi report`, então um hook de `Bash` também vê essas chamadas; um guarda que recusa comandos que não conhece precisa deixá-las passar, ou a tripulação não consegue relatar.
+Todo tripulante chama as ferramentas do próprio Infinitary, como seus relatórios e cartões, como comandos de shell como `infinitary-task-axi report`, então um hook de `Bash` também vê essas chamadas; um guarda que recusa comandos que não conhece precisa deixá-las passar, ou a tripulação não consegue relatar.
 O Infinitary executa hooks `command` em `PreToolUse`, antes de uma ação, e em `PostToolUse`, depois dela; Ajustes lista um hook de qualquer outro evento ou tipo como não executado.
 Um hook responde como no Claude Code: antes de uma ação, o código de saída 2 ou `deny` a para, e `ask` a segura até o sim da pessoa; depois de uma ação, o código de saída 2 ou `block` faz o resultado dela falhar.
 Um hook que não consegue iniciar, ou que passa do seu `timeout` em segundos (60 quando omitido), para a ação, ou faz o resultado dela falhar depois.
@@ -510,6 +512,8 @@ Para implantar em etapas, dê a cada grupo de computadores um perfil ou arquivo 
 Ajustes → **Geral** mostra **Definido pela sua organização**, só em um computador que você gerencia, com uma linha para cada chave que você define e o lugar de onde ela vem.
 Nada ali pode ser alterado no app.
 Um lugar que não pode ser lido, e chaves ou valores que esta versão não conhece, ganham cada um uma linha própria.
+A linha de um lugar que não pode ser lido também diz por quê, como nenhuma resposta em 10 segundos ou uma chave cujo valor é do tipo errado, e desde quando.
+Quando um perfil ou uma chave do registro já lido uma vez não responde em 10 segundos, a última leitura dele ainda vale por até 60 segundos, e uma linha diz desde quando ele não responde e até quando essa leitura vale; depois disso, ele conta como um lugar que não pode ser lido.
 
 <img class="picture-dark" src="/pictures/organization-policy-dark.webp" alt="Ajustes, Geral, com Definido pela sua organização entre Redefinir o Infinitary e Compartilhamento: Navegadores das tarefas e Conexões de outros dispositivos mostram Desativado, vindos do perfil de configuração." width="984" height="492" />
 <img class="picture-light" src="/pictures/organization-policy-light.webp" alt="Ajustes, Geral, com Definido pela sua organização entre Redefinir o Infinitary e Compartilhamento: Navegadores das tarefas e Conexões de outros dispositivos mostram Desativado, vindos do perfil de configuração." width="984" height="492" />

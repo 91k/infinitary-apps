@@ -100,7 +100,14 @@ beforeAll(async () => {
   for (const id of stuck) {
     const worktreeDir = join(userDataDir, "worktrees", id);
     mkdirSync(worktreeDir, { recursive: true });
-    seedTask(tasks, { id, title: `Tidy ${id}`, status: "completed", worktreeDir });
+    seedTask(tasks, {
+      id,
+      title: `Tidy ${id}`,
+      // Only its goal names the lighthouse, for task search (`board-rows-slim`).
+      ...(id === "axi-read" ? { goal: "Sweep the lighthouse log before the storm." } : {}),
+      status: "completed",
+      worktreeDir,
+    });
     tasks.turns.recordRecovery(id, {
       rung: 2,
       count: 2,
@@ -336,6 +343,10 @@ describe("infinitary-axi", () => {
 
     const task = answer((await run(["task", "show", key])).stdout);
     expect(task).toMatchObject({ key, title: "Tidy axi-read" });
+    // A board row carries no goal; task search still finds a live task by its goal's words.
+    const found = await run(["task", "search", "lighthouse"]);
+    expect(found.exitCode).toBe(0);
+    expect(answer(found.stdout).tasks).toEqual([{ key, title: "Tidy axi-read", status: "active" }]);
 
     const detail = answer((await run(["api", "show", "inf:tasks:detail"])).stdout);
     expect(detail).toMatchObject({ channel: "inf:tasks:detail", effect: "read", required: 1 });
@@ -402,6 +413,49 @@ describe("infinitary-axi", () => {
     const unknown = await run(["card", "list", "--place", "nowhere"]);
     expect(unknown.exitCode).toBe(2);
     expect(unknown.stdout).toContain("No place nowhere");
+  });
+
+  // INF-15559's plan, part 2: the captain asked to "move the cards either
+  // from put aside to in front of the user or the other way".
+  it("puts a card aside and brings it forward through the window's own requests", async () => {
+    const cardId = "card-stall-axi-place";
+    const { cards } = core.services.supervisor;
+    // A move from the command is the captain's own, as the window's minus is:
+    // it writes no Activity line, which the first mate's card-aside does.
+    const lines: unknown[] = [];
+    const detach = core.events.subscribe((channel, payload) => {
+      if (channel === "inf:event" && (payload as { type?: string }).type === "personalized")
+        lines.push(payload);
+    });
+    const aside = answer((await run(["card", "aside", cardId])).stdout);
+    expect(aside).toMatchObject({ card: cardId, moved: cardId });
+    expect(aside.place).toMatch(/^aside: /);
+    expect(cards.place(cardId)).toEqual({ place: "aside" });
+    expect(answer((await run(["card", "aside", cardId])).stdout)).toMatchObject({
+      aside: "already",
+    });
+
+    const forward = answer((await run(["card", "forward", cardId])).stdout);
+    expect(forward).toMatchObject({ card: cardId, moved: cardId });
+    expect(forward.place).toMatch(/^on_stack: /);
+    expect(cards.place(cardId)).toEqual({ place: "on_stack" });
+
+    const shown = cards.snapshot().filter((one) => cards.place(one.id)?.place === "on_stack");
+    const two = shown.slice(0, 2).map((one) => one.id);
+    expect(two).toHaveLength(2);
+    for (const id of two) await run(["card", "aside", id]);
+    const back = answer((await run(["card", "forward", "--all"])).stdout);
+    expect(back.brought).toEqual(two.map((id) => ({ id, place: "on_stack" })));
+    for (const id of two) expect(cards.place(id)).toEqual({ place: "on_stack" });
+    expect((await run(["card", "forward", "--all"])).stdout).toContain("0 cards put aside");
+
+    const unknown = await run(["card", "forward", "card-never-there"]);
+    expect(unknown.exitCode).toBe(1);
+    expect(unknown.stdout).toContain("No open card card-never-there");
+    const misplaced = await run(["card", "list", "--all"]);
+    expect(misplaced.exitCode).toBe(2);
+    detach();
+    expect(lines).toEqual([]);
   });
 
   it("changes as you, and records each change as yours from the command", async () => {

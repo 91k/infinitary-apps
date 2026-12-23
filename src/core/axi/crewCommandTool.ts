@@ -16,10 +16,11 @@ import {
   type AppToolTable,
   appToolCommandSpec,
   appToolTable,
+  type BridgedAppToolName,
   CREW_COMMAND_TABLE,
   TASK_AXI_COMMAND,
 } from "./appToolRegistry";
-import { withAppToolWords } from "./appToolWords";
+import { type AppToolWordsMode, appTool, withAppToolWords } from "./appToolWords";
 import { answerTaskAxiLine, parseAxiArguments, quoteArgument } from "./cli";
 import { NotPlainCommand, type PlainCommand, shellCommands } from "./commandLine";
 import {
@@ -53,7 +54,8 @@ import {
  * Each command's verb runs the held tool it names, through the same command
  * code as the channel's command process and the same dispatch to the tool
  * (`answerAppToolOp`), so the tool reaches exactly the tools the seat would
- * be served typed, and a reader's reads no file.
+ * be served typed, and a reader's reads no file. Under the same sandbox policy
+ * it refuses a program as the channel's does, as `sandboxedCrewSpec` serves it.
  */
 
 /** How the tool is named to a Claude crewmate's model. */
@@ -68,6 +70,20 @@ export const CREW_COMMAND_LINE = `${SANDBOXED}, which cannot reach Infinitary: r
 
 /** The launcher's own bound on one request (`--max-time 120`). */
 const REQUEST_MS = 120_000;
+
+/** The typed tool behind `infinitary-task-axi program`, a start or a change to a program. */
+const START_PROGRAM: BridgedAppToolName = "start_program";
+
+/**
+ * Why a program may not start or change here, naming the tool or the command
+ * in the words the crewmate called it by. A program's script runs in the app's
+ * program process, whose realm is no security boundary (docs/programs.md,
+ * "The runner"), so it could start any program outside the sandbox.
+ */
+function programOutsideSandbox(words: AppToolWordsMode): string {
+  // i18n-exempt: served to a crewmate's model in English
+  return `${SANDBOXED}, and Infinitary runs a program's script outside it, so ${appTool(START_PROGRAM, words)} takes nothing here: do its parts in turn yourself.`;
+}
 
 /** The load command's run and the requests only its wrapper makes about the run's process group. */
 const LOAD_WRAPPER_VERBS = new Set(["run", "claim", "receipt", "peak"]);
@@ -114,12 +130,7 @@ function outsideSandbox(words: readonly string[]): string | undefined {
   // i18n-exempt: served to a crewmate's model in English
   if (command === STOPS_COMMAND)
     return `${SANDBOXED}, and a stop is a command Infinitary would run outside it, so ${STOPS_COMMAND} takes nothing here.`;
-  // A program's script runs in the app's program process, whose realm is no
-  // security boundary (docs/programs.md, "The runner"), so it could start any
-  // program outside the sandbox.
-  if (command === TASK_AXI_COMMAND && verb === "program")
-    // i18n-exempt: served to a crewmate's model in English
-    return `${SANDBOXED}, and Infinitary runs a program's script outside it, so ${TASK_AXI_COMMAND} program takes nothing here: do its parts in turn yourself.`;
+  if (startsProgram(words)) return programOutsideSandbox("commands");
   // i18n-exempt: served to a crewmate's model in English
   if (command === LOAD_COMMAND && verb !== undefined && LOAD_WRAPPER_VERBS.has(verb))
     return `${SANDBOXED}, which keeps the ${LOAD_COMMAND} run wrapper from reaching Infinitary, and ${LOAD_COMMAND} ${verb} ${verb === "run" ? "is that wrapper, while this tool starts no program" : "is its own request about its program's process group"}, so nothing was sent: run the program in your shell without the wrapper.`;
@@ -173,11 +184,46 @@ function planLine(carrier: Carrier, line: string): PlainCommand[] {
       ? carrier.refuses(words)
       : // i18n-exempt: served to a crewmate's model in English
         `${quoteArgument(program)} is not one of the app's commands, which this tool runs by name alone${carrier.elsewhere}.`;
-    // i18n-exempt: served to a crewmate's model in English
-    if (refused)
-      throw new Error(commands.length > 1 ? `${refused} Nothing on this line ran.` : refused);
+    if (refused) throw new Error(ofTheLine(refused, commands));
   }
   return commands;
+}
+
+/** A command's refusal as the line's answer: with several, it says the rest did not run either. */
+function ofTheLine(refused: string, commands: readonly PlainCommand[]): string {
+  // i18n-exempt: served to a crewmate's model in English
+  return commands.length > 1 ? `${refused} Nothing on this line ran.` : refused;
+}
+
+/** Whether a command is `infinitary-task-axi program`, read by the name the channel runs it under. */
+function startsProgram(words: readonly string[]): boolean {
+  return ownTaskCommand(words[0] ?? "") === TASK_AXI_COMMAND && words[1] === "program";
+}
+
+/**
+ * A line holding `infinitary-task-axi program`, as the channel's tool answers
+ * it: its first refusal of an app command, when that comes before any other
+ * program on the line. Undefined otherwise, for the tool it guards to answer:
+ * a line with no program, a line that is no plain command, and one whose first
+ * refusal is of another program, all in its own words, which are the
+ * channel's. The other commands the channel's tool refuses are none this seat
+ * holds, so on a line with no program they fail as without the policy.
+ */
+function lineOutsideSandbox(line: string): string | undefined {
+  let commands: PlainCommand[];
+  try {
+    commands = shellCommands(line);
+  } catch (error) {
+    if (error instanceof NotPlainCommand) return undefined;
+    throw error;
+  }
+  if (!commands.some(({ words }) => startsProgram(words))) return undefined;
+  for (const { words } of commands) {
+    if (!TASK_COMMAND_NAME.test(words[0] ?? "")) return undefined;
+    const refused = outsideSandbox(words);
+    if (refused) return ofTheLine(refused, commands);
+  }
+  return undefined;
 }
 
 type Answer = { exitCode: number; stdout: string };
@@ -337,6 +383,26 @@ export type HeldCommands = {
   shell: boolean;
   /** This task's state a bare command shows, as the channel's grant keeps it (`AppToolGrant`). */
   home?: AppToolGrant["appHome"];
+  /**
+   * Verbs the seat is refused, by tool, each with words saying why and what
+   * passes instead: an unsafe data reader's record reads (`READER_RECORD_REFUSALS`).
+   */
+  refused?: Readonly<Record<string, string>>;
+};
+
+/**
+ * An unsafe data reader's refusal of the record's reads (docs/agents-reach.md,
+ * "An unsafe data reader"): what it read could carry the task record or the
+ * captain's own words out, so it asks the first mate for the facts instead.
+ */
+// i18n-exempt: served to a crewmate's model in English
+export const READER_RECORD_REFUSAL =
+  "An unsafe data reader cannot read the task record or the captain's conversation with the first mate, since words anyone can write reach it. Ask the first mate with infinitary-task-axi report --needs-firstmate for each fact you need; your own report, progress and followup still pass.";
+
+/** The reads an unsafe data reader's command tool refuses, by tool. */
+export const READER_RECORD_REFUSALS: Readonly<Record<string, string>> = {
+  tasks: READER_RECORD_REFUSAL,
+  conversation: READER_RECORD_REFUSAL,
 };
 
 /** The command tables a held seat reads, with and without file flags. */
@@ -363,6 +429,11 @@ function heldAnswer(held: HeldCommands, cwd: string): Answerer {
     withAppToolWords("commands", async () => {
       const [typed = "", ...argv] = words;
       const def = appToolCommandSpec(typed, table);
+      const verb = def?.verbs.find((entry) => entry.verb === argv[0]);
+      const refusal = verb ? held.refused?.[verb.tool] : undefined;
+      if (refusal)
+        // i18n-exempt: served to a crewmate's model in English
+        return { exitCode: 1, stdout: `error: ${refusal}\ncode: REFUSED\n` };
       if (!def || !commands.includes(def))
         return {
           exitCode: 1,
@@ -414,20 +485,52 @@ export function heldCommandTool(held: HeldCommands, cwd: string): BoundTool {
 }
 
 /**
+ * A tool the crewmate already holds, as a client whose policy requires its
+ * sandbox for every command serves it: the command tool over the tools it
+ * holds answers a line holding a program as the channel's tool does, and runs
+ * nothing on it; a typed start_program refuses every call; any other tool is
+ * as it was.
+ */
+function servedUnderSandbox(tool: BoundTool): BoundTool {
+  // Before the channel's command tool is added below, the only tool by its name
+  // a crewmate's spec holds is the one over the tools it holds (`heldCommandTool`).
+  if (tool.name === APP_COMMAND_TOOL_NAME)
+    return {
+      ...tool,
+      run: async (params, signal) => {
+        const line = (params as { command?: unknown } | undefined)?.command;
+        const refused = typeof line === "string" ? lineOutsideSandbox(line) : undefined;
+        if (refused) throw new Error(refused);
+        return tool.run(params, signal);
+      },
+    };
+  if (tool.name === START_PROGRAM)
+    return {
+      ...tool,
+      run: async () => {
+        throw new Error(programOutsideSandbox("tools"));
+      },
+    };
+  return tool;
+}
+
+/**
  * A crewmate's spec as a client whose policy requires its sandbox for every
- * command serves it: its tools and the command tool, and its instructions
- * with the line saying to run its commands there. A spec whose shell has no
- * task channel has no commands to carry, and stays as it is. The command
- * tool's long answers go to the task's temporary folder as its other tools'
- * do (docs/claude-client.md), since it is added after they were served.
+ * command serves it: its tools, none starting a program (`servedUnderSandbox`),
+ * and the command tool, with its instructions saying to run its commands
+ * there. A spec whose shell has no task channel has no commands to carry, so
+ * it gets no command tool and no line. The command tool's long answers go to
+ * the task's temporary folder as its other tools' do (docs/claude-client.md),
+ * since it is added after they were served.
  */
 export function sandboxedCrewSpec(spec: SessionSpec): SessionSpec {
+  const tools = spec.tools.map(servedUnderSandbox);
   const shell = spec.shell;
-  if (!shell?.env[AXI_ADDRESS_ENV] || !shell.env[AXI_KEY_ENV]) return spec;
+  if (!shell?.env[AXI_ADDRESS_ENV] || !shell.env[AXI_KEY_ENV]) return { ...spec, tools };
   const tool = crewCommandTool(shell, spec.cwd);
   return {
     ...spec,
-    tools: [...spec.tools, ...(spec.scratch ? serveAnswerFiles([tool], spec.scratch) : [tool])],
+    tools: [...tools, ...(spec.scratch ? serveAnswerFiles([tool], spec.scratch) : [tool])],
     instructions: {
       ...spec.instructions,
       base: `${spec.instructions.base}\n\n${CREW_COMMAND_LINE}`,

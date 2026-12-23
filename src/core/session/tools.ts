@@ -10,6 +10,7 @@ import type { SqlViewName } from "@shared/personal/contracts";
 import type { PlanPart } from "@shared/planParts";
 import type { PutOffUntil } from "@shared/putOff";
 import type { RequiredAction, RequiredActionRevisionInput } from "@shared/requiredActions";
+import type { ConversationWindowInput, ConversationWindowPage } from "@shared/reviewWindow";
 import type { Rigor } from "@shared/rigor";
 import type { RiskAssessment, RiskDeclaration } from "@shared/risk";
 import type {
@@ -31,6 +32,7 @@ import { parseWithZodRefusal, zodRefusal } from "@shared/zodRefusal";
 import { type Static, type TObject, type TUnsafe, Type } from "typebox";
 import { z } from "zod";
 import type { CrewmateBrowser } from "../browser/taskBrowsers";
+import type { ProtectedPlaces } from "../files/fileReach";
 import type { TaskFiles } from "../files/taskFiles";
 import type {
   DownloadArtifactInput,
@@ -47,6 +49,7 @@ import type { SecretsCatalog, UseComputer } from "../secrets/requests";
 import type { CardRefusal, CardRefusalReason } from "../storage/taskRecords";
 import type { TaskQueryInput, TaskQueryProject, TaskQueryRow } from "../tasks/taskQuery";
 import type { ReportDeclaration } from "../tasks/taskTurns";
+import type { TaskWindowSummary } from "../tasks/taskWindow";
 import type { WebReadInput } from "../web/publicPage";
 
 /**
@@ -90,6 +93,7 @@ export type EmittedAction = {
   declines?: true;
   /** The care the captain's click sets on the task; the host's own, never declared. */
   care?: Rigor;
+  confirmDiscard?: true;
   /** Critique on a ready plan card; the host's own, never declared. */
   critique?: true;
   /** A put-off choice ("Not until…"): the host keeps the card and raises it again then. */
@@ -238,7 +242,10 @@ export type EmittedCardInput = {
  * is told to declare no labels and its schema asks for none (FI3-249); the
  * host refuses any action it keeps that has no words.
  */
-export type DeclaredAction = Omit<EmittedAction, "label" | "care" | "critique"> & {
+export type DeclaredAction = Omit<
+  EmittedAction,
+  "label" | "care" | "critique" | "confirmDiscard"
+> & {
   label?: string;
 };
 
@@ -420,10 +427,10 @@ export type CrewmateToolDelegate = {
    */
   picturesDir?: string;
   /**
-   * The app's own sign-ins and keys on the computer this crewmate runs on
+   * Closed places on the computer this crewmate runs on
    * (`protectedPlaces`), which a card's files never copy.
    */
-  protectedPlaces?: readonly string[];
+  protectedPlaces?: ProtectedPlaces;
   /** Author-editable UTF-8 card bodies, outside the working copy. */
   cardBodiesDir?: string;
   /**
@@ -544,7 +551,18 @@ export type CrewmateToolDelegate = {
     total: number;
     projects?: TaskQueryProject[];
     order?: string[];
+    /** A review window's first page (`TaskQueryInput.since`). */
+    summary?: TaskWindowSummary;
   }>;
+  /**
+   * The captain's own rounds with the first mate in a review window, from
+   * the home's record (docs/axi-commands.md, "Reading a review window").
+   * Reads only; an unsafe data reader is never given it.
+   */
+  onReadConversation?: (
+    input: ConversationWindowInput,
+    signal?: AbortSignal,
+  ) => Awaitable<ConversationWindowPage>;
   /**
    * The live-build checks (talk-to-personalize Step 4), handed only to a
    * crewmate on the personal workspace: the adherence lint over the extension's

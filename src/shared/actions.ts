@@ -10,6 +10,7 @@ import { automationLines } from "./automationActions";
 import { batchLines } from "./batchActions";
 import { budgetLines } from "./budgetActions";
 import { shortCommit } from "./buildIdentity";
+import { cardMoveLines } from "./cardMoveActions";
 import { type AppCostLimitView, costLimitSchema, formatUsd } from "./costLimit";
 import { crewActionsLines } from "./crewActionsActions";
 import { crewSpeedSchema, SPEED_NAMES } from "./crewSpeed";
@@ -87,6 +88,7 @@ import { tagLines } from "./tagActions";
 import type { ProjectView } from "./tasks";
 import { themeLines } from "./themeActions";
 import { withOptional } from "./withOptional";
+import { commitSchema } from "./workIdentity";
 import { signInsUnansweredInEnglish, workSetupWordsInEnglish } from "./workSetupWords";
 
 export type { ActionLine, ActionTier, HandoverOffer };
@@ -276,7 +278,7 @@ const actionLines = {
     current: "inf:repos:list",
     value: z.strictObject({
       repoId: z.string().min(1),
-      commit: z.string().regex(/^[0-9a-f]{40}$/),
+      commit: commitSchema,
     }),
     // i18n-exempt: served to the first mate, a model, never shown
     line: "A change to a repository's .infinitary/settings.json that the captain did not merge applies only after their Apply in Settings.",
@@ -910,18 +912,6 @@ const actionLines = {
     "yours",
     "An ask-first project's merge stays yours on its merge card.",
   ),
-  "show-card": {
-    area: "general",
-    tier: "asked",
-    change: "inf:cards:show",
-    current: "inf:app:healthcheck",
-    value: z.strictObject({ cardId: z.string().trim().min(1).max(128) }),
-    line: "Bring a card forward when the captain asks to show or revisit it. A minimized open card returns to the stack; a closed card is read-only. Read cardId from open cards or resolution.card.id in tasks by key. It makes no new card and runs nothing. Never minimize a card yourself.",
-    alwaysTrail: true,
-    toRequest: (v) => [v.cardId],
-    readValue: () => ({}),
-    done: (v) => `showed the earlier card "${v.title}"`,
-  },
   "show-whats-new": {
     area: "general",
     tier: "asked",
@@ -1000,7 +990,10 @@ const actionLines = {
       return base;
     },
   },
-  "start-at-login": presence("startAtLogin", "start at login"),
+  "start-at-login": {
+    ...presence("startAtLogin", "start at login"),
+    channels: ["inf:home-login:set"],
+  },
   "show-in-dock": presence("showInDock", "show in dock"),
   "release-page": {
     ...owned(
@@ -1536,6 +1529,7 @@ const actionLines = {
   ...ambientLines,
   ...handoverLines,
   ...showLines,
+  ...cardMoveLines,
   ...summaryPointLines,
   ...crewActionsLines,
   ...keptFilesLines,

@@ -75,6 +75,13 @@ export type UsageInput = {
   requestStartedAt?: number;
   /** The lane row of the quiet look whose turn made the request (`TaskRuntime.quietLook`). */
   quietLook?: number;
+  /**
+   * The decision question the request answered, by its caller's purpose
+   * (`DecisionCaller.purpose`, such as `action-review`). A question asked
+   * about a task is booked under that task's id beside its conversation's
+   * own requests, and this alone tells the two apart.
+   */
+  question?: string;
   at: number;
 };
 
@@ -118,6 +125,23 @@ export type UsageRow = {
   at: number;
 };
 
+/**
+ * One task's ledger rows for one model dated inside a review window
+ * (`UsageStore.windowUsage`), summed: counts the session left out add
+ * nothing, and `cost` sums only priced rows, null when none was.
+ */
+export type WindowUsageRow = {
+  taskId: string;
+  provider: string | null;
+  model: string | null;
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+  cost: number | null;
+  records: number;
+};
+
 /** The Firstmate's own conversation keeps its usage under this task id (orchestrator/homeFirstmate.ts). */
 export const FIRSTMATE_USAGE_TASK_ID = "firstmate";
 
@@ -135,6 +159,16 @@ export type UsageNames = {
 const FINISHED_TASK =
   // i18n-exempt: SQL, never shown to a person
   "status = 'done' AND kind <> 'operation' AND assignee IS NOT NULL AND started_at IS NOT NULL AND closed_at IS NOT NULL";
+
+/**
+ * A ledger row of its task's own conversation. A decision question's row
+ * (`question`) shares the task's id, but its request read the question's
+ * own conversation, never the task's, and it can land after the task's last
+ * request, so every reading that stands for that conversation leaves it out.
+ */
+const OWN_CONVERSATION =
+  // i18n-exempt: SQL, never shown to a person
+  "question IS NULL";
 
 /** The largest tasks a summary names, per unit. */
 const LARGEST_TASKS = 3;
@@ -430,8 +464,8 @@ export class UsageStore {
          input, output, cache_read, cache_write, cost, cost_source,
          cost_input, cost_output, cost_cache_read, cost_cache_write, reasoning,
          request_kind, pause_ms, reread, assumed_lifetime, woken_by, measured_counts,
-         request_calls, cache_lifetime, request_started_at, quiet_look, at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         request_calls, cache_lifetime, request_started_at, quiet_look, question, at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ));
     const request = input.usage.request;
     const turn = request?.kind === "turn" ? request : undefined;
@@ -482,6 +516,7 @@ export class UsageStore {
         input.usage.cacheLifetime ?? null,
         input.requestStartedAt ?? null,
         input.quietLook ?? null,
+        input.question ?? null,
         input.at,
       );
     };
@@ -944,7 +979,11 @@ export class UsageStore {
     return { query, since, at: options.now, tasks };
   }
 
-  /** Latest available ledger reading, not a lifetime total or an inferred price. */
+  /**
+   * The newest ledger reading of a task's own conversation, not a lifetime
+   * total or an inferred price: the possible-repetition wake quotes it
+   * (docs/tool-repetition.md).
+   */
   latestForTask(taskId: string): {
     at: number;
     input: number | null;
@@ -956,7 +995,8 @@ export class UsageStore {
     return (
       (this.db
         .prepare(`SELECT at, input, output, cache_read, cache_write, cost
-      FROM usage_events WHERE task_id = ? ORDER BY at DESC, id DESC LIMIT 1`)
+      FROM usage_events WHERE task_id = ? AND ${OWN_CONVERSATION}
+      ORDER BY at DESC, id DESC LIMIT 1`)
         .get(taskId) as ReturnType<UsageStore["latestForTask"]>) ?? null
     );
   }
@@ -980,9 +1020,10 @@ export class UsageStore {
   }
 
   /**
-   * One task's newest ledger rows, newest first, as the quiet look reads
-   * them (`quietLook.ts`): the newest is the conversation's last request,
-   * and the run of quiet looks before any other turn's row lies among them.
+   * One task's newest ledger rows of its own conversation, newest first, as
+   * the quiet look reads them (`quietLook.ts`): the newest is the
+   * conversation's last request, and the run of quiet looks before any other
+   * turn's row lies among them.
    */
   cacheReadings(taskId: string, limit: number): CacheReading[] {
     const rows = prepared(
@@ -991,7 +1032,8 @@ export class UsageStore {
       `SELECT provider, input, cache_read AS cacheRead, cache_write AS cacheWrite,
               cache_lifetime AS cacheLifetime, request_started_at AS requestStartedAt,
               quiet_look AS quietLook, at
-         FROM usage_events WHERE task_id = ? ORDER BY at DESC, id DESC LIMIT ?`,
+         FROM usage_events WHERE task_id = ? AND ${OWN_CONVERSATION}
+         ORDER BY at DESC, id DESC LIMIT ?`,
     ).all(taskId, limit) as (Omit<CacheReading, "cacheLifetime"> & {
       cacheLifetime: string | null;
     })[];
@@ -1155,6 +1197,35 @@ export class UsageStore {
       rereadsBy: rereadsBy.map(judged),
       rereads: rereads.map(judged),
     };
+  }
+
+  /**
+   * The ledger rows dated from `since` to `until`, both inclusive, summed by
+   * task and model, for `taskIds` alone when given: a review window's token
+   * use (docs/axi-commands.md, "Reading a review window"). It reads the
+   * rows themselves, not the daily totals, since a window starts and ends
+   * at any moment of a day.
+   */
+  windowUsage(input: {
+    since: number;
+    until: number;
+    taskIds?: readonly string[];
+  }): WindowUsageRow[] {
+    const tasks = input.taskIds;
+    if (tasks && tasks.length === 0) return [];
+    // i18n-exempt: SQL, never shown to a person
+    const sql = `SELECT task_id AS taskId, provider, model,
+        COALESCE(SUM(input), 0) AS input, COALESCE(SUM(output), 0) AS output,
+        COALESCE(SUM(cache_read), 0) AS cacheRead, COALESCE(SUM(cache_write), 0) AS cacheWrite,
+        SUM(CASE WHEN ${PRICED_RECORD} THEN cost END) AS cost, COUNT(*) AS records
+      FROM usage_events WHERE at >= ? AND at <= ?
+        ${tasks ? "AND task_id IN (SELECT value FROM json_each(?))" : ""}
+      GROUP BY task_id, provider, model ORDER BY task_id, provider, model`;
+    return prepared(this.db, sql).all(
+      input.since,
+      input.until,
+      ...(tasks ? [JSON.stringify(tasks)] : []),
+    ) as WindowUsageRow[];
   }
 
   /**

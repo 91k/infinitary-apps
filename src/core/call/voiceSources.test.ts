@@ -1,7 +1,10 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  EARLIER_GPT_LIVE_MODEL,
+  GPT_LIVE_MODEL,
   LIVE_VOICE_APPROVAL_VERSION,
+  type LiveVoiceCheck,
   type LiveVoicePick,
   type LiveVoiceSource,
   NOVA_VOICE_MODELS,
@@ -11,8 +14,10 @@ import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { bedrockVoicePlace, connectNova } from "../pi/bedrockVoice";
 import { openOpenAiVoiceSocket } from "../pi/openAiVoiceSocket";
 import { CALL_SETUP } from "../prompts/liveVoiceCall";
-import { openInMemoryDatabase } from "../storage/db";
+import { type AppDatabase, openInMemoryDatabase } from "../storage/db";
 import { SettingsStore } from "../storage/settingsStore";
+import type { ProviderEvent } from "./callTrace";
+import { type GeminiStandInClose, GeminiVoiceStandIn } from "./geminiVoiceStandIn";
 import { LiveVoiceModels, type LiveVoiceModelsOptions, type VoiceAccount } from "./liveVoiceModels";
 import { NovaVoiceStandIn } from "./novaVoiceStandIn";
 import type { VoiceEvents } from "./voiceSession";
@@ -34,6 +39,7 @@ let voice: VoiceStandIn;
 let nova: NovaVoiceStandIn;
 let options: LiveVoiceModelsOptions;
 let settings: SettingsStore;
+let db: AppDatabase;
 let bedrockEnv: Record<string, string>;
 let novaUrl: string;
 /** The accounts the person has, by the source they open. */
@@ -53,7 +59,8 @@ beforeEach(async () => {
   const url = await voice.start();
   nova = new NovaVoiceStandIn();
   novaUrl = await nova.start();
-  settings = new SettingsStore(openInMemoryDatabase());
+  db = openInMemoryDatabase();
+  settings = new SettingsStore(db);
   bedrockEnv = AWS;
   used = [];
   accounts = { bedrock: [], openrouter: [], openAi: [] };
@@ -129,7 +136,7 @@ describe("the Live voice models list", () => {
     expect(await listed()).toEqual([]);
     withEvery();
     expect(await listed()).toEqual([
-      "openai: GPT-Live 1.1",
+      "openai: GPT-Live 1.2",
       "openai: GPT-Realtime-2.1",
       "bedrock: Nova 2.5 Sonic",
       "bedrock: Nova 2 Sonic",
@@ -170,8 +177,8 @@ const socketReached = (): Reached => ({
 
 const VOICES: [string, LiveVoicePick, () => Reached, Reached][] = [
   [
-    "GPT-Live 1.1 on an OpenAI key",
-    { source: "openai", model: "gpt-live-1.1" },
+    "GPT-Live 1.2 on an OpenAI key",
+    { source: "openai", model: GPT_LIVE_MODEL },
     socketReached,
     { address: "/v1/live/sessions", signIn: "Bearer openai-test-key" },
   ],
@@ -263,7 +270,12 @@ describe.each(VOICES)("%s", (_name, pick, reached, expected) => {
 });
 
 describe("a provider's own terms", () => {
-  const open = async (source: LiveVoiceSource, model: string) => {
+  const open = async (
+    source: LiveVoiceSource,
+    model: string,
+    closed: VoiceEvents["closed"] = () => {},
+    provider: VoiceEvents["provider"] = () => {},
+  ) => {
     withEvery();
     settings.setLiveVoice({
       version: 1,
@@ -273,8 +285,50 @@ describe("a provider's own terms", () => {
     const silent = () => {};
     const events = { audio: silent, cut: silent, heard: silent, said: silent, work: silent };
     const models = new LiveVoiceModels(options);
-    return models.open(CALL_SETUP, { ...events, usage: silent, closed: silent });
+    return models.open(CALL_SETUP, { ...events, usage: silent, closed, provider });
   };
+
+  // INF-16639: the call's trace keeps how a provider closed its session.
+  it.each([
+    ["openai", GPT_LIVE_MODEL],
+    ["openai", "gpt-realtime-2.1"],
+    ["openrouter", "x-ai/grok-voice"],
+  ] as const)(
+    "tells a call on %s's %s the code and reason its provider closed it with",
+    async (source, model) => {
+      const closed: Parameters<VoiceEvents["closed"]>[] = [];
+      await open(source, model, (...args) => closed.push(args));
+      voice.hangUp(1011, "Internal error encountered.");
+      await until(() => closed[0], "the provider's close");
+      expect(closed).toEqual([
+        ["provider-closed", { code: 1011, reason: "Internal error encountered." }],
+      ]);
+    },
+  );
+
+  // INF-16701: the call's trace keeps a provider's error whenever it comes.
+  it.each([
+    ["openai", GPT_LIVE_MODEL],
+    ["openai", "gpt-realtime-2.1"],
+    ["openrouter", "x-ai/grok-voice"],
+  ] as const)("tells a call on %s's %s the error its provider sent", async (source, model) => {
+    const events: ProviderEvent[] = [];
+    await open(source, model, undefined, (event) => events.push(event));
+    voice.sendsError({
+      type: "invalid_request_error",
+      code: "session_expired",
+      message: "Your session hit the maximum duration of 60 minutes.",
+      event_id: "event_9f2",
+    });
+    expect(await until(() => events.find((event) => event.type === "error"), "the error")).toEqual({
+      type: "error",
+      error: {
+        type: "invalid_request_error",
+        code: "session_expired",
+        message: "Your session hit the maximum duration of 60 minutes.",
+      },
+    });
+  });
 
   // A real GPT-Live session stayed silent at the test call's words, and answered in the next one.
   it.each([
@@ -285,7 +339,7 @@ describe("a provider's own terms", () => {
     voice.silentOpenings = silent;
     const models = new LiveVoiceModels({ ...options, silentTryMs: 400, testCallMs: 1_500 });
     await models.refresh();
-    const pick = { source: "openai", model: "gpt-live-1.1" } as const;
+    const pick = { source: "openai", model: GPT_LIVE_MODEL } as const;
     const view = await models.set({ pick, approve: LIVE_VOICE_APPROVAL_VERSION });
     expect(view.check).toEqual(check);
     expect(settings.getLiveVoice().pick).toEqual(kept ? pick : null);
@@ -295,7 +349,7 @@ describe("a provider's own terms", () => {
 
   it.each([
     ["gpt-realtime-2.1", "input_audio_buffer.append"],
-    ["gpt-live-1.1", "session.input_audio.append"],
+    [GPT_LIVE_MODEL, "session.input_audio.append"],
   ])("sends %s the person's speech at the 24 kHz OpenAI takes", async (model, type) => {
     const { session } = await open("openai", model);
     // A tenth of a second of a steady tone, as the window captures it.
@@ -311,6 +365,28 @@ describe("a provider's own terms", () => {
     expect(heard.length).toBeLessThanOrEqual(4_800);
     expect(heard.readInt16LE(heard.length - 2)).toBe(900);
     session.close();
+  });
+
+  // GPT-Live 1.1 began answering "What's the next card?" before "card" at
+  // any eagerness; 1.2 at low waited for the whole request.
+  it("opens a GPT-Live pick an earlier build saved on 1.1 as GPT-Live 1.2, told to let the person finish, and keeps the saved row", async () => {
+    const { session } = await open("openai", EARLIER_GPT_LIVE_MODEL);
+    const start = await until(
+      () => voice.received.find((message) => message.type === "session.start"),
+      "the session's start",
+    );
+    expect(start.session).toMatchObject({ model: GPT_LIVE_MODEL, speech_eagerness: "low" });
+    session.close();
+    const models = new LiveVoiceModels(options);
+    await models.refresh();
+    expect(models.view()).toMatchObject({
+      pick: { source: "openai", model: GPT_LIVE_MODEL },
+      state: "ready",
+    });
+    const row = db.prepare("SELECT value FROM settings WHERE key = ?").get("live-voice") as {
+      value: string;
+    };
+    expect(JSON.parse(row.value).pick).toEqual({ source: "openai", model: EARLIER_GPT_LIVE_MODEL });
   });
 
   it("leaves nothing in usage for a voice that reports no tokens, as Grok does", async () => {
@@ -339,5 +415,123 @@ describe("a provider's own terms", () => {
       model: { provider: "amazon-bedrock", id: NOVA_VOICE_MODELS[0].model },
       usage: { input: 50, output: 9 },
     });
+  });
+});
+
+/**
+ * INF-15947, from Google's own address in INF-15935's live check: Gemini's
+ * transcribe models close the app's setup with 1007, and its translate
+ * models accept the setup, then close with 1007 at the call's first typed
+ * note. docs/live-voice.md: a model whose provider refuses the setup's fields
+ * is marked as one that cannot call. Google's other closes, such as 1011 for
+ * an internal error, still say nothing about the model.
+ */
+describe("a Gemini model that closes the test call", () => {
+  const TRANSCRIBE = { model: "gemini-3.5-transcribe-live", name: "Gemini 3.5 Transcribe Live" };
+  const TRANSLATE = { model: "gemini-4-live-translate", name: "Gemini 4 Live Translate" };
+  let gemini: GeminiVoiceStandIn;
+
+  beforeEach(async () => {
+    gemini = new GeminiVoiceStandIn();
+    options.geminiUrl = await gemini.start();
+    options.keys = {
+      ...options.keys,
+      has: () => true,
+      models: async () => ({ ok: true, value: [TRANSCRIBE, TRANSLATE] }),
+      token: async () => ({ ok: true, value: "auth_tokens/one-session" }),
+    };
+  });
+
+  afterEach(() => gemini.stop());
+
+  // INF-16639: the call's trace keeps the code and reason Google closed a call's session with.
+  it.each([
+    ["provider-closed", 1011, "Internal error encountered."],
+    [
+      "provider-refused",
+      1007,
+      "client_content turns are not supported for this model. Send audio using realtime_input.audio instead.",
+    ],
+  ] as const)(
+    "tells a call Google ended it as %s with its code and reason",
+    async (how, code, reason) => {
+      settings.setLiveVoice({
+        version: 1,
+        pick: { source: "gemini", model: TRANSLATE.model },
+        approvals: { gemini: LIVE_VOICE_APPROVAL_VERSION },
+      });
+      gemini.closes = { at: "message", code, reason };
+      const closed: Parameters<VoiceEvents["closed"]>[] = [];
+      const silent = () => {};
+      const { session } = await new LiveVoiceModels(options).open(CALL_SETUP, {
+        audio: silent,
+        cut: silent,
+        heard: silent,
+        said: silent,
+        work: silent,
+        usage: silent,
+        closed: (...args) => closed.push(args),
+      });
+      session.setCard(undefined);
+      await until(() => closed[0], "Google's close");
+      expect(closed).toEqual([[how, { code, reason }]]);
+    },
+  );
+
+  it.each<[string, GeminiStandInClose, { model: string; name: string }, LiveVoiceCheck]>([
+    [
+      "with 1007 at the setup is marked as one that cannot call",
+      {
+        at: "setup",
+        code: 1007,
+        reason:
+          "The requested combination of response modalities (AUDIO) is not supported by the model. models/gemini-3.5-transcribe-live a",
+      },
+      TRANSCRIBE,
+      { outcome: "refused" },
+    ],
+    [
+      "with 1007 at its first typed note is marked as one that cannot call",
+      {
+        at: "message",
+        code: 1007,
+        reason:
+          "client_content turns are not supported for this model. Send audio using realtime_input.audio instead.",
+      },
+      TRANSLATE,
+      { outcome: "refused" },
+    ],
+    [
+      "with 1011 at the setup marks nothing",
+      { at: "setup", code: 1011, reason: "Internal error encountered." },
+      TRANSCRIBE,
+      { outcome: "unreachable", reason: "network" },
+    ],
+    [
+      "with 1011 at its first typed note marks nothing",
+      { at: "message", code: 1011, reason: "Internal error encountered." },
+      TRANSLATE,
+      { outcome: "unreachable", reason: "network" },
+    ],
+  ])("%s, and the earlier pick stays", async (_what, close, row, check) => {
+    const earlier = { source: "openai" as const, model: GPT_LIVE_MODEL };
+    settings.setLiveVoice({
+      version: 1,
+      pick: earlier,
+      approvals: { openai: LIVE_VOICE_APPROVAL_VERSION },
+    });
+    gemini.closes = close;
+    const models = new LiveVoiceModels(options);
+    await models.refresh();
+    const view = await models.set({
+      pick: { source: "gemini", model: row.model },
+      approve: LIVE_VOICE_APPROVAL_VERSION,
+    });
+    expect(view.check).toEqual(check);
+    expect(view.models.find((listed) => listed.model === row.model)?.refused ?? false).toBe(
+      check.outcome === "refused",
+    );
+    expect(settings.getLiveVoice().pick).toEqual(earlier);
+    expect(gemini.sessions).toHaveLength(1);
   });
 });

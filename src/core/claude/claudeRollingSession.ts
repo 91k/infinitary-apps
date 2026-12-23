@@ -57,7 +57,11 @@ import {
   claudeRequestedMode,
   OPEN_CLAUDE_MODE_POLICY,
 } from "./claudePermissionMode";
-import { type ClaudeProjectResources, claudeProjectResources } from "./claudeProjectResources";
+import {
+  type ClaudeProjectResources,
+  claudePersonalHome,
+  claudeProjectResources,
+} from "./claudeProjectResources";
 import {
   CLAUDE_CONTROL_PROFILE,
   CLAUDE_MODEL_PROVIDER,
@@ -465,7 +469,7 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     const previous = this.record.personalAtStart(this.id);
     const current = this.spec.personalResources
       ? personalResources(
-          this.spec.personalRoot ?? this.config.env.HOME,
+          claudePersonalHome(this.spec, this.config.env),
           new Set(projectSkillFolders(this.spec).map((skill) => skill.name)),
           await personalPluginSource(this.spec),
         ).digests
@@ -702,7 +706,7 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     this.staging ??= await claimStagingFolder(shape.record.dir);
     const { project, personalDigests } = await claudeProjectResources(
       this.spec,
-      this.spec.personalRoot ?? this.config.env.HOME,
+      claudePersonalHome(this.spec, this.config.env),
       this.staging.dir,
       (line) => this.note(line),
     );
@@ -760,7 +764,9 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     // This client holds the account's store for as long as it runs: it
     // refreshes its own login inside the run, and the refresh token behind
     // it is single use. A sign-in in progress is waited out first.
-    const release = await acquireSessionLease(configDirFor(this.deps, this.config.accountId));
+    const release = await acquireSessionLease(configDirFor(this.deps, this.config.accountId), () =>
+      this.record.refreshMirror(this.connection?.sessionId ?? this.id),
+    );
     // Every exit before the connection holds the lease hands it back: a
     // resume reads its transcript copy here, and that read can fail.
     const input = new MessageQueue();
@@ -815,7 +821,8 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
         this.stillServing(mine);
       }
       const options = claudeSessionOptions({
-        // Under a policy whose sandbox no command leaves, the crew's commands ride the app's tool.
+        // Under a policy whose sandbox no command leaves, the crew's commands ride the app's tool,
+        // and none of its tools starts a program outside the sandbox.
         spec:
           role === "crew" && policy.sandboxesCommands ? sandboxedCrewSpec(this.spec) : this.spec,
         env,
@@ -912,6 +919,7 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
       [from, ...(this.deps.loginFolders?.() ?? [])],
       this.spec.cwd,
       this.id,
+      this.spec.builtins === "coding" ? this.config.store.transcriptPath(this.id) : undefined,
     );
     if (!carried && this.record.clientTranscript(this.id) !== null) {
       // i18n-exempt: a log line, not shown

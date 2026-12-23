@@ -43,10 +43,14 @@ See [Your other computers](/your-other-computers/).
 
 ## General
 
-- **Start at login** opens Infinitary when you sign in to your computer.
+- **Start at login** starts your first mate when you sign in to the computer where it lives.
 - **Show in dock**, on a Mac, hides the dock icon when it is off, while the window stays.
 - **Notify me when my first mate needs me** sends a quiet notification for decisions and reports while the window is in the background.
   It covers only your computers: phones and tablets follow their own notification settings.
+- **Show personal details** is off from the start, so emails, network addresses and keys show as gray bars, and you can share, record or stream your screen without showing them.
+  Point at a bar to see what it hides, and click it, or press Return on it, to show it; Esc hides it again.
+  ⌥⌘S (Ctrl+Alt+S on Linux and Windows) turns the switch on or off.
+  Pictures stay as drawn, and nothing your first mate and crew read changes.
 - **Hooks** runs your own Claude Code hooks before and after each crewmate call, on Claude, Pi and Antigravity models alike.
   It is off at first; turned on, it lists each hook from your Claude Code user settings, your projects' `.claude` settings and the ones you add there, with its exact command and the files it runs.
   None runs until you press its **Turn on**, and a hook can stop a call or fail its result.
@@ -77,6 +81,8 @@ See [Your other computers](/your-other-computers/).
 - **Sharing** holds the **Diagnostics** switch, a line on what the update check tells us whatever that switch says, and **What would leave this computer**.
   **Privacy policy** opens our privacy policy, which is in English, in your browser; the phone's Settings → **This phone** → **About** has it too.
   See [What leaves your computer](/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us).
+- **Card links** lists every card you shared as a link, with **Copy link** and **End link**; **Reset Infinitary** ends them all first.
+  See [Share a card as a link](/share-a-card/).
 - **Version** names the version you run, and opens each release note you were shown again.
   Under it, Infinitary says whether you are up to date, with a button such as **Check for updates**.
   On a computer that controls your first mate, the update area opens with the computer where your first mate lives instead, then each computer that follows its version.
@@ -120,7 +126,7 @@ Each offers Infinitary's own font, **This computer's font**, or one of your **In
 
 **Language** sets the words Infinitary shows, and the language your first mate and crew write to you in.
 English is the default.
-The others are Simplified Chinese, Traditional Chinese, Japanese, Korean, Spanish, French, German, Portuguese as written in Brazil, Vietnamese, Arabic, Russian, and Polish, each named in its own language.
+The others are Simplified Chinese, Traditional Chinese, Japanese, Korean, Spanish, French, German, Portuguese as written in Brazil, Vietnamese, Arabic, Russian, Polish, and Czech, each named in its own language.
 Some parts of Infinitary still show English.
 
 ### Sound

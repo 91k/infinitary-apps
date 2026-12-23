@@ -87,18 +87,22 @@ describe("where the heavy checks run", () => {
   });
 
   // Each refuses in its first command, so neither the checker nor a lint starts.
-  it("refuses the typecheck and every lint outside CI with the setting on, naming the pull request's check", () => {
+  // INF-16644's answer: the route names the branch check as the push's proof
+  // and sends no one to a local check that waits in the heavy-run line.
+  it("refuses the typecheck and every lint outside CI with the setting on, naming the branch check as the push's proof", () => {
     const { run } = computer("ci");
     for (const script of ["typecheck", "check", "lint", "lint:adherence"]) {
       const result = run(scripts[script] ?? "");
       expect(result.status, script).toBe(1);
       expect(result.stderr, script).toContain("code-checks");
+      expect(result.stderr, script).toContain("that run is the push's proof");
       expect(result.stderr, script).toContain("ci.yml/dispatches");
+      expect(result.stderr, script).not.toContain("check:changed");
       expect(result.stdout + result.stderr, script).not.toMatch(/Checked \d+ files|tsrs/);
     }
   });
 
-  // INF-2588 fix 1: a crewmate on a CI-mode computer still lints its changed files before it pushes.
+  // INF-2588 fix 1: check:changed, an optional local run now, still runs on a CI-mode computer.
   it("lints changed files and checks generated files in CI mode instead of refusing", () => {
     const { run } = computer("ci");
     const result = run(scripts["check:changed"] ?? "");
@@ -152,7 +156,10 @@ describe("where the heavy checks run", () => {
   // changes: one tracked file of each kind in each top folder.
   it("hands Biome every changed file the full lint would check", () => {
     const sample = new Map<string, string>();
-    for (const file of execFileSync("git", ["ls-files"], { encoding: "utf8" }).split("\n")) {
+    for (const file of execFileSync("git", ["ls-files"], {
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    }).split("\n")) {
       const kind = `${file.includes("/") ? file.split("/")[0] : "."} ${extname(file)}`;
       if (file && !sample.has(kind)) sample.set(kind, file);
     }

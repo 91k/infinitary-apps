@@ -3,11 +3,11 @@ source:
   start:
     "9d7e569be61670c2"
   "#the-stack":
-    "825662c3f206eb1f"
+    "82d05670c5b68780"
   "#which-project-a-card-is-about":
     "18593b55bd1241fb"
   "#the-list":
-    "67cce1561ba5ecb6"
+    "6996f6c16f6be832"
   "#side-by-side-on-a-wide-window":
     "2de24cc20d9b6468"
   "#notes-and-decisions":
@@ -23,7 +23,7 @@ source:
   "#pointing-at-a-picture":
     "fcd6ef23f15f740f"
   "#putting-a-card-aside":
-    "991e188c22a3d426"
+    "3f369a46eb6e767b"
   "#maximizing-a-card":
     "85b900b8ab9b6012"
   "#when-a-card-no-longer-fits":
@@ -34,8 +34,10 @@ source:
     "385e226415cbfc72"
   "#copying-text-from-a-card":
     "5d35743894a1d425"
+  "#sharing-a-card":
+    "763d878c61598082"
   "#merge-cards":
-    "59de266b96e346e0"
+    "ca9b40f4c0f82ef9"
   "#critique-a-plan":
     "b0dd380476e9a04a"
   "#things-only-you-can-do":
@@ -59,8 +61,10 @@ Entre cartões do mesmo tipo, os de tarefas mais urgentes vêm primeiro, depois 
 - **Mostrar o próximo cartão**: ⇧⌘] (Ctrl+Shift+] no Linux e no Windows).
 - **Mostrar o cartão anterior**: ⇧⌘[ (Ctrl+Shift+[ no Linux e no Windows).
 
-Para encontrar um cartão diretamente, abra a busca de comandos com ⌘K (Ctrl+K no Linux e no Windows) e digite parte do título, do projeto ou da chave da tarefa.
+Para encontrar um cartão diretamente, abra a busca de comandos com ⌘K (Ctrl+K no Linux e no Windows) e digite algumas palavras do título, do título da tarefa, do projeto ou da chave da tarefa; elas não precisam ser exatas, então “disconnecting” encontra um cartão sobre “disconnect”.
+Os cartões que têm mais das suas palavras aparecem primeiro, depois os que têm menos.
 Selecione o cartão em **Cartões** e pressione Enter para trazê-lo à frente, mesmo se você o deixou de lado ou se o foco do projeto o mantém oculto.
+Uma pergunta dentro do cartão de uma automação traz esse cartão para a frente, e um cartão que espera fora da pilha diz quando volta.
 Escolha **Ir para um cartão** na busca de comandos para listar todos os cartões abertos sem digitar um filtro.
 
 Uma tarefa com um cartão esperando por você aparece em Aguardando você, em Tarefas.
@@ -80,6 +84,7 @@ Aponte para um projeto, ou chegue a ele com Tab, para ver o resumo; clicar nele 
 ## A lista {#the-list}
 
 Para ver todos os cartões em espera de uma vez, pressione **Lista** no seletor de visualizações à esquerda dos números dos cartões, ou ⇧⌘U (Ctrl+Shift+U no Linux e no Windows).
+Você também pode pedir ao seu imediato para alternar entre a lista e a pilha.
 O seletor tem três partes, **Lista**, **Pilha** e **Conversa**, e destaca a visualização que você vê; ⌥⌘← e ⌥⌘→ mostram a visualização à esquerda ou à direita dela.
 Em repouso, ele mostra só a visualização em que você está; as outras duas aparecem quando o ponteiro ou o teclado chega até ele.
 Cada cartão vira uma linha, na mesma ordem da pilha, com o tipo, a chave da tarefa, o título e quando chegou; um ponto azul marca um cartão que você ainda não leu, e um ponto laranja marca um cujo tripulante está trabalhando agora (substituindo o ponto azul enquanto o título continua claro e em negrito).
@@ -217,6 +222,9 @@ Em uma decisão, o trabalho que aguarda essa decisão continua parado até você
 - **Deixar todos os cartões de lado ou trazê-los de volta**: ⌥⇧⌘M (Ctrl+Alt+Shift+M no Linux e no Windows).
 
 Para trazer um cartão de volta, clique na tarefa dele em Tarefas.
+Seu imediato só deixa um cartão de lado quando você pede, e pode trazer de volta um cartão ou todos.
+Você pode citar o cartão com suas próprias palavras, até um cartão fechado, que volta só para leitura; quando suas palavras servem para mais de um cartão, ele pergunta qual você quer dizer.
+Um cartão mostrado dentro do cartão de uma automação se move junto com esse cartão.
 
 ## Maximizar um cartão {#maximizing-a-card}
 
@@ -270,6 +278,12 @@ O botão mostra **Copiado** por um momento.
 Nada é enviado: você cola o texto onde quiser.
 **Copiar** funciona do mesmo jeito no seu computador, em uma janela de outro computador, no seu iPhone, iPad e celular Android, e em um cartão anterior.
 
+## Compartilhar um cartão {#sharing-a-card}
+
+Escolha **Compartilhar…** no menu **⋯** do cartão, ou pressione ⇧⌘S (Ctrl+Shift+S no Linux e no Windows), para enviar o cartão como uma página web que qualquer pessoa com o link pode ler, votar e comentar com notas.
+Um cartão compartilhado mostra quantos votos e notas chegaram, logo antes do menu **⋯** dele.
+Veja [Compartilhar um cartão como link](/pt-br/share-a-card/).
+
 ## Cartões de mesclagem {#merge-cards}
 
 Quando uma mudança está pronta, o tripulante dela traz um cartão de mesclagem.
@@ -297,7 +311,8 @@ Um PDF, uma gravação, uma imagem ou um som também tem **Ver**, que abre o arq
 Um arquivo da mudança vem da versão oferecida, e a linha diz quando um arquivo foi feito a partir de uma versão anterior.
 
 **Os botões.**
-**Mesclar a solicitação de pull** mescla a mudança, **Revisar com cuidado** pede antes uma revisão independente, e **Descartar** abandona o trabalho.
+**Mesclar a solicitação de pull** mescla a mudança, **Revisar com cuidado** pede antes uma revisão independente, e **Descartar** pede confirmação antes de encerrar a tarefa sem mesclar as alterações.
+Seu trabalho fica salvo.
 **Revisar com cuidado** também aparece em um projeto que mescla sozinho quando o tripulante, seguindo uma das suas diretrizes, deixa essa mesclagem com você.
 Quando o servidor do projeto ainda precisa da revisão de uma pessoa, o botão diz **Mesclar quando for aprovada**: seu clique fica guardado, a tarefa espera pelos revisores indicados, e a mudança é mesclada assim que eles aprovam. Se o GitHub deixa sua conta conectada mesclar sem a revisão, o botão continua **Mesclar a solicitação de pull**, a linha **Aprovação** diz que sua conta pode mesclar sem ela, e seu clique mescla na hora.
 Quando as mesclagens de um projeto precisam de revisão, a solicitação de pull abre como um rascunho, e o botão diz **Enviar para revisão**: seu clique a marca como pronta para quem o cartão nomeia, ou o cartão diz quem pode aprovar quando o serviço não chama ninguém, e a mudança é mesclada quando aprovada.

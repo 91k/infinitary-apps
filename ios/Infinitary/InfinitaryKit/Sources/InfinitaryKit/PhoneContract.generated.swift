@@ -32,6 +32,7 @@ public enum PhoneContract {
     public static let privacyPolicyPage = "https://getinfinitary.com/privacy/"
     public static let downloadsPage = "https://getinfinitary.com/downloads/"
     public static let appStorePage = "https://apps.apple.com/app/infinitary/id6838484382"
+    public static let googlePlayPage: String? = nil
     public static let messagesWhileReading = "messages-while-reading"
     public static let homeUpdate = "home-update"
     public static let homeUpdateFolded = 17
@@ -39,6 +40,9 @@ public enum PhoneContract {
     public static let homeUpdateSaveMinutes = 2
     public static let callsOffered = "calls-offered"
     public static let liveVoiceSources = "live-voice-sources"
+    public static let callVoiceMoves = "call-voice-moves"
+    public static let callVoiceHeldPresses = "call-voice-held-presses"
+    public static let callOutput = "call-output"
     public static let callLive = "inf:call:live"
     public static let callAudioInRate = 16000
     public static let callAudioOutRate = 24000
@@ -79,6 +83,7 @@ public enum PhoneContract {
     public static let welcomeTitle = "How we work"
     public static let cardWordsMark = "data-inf-card-words"
     public static let saidList = "[list]"
+    public static let saidTally = "[tally]"
     public static let placeOn = "placeOn"
 }
 
@@ -98,6 +103,7 @@ enum FeedChange: String {
     case `device_connection` = "device_connection"
     case `device_left` = "device_left"
     case `device_ability` = "device_ability"
+    case `device_scheduler` = "device_scheduler"
     case `device_reset_removal` = "device_reset_removal"
     case `device_signed_in` = "device_signed_in"
     case `device_signed_out` = "device_signed_out"
@@ -191,6 +197,8 @@ public enum PhoneRequest: String, Sendable {
     case callAudio = "inf:call:audio"
     case callCard = "inf:call:card"
     case callEnd = "inf:call:end"
+    case callMoved = "inf:call:moved"
+    case callOutput = "inf:call:output"
     case crewGrouping = "inf:settings:crew-grouping:get"
     case ownThemes = "inf:settings:own-themes:get"
     case sentPicture = "inf:pictures:sent"
@@ -210,8 +218,27 @@ public enum PhoneRequest: String, Sendable {
     case cardLinkInput = "inf:card-link-input:card"
     case cardLinkRemove = "inf:card-link-input:remove"
     public var changes: Bool {
-        switch self { case .converse, .run, .pin, .steer, .interrupt, .secretEnroll, .secretDecide, .secretKeep, .secretBring, .signIn, .signInReturn, .signInCancel, .integrationRemove, .keepClient, .integrationCheck, .otherAccount, .automationApply, .automationState, .automationPauseAll, .automationSave, .projectConfigure, .runbookSet, .runbookApply, .homeUpdateInstall, .homeUpdateLater, .homeUpdateCheck, .devicesPush, .takeBack, .callStart, .callAudio, .callCard, .callEnd, .viewAnswer, .devicesAddedAddressAdd, .report, .cardLinkCreate, .cardLinkUpdate, .cardLinkEnd, .cardLinkDecision, .cardLinkRemove: true; default: false }
+        switch self { case .converse, .run, .pin, .steer, .interrupt, .secretEnroll, .secretDecide, .secretKeep, .secretBring, .signIn, .signInReturn, .signInCancel, .integrationRemove, .keepClient, .integrationCheck, .otherAccount, .automationApply, .automationState, .automationPauseAll, .automationSave, .projectConfigure, .runbookSet, .runbookApply, .homeUpdateInstall, .homeUpdateLater, .homeUpdateCheck, .devicesPush, .takeBack, .callStart, .callAudio, .callCard, .callEnd, .callMoved, .callOutput, .viewAnswer, .devicesAddedAddressAdd, .report, .cardLinkCreate, .cardLinkUpdate, .cardLinkEnd, .cardLinkDecision, .cardLinkRemove: true; default: false }
     }
+}
+
+/// What the phone answers a call's voice when a move moves nothing, served to the voice and so in English (src/shared/voiceMoves.ts).
+public enum PhoneVoiceMoveRefusal {
+    public static let scrollsNoFurther = "The card scrolls no further that way"
+    public static let nothingPutAside = "No card is put aside"
+    public static let sayWhichCard = "Say which card to show"
+    public static func noTitleMatches(_ words: String) -> String { "No card's title matches \"\(words)\"" }
+    public static func waitsOnItsAuthor(_ words: String) -> String { "\"\(words)\" is off the stack, waiting on its author; it comes back once its author answers" }
+    public static func waitsForItsMerge(_ words: String) -> String { "\"\(words)\" is off the stack, waiting for its change to merge; it comes back once the change merges" }
+    public static func notBroughtForward(_ words: String) -> String { "\"\(words)\" could not be brought forward" }
+    public static let noCard = "No card is in front"
+    public static let noOtherCard = "No other card is on the stack"
+    public static let noNewCard = "No card is new"
+    public static let fullSize = "This screen shows the card at its full size already"
+    public static let noThread = "The card in front has no thread to turn to"
+    public static let noTask = "The card in front belongs to no task, so it has no tabs"
+    public static let noTab = "The card's task has no such tab on the phone"
+    public static let noBrowserTab = "The phone has no Browser tab; the task's browser shows on the computer"
 }
 
 public enum PhoneLimits {

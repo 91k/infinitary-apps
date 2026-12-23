@@ -11,6 +11,7 @@ import {
   type KeptValidationInput,
   proofReadHold,
   runWithCarried,
+  validationEffectActsAt,
   validationRevision,
   validationStateRevision,
 } from "@shared/liveValidation";
@@ -26,7 +27,7 @@ import { keepAppToolMentions, renderKeptAppToolMentions } from "../axi/appToolWo
 import { DeviceOutOfReachError } from "../connection/connection";
 import { capWithOverflow } from "../overflow";
 import { crewmateCardPicturesDir, crewmateEvidenceDir, crewmateSourceCardsDir } from "../paths";
-import { verifyKeptValidationEvidence } from "../pi/validationEvidence";
+import { verifyKeptValidationRunsSync } from "../pi/validationEvidence";
 import { tierFor } from "../routing/policy";
 import type { RouteResult } from "../routing/router";
 import { LOCAL_MACHINE_ID } from "../session/session";
@@ -60,6 +61,7 @@ import {
   parseRepairAssessment,
   standingAuthorization,
 } from "./mergeAuthorization";
+import { fixFindings, fixOnce } from "./repeatedFixes";
 import type { ReviewReturn, ReviewVerdictFacts } from "./reportWakes";
 import { readingBasesOf, reviewCoversHead, sameFilesOf } from "./reviewCarry";
 import { earlierHistory, isCaptainAnswer, reviewHistory } from "./reviewHistory";
@@ -103,6 +105,8 @@ export type ReviewsHost = {
   reviewBuilderOf(record: TaskRecord | undefined): TaskRecord | undefined;
   /** The captain's model for a computer and level a spent allowance stopped, while it holds (`SpentStarts.held`). */
   heldModel(deviceId: string, bucket: Slot): string | undefined;
+  /** Whether the decision model's merge question is on now (`changedWorkDecider`); absent, off. */
+  mergeQuestionOn?(): boolean;
 };
 
 /**
@@ -261,12 +265,11 @@ export class Reviews {
     const standing = standingOverride(builder.delivery, headSha);
     const proof = builder.delivery?.liveValidation?.runs.at(-1);
     const proofRuns = runWithCarried(builder.delivery?.liveValidation, proof);
-    if (proofRuns.length)
-      await verifyKeptValidationEvidence(
-        proofRuns.flatMap((run) => run.evidence),
-        crewmateCardPicturesDir(this.options.paths, builder.id),
-        builder.id,
-      );
+    verifyKeptValidationRunsSync(
+      proofRuns,
+      crewmateCardPicturesDir(this.options.paths, builder.id),
+      builder.id,
+    );
     const keptFile = async (name: string): Promise<string> => {
       const file = join(crewmateCardPicturesDir(this.options.paths, builder.id), name);
       if (!device) return file;
@@ -686,8 +689,9 @@ export class Reviews {
    * An independent assessment's verdict on its builder's undecided repair
    * (FI3-663). Accepted, the kept merge runs again under every gate; any
    * other verdict ended the approval, and the builder is told so once, to
-   * put up a new completion card: the captain decides again unless the task
-   * merges on its own (INF-9847).
+   * put up a new completion card, which the captain decides unless the task
+   * merges on its own (INF-9847) or the merge question decides its merges
+   * (INF-15301, `changedWorkDecider`).
    */
   private repairDecided(
     builderId: string,
@@ -723,6 +727,7 @@ export class Reviews {
       assessorId,
       verdict,
       this.host.now(),
+      this.host.mergeQuestionOn?.() === true,
     );
     if (decided.decided === "accepted") {
       // The accepted repair follows the part under it at its version, as a declared one does.
@@ -746,7 +751,8 @@ export class Reviews {
         head: decided.head,
         verdict,
         ...(decided.app ? { app: true as const } : {}),
-        ...(decided.holds ? {} : { selfMerging: true as const }),
+        ...(decided.decider === "self" ? { selfMerging: true as const } : {}),
+        ...(decided.decider === "directions" ? { directionsDecide: true as const } : {}),
         ...(excerpt ? { excerpt } : {}),
       },
       once: `repair-assessed:${assessorId}`,
@@ -1049,9 +1055,7 @@ export class Reviews {
       cards: this.host.cards.shownCards(task.id),
       ...(history.length > 0 ? { history } : {}),
     };
-    const fixes = (typed.findings ?? [])
-      .filter((finding) => finding.action === "auto-fix" && finding.severity !== "info")
-      .map(renderFinding);
+    const fixes = fixFindings(typed.findings).map(renderFinding);
     if (fixes.length > 0)
       await this.deliverToBuilder(builder, {
         facts: {
@@ -1065,7 +1069,17 @@ export class Reviews {
           history,
           round: this.roundsOf(builder),
         },
-        once: `review-fix:${task.id}:${sha}:${typed.revision}`,
+        once: fixOnce(
+          task.id,
+          sha,
+          typed.revision,
+          // The verdict as recorded names this handoff: a later typed review
+          // at this version reads it to refuse the same fix again (#2120).
+          this.options.tasks
+            .get(builder.id)
+            ?.delivery?.liveValidation?.reviews.findLast((entry) => entry.reviewer === task.id)
+            ?.at ?? at,
+        ),
       });
     // A finding for the captain goes back to the reviewer that read the
     // change, which puts it to them on its own card (INF-4338's direction
@@ -1266,12 +1280,20 @@ export class Reviews {
    * already went and nothing changed since; `again` says this version
    * already went to the reviewer since its verdict.
    */
-  async returnToReview(builder: TaskRecord, excerpt: string): Promise<ReviewReturn> {
-    const review = this.openReviewOf(builder.id);
-    if (!review || !builder.delivery?.reviewedAt) return "none";
+  async returnToReview(reported: TaskRecord, excerpt: string): Promise<ReviewReturn> {
+    if (!this.openReviewOf(reported.id) || !reported.delivery?.reviewedAt) return "none";
+    if (reported.status === "active" && reported.backlogSince != null) return "backlog";
+    const facts = await this.reviewFacts(reported);
+    this.lostReturns.delete(reported.id);
+    // The read waits on git, and the captain's merge click may land
+    // meanwhile: it takes the merge card down and keeps its approval on the
+    // record, so the record read before the read holds neither and the
+    // report would go back as a re-read of the version already judged (a
+    // held batch's Mac journey saw that fifth reviewer steer).
+    const builder = this.options.tasks.get(reported.id);
+    const review = builder ? this.openReviewOf(builder.id) : undefined;
+    if (!builder || !review || !builder.delivery?.reviewedAt) return "none";
     if (builder.status === "active" && builder.backlogSince != null) return "backlog";
-    const facts = await this.reviewFacts(builder);
-    this.lostReturns.delete(builder.id);
     const approval = currentCarefulApproval(builder);
     if (
       approval &&
@@ -1298,12 +1320,13 @@ export class Reviews {
     // INF-11899 part F: a new run at the version already read, which a read
     // could only judge inconclusive, waits for the builder's observation or
     // gap request; the report's receipt told the builder what passes. An
-    // effect asked at this version still goes: only the reviewer clears it,
-    // and the builder may need it to observe the held scenario.
+    // effect waiting at this version still goes, a write approved at an
+    // earlier version included: only the reviewer clears it, and the builder
+    // may need it to observe the held scenario.
     const effectToClear = validation?.permissions.some(
       (permission) =>
         permission.request.kind === "effect" &&
-        permission.request.head === facts.headSha &&
+        validationEffectActsAt(permission, facts.headSha) &&
         (permission.state === "requested" || permission.state === "approved"),
     );
     if (

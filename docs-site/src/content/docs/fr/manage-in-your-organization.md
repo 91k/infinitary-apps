@@ -3,7 +3,7 @@ source:
   start:
     "996347c04e756ac3"
   "#what-you-can-turn-off":
-    "4bb3c12c24754c83"
+    "8ee3f598bb8cade7"
   "#allow-only-some-kinds-of-remote-connection":
     "b459c032b5882e9b"
   "#ask-the-person-before-another-device-drives-a-computer":
@@ -13,7 +13,7 @@ source:
   "#the-reviewers-rules":
     "e5a1fb566fedc593"
   "#run-your-organizations-hooks":
-    "3a26bddb3fab420b"
+    "74aa58461781c436"
   "#allow-only-some-mcp-servers":
     "43eda37d3572713d"
   "#the-addresses-of-infinitarys-own-mcp-connections":
@@ -47,7 +47,7 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "df6635a9fe5bc014"
+    "bcfe0124791f5e50"
   "#what-the-keys-leave-out":
     "cd605f70e0780c4b"
   "#send-usage-errors-and-an-audit-log-to-your-collector":
@@ -91,10 +91,12 @@ Chaque réglage est un interrupteur : `true` désactive sa partie, et `false`, o
 | `disableDiagnostics` | Les Diagnostics. Infinitary ne garde et n’envoie aucun diagnostic depuis l’ordinateur géré ni depuis les téléphones jumelés avec lui, et oublie son identifiant d’installation et les événements en attente d’envoi. |
 | `disableCardSharing` | Le partage de cartes sous forme de liens. Aucune carte ne propose **Partager**, et les liens actifs restent listés dans les Réglages pour être copiés ou pour y mettre fin. |
 | `disableUsageConnection` | Les rapports d’utilisation propres à la personne. Aucune connexion de rapports ne peut être ajoutée ou modifiée dans les Réglages, et celle déjà enregistrée n’envoie rien, tandis que **Retirer** reste proposé. Une configuration de rapports d’entreprise dans les réglages gérés de Claude Code n’est pas cette connexion et continue d’envoyer ses rapports. |
+| `disableSecretsWithoutAsking` | **Toujours autorisée** pour les secrets gardés. Réglages → **Secrets** affiche ce choix désactivé, la carte d’un secret ne propose pas **Toujours autoriser**, et chaque secret sur Toujours autorisée demande de nouveau avant chaque utilisation. Le réglage reste enregistré et s’applique de nouveau quand la politique est levée. |
 
 Chaque ordinateur lit sa propre stratégie.
 Quand une tâche tourne sur un autre ordinateur de la personne, elle suit la plus stricte des stratégies des deux ordinateurs, si bien qu’une stratégie sur l’ordinateur où vit le second vaut aussi pour le travail qu’il envoie ailleurs.
 Les Diagnostics, la connexion de rapports d’utilisation et les cartes partagées n’envoient que depuis l’ordinateur où vit le second, donc `disableDiagnostics`, `disableUsageConnection` et `disableCardSharing` s’appliquent là.
+Secrets décide aussi de chaque utilisation sur cet ordinateur, donc `disableSecretsWithoutAsking` s’applique là.
 
 Une version d’Infinitary qui ne connaît pas une clé la liste dans les Réglages et ne désactive rien pour elle.
 
@@ -207,7 +209,7 @@ Ils s’exécutent avant les hooks propres à chaque personne, à chaque action 
 ```
 
 Chaque événement contient des groupes de hooks, et le `matcher` de chaque groupe nomme les actions qu’il couvre sur chaque modèle, comme `Bash` pour les commandes shell ou `Edit|Write` pour les modifications et les nouveaux fichiers.
-Un équipier sur Claude ou Antigravity appelle les outils propres d’Infinitary, comme ses rapports et ses cartes, sous forme de commandes shell comme `infinitary-task-axi report`, donc un hook `Bash` voit aussi ces appels ; un garde qui refuse les commandes qu’il ne connaît pas doit les laisser passer, sinon l’équipage ne peut plus faire son rapport.
+Tout équipier appelle les outils propres d’Infinitary, comme ses rapports et ses cartes, sous forme de commandes shell comme `infinitary-task-axi report`, donc un hook `Bash` voit aussi ces appels ; un garde qui refuse les commandes qu’il ne connaît pas doit les laisser passer, sinon l’équipage ne peut plus faire son rapport.
 Infinitary exécute les hooks `command` à `PreToolUse`, avant une action, et à `PostToolUse`, après elle ; Réglages indique qu’un hook de tout autre événement ou type ne s’exécute pas.
 Un hook répond comme dans Claude Code : avant une action, le code de sortie 2 ou `deny` l’arrête, et `ask` la retient jusqu’à l’accord de la personne ; après une action, le code de sortie 2 ou `block` fait échouer son résultat.
 Un hook qui ne peut pas démarrer, ou qui dépasse son `timeout` en secondes (60 s’il est absent), arrête l’action, ou fait échouer son résultat après elle.
@@ -510,6 +512,8 @@ Pour un déploiement par étapes, donnez à chaque groupe d’ordinateurs un pro
 Réglages → **Général** affiche **Défini par votre organisation**, uniquement sur un ordinateur que vous gérez, avec une ligne pour chaque clé que vous fixez et l’endroit d’où elle vient.
 Rien n’y peut être modifié dans l’app.
 Un endroit illisible, ainsi que les clés ou valeurs que cette version ne connaît pas, ont chacun leur propre ligne.
+La ligne d’un endroit illisible indique aussi pourquoi, par exemple aucune réponse en 10 secondes ou une clé dont la valeur n’a pas le bon type, et depuis quand.
+Quand un profil ou une clé du Registre déjà lu une fois ne répond pas en 10 secondes, sa dernière lecture s’applique encore jusqu’à 60 secondes, et une ligne indique depuis quand il ne répond pas et jusqu’à quand cette lecture s’applique ; ensuite, il compte comme un endroit illisible.
 
 <img class="picture-dark" src="/pictures/organization-policy-dark.webp" alt="Réglages, Général, avec Défini par votre organisation entre Réinitialiser Infinitary et Partage : Navigateurs des tâches et Connexions depuis d’autres appareils affichent tous deux Désactivé, depuis le profil de configuration." width="984" height="492" />
 <img class="picture-light" src="/pictures/organization-policy-light.webp" alt="Réglages, Général, avec Défini par votre organisation entre Réinitialiser Infinitary et Partage : Navigateurs des tâches et Connexions depuis d’autres appareils affichent tous deux Désactivé, depuis le profil de configuration." width="984" height="492" />

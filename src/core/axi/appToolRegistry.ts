@@ -1,4 +1,4 @@
-import { ownTaskCommand } from "./names";
+import { ownTaskCommand } from "./names.ts";
 
 /**
  * The task commands that carry the crew's app tools: six bridge 22 crewmate
@@ -87,6 +87,12 @@ export const APP_TOOL_COMMANDS = [
         does: "query the task record",
         shows: ["key"],
         showsWhenNeeded: ["field", "limit"],
+      },
+      {
+        verb: "conversation",
+        tool: "conversation",
+        does: "read the captain's conversation",
+        shows: ["since"],
       },
     ],
   },

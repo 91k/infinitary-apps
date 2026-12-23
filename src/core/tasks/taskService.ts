@@ -25,6 +25,7 @@ import type { RepetitionNotice, ToolObservation } from "@shared/toolCompletion";
 import type { BriefPart, SpawnIntent } from "../orchestrator/intentBrief";
 import { isHostRaisedShape } from "../storage/changeStore";
 import type { AppDatabase } from "../storage/db";
+import { withPresentationReads } from "../storage/presentationReads";
 import type { ProjectRecord, ProjectStore } from "../storage/projectStore";
 import type {
   ConcernedTaskEvent,
@@ -86,6 +87,7 @@ import { type TaskCardClick, taskCardClicksSince } from "./taskCardClicks";
 import { TaskDeliveries } from "./taskDeliveries";
 import { recordReference, updateTaskFields } from "./taskFieldEdits";
 import { TaskGraph, TaskGraphRefusal } from "./taskGraph";
+import { liveBlocker } from "./taskHolds";
 import { TaskPlacement } from "./taskPlacement";
 import { TaskStarts } from "./taskStarts";
 import {
@@ -431,6 +433,10 @@ export class TaskService {
     readAheadLive(this.writer, ids);
   }
 
+  presentationReads<T>(run: () => T): T {
+    return withPresentationReads(this.options.db, run);
+  }
+
   /** One synchronous projection shares task reads, never a conversation or turn's writes. */
   readProjection<T>(read: () => T, known: readonly TaskRecord[] = []): T {
     // A lean board row reads its left-out words through `get`, so serving it
@@ -450,6 +456,12 @@ export class TaskService {
       attributions: new Map(),
       originEvents: new Map(),
       stopLines: new Map(),
+      startGoes: new Map(),
+      raisedOn: new Map(),
+      lastReports: new Map(),
+      restarts: new Map(),
+      escalatedTo: new Map(),
+      escalatedFrom: new Map(),
     };
     try {
       return run();
@@ -570,6 +582,10 @@ export class TaskService {
     return this.writer.store.listByStatus("active");
   }
 
+  liveIdsOn(deviceId: string): string[] {
+    return this.writer.store.liveIdsOn(deviceId);
+  }
+
   listLive(): TaskRecord[] {
     return this.writer.store.listByStatus("open", "active");
   }
@@ -656,6 +672,10 @@ export class TaskService {
     return this.writer.store.heldByLiveWork();
   }
 
+  retentionHolds(candidates: readonly string[]) {
+    return this.writer.store.retentionHolds(candidates);
+  }
+
   /** The closed tasks on this computer whose working copy the record still counts as present. */
   closedPresentOn(deviceId: string): string[] {
     return this.writer.store.closedPresentOn(deviceId);
@@ -718,6 +738,16 @@ export class TaskService {
     return this.writer.events.listFor(id);
   }
 
+  /** The task's events of `kind` dated inside [since, until], decoding no other. */
+  eventsOfKindBetween(
+    id: string,
+    kind: TaskEvent["kind"],
+    since: number,
+    until: number,
+  ): TaskEvent[] {
+    return this.writer.events.listOfKindBetween(id, kind, since, until);
+  }
+
   /** The task's oldest event of `kind` holding an object under `key` (and text under `textKey`), decoding no other. */
   firstWithObject(
     id: string,
@@ -745,7 +775,16 @@ export class TaskService {
 
   /** Latest host-observed recovery fact; no session is opened by this read. */
   restartObservation(id: string): Pick<TaskEvent, "at" | "text"> | undefined {
-    return this.writer.events.latestRestartObservation(id);
+    const known = this.writer.projection?.restarts;
+    if (known?.has(id)) return known.get(id);
+    const event = this.writer.events.latestRestartObservation(id);
+    known?.set(id, event);
+    return event;
+  }
+
+  /** `TaskWriter.readAheadTaskFacts`: the roster's per-task reads for these tasks, a statement per kind. */
+  readAheadTaskFacts(ids: readonly string[]): void {
+    this.writer.readAheadTaskFacts(ids);
   }
 
   /** One timeline event by its id, whatever its task; undefined once it is gone. */
@@ -784,7 +823,11 @@ export class TaskService {
 
   /** When the task's crewmate last reported (INF-1244: its crew line says how long ago). */
   lastReportAt(id: string): number | undefined {
-    return this.writer.events.latestAt(id, "report");
+    const known = this.writer.projection?.lastReports;
+    if (known?.has(id)) return known.get(id);
+    const at = this.writer.events.latestAt(id, "report");
+    known?.set(id, at);
+    return at;
   }
 
   /** The newer of the task's last check-back report and its last steer carrying none of these cards. */
@@ -858,13 +901,23 @@ export class TaskService {
   servedBrief(receipt: TaskEvent): string {
     const reports = new Map<string, TaskEvent[]>();
     return expandBrief(receipt.text, receipt.data, (ref) => {
+      // The named event alone, by its id: a brief can name dozens of reports
+      // of a task whose whole history runs to megabytes, and the record
+      // reads its brief back on every read of the record.
+      const named = this.writer.events.get(ref.event);
+      if (
+        named?.taskId === ref.task &&
+        named.kind === "report" &&
+        reportHash(named.text) === ref.sha256
+      )
+        return named.text;
+      // Ids are local to one database: once a reload renumbers them, the
+      // task's report whose text hashes the same.
       let own = reports.get(ref.task);
       if (!own) {
         own = this.writer.events.listFor(ref.task).filter((event) => event.kind === "report");
         reports.set(ref.task, own);
       }
-      const named = own.find((event) => event.id === ref.event);
-      if (named && reportHash(named.text) === ref.sha256) return named.text;
       return own.find((event) => reportHash(event.text) === ref.sha256)?.text;
     });
   }
@@ -885,11 +938,6 @@ export class TaskService {
 
   listFeedEvents(limit: number): TaskEvent[] {
     return this.writer.events.listFeed(limit);
-  }
-
-  /** A blocker clears its wait only when done; a dropped one can never clear. */
-  static blockerCleared(blocker: Pick<TaskRecord, "status">): boolean {
-    return blocker.status === "done";
   }
 
   isClosed(record: Pick<TaskRecord, "status">): boolean {
@@ -941,7 +989,7 @@ export class TaskService {
    * reads open rows), so it would strand with no way out.
    */
   static blockerHoldsClose(blocker: Pick<TaskRecord, "status">): boolean {
-    return blocker.status === "open" || blocker.status === "active";
+    return liveBlocker(blocker);
   }
 
   create(input: CreateTaskInput): TaskRecord {

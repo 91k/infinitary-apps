@@ -1,7 +1,9 @@
+import { randomBytes } from "node:crypto";
 import {
   chmodSync,
   copyFileSync,
   existsSync,
+  linkSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -36,6 +38,7 @@ import {
   world,
   writeJson,
 } from "../../../tests/helpers/workTakeoverWorld";
+import { FileReach, protectedPlaces } from "../files/fileReach";
 import { HandOverEnd } from "../helper/handOverEnd";
 import { AccountVault } from "../pi/accountVault";
 import { STANDBY_DIR } from "../standby/keeper";
@@ -246,6 +249,43 @@ describe("a first mate arriving over a computer's work service", () => {
   );
 
   it(
+    "sets display key parts aside without letting the files command read them",
+    async () => {
+      // INF-15970: a start writes its key whole beside the display key and
+      // links it into place; one that ended before removing that part file
+      // left the live key under the part's name, and one that ended before
+      // linking it left a key of its own.
+      const at = await world();
+      // An X authority entry as a start writes it: any display here, one MIT-MAGIC-COOKIE-1.
+      const authority = () =>
+        Buffer.concat([
+          Buffer.from([0xff, 0xff, 0, 0, 0, 0, 0, 18]),
+          Buffer.from("MIT-MAGIC-COOKIE-1"),
+          Buffer.from([0, 16]),
+          randomBytes(16),
+        ]);
+      const live = authority();
+      writeFileSync(join(at.workDir, "display.auth.4101.part"), live, { mode: 0o600 });
+      linkSync(join(at.workDir, "display.auth.4101.part"), join(at.workDir, "display.auth"));
+      const own = authority();
+      writeFileSync(join(at.workDir, "display.auth.4187.part"), own, { mode: 0o600 });
+      await handOver(at);
+      const aside = join(at.homeData, "moved-away", MOVE, "work");
+      expect(readFileSync(join(aside, "display.auth.4101.part"))).toEqual(live);
+      expect(readFileSync(join(aside, "display.auth.4187.part"))).toEqual(own);
+      expect(readdirSync(at.workDir).filter((name) => name.endsWith(".part"))).toEqual([]);
+      const files = new FileReach({
+        home: at.root,
+        protectedPlaces: protectedPlaces({ userData: at.homeData, home: at.root }),
+        stagingDir: join(at.root, "file-reach"),
+      });
+      for (const name of ["display.auth.4101.part", "display.auth.4187.part"])
+        await expect(files.snapshot(join(aside, name))).rejects.toThrow("never copies");
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
     "sets the rest of the work folder aside, keeping what the first mate starts from",
     async () => {
       const at = await world();
@@ -276,6 +316,37 @@ describe("a first mate arriving over a computer's work service", () => {
       // A login both held: the service's folder for it went aside, never dropped.
       expect(existsSync(join(aside, "accounts", CLAUDE, "svc-claude", "kept.json"))).toBe(true);
       expect(existsSync(join(aside, "forges", "github.com", "sign-in.json"))).toBe(true);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    "keeps the running service's display key in the work folder, where the files command refuses it",
+    async () => {
+      // INF-15878: on Linux the running service's display reads this key, and
+      // its later children find that display by the key's path.
+      const at = await world();
+      // An X authority entry as the display's start writes it: any display here, one MIT-MAGIC-COOKIE-1.
+      const key = Buffer.concat([
+        Buffer.from([0xff, 0xff, 0, 0, 0, 0, 0, 18]),
+        Buffer.from("MIT-MAGIC-COOKIE-1"),
+        Buffer.from([0, 16]),
+        randomBytes(16),
+      ]);
+      writeFileSync(join(at.workDir, "display.auth"), key, { mode: 0o600 });
+      await handOver(at);
+      expect(readFileSync(join(at.workDir, "display.auth"))).toEqual(key);
+      expect(readdirSync(join(at.homeData, "moved-away", MOVE, "work"))).not.toContain(
+        "display.auth",
+      );
+      const files = new FileReach({
+        home: at.root,
+        protectedPlaces: protectedPlaces({ userData: at.homeData, home: at.root }),
+        stagingDir: join(at.root, "file-reach"),
+      });
+      await expect(files.snapshot(join(at.workDir, "display.auth"))).rejects.toThrow(
+        "never copies",
+      );
     },
     TIMEOUT_MS,
   );

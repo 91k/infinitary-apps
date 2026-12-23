@@ -236,3 +236,50 @@ describe("a call whose event names no tool", () => {
     expect(work).toEqual([{ id: "b", request: "Merge it." }]);
   });
 });
+
+/**
+ * INF-15545, part voice-picks-buttons: the voice answers the card in front
+ * with the same press tool, says the button as it presses, asks when unsure
+ * which one, and leaves a button held for the captain's click to them.
+ */
+describe("answering the card in front", () => {
+  it("carries what an act on the card names, and nothing it left out", () => {
+    toolCalled(MOVING_CALL_SETUP, events(), {
+      id: "c",
+      name: "press",
+      args: { move: "card.press", button: "ship", version: "offer-1/life-1" },
+    });
+    toolCalled(MOVING_CALL_SETUP, events(), {
+      id: "d",
+      name: "press",
+      args: { move: "card.pick", question: "day", value: "" },
+    });
+    expect(pressed).toEqual([
+      { id: "c", move: "card.press", button: "ship", version: "offer-1/life-1" },
+      { id: "d", move: "card.pick", question: "day", value: "" },
+    ]);
+  });
+
+  it("tells the voice to answer by press, say the button of a press that runs, ask when unsure and leave click-only buttons to the click", () => {
+    const instructions = MOVING_CALL_SETUP.instructions;
+    expect(instructions).toContain(
+      "to answer the card in front of the captain, call press, never work",
+    );
+    expect(instructions).toContain(
+      'Say the button\'s words as a press runs, such as "Pressing Ship it.", for a button pressed at once or confirmed.',
+    );
+    expect(instructions).toContain(
+      "When you are unsure which button, option or question the captain means, ask before you press or pick.",
+    );
+    expect(instructions).toContain(
+      "When the captain asks for it, call press with card.press at once, before you say anything about it",
+    );
+    expect(instructions).toContain(
+      'A button marked "stays the captain\'s click" is never pressed by voice',
+    );
+    const press = MOVING_CALL_SETUP.tools.find((tool) => tool.name === "press");
+    expect(press?.parameters.move?.options).toEqual(
+      expect.arrayContaining(["card.pick", "card.type", "card.press", "card.reply"]),
+    );
+  });
+});

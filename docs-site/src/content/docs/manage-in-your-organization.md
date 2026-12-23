@@ -18,10 +18,12 @@ Each setting is a switch: `true` turns its part off, and `false`, or leaving it 
 | `disableDiagnostics` | Diagnostics. Infinitary keeps and sends no Diagnostics from the managed computer or the phones paired with it, and forgets its install ID and the events waiting to be sent. |
 | `disableCardSharing` | Sharing cards as links. No card offers **Share**, and open links stay listed in Settings to copy or end. |
 | `disableUsageConnection` | The person's own usage reporting. No reporting connection can be added or edited in Settings, and one already saved sends nothing, while **Remove** is still offered. A company reporting setup in Claude Code's managed settings is not this connection and keeps reporting. |
+| `disableSecretsWithoutAsking` | **Always allowed** for kept secrets. Settings → **Secrets** shows the choice off, a secret's card offers no **Always allow**, and every secret set to Always allowed asks before each use again. The setting stays saved, and applies again when the policy is lifted. |
 
 Each computer reads its own policy.
 When a task runs on another of the person's computers, it follows the strictest of the two computers' policies, so a policy on the computer where the first mate lives also holds for work it sends elsewhere.
 Diagnostics, the usage reporting connection and shared cards send only from the computer where the first mate lives, so `disableDiagnostics`, `disableUsageConnection` and `disableCardSharing` apply there.
+Secrets decides every use on that computer too, so `disableSecretsWithoutAsking` applies there.
 
 A version of Infinitary that does not know a key lists it in Settings and turns nothing off for it.
 
@@ -134,7 +136,7 @@ They run before each person's own hooks, at every action they cover, on every mo
 ```
 
 Each event holds groups of hooks, and each group's `matcher` names the actions it covers on every model, such as `Bash` for shell commands or `Edit|Write` for edits and new files.
-A Claude or Antigravity crewmate calls Infinitary's own tools, such as its reports and cards, as shell commands like `infinitary-task-axi report`, so a `Bash` hook sees those calls too; a guard that refuses commands it does not know must let them through, or the crew cannot report.
+Every crewmate calls Infinitary's own tools, such as its reports and cards, as shell commands like `infinitary-task-axi report`, so a `Bash` hook sees those calls too; a guard that refuses commands it does not know must let them through, or the crew cannot report.
 Infinitary runs `command` hooks at `PreToolUse`, before an action, and at `PostToolUse`, after it; Settings lists a hook of any other event or type as not run.
 A hook answers as it does in Claude Code: before an action, exit code 2 or `deny` stops it, and `ask` holds it for the person's yes; after an action, exit code 2 or `block` fails its result.
 A hook that cannot start, or runs past its `timeout` in seconds (60 when left out), stops the action, or fails its result after it.
@@ -437,6 +439,8 @@ To roll out in stages, give each group of computers a profile or file that names
 Settings → **General** shows **Set by your organization**, only on a computer you manage, with one row for each key you set and the place it comes from.
 Nothing there can be changed in the app.
 A place that cannot be read, and keys or values this version does not know, each get a row of their own.
+The row of a place that cannot be read also says why, such as no answer within 10 seconds or a key whose value has the wrong type, and since when.
+When a profile or registry key gives no answer within 10 seconds after it was read once, its last reading still applies for up to 60 seconds, and a row says since when it has not answered and until when that reading applies; after that it counts as a place that cannot be read.
 
 <img class="picture-dark" src="/pictures/organization-policy-dark.webp" alt="Settings, General, with Set by your organization between Reset Infinitary and Sharing: Task browsers and Connections from other devices both read Off, from the configuration profile." width="984" height="492" />
 <img class="picture-light" src="/pictures/organization-policy-light.webp" alt="Settings, General, with Set by your organization between Reset Infinitary and Sharing: Task browsers and Connections from other devices both read Off, from the configuration profile." width="984" height="492" />

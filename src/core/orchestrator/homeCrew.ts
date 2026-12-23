@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { isCustomApiProvider } from "@shared/customApi";
 import type { FmEvent } from "@shared/events";
+import { saidLine } from "@shared/i18n/said";
 import { catalogEntry } from "@shared/providers";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import { isFolderRepair } from "@shared/routingPolicy";
@@ -20,6 +21,7 @@ import type { HomeDevices } from "../devices/homeDevices";
 import type { CoreEventSink } from "../events";
 import { type FeedbackHost, taskFeedback } from "../feedback/feedbackCommand";
 import type { startHomeFiles } from "../files/homeFiles";
+import { projectCommitAs } from "../forge/commitAs";
 import type { HomeForges } from "../forge/homeForges";
 import type { HostCapabilities } from "../host";
 import type { HomeIntegrations } from "../integrations/homeIntegrations";
@@ -77,7 +79,9 @@ import type { ChangeDelivery } from "./changeDelivery";
 import { CrewSupervisor } from "./crewSupervisor";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import type { GithubGatewayService } from "./githubGateway";
+import { unreadableDirectionLine } from "./mergeDirections";
 import { runBatchFacts } from "./ownBatches";
+import { PurgedFolderHolds, removeLeftPurgedFolders } from "./purgedFolders";
 import { ReaderWebService } from "./readerWeb";
 import { reviewerChooser } from "./reviewerChoice";
 import type { Ticker } from "./ticker";
@@ -153,6 +157,7 @@ export function startHomeCrew({
   feedback,
   leftBehind,
   loadLine,
+  loadScheduler,
   files,
   availableModels,
   quota,
@@ -201,11 +206,11 @@ export function startHomeCrew({
   auth: Pick<PiAuthService, "accountless">;
   /** Every computer's account selector (`HomeRouting.selectors`). */
   selectors: HomeRouting["selectors"];
-  recordReader: Pick<RecordReader, "tasks">;
+  recordReader: Pick<RecordReader, "tasks" | "windowUsage">;
   noteCutOff: HomeQuota["noteCutOff"];
   costLimitStore: CostLimitStore;
   recordUsage: HomeUsage["recordUsage"];
-  usageStore: Pick<UsageStore, "latestForTask" | "cacheReadings">;
+  usageStore: Pick<UsageStore, "latestForTask" | "cacheReadings" | "windowUsage">;
   paths: AppPaths;
   ticker: Pick<Ticker, "now">;
   credentialHealth: Pick<CredentialHealthService, "tick">;
@@ -235,6 +240,7 @@ export function startHomeCrew({
   feedback?: FeedbackHost;
   leftBehind: ReturnType<LeftoverPrograms["leftBehind"]>;
   loadLine: HomeDevices["loadLine"];
+  loadScheduler: HomeDevices["scheduler"];
   files: ReturnType<typeof startHomeFiles>;
   availableModels: HomeRouting["availableModels"];
   quota: QuotaService;
@@ -287,20 +293,29 @@ export function startHomeCrew({
     home: () => vault.list(),
     there: (deviceId) => homeDevices.signIns.lastSaid(deviceId)?.accounts,
   });
+  const purgedFolders = new PurgedFolderHolds(settings);
   const supervisor: CrewSupervisor = new CrewSupervisor({
     captainPlaces,
     captainTimeZone: (at) => timeZoneFact(at),
     fileRules: (repoId) => later.fileRules(repoId),
     ...(later.projectRunbooks ? { projectRunbooks: later.projectRunbooks } : {}),
     ...(later.projectPanels ? { projectPanels: later.projectPanels } : {}),
+    forgeAccountOf: (host, user) => {
+      const key = forgeSignIns.keyOfUser(host, user);
+      const login = forgeSignIns.loginOfUser(host, user);
+      return { ...(key ? { key } : {}), ...(login ? { login } : {}) };
+    },
     commitName: (cwd, taskId) => {
       const task = tasks.get(taskId);
       const facts = task?.shape?.in_place;
       if (isFolderRepair(facts) && facts.started_in === cwd) return resolveCommitName(cwd);
       // At first open the record holds no branch name yet; the task id finds the marked branch.
       const branch = task?.branch;
-      return sessionCommitName(cwd, branch ? { branch } : { taskId }, (host) =>
-        forgeSignIns.commitIdentity(host),
+      const project = task?.repoId ? repos.get(task.repoId) : undefined;
+      return sessionCommitName(
+        cwd,
+        branch ? { branch } : { taskId },
+        projectCommitAs(forgeSignIns, project),
       );
     },
     mergeDecision: {
@@ -309,9 +324,14 @@ export function startHomeCrew({
       words: (record) =>
         captainWords(
           record,
-          crewRecords.crewTranscripts.of(record, tasks.timeline(record.id), false).lines,
+          crewRecords.crewTranscripts.captainSent(record, tasks.timeline(record.id), false),
         ),
       directions: (repo) => knowledge.directions.applying(repo),
+      onUnreadable: (direction) =>
+        broadcastEvent({
+          type: "firstmate_note",
+          ...saidLine(unreadableDirectionLine(direction)),
+        }),
       // A read ahead runs at start and after every knowledge change, a purge
       // included; reading the directions opens the collection, which would
       // create its file again, so a collection with nothing held reads none.
@@ -410,6 +430,9 @@ export function startHomeCrew({
         }),
     },
     taskSelection: host.recordProcess ? (input) => recordReader.tasks(input) : undefined,
+    windowUsage: host.recordProcess
+      ? (input) => recordReader.windowUsage(input)
+      : async (input) => usageStore.windowUsage(input),
     // Whoever observes a typed cut-off records it on the account.
     noteCutOff,
     // The first mate's reading of a refusal holds the account where it
@@ -531,6 +554,7 @@ export function startHomeCrew({
     webRead: (taskId, input, signal) => readerWeb.read(taskId, input, signal),
     readerOpenIssue: (taskId, issue) => githubGateway.readerOpenIssue(taskId, issue),
     readCheckWatch: (taskId, afterTurn) => changeDelivery.checks.readWatched(taskId, afterTurn),
+    othersRunning: (taskId, own, now) => changeDelivery.checks.othersRunning(taskId, own, now),
     readComments: (taskId) => changeDelivery.comments.readTask(taskId),
     readMainChecks: (repoId) => changeDelivery.checks.readDefaultBranchChecks(repoId),
     readRunWatch: (taskId, runId) => workflowEvidence.readWatched(taskId, runId),
@@ -538,6 +562,7 @@ export function startHomeCrew({
     batchStanding: batches.standing.bind(batches),
     readRunBatch: (taskId, run) => runBatchFacts({ tasks, repos, batches, forgeFor }, taskId, run),
     killJobs: (taskId) => jobs.killForOwner(taskId),
+    purgedFolders,
     leftovers: leftoverPrograms,
     step,
     personal: homePersonal.live,
@@ -563,7 +588,12 @@ export function startHomeCrew({
             forTask: (taskId: string) => withJobStop(loadLine.forTask(taskId), jobs, taskId),
             available: (machine: string) =>
               machine === LOCAL_MACHINE_ID ||
-              (placed.keepsTaskCommands(machine) && computerLoads.supports(machine)),
+              (placed.keepsTaskCommands(machine) &&
+                computerLoads.supports(machine) &&
+                loadScheduler.grantsLoad(machine)),
+            // Read at each conversation's start (docs/heavy-runs.md, "When the scheduler is off").
+            scheduled: (machine: string) =>
+              loadScheduler.isOn(machine === LOCAL_MACHINE_ID ? null : machine),
           },
         }
       : {}),
@@ -631,6 +661,13 @@ export function startHomeCrew({
   githubGateway.presentReaderAsksWith(
     (taskId, ask) => supervisor.integrationAsks.askForge(taskId, ask),
     (taskId, askId) => supervisor.integrationAsks.waitsOnCard(taskId, askId),
+  );
+  // What a session still closing at the last quit wrote into a purged
+  // task's folder goes now (docs/task-retention.md).
+  void removeLeftPurgedFolders(
+    paths.crewmatesDir,
+    purgedFolders,
+    (taskId) => tasks.get(taskId) !== undefined,
   );
   return supervisor;
 }

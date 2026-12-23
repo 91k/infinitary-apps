@@ -3,7 +3,7 @@ import { englishOf, type Said, said } from "@shared/i18n/said";
 import { type KeptPullReview, reviewHolds, reviewWho } from "@shared/pullReview";
 import { appTool } from "../axi/appToolWords";
 import type { Forge, ForgeChange, ForgePull, ForgeReadiness } from "../forge";
-import type { TaskDelivery } from "../storage/taskRecords";
+import { type MergeAttemptSource, mergeResult } from "../storage/mergeReceipt";
 import { numberLabel, placeWords } from "./changeContext";
 import type { MergeGuard, MergeStop, PrOutcome } from "./mergeOutcome";
 import { heldPullReview } from "./pullReviews";
@@ -22,6 +22,9 @@ export function hostQueued(forge: Forge, change: ForgeChange): PrOutcome {
     text: `Cannot merge yet - ${HOST_QUEUE_WAITING_WORDS}: ${place} took ${forge.label(change)} into the branch's merge queue at ${change.headSha}. It is queued, not merged: ${place} merges it once the queue's own checks pass, or removes it.`,
     plain: HOST_QUEUE_WAITING_WORDS,
     stop: "host-queue",
+    ...(change.number !== undefined
+      ? { queued: { number: change.number, head: change.headSha } }
+      : {}),
   };
 }
 
@@ -46,7 +49,12 @@ export function closedUnmerged(forge: Forge, pull: ForgePull): PrOutcome {
 }
 
 /** The merge already made: the outcome a put-in answers when nothing is left to send. */
-export function alreadyMerged(forge: Forge, pull: ForgePull, approved?: string): PrOutcome {
+export function alreadyMerged(
+  forge: Forge,
+  pull: ForgePull,
+  approved?: string,
+  attempt?: MergeAttemptSource,
+): PrOutcome {
   const other = otherMergedFacts(
     forge.place,
     numberLabel(forge, pull.number),
@@ -57,7 +65,7 @@ export function alreadyMerged(forge: Forge, pull: ForgePull, approved?: string):
     ok: true,
     text: `${numberLabel(forge, pull.number)} is already merged ${placeWords(forge)}.${other.told}`,
     ...other.line,
-    receipt: mergedReceipt(pull),
+    receipt: mergedReceipt(pull, attempt),
   };
 }
 
@@ -88,34 +96,21 @@ export function otherMergedFacts(
   };
 }
 
-export function mergedReceipt(pull: ForgePull): NonNullable<PrOutcome["receipt"]> {
-  return {
-    head: pull.headSha,
-    ...(pull.mergedSha ? { sha: pull.mergedSha } : {}),
-    ...(pull.mergedSha && pull.mergedFrom ? { from: pull.mergedFrom } : {}),
-    already: true,
-  };
+export function mergedReceipt(
+  pull: ForgePull,
+  attempt?: MergeAttemptSource,
+): NonNullable<PrOutcome["receipt"]> {
+  return mergeResult(
+    { head: pull.headSha, sha: pull.mergedSha, from: pull.mergedFrom },
+    { ...attempt, number: pull.number },
+  );
 }
 
-/**
- * The merge facts a pull request's merge records on its task: its commit
- * when the host named it; and for a merge the app sent where the host put in
- * the version sent, that the app made it (`TaskDelivery.mergedByApp`) and the
- * start of the range it brought in. Project files count a merge with either
- * of those two as the app's, so a merge found already made on the host, or
- * one where the host put in a later push, keeps neither, even when its host
- * names the start. Every fact is always written, so a later merge never
- * keeps an earlier one's.
- */
-export function appMergeFacts(
-  receipt: PrOutcome["receipt"],
-): Pick<TaskDelivery, "mergedSha" | "landedFrom" | "mergedByApp"> {
-  const sha = receipt?.sha;
-  const own = Boolean(sha && !receipt?.already && !receipt?.newer);
+export function guardedSend(guard?: MergeGuard, sent?: string): MergeAttemptSource {
+  const handoff = guard?.handed?.();
   return {
-    mergedSha: sha,
-    landedFrom: own ? receipt?.from : undefined,
-    mergedByApp: own ? true : undefined,
+    sent,
+    queue: guard && handoff ? { head: guard.head, removed: handoff.removed } : undefined,
   };
 }
 

@@ -31,7 +31,9 @@ import {
 } from "../../../tests/helpers/crewHarnessGit";
 import { deferred } from "../../../tests/helpers/deferred";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
-import { ForgeError, ForgeMergeUnconfirmed, ForgeWriteError } from "../forge";
+import { ForgeError, ForgeWriteError, unconfirmedMerge } from "../forge";
+import { captainMergeCommits } from "../projectFiles/captainMerges";
+import { ChangeStore } from "../storage/changeStore";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
 import { createChangeDelivery } from "./changeDelivery";
@@ -170,7 +172,7 @@ describe("a kept merge whose outcome is unknown on a host naming no version (INF
   it("keeps a merge the host took read-only through a refused read and a new approval, until it reads merged", async () => {
     const h = await approved({ referenced: true });
     h.forge.mergeNamesNoVersion = true;
-    h.forge.refuse = new ForgeMergeUnconfirmed("The host took the merge", "7/merge-task-1");
+    h.forge.refuse = unconfirmedMerge("The host took the merge", "7/merge-task-1");
     h.supervisor.cardActions.act(h.card.id, "merge");
     await vi.waitFor(() => expect(h.authorization()?.attempt?.task).toBe("7/merge-task-1"));
     h.forge.refuse = undefined;
@@ -223,7 +225,7 @@ describe("a kept merge whose outcome is unknown on a host naming no version (INF
   it("keeps an unknown merge through another pull request's approval and tells the merged version against the original send's", async () => {
     const h = await approved({ referenced: true });
     h.forge.mergeNamesNoVersion = true;
-    h.forge.refuse = new ForgeMergeUnconfirmed("The host took the merge", "7/merge-task-1");
+    h.forge.refuse = unconfirmedMerge("The host took the merge", "7/merge-task-1");
     h.supervisor.cardActions.act(h.card.id, "merge");
     await vi.waitFor(() => expect(h.authorization()?.waiting?.on).toBe("outcome"));
     h.forge.refuse = undefined;
@@ -331,7 +333,7 @@ describe("a kept merge whose outcome is unknown on a host naming no version (INF
     async (_case, end, referenced) => {
       const h = await approved({ referenced });
       h.forge.mergeNamesNoVersion = true;
-      h.forge.refuse = new ForgeMergeUnconfirmed("The host took the merge", "7/merge-task-1");
+      h.forge.refuse = unconfirmedMerge("The host took the merge", "7/merge-task-1");
       h.supervisor.cardActions.act(h.card.id, "merge");
       await vi.waitFor(() => expect(h.authorization()?.waiting?.on).toBe("outcome"));
       h.forge.refuse = undefined;
@@ -405,7 +407,7 @@ describe("a kept merge whose outcome is unknown on a host naming no version (INF
     async (approval) => {
       const h = await approved();
       h.forge.mergeNamesNoVersion = true;
-      h.forge.refuse = new ForgeMergeUnconfirmed("The host took the merge", "7/merge-task-1");
+      h.forge.refuse = unconfirmedMerge("The host took the merge", "7/merge-task-1");
       h.supervisor.cardActions.act(h.card.id, "merge");
       await vi.waitFor(() => expect(h.authorization()?.waiting?.on).toBe("outcome"));
       expect(h.authorization()?.attempt?.task).toBe("7/merge-task-1");
@@ -493,7 +495,7 @@ describe("a kept merge whose outcome is unknown on a host naming no version (INF
   it("leaves a withdrawn approval's unconfirmed send once GitHub says the merge it took failed, and sends nothing", async () => {
     const reference = "7/0b9f7d3a-52c1-4e8b-9a6d-1f4c2e7b8a90";
     const h = await approved();
-    h.forge.refuse = new ForgeMergeUnconfirmed("GitHub took the merge", reference);
+    h.forge.refuse = unconfirmedMerge("GitHub took the merge", reference);
     h.supervisor.cardActions.act(h.card.id, "merge");
     await vi.waitFor(() => expect(h.authorization()?.waiting?.on).toBe("outcome"));
     h.forge.refuse = undefined;
@@ -520,7 +522,7 @@ describe("a kept merge whose outcome is unknown on a host naming no version (INF
   it("keeps a withdrawn approval's unconfirmed send once GitHub no longer keeps the merge's result, and asks about it no more", async () => {
     const reference = "7/0b9f7d3a-52c1-4e8b-9a6d-1f4c2e7b8a90";
     const h = await approved();
-    h.forge.refuse = new ForgeMergeUnconfirmed("GitHub took the merge", reference);
+    h.forge.refuse = unconfirmedMerge("GitHub took the merge", reference);
     h.supervisor.cardActions.act(h.card.id, "merge");
     await vi.waitFor(() => expect(h.authorization()?.waiting?.on).toBe("outcome"));
     h.forge.refuse = undefined;
@@ -551,7 +553,7 @@ describe("a kept merge whose outcome is unknown on a host naming no version (INF
   it("refuses the first mate's own merge on a host naming no version, while an earlier merge is unknown, and sends nothing", async () => {
     const h = await approved();
     h.forge.mergeNamesNoVersion = true;
-    h.forge.refuse = new ForgeMergeUnconfirmed("The host took the merge", "7/merge-task-1");
+    h.forge.refuse = unconfirmedMerge("The host took the merge", "7/merge-task-1");
     h.supervisor.cardActions.act(h.card.id, "merge");
     await vi.waitFor(() => expect(h.authorization()?.waiting?.on).toBe("outcome"));
     h.forge.refuse = undefined;
@@ -578,7 +580,7 @@ describe("a kept merge whose outcome is unknown on a host naming no version (INF
     async (where) => {
       const h = await approved();
       h.forge.mergeNamesNoVersion = true;
-      h.forge.refuse = new ForgeMergeUnconfirmed("The host took the merge", "7/merge-task-1");
+      h.forge.refuse = unconfirmedMerge("The host took the merge", "7/merge-task-1");
       h.supervisor.cardActions.act(h.card.id, "merge");
       await vi.waitFor(() => expect(h.authorization()?.waiting?.on).toBe("outcome"));
       h.forge.refuse = undefined;
@@ -637,7 +639,7 @@ describe("a kept merge whose outcome is unknown on a host naming no version (INF
   it("keeps a closed task's unknown merge reserved from a second task approving the same pull request under another spelling, until a read settles it", async () => {
     const h = await approved({ referenced: true });
     h.forge.mergeNamesNoVersion = true;
-    h.forge.refuse = new ForgeMergeUnconfirmed("The host took the merge", "7/merge-task-1");
+    h.forge.refuse = unconfirmedMerge("The host took the merge", "7/merge-task-1");
     h.supervisor.cardActions.act(h.card.id, "merge");
     await vi.waitFor(() => expect(h.authorization()?.waiting?.on).toBe("outcome"));
     h.forge.refuse = undefined;
@@ -713,7 +715,7 @@ describe("a kept merge whose outcome is unknown on a host naming no version (INF
     async (_, change) => {
       const h = await approved({ referenced: true });
       h.forge.mergeNamesNoVersion = true;
-      h.forge.refuse = new ForgeMergeUnconfirmed("The host took the merge", "7/merge-task-1");
+      h.forge.refuse = unconfirmedMerge("The host took the merge", "7/merge-task-1");
       h.supervisor.cardActions.act(h.card.id, "merge");
       await vi.waitFor(() => expect(h.authorization()?.waiting?.on).toBe("outcome"));
       h.forge.refuse = undefined;
@@ -762,7 +764,7 @@ describe("a kept merge whose outcome is unknown on a host naming no version (INF
       forgeFor: (repo, own) => (repo?.host?.kind === "gitlab" ? repointed : own),
     });
     h.forge.mergeNamesNoVersion = true;
-    h.forge.refuse = new ForgeMergeUnconfirmed("The host took the merge", "7/merge-task-1");
+    h.forge.refuse = unconfirmedMerge("The host took the merge", "7/merge-task-1");
     h.supervisor.cardActions.act(h.card.id, "merge");
     await vi.waitFor(() => expect(h.authorization()?.waiting?.on).toBe("outcome"));
     h.forge.refuse = undefined;
@@ -800,7 +802,7 @@ describe("a kept merge whose outcome is unknown on a host naming no version (INF
   it("keeps a closed task's unknown merge reserved through a read with no state Bitbucket names", async () => {
     const h = await approved({ referenced: true });
     h.forge.mergeNamesNoVersion = true;
-    h.forge.refuse = new ForgeMergeUnconfirmed("The host took the merge", "7/merge-task-1");
+    h.forge.refuse = unconfirmedMerge("The host took the merge", "7/merge-task-1");
     h.supervisor.cardActions.act(h.card.id, "merge");
     await vi.waitFor(() => expect(h.authorization()?.waiting?.on).toBe("outcome"));
     h.forge.refuse = undefined;
@@ -888,7 +890,7 @@ describe("a kept merge whose outcome is unknown on a host naming no version (INF
       forgeFor: (repo, own) => (repo?.origin?.includes("/o/other") ? other : own),
     });
     h.forge.mergeNamesNoVersion = true;
-    h.forge.refuse = new ForgeMergeUnconfirmed("The host took the merge", "7/merge-task-1");
+    h.forge.refuse = unconfirmedMerge("The host took the merge", "7/merge-task-1");
     h.supervisor.cardActions.act(h.card.id, "merge");
     await vi.waitFor(() => expect(h.authorization()?.waiting?.on).toBe("outcome"));
     h.forge.refuse = undefined;
@@ -1068,3 +1070,204 @@ it.each([false, true])(
     await supervisor.disposeAll();
   },
 );
+
+// Intent: INF-15296, filed from INF-15113: the read-backs "label such a
+// merge already, the same as one someone made on the host, so its
+// .infinitary change waits for Apply although the app sent it". A merge the
+// app sent whose answer never came counts as the captain's for project files
+// when a later read finds it merged at the version the app sent; a read that
+// finds a later push merged, or a pull request found merged with nothing
+// sent, waits for Apply. Bounded check: every way that read comes - in the
+// same merge at once or on its next try, or on the kept approval's next run
+// after it waited on the outcome - for the task's own and a numbered pull
+// request, at both versions the read can find, through the real merge, kept
+// approval, change record and captainMergeCommits; the pull request merged
+// on the host before the click is the case with nothing sent.
+describe("a merge whose answer never came, read back merged (INF-15296)", () => {
+  const LATER = "laterpush004";
+  const routes = [
+    "read in the same merge",
+    "read on the merge's next try",
+    "read on the next run",
+    "nothing sent",
+  ] as const;
+  const kinds = ["the task's own pull request", "a numbered pull request"] as const;
+  const versions = ["the version sent", "a later push"] as const;
+  const cases = routes.flatMap((route) =>
+    kinds.flatMap((kind) => versions.map((found) => ({ route, kind, found }))),
+  );
+
+  it("covers every route, pull request and version read", () => {
+    expect(cases).toHaveLength(16);
+  });
+
+  it.each(cases)(
+    "$route, $kind, found merged at $found: counts only when the app sent that version",
+    async ({ route, kind, found }) => {
+      const expected =
+        route !== "nothing sent" && found === "the version sent" ? "counts" : "waits";
+      const h = await approved({ referenced: kind === "a numbered pull request" });
+      const head = found === "the version sent" ? APPROVED : LATER;
+      // The host took the merge and the answer never reached the app.
+      const lost = new ForgeError("transient", "The answer never came");
+      if (route === "read in the same merge") {
+        const putIn = h.forge.putIn.bind(h.forge);
+        h.forge.putIn = async (...args) => {
+          await putIn(...args);
+          h.forge.headSha = head;
+          throw lost;
+        };
+      } else if (route === "read on the merge's next try") {
+        h.forge.refuse = lost;
+        const read = h.forge.pull.bind(h.forge);
+        let first = true;
+        h.forge.pull = async (number) => {
+          if (h.forge.sends === 0 || !first) return read(number);
+          first = false;
+          const open = await read(number);
+          // The host finishes the merge it took after this first read.
+          h.forge.refuse = undefined;
+          h.forge.headSha = head;
+          h.forge.merged = true;
+          return open;
+        };
+      } else if (route === "read on the next run") {
+        // A host whose merge names no version: an open read settles nothing.
+        h.forge.mergeNamesNoVersion = true;
+        h.forge.refuse = lost;
+      } else {
+        h.forge.headSha = head;
+        h.forge.merged = true;
+      }
+      // The merge ends its approval, or the approval waits: a send's on its
+      // outcome, read again on its next run.
+      const settled = () =>
+        expect(
+          h.authorization()?.status !== "standing" || h.authorization()?.waiting !== undefined,
+        ).toBe(true);
+      h.supervisor.cardActions.act(h.card.id, "merge");
+      await vi.waitFor(settled);
+      if (route !== "nothing sent" && h.authorization()?.waiting?.on === "outcome") {
+        h.forge.refuse = undefined;
+        h.forge.headSha = head;
+        h.forge.merged = true;
+        h.crewmate.finishPrompt();
+        await tick();
+        await h.supervisor.settling.kept.runMergeAuthorization(h.taskId);
+      }
+      await vi.waitFor(() => {
+        if (route !== "nothing sent") expect(h.authorization()?.waiting?.on).not.toBe("outcome");
+        settled();
+        expect(h.supervisor.settling.locks.holder(h.taskId)).toBeUndefined();
+      });
+
+      const repoId = h.tasks.get(h.taskId)?.repoId ?? "";
+      const changes = new ChangeStore(h.db).list().filter((one) => one.taskId === h.taskId);
+      const counted = captainMergeCommits(changes, repoId);
+      expect({
+        sends: h.forge.sends,
+        result:
+          JSON.stringify(counted) === JSON.stringify([{ sha: `squash-${APPROVED}` }])
+            ? "counts"
+            : counted.length
+              ? JSON.stringify(counted)
+              : "waits",
+      }).toEqual({ sends: route === "nothing sent" ? 0 : 1, result: expected });
+      await h.supervisor.disposeAll();
+    },
+  );
+});
+
+// Intent: INF-15371, filed from INF-15296: a pull request "the host's merge
+// queue merged after the app handed it over" was read as found already made,
+// "so the change's .infinitary edit waits for Apply although the app sent the
+// merge". A merge the app handed to the host's own merge queue under a kept
+// approval counts as the captain's for project files when the queue merges it
+// at the version handed over; one merged at a later push, or merged after the
+// app read that the host removed it from the queue, waits for Apply.
+// Bounded check: every state the queue's merge is read in - before the next
+// run reads the checks, or between its read of the queue and of the pull
+// request - for the task's own and a numbered pull request, at each of those
+// three versions, through the real merge, kept approval, change record and
+// captainMergeCommits. A merge of a later push is read on a host whose merge
+// names no version, the one kind whose queue can put one in.
+describe("a merge the host's merge queue made after the app handed it over (INF-15371)", () => {
+  const LATER = "laterpush004";
+  const timings = ["before the run reads its checks", "as the run reads the queue"] as const;
+  const kinds = ["the task's own pull request", "a numbered pull request"] as const;
+  const versions = [
+    "the version handed over",
+    "a later push",
+    "the version handed over, after its removal was read",
+  ] as const;
+  const cases = timings.flatMap((timing) =>
+    kinds.flatMap((kind) => versions.map((found) => ({ timing, kind, found }))),
+  );
+
+  it("covers every timing, pull request and version read", () => {
+    expect(cases).toHaveLength(12);
+  });
+
+  it.each(cases)(
+    "$kind merged $timing at $found: counts only at the version handed over",
+    async ({ timing, kind, found }) => {
+      const expected = found === "the version handed over" ? "counts" : "waits";
+      const h = await approved({ referenced: kind === "a numbered pull request" });
+      const idle = async () => {
+        h.crewmate.finishPrompt();
+        await tick();
+      };
+      h.forge.hostQueue = true;
+      // Only a host whose merge names no version can put in a push made after
+      // the version its queue took: GitHub takes a pushed pull request out.
+      if (found === "a later push") h.forge.mergeNamesNoVersion = true;
+      h.supervisor.cardActions.act(h.card.id, "merge");
+      await vi.waitFor(() =>
+        expect(h.authorization()).toMatchObject({
+          waiting: { on: "host-queue", head: APPROVED },
+          handed: { head: APPROVED },
+        }),
+      );
+      await idle();
+      if (found === "the version handed over, after its removal was read") {
+        h.forge.inQueue = false;
+        await h.supervisor.settling.kept.runMergeAuthorization(h.taskId);
+        await vi.waitFor(() => expect(h.authorization()?.waiting?.on).toBe("host-removed"));
+        await idle();
+      }
+      // The queue merges, or for a removed version a person merges it by hand.
+      const merge = () => {
+        if (found === "a later push") h.forge.headSha = LATER;
+        h.forge.queueMerges();
+      };
+      if (timing === "before the run reads its checks") merge();
+      else {
+        const read = h.forge.inHostQueue.bind(h.forge);
+        h.forge.inHostQueue = async () => {
+          await read();
+          merge();
+          return false;
+        };
+      }
+      await h.supervisor.settling.kept.runMergeAuthorization(h.taskId);
+      await vi.waitFor(() => {
+        expect(h.authorization()?.status).not.toBe("standing");
+        expect(h.supervisor.settling.locks.holder(h.taskId)).toBeUndefined();
+      });
+
+      const repoId = h.tasks.get(h.taskId)?.repoId ?? "";
+      const changes = new ChangeStore(h.db).list().filter((one) => one.taskId === h.taskId);
+      const counted = captainMergeCommits(changes, repoId);
+      expect({
+        sends: h.forge.sends,
+        result:
+          JSON.stringify(counted) === JSON.stringify([{ sha: `squash-${APPROVED}` }])
+            ? "counts"
+            : counted.length
+              ? JSON.stringify(counted)
+              : "waits",
+      }).toEqual({ sends: 1, result: expected });
+      await h.supervisor.disposeAll();
+    },
+  );
+});

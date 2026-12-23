@@ -3,7 +3,7 @@ source:
   start:
     "996347c04e756ac3"
   "#what-you-can-turn-off":
-    "4bb3c12c24754c83"
+    "8ee3f598bb8cade7"
   "#allow-only-some-kinds-of-remote-connection":
     "b459c032b5882e9b"
   "#ask-the-person-before-another-device-drives-a-computer":
@@ -13,7 +13,7 @@ source:
   "#the-reviewers-rules":
     "e5a1fb566fedc593"
   "#run-your-organizations-hooks":
-    "3a26bddb3fab420b"
+    "74aa58461781c436"
   "#allow-only-some-mcp-servers":
     "43eda37d3572713d"
   "#the-addresses-of-infinitarys-own-mcp-connections":
@@ -47,7 +47,7 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "df6635a9fe5bc014"
+    "bcfe0124791f5e50"
   "#what-the-keys-leave-out":
     "cd605f70e0780c4b"
   "#send-usage-errors-and-an-audit-log-to-your-collector":
@@ -91,10 +91,12 @@ description: 給管理員看的。透過 Mac 設定描述檔、Windows 群組原
 | `disableDiagnostics` | 診斷。Infinitary 不會保留或傳送來自受管理的電腦或與它配對的手機的診斷，並會忘記它的安裝 ID 和等待傳送的事件。 |
 | `disableCardSharing` | 以連結分享卡片。沒有卡片會提供 **分享**，開啟中的連結仍列在設定中，可以複製或結束。 |
 | `disableUsageConnection` | 個人自己的用量回報。無法在設定中新增或編輯回報連線，已儲存的連線不再傳送任何內容，但仍提供 **移除**。Claude Code 受管理設定中的公司回報設定不屬於這種連線，會繼續回報。 |
+| `disableSecretsWithoutAsking` | 保存機密的 **一律允許**。設定 → **機密** 中這個選項顯示為關閉，機密的卡片不提供 **一律允許**，每項設為一律允許的機密在每次使用前都會再次詢問。這項設定仍會保存，政策解除後會再次生效。 |
 
 每台電腦讀取自己的原則。
 任務在這個人的另一台電腦上執行時，會遵循兩台電腦的原則中較嚴格的那一個，所以大副所在電腦上的原則，對它送到別處的工作同樣有效。
 診斷、用量回報連線和分享的卡片只從大副所在的電腦傳送，所以 `disableDiagnostics`、`disableUsageConnection` 和 `disableCardSharing` 在那台電腦上生效。
+機密也在那台電腦上決定每一次使用，所以 `disableSecretsWithoutAsking` 在那台電腦上生效。
 
 不認識某個鍵的 Infinitary 版本會在設定中列出它，但不會因它關閉任何東西。
 
@@ -207,7 +209,7 @@ Hook 是一條指令，會在船員的每項操作執行之前或之後檢查這
 ```
 
 每個事件包含若干 Hook 群組，每個群組的 `matcher` 指出它在每個模型上涵蓋的操作，例如 `Bash` 代表 shell 指令，`Edit|Write` 代表編輯和新檔案。
-在 Claude 或 Antigravity 上工作的船員會以 shell 指令（例如 `infinitary-task-axi report`）呼叫 Infinitary 自己的工具，像是回報和卡片，所以 `Bash` Hook 也會看到這些呼叫；拒絕陌生指令的防護必須放行它們，否則船員無法回報。
+每位船員都會以 shell 指令（例如 `infinitary-task-axi report`）呼叫 Infinitary 自己的工具，像是回報和卡片，所以 `Bash` Hook 也會看到這些呼叫；拒絕陌生指令的防護必須放行它們，否則船員無法回報。
 Infinitary 在操作之前的 `PreToolUse` 和操作之後的 `PostToolUse` 執行 `command` Hook；其他事件或類型的 Hook，設定會列為不執行。
 Hook 的回答方式和 Claude Code 中相同：在操作之前，結束代碼 2 或 `deny` 會停止操作，`ask` 會讓它等待這個人的許可；在操作之後，結束代碼 2 或 `block` 會把它的結果判為失敗。
 無法啟動的 Hook，或執行時間超過其 `timeout` 秒數（省略時為 60）的 Hook，會停止這項操作，或在操作之後把它的結果判為失敗。
@@ -510,6 +512,8 @@ printf '{"policy":"%s","signature":"%s"}' "$(base64 < policy.json | tr -d '\n')"
 只有在你管理的電腦上，設定 → **一般** 才會顯示 **由你的組織設定**，你設定的每個鍵各佔一列，並標出它來自哪個位置。
 這裡的任何內容都無法在 App 中更改。
 無法讀取的位置，以及這個版本不認識的鍵或值，都會各自佔一列。
+無法讀取的位置所在的列還會說明原因，例如 10 秒內沒有回應，或某個鍵的值類型不對，以及從何時開始。
+已讀取過一次的描述檔或登錄機碼若在 10 秒內沒有回應，它上次讀取的內容最多還會適用 60 秒，並有一列說明從何時起沒有回應、該內容適用到何時；之後它算作無法讀取的位置。
 
 <img class="picture-dark" src="/pictures/organization-policy-dark.webp" alt="設定的「一般」，「由你的組織設定」位於「重設 Infinitary」和「分享」之間：「任務瀏覽器」和「來自其他裝置的連線」都顯示「關閉」，來自設定描述檔。" width="984" height="492" />
 <img class="picture-light" src="/pictures/organization-policy-light.webp" alt="設定的「一般」，「由你的組織設定」位於「重設 Infinitary」和「分享」之間：「任務瀏覽器」和「來自其他裝置的連線」都顯示「關閉」，來自設定描述檔。" width="984" height="492" />

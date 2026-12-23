@@ -496,7 +496,7 @@ describe("hooks a changed screen file draws (INF-625)", () => {
     expect(reasons.has(fixture.unchosen)).toBe(false);
   });
 
-  it("reads only screen files, not a unit test beside them or a module outside the renderer", () => {
+  it("reads only screen files, not a unit test beside them or a module outside the screen folders", () => {
     const files = new Map([
       ["src/renderer/src/cards/stageSlots.test.ts", 'const x = "[data-stage-entry]";'],
       ["src/core/tasks/record.ts", 'const y = "data-stage-entry";'],
@@ -587,6 +587,65 @@ it("INF-658: a JSX hook-value edit does not select a sibling screen region", () 
   expect(hooks?.has("data-prompt-dock")).toBe(true);
   expect(hooks?.has("data-character-frame")).toBe(false);
   expect(hooks?.has("data-stage-entry")).toBe(false);
+});
+
+// INF-16956: the board tile wait-dot fix edited only src/panels/now/cards/board.tsx,
+// and its request listed no journey, though four read the data-board-wait it
+// draws. The fixture keeps board.tsx on both sides, the change's real diff, the
+// hook lines of those four journeys and of now-panel, which reads none of the
+// board's hooks, and the hook lines of the panel's own unit test.
+describe("hooks an app panel's edited region draws (INF-16956)", () => {
+  const fixture = JSON.parse(
+    readFileSync(
+      new URL("./fixtures/affected-journeys/panel-board-wait.json", import.meta.url),
+      "utf8",
+    ),
+  ) as {
+    file: string;
+    before: string;
+    after: string;
+    sourceDiff: string;
+    journeys: Record<string, string>;
+    missed: string[];
+    unchosen: string;
+    unitTest: Record<string, string>;
+  };
+  const chosen = select({
+    changed: [fixture.file],
+    sourceDiff: fixture.sourceDiff,
+    specs: Object.keys(fixture.journeys),
+    read: (file) => (file === fixture.file ? fixture.after : fixture.journeys[file]),
+    readBefore: (file) => (file === fixture.file ? fixture.before : undefined),
+  });
+
+  it("requests each journey reading a hook the edited board region draws, and not now-panel", () => {
+    const request = requested(chosen);
+    expect([...request.keys()].sort()).toEqual([
+      "tests/e2e/task-board-moves.spec.ts",
+      "tests/e2e/task-queue-wait.spec.ts",
+      "tests/e2e/task-wait-reason.spec.ts",
+      "tests/e2e/waiting-crewmate.spec.ts",
+    ]);
+    for (const journey of fixture.missed)
+      expect(request.get(journey), journey).toEqual([
+        expect.stringMatching(
+          /^reads data-board-[a-z-]+, which src\/panels\/now\/cards\/board\.tsx draws$/,
+        ),
+      ]);
+    expect(chosen.has(fixture.unchosen)).toBe(false);
+  });
+
+  it("draws the wait's hook from the edited region, and nothing from the panel's unit test", () => {
+    const [test, text] = Object.entries(fixture.unitTest)[0] ?? ["", ""];
+    const owned = ownedHooks(
+      [fixture.file, test],
+      (file) => (file === fixture.file ? fixture.after : text),
+      (file) => (file === fixture.file ? fixture.before : text),
+      fixture.sourceDiff,
+    );
+    expect([...owned.keys()]).toEqual([fixture.file]);
+    expect(owned.get(fixture.file)?.has("data-board-wait")).toBe(true);
+  });
 });
 
 describe("journeys a change declares (INF-631)", () => {
@@ -1208,6 +1267,22 @@ describe("complete journey selection", () => {
       ]);
   });
 
+  // The supervisor split keeps its host-card journey coverage, including the batch-only case.
+  it("keeps the supervisor's host-card journeys for edits to the placed session owner alone", () => {
+    const changed = ["src/core/orchestrator/crewSessionPlacement.ts"];
+    const reached = select({ changed, sourceDiff: "", specs: actualSpecs, read: actualRead });
+    const branch = requested(reached);
+    expect([...branch.keys()]).toEqual(
+      expect.arrayContaining([
+        "tests/e2e/secret-ask.spec.ts",
+        "tests/e2e/secret-bring.spec.ts",
+        "tests/e2e/devices-work-setup.spec.ts",
+      ]),
+    );
+    expect(reached.has("tests/e2e/card-leave.spec.ts")).toBe(true);
+    expect(branch.has("tests/e2e/card-leave.spec.ts")).toBe(false);
+  });
+
   // The weekly audit of Nov 30 to Dec 7 (INF-10224, the captain's choice "Five
   // journey request rows for flows no import reaches"): each journey broke in
   // the swept batch on the file named here, and no request had run it.
@@ -1271,6 +1346,22 @@ describe("complete journey selection", () => {
     ["INF-10092", "src/shared/i18n/start.ts", "knowledge-directions.spec.ts"],
     ["INF-10092", "src/shared/i18n/load.ts", "knowledge-directions.spec.ts"],
   ])("requests the Dec 14 audit's late journey for %s when %s changes", (_fault, file, spec) => {
+    const chosen = requested(
+      select({ changed: [file], sourceDiff: "", specs: actualSpecs, read: actualRead }),
+    );
+    expect(chosen.get(`tests/e2e/${spec}`)).toContain(
+      `targeted fallback a request runs for ${file}`,
+    );
+  });
+
+  // The Dec 21 audit (INF-16338, "1. Repo rule: six rows for faults the selectors miss").
+  it.each([
+    ["INF-14355", "src/core/orchestrator/intake.ts", "outside-work-items.spec.ts"],
+    ["INF-14939", "src/shared/preferences.ts", "crew-camera-keys.spec.ts"],
+    ["INF-14939", "src/shared/preferences.ts", "crew-camera-cursor.spec.ts"],
+    ["INF-15543", "src/shared/plugins/frameCopyScript.ts", "terminal-step.spec.ts"],
+    ["INF-15543", "src/shared/plugins/framePressScript.ts", "terminal-step.spec.ts"],
+  ])("requests the Dec 21 audit's late journey for %s when %s changes", (_fault, file, spec) => {
     const chosen = requested(
       select({ changed: [file], sourceDiff: "", specs: actualSpecs, read: actualRead }),
     );

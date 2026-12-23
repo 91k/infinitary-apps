@@ -1,3 +1,4 @@
+import { formatDateTime } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import {
   type ManagedPolicy,
@@ -117,6 +118,48 @@ describe("the rows Set by your organization for list keys", () => {
         `${m.settingsPolicyUnreadable()}${m.settingsPolicyUnreadableDescription()}${DROP_IN}`,
       ],
     ]);
+  });
+
+  // INF-15837's approved plan, part policy-read-reason (#2124): the row
+  // says why its computer could not read the source and since when.
+  it.each([
+    ["no answer", { problem: "no-answer" }, m.settingsPolicyUnreadableNoAnswer()],
+    ["a refusal", { problem: "refused" }, m.settingsPolicyUnreadableRefused()],
+    ["text that is not policy", { problem: "not-policy" }, m.settingsPolicyUnreadableNotPolicy()],
+    [
+      "a key at fault",
+      { problem: "not-policy", problemKey: "blockedSites" },
+      m.settingsPolicyUnreadableNotPolicyKey({ key: "blockedSites" }),
+    ],
+  ] as const)("says an unreadable source got %s, and since when", (_, why, words) => {
+    const since = "2026-12-19T22:00:20.080Z";
+    const markup = render([
+      source(DROP_IN, {}, { state: "unreadable", ...why, unreadableSince: since }),
+    ]);
+    expect(rows(markup).at(-1)).toEqual([
+      "policy-unreadable",
+      `${m.settingsPolicyUnreadable()}${words} ${m.settingsPolicyUnreadableSince({ when: formatDateTime(Date.parse(since)) })} ${m.settingsPolicyUnreadableDescription()}${DROP_IN}`,
+    ]);
+  });
+
+  // INF-15837's approved plan, part policy-read-hold (#2124): while a
+  // source's reads get no answer and its last reading still applies, its
+  // row says so, since when, and until when.
+  it("says a silent source's last reading applies, since when and until when", () => {
+    const since = "2026-12-19T22:00:20.080Z";
+    const until = "2026-12-19T22:01:20.080Z";
+    const markup = render([
+      source(
+        DROP_IN,
+        { disableBrowser: true },
+        { kind: "mac-profile", notAnsweringSince: since, heldUntil: until },
+      ),
+    ]);
+    expect(rows(markup).at(-1)).toEqual([
+      "policy-held",
+      `${m.settingsPolicyHeld()}${m.settingsPolicyUnreadableNoAnswer()} ${m.settingsPolicyHeldSince({ when: formatDateTime(Date.parse(since)) })} ${m.settingsPolicyHeldDescription({ when: formatDateTime(Date.parse(until)) })}${DROP_IN}`,
+    ]);
+    expect(rows(markup).map(([id]) => id)).not.toContain("policy-unreadable");
   });
 
   it("names the source of a list item the key does not know", () => {

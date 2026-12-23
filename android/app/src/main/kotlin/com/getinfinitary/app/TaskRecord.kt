@@ -103,7 +103,6 @@ import com.getinfinitary.kit.PhoneLimits
 import com.getinfinitary.kit.PhoneMessages
 import com.getinfinitary.kit.readResult
 import com.getinfinitary.kit.PhonePictureBudget
-import com.getinfinitary.kit.PhoneReach
 import com.getinfinitary.kit.PhoneRecord
 import com.getinfinitary.kit.PhoneRecordWords
 import com.getinfinitary.kit.PhoneRequest
@@ -113,7 +112,6 @@ import com.getinfinitary.kit.PhoneTaskFacts
 import com.getinfinitary.kit.PhoneTaskList
 import com.getinfinitary.kit.TaskEnding
 import com.getinfinitary.kit.sending
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -136,7 +134,6 @@ fun TaskRecord(session: PhoneSession, id: String, focus: ProjectFocus, onClose: 
     // The Files tab's thumbnails, kept while another tab shows.
     val thumbnails = remember { mutableStateMapOf<String, ImageBitmap>() }
     val board by session.taskBoard.collectAsState()
-    val reach by session.reach.collectAsState()
     val changesOff by session.changesOff.collectAsState()
     val notice by session.changeNotice.collectAsState()
     var opened by rememberSaveable { mutableStateOf(id) }
@@ -185,22 +182,27 @@ fun TaskRecord(session: PhoneSession, id: String, focus: ProjectFocus, onClose: 
 
     val tabs = task?.let { PhoneRecord.tabs(it, files = PhoneTaskFiles.list(it.cards.orEmpty()).count) }.orEmpty()
     val shown = if (tabs.any { it.id == tab }) tab else "info"
+    // A call's voice opens a tab of the record in front, as the Mac's record tab keys do (`RecordVoiceTabs`).
+    val voiceTab by RecordVoiceTabs.asked.collectAsState()
+    LaunchedEffect(voiceTab, opened, tabs) {
+        val (task, wanted) = voiceTab ?: return@LaunchedEffect
+        if (task == opened && (wanted == "info" || tabs.any { it.id == wanted })) { RecordVoiceTabs.asked.value = null; tab = wanted }
+    }
+    val tabIds = tabs.map { it.id }.ifEmpty { listOf("info") }
+    DisposableEffect(opened, tabIds, shown) {
+        val record = RecordVoiceTabs.Shown(opened, tabIds, shown)
+        RecordVoiceTabs.shown = record
+        onDispose { if (RecordVoiceTabs.shown === record) RecordVoiceTabs.shown = null }
+    }
     // The transcript as the computer last read it, with the person's steers it does not carry yet at its end. The read
     // names `crew` itself, never this, since the computer's revision speaks of the lines it wrote.
     val transcript = crew?.let { PhoneIntentFold.crew(it, intents) }
     val scroll = rememberScrollState()
     FollowTheEnd(scroll, shown, transcript, live)
-    // The words stay In reach through a quick reconnect, and the polls while contact was cut failed and left the record
-    // saying the computer is out of reach. Each return reads at once, as the iPhone's record does on its contact, so that
-    // line goes before a sent picture read on the same return lights, instead of up to a second later under a press.
-    val reachCount by session.reachCount.collectAsState()
-    LaunchedEffect(opened, reach, shown, reachCount) {
-        if (reach != PhoneReach.InReach) return@LaunchedEffect
-        // Only the open record polls; the board follows pushes.
-        while (true) {
+    LaunchedEffect(session, opened, shown) {
+        session.follow(pollMs = 1_000) {
             refresh(shown == "crewmate")
             now = System.currentTimeMillis().toDouble()
-            delay(1_000)
         }
     }
 
@@ -385,7 +387,7 @@ fun TaskRecord(session: PhoneSession, id: String, focus: ProjectFocus, onClose: 
  * high or low open or active task, then the key; the title under them.
  */
 @Composable
-private fun Head(task: PhoneTask, now: Double) {
+internal fun Head(task: PhoneTask, now: Double) {
     val palette = LocalPalette.current
     val status = PhoneRecord.status(task, now)
     val tone = PhoneRecord.pillTone(task)
@@ -435,7 +437,7 @@ internal fun Tabs(tabs: List<PhoneRecord.Tab>, shown: String, pick: (String) -> 
 }
 
 @Composable
-private fun InfoContent(session: PhoneSession, task: PhoneTask, now: Double, openKey: (String) -> Unit) {
+internal fun InfoContent(session: PhoneSession, task: PhoneTask, now: Double, openKey: (String) -> Unit) {
     val palette = LocalPalette.current
     val board by session.taskBoard.collectAsState()
     val attention = PhoneRecord.attention(task, now)
@@ -1026,7 +1028,7 @@ private fun SteerBox(
 
 /** The Mac's record bar: Drop task or Decline at the leading edge, the next step at the trailing edge. */
 @Composable
-private fun RecordBar(
+internal fun RecordBar(
     task: PhoneTask,
     bar: PhoneRecord.Bar,
     dropping: Boolean,

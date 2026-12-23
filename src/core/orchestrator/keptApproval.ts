@@ -6,6 +6,7 @@ import { englishOf, said, saidLine } from "@shared/i18n/said";
 import { deliveryForRecord, opensPullRequest, ownsBatches } from "@shared/repos";
 import { forgeLocationOf } from "../forge";
 import { currentChange } from "../storage/changeProjection";
+import { answerAsks } from "../storage/decisionStore";
 import type {
   MergeAuthorization,
   MergeWait,
@@ -960,6 +961,7 @@ export class KeptApproval {
         const handed = now?.id === authorization.id ? now.handed : undefined;
         if (handed?.head !== head) return undefined;
         return {
+          removed: handed.removed !== undefined,
           answered:
             handed.removed !== undefined &&
             removalAnswer(delivery, head, handed.removed) !== undefined,
@@ -980,7 +982,7 @@ export class KeptApproval {
             : undefined;
         if (
           reading === "checking" ||
-          reading?.choice.startsWith("ask:") ||
+          (reading && answerAsks(reading)) ||
           (now.questionHead && now.questionHead !== dispatchHead)
         )
           return englishOf(said("mergeDirectionStale"));

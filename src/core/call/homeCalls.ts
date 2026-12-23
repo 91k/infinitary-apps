@@ -2,11 +2,11 @@ import { OPENROUTER_PROVIDER_ID } from "@shared/budgetProviders";
 import type { Card } from "@shared/cards";
 import type { FmEvent } from "@shared/events";
 import { LIVE_VOICE_GROK_PROVIDER } from "@shared/liveVoice";
-import { BEDROCK_PROVIDER_ID } from "@shared/providers";
+import { BEDROCK_PROVIDER_ID, CODEX_PROVIDER_ID } from "@shared/providers";
 import type { IntegrationKeys } from "../integrations/secrets";
 import { appPathsFor } from "../paths";
 import type { AccountVault } from "../pi/accountVault";
-import { bedrockVoicePlace, connectNova } from "../pi/bedrockVoice";
+import { bedrockVoiceMiss, bedrockVoicePlace, connectNova } from "../pi/bedrockVoice";
 import type { ModelRuntime } from "../pi/types";
 import type { SessionBinding } from "../session/session";
 import type { StandIns } from "../standIns";
@@ -17,6 +17,7 @@ import { GEMINI_API_URL, liveVoiceKeys } from "./liveVoiceKeys";
 import { LiveVoiceModels, type LiveVoiceModelsOptions } from "./liveVoiceModels";
 import { MOVE_BY_MS, MOVE_LOOK_MS } from "./quietSession";
 import { loadSpeechModel, type SpeechModel, speechModelPath } from "./speechDetector";
+import type { VoiceCardHost } from "./voiceCardActs";
 
 /**
  * The live voice models list and calls, built at the home (docs/live-voice.md).
@@ -34,10 +35,15 @@ export function openHomeCalls(input: {
   };
   settings: SettingsStore;
   keys: IntegrationKeys;
-  vault: Pick<AccountVault, "list" | "connectedSync" | "openAiVoiceAccounts" | "openAiVoiceSocket">;
+  vault: Pick<
+    AccountVault,
+    "list" | "connectedSync" | "openAiVoiceAccounts" | "openAiVoiceSocket" | "openAiVoiceMiss"
+  >;
   bindAccount(accountId: string, providerId: string): Promise<SessionBinding>;
   firstMate: () => CallFirstMate;
   card(cardId: string): Card | undefined;
+  /** What the voice does on the card in front (`voiceCardActs.ts`). */
+  cardActs?: VoiceCardHost;
   onEvent(listener: (event: FmEvent) => void): () => void;
   recordUsage: LiveVoiceModelsOptions["recordUsage"] & CallsOptions["recordUsage"];
   /** Stand-in addresses and times, honored only in development and journeys (`standIns.ts`). */
@@ -75,15 +81,19 @@ export function openHomeCalls(input: {
     bindGrok: (accountId) => runtime(accountId, LIVE_VOICE_GROK_PROVIDER),
     bedrock: {
       accounts: () => accounts(BEDROCK_PROVIDER_ID),
-      place: async (accountId) =>
-        bedrockVoicePlace(
-          (await (await runtime(accountId, BEDROCK_PROVIDER_ID)).getAuth(BEDROCK_PROVIDER_ID))?.env,
-        ),
+      place: async (accountId) => {
+        const env = (
+          await (await runtime(accountId, BEDROCK_PROVIDER_ID)).getAuth(BEDROCK_PROVIDER_ID)
+        )?.env;
+        return bedrockVoicePlace(env) ?? bedrockVoiceMiss(env);
+      },
       connect: (place, model) => connectNova(place, model, stand.bedrockUrl),
     },
     openAi: {
       accounts: () => input.vault.openAiVoiceAccounts(),
       socket: (accountId, voice) => input.vault.openAiVoiceSocket(accountId, voice),
+      miss: () => input.vault.openAiVoiceMiss(),
+      subscriptions: () => accounts(CODEX_PROVIDER_ID),
     },
     openRouter: {
       accounts: () => accounts(OPENROUTER_PROVIDER_ID),
@@ -118,6 +128,7 @@ export function openHomeCalls(input: {
       spokenOnCall: (askIds) => input.firstMate().spokenOnCall(askIds),
     },
     card: input.card,
+    ...(input.cardActs ? { cardActs: input.cardActs } : {}),
     onEvent: input.onEvent,
     recordUsage: input.recordUsage,
     traces: buildCallTraces(tracesDir, input.build.version),

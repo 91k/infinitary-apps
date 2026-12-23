@@ -41,6 +41,7 @@ import { seatTool, seatWords } from "../axi/appToolWords";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { FIRSTMATE_TASK_CLOSE_WORDS } from "../tasks/firstmateTasks";
+import { liveGate } from "../tasks/taskHolds";
 import { TaskService } from "../tasks/taskService";
 import { QUEUED_GO_LINE } from "../tasks/taskStarts";
 import type { TerminalStepRefusal, TerminalSteps } from "../terminalStep/terminalSteps";
@@ -55,12 +56,14 @@ import { crewRefusedOf } from "./refusedAccounts";
 import { REQUIRED_ACTION_TERMINAL } from "./requiredActionCard";
 import { describeStatus } from "./settleService";
 import { planUnfiledWake } from "./startWakes";
+import type { ChoiceSource } from "./voiceClickOnly";
 
 function startWaitRefusal(
   record: TaskRecord,
   handle: string,
   blockers: TaskRecord[],
   audience: "tool" | "captain",
+  backlog = false,
 ): string {
   const named = blockers.map(
     (blocker) =>
@@ -70,6 +73,10 @@ function startWaitRefusal(
   if (audience !== "tool") return waits;
   const plural = (list: TaskRecord[]) => (list.length === 1 ? "" : "s");
   const dead = blockers.filter((blocker) => blocker.status === "dropped");
+  if (dead.length === 0 && backlog) {
+    // i18n-exempt: served to the first mate's start tools, never shown to a person
+    return `${waits} It waits in the backlog, so nothing starts it by itself: when that work closes done you are told, and ${seatTool("update_task")} start_now with reason naming that close starts it. When only part of that work gives what it needs, split that part into its own task; remove a wait with ${seatTool("link_tasks")} remove only when it names the wrong task. Dropping a blocker never clears its wait.`;
+  }
   if (dead.length === 0) {
     return `${waits} It starts when that work closes, or on batched pull requests when the work it builds on is approved to merge, unless its needs_merge names that work. When only part of that work gives what it needs, split that part into its own task or fold this task into it; remove a wait with ${seatTool("link_tasks")} remove only when it names the wrong task. Dropping a blocker never clears its wait. ${seatWords(softHoldWords("start-waits", "firstmate"))}`;
   }
@@ -193,11 +200,13 @@ export class HostOps {
   checkFseventsdPress(
     card: { id: string; author: string },
     effect: HostEffect,
-    source: "chrome" | "frame",
+    source: ChoiceSource,
   ): void {
     const restart = effect.op === FSEVENTSD_RESTART_OP || effect.op === FSEVENTSD_AUTO_RESTART_OP;
     if (!restart && effect.op !== FSEVENTSD_AUTO_OFF_OP) return;
-    if (source !== "chrome" || card.author !== "host" || effect.arg !== card.id)
+    // A call's voice may press it after its read-back and the captain's yes:
+    // the Mac's own administrator prompt still asks before anything runs.
+    if (source === "frame" || card.author !== "host" || effect.arg !== card.id)
       throw new CardChoiceUnavailableError("undeclared");
     if (restart) this.checkFseventsd(card.id, effect.op === FSEVENTSD_AUTO_RESTART_OP);
     else this.checkFseventsdOff(card.id);
@@ -231,10 +240,11 @@ export class HostOps {
    */
   checkTerminalStep(
     chosen: CardAction,
-    source: "chrome" | "frame",
+    source: ChoiceSource,
     cardTaskId: string | undefined,
   ): void {
     if (chosen.effect?.kind !== "host" || chosen.effect.op !== TERMINAL_STEP_OP) return;
+    // Only the captain's own click runs a step in their terminal; a call's voice never does (`clickOnlyForVoice`).
     if (source !== "chrome" || chosen.id !== REQUIRED_ACTION_TERMINAL)
       throw new CardChoiceUnavailableError("undeclared");
     const refusal: TerminalStepRefusal | undefined = this.terminalSteps
@@ -880,6 +890,15 @@ export class HostOps {
     audience: "tool" | "captain",
     handle = `${record.key || record.id} "${record.title}"`,
   ): string | undefined {
+    const graph = this.core.options.tasks.graph;
+    const backlog = record.status === "active" && record.backlogSince != null;
+    const waits = () => graph.requestedStartHolds(record, audience);
+    if (backlog) {
+      const { blockers } = waits();
+      return blockers.length
+        ? startWaitRefusal(record, handle, blockers, audience, true)
+        : undefined;
+    }
     if (
       record.status === "open" &&
       assignedToFirstmate(record) &&
@@ -899,12 +918,9 @@ export class HostOps {
       (this.core.options.tasks.starts.startAttemptOf(record.id) && !awaitsFirstmate)
     )
       return `${handle} is already starting.`;
-    const blockers = this.core.options.tasks.graph
-      .blockers(record.id)
-      .filter((blocker) => !TaskService.blockerCleared(blocker));
-    if (blockers.length > 0) return startWaitRefusal(record, handle, blockers, audience);
-    if (!this.core.options.tasks.graph.tagStartable(record))
-      return tagWaitRefusal(handle, audience);
+    const { blockers, holds } = waits();
+    if (blockers.length) return startWaitRefusal(record, handle, blockers, audience);
+    if (holds.some((hold) => hold.reason === "tag")) return tagWaitRefusal(handle, audience);
     return undefined;
   }
 
@@ -972,7 +988,7 @@ export class HostOps {
     // ask, and the task follows the ready query from here, as start_now's
     // start does: the sweep's gate cases start it whatever its policy or
     // waits say, so a hold would never hold and the ask would repeat.
-    if (record.gate) this.core.options.tasks.placement.setGate(record.id, null);
+    if (liveGate(record)) this.core.options.tasks.placement.setGate(record.id, null);
     if (record.startPolicy !== "when-ready")
       this.core.options.tasks.updateFields(record.id, { startPolicy: "when-ready" }, "host");
     const waits = this.unfinishedWaits(record.id);
@@ -1024,7 +1040,7 @@ export class HostOps {
   private stillReady(taskId: string, asked: { waits: string[] }): boolean {
     const record = this.core.options.tasks.get(taskId);
     if (record?.status !== "open" || record.kind !== "work") return false;
-    if (record.startPolicy !== "when-ready" || record.gate) return false;
+    if (record.startPolicy !== "when-ready" || liveGate(record)) return false;
     if (this.unfinishedWaits(taskId).some((wait) => !asked.waits.includes(wait))) return false;
     return !this.cardQuestionHolds(taskId);
   }

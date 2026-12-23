@@ -19,9 +19,10 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
     It runs no fallback command and never speaks Anthropic OAuth.
     Pi accounts keep their existing proactive health policy and resolve-is-renewal: `getAuth` already refreshed.
   - **One session count and one store slot.**
-    `src/core/claude/claudeStoreLease.ts` counts live clients and owns the slot shared by login, logout, catalog reads and the one idle renewal.
+    `src/core/claude/claudeStoreLease.ts` counts live clients, sessions and model list reads alike, and owns the slot shared by login, logout and the one idle renewal.
     Claim and check happen in the same tick, so a background request cannot race a live session over its single-use refresh token.
-    A session waits for an occupied slot before attaching; a background request defers immediately while a session or slot is active, without a renewal queue or thirty-second wait.
+    A session waits for an occupied slot before attaching; the idle renewal defers immediately while any client or the slot is active, without a renewal queue or thirty-second wait.
+    A model list read never waits: it defers only while the slot is active, runs beside sessions as one more client, and a login or logout ends it and waits for its client to exit before rewriting the store.
     User-initiated login and logout still serialize through the slot, with the seat detached by their existing owner.
     Infinitary owns its sessions, so this is a registry, never a process scan.
   - **Not knowing is its own state, and so is recovering.**
@@ -387,6 +388,8 @@ Only the home picks, on this Mac and for every computer, so a computer that runs
 - The work already running on each account counts against its reading on every computer (`PlacedWorkScores`): a task on a computer that runs work charges that computer's reading of its account, never the home's.
 - A reading older than 30 minutes (`READING_STALE_AFTER_MS`, the age a pushed reading turns stale) reads as unknown on every computer, never as room or as spent (`readingNow`).
 - A model a withheld account would serve gives the same downgrade words on every computer, naming the computer when it is not this Mac (`withheldModelsOf`, `Router.withheldCause`).
+- Disconnecting a Claude account moves its started tasks before removal using `AccountSelector.runOutTarget` on that computer, without treating the account as spent.
+  Each target must serve the model, allow the project and have room; a turn interrupted by the disconnect retries on the new account rather than recording a lost sign-in (`docs/claude-client.md`, "Moving work between Claude accounts").
 - An account its computer no longer lists allows nothing, this Mac's own included (`accountLimits`), and a custom connection its computer no longer lists refuses its task's reopen with the same disconnect words on every computer.
 - When routing finds nothing and only a lost sign-in or a refusal keeps an account from serving, the task waits for that sign-in and starts by itself once it serves again, on every computer (`heldBySignIn`; this Mac's words: "Waiting for the Claude sign-in on this computer, which no longer serves."); a spent allowance is never such a wait: the task is routed, reads the allowance as spent and stops on the run-out card, naming its reset.
 - A standing spent-allowance cut-off counts as no room, even while the account's reading still shows some (`AccountPool.heldSpent`).

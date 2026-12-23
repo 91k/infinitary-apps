@@ -200,3 +200,137 @@ export function cardFormKey(body: string): string {
   walk(document.children as unknown as DomNode[]);
   return asks ? parts.join("\n") : "";
 }
+
+/** One option a question offers: the value its answer sends, the words beside it, and whether the card recommends it. */
+export type QuestionOption = { value: string; label: string; recommended: boolean };
+
+/**
+ * One question as someone answering it without the screen reads it (a call's
+ * voice, docs/live-voice.md "Answering the card in front"): its name, its
+ * control's kind, its wording (a fieldset's legend or a lone field's label),
+ * its options with their words and recommended marks, whether it is required,
+ * whether it has a Something else row (`writeIn`), and what the body opens
+ * with before anyone answers (`opening`: a radio or checkbox written
+ * checked, the value a select opens on, a field's prefilled words), which
+ * a click sends for an untouched question. A text field or text area
+ * offers no options. A disabled control is no question.
+ */
+export type QuestionForm = {
+  name: string;
+  kind: string;
+  label: string;
+  options: QuestionOption[];
+  required: boolean;
+  writeIn: boolean;
+  opening: QuestionOption[];
+};
+
+const SKIPPED_INPUTS = new Set(["hidden", "submit", "button", "reset", "image", "file"]);
+
+function wordsOf(node: DomNode | undefined): string {
+  return node ? textOf(node).replace(/\s+/g, " ").trim() : "";
+}
+
+export function questionForms(body: string): QuestionForm[] {
+  const document = parseDocument(body, { decodeEntities: true });
+  const labelsFor = new Map<string, string>();
+  const findLabels = (nodes: DomNode[]): void => {
+    for (const node of nodes as ControlNode[]) {
+      if (!ELEMENT_TYPES.has(node.type)) continue;
+      const target = node.attribs?.for;
+      if (node.name?.toLowerCase() === "label" && target) labelsFor.set(target, wordsOf(node));
+      findLabels(node.children ?? []);
+    }
+  };
+  findLabels(document.children as unknown as DomNode[]);
+  // A control's own words: the label wrapping it, else the label naming its id.
+  const labelOf = (control: ControlNode): string => {
+    for (let at = control.parent; at; at = at.parent)
+      if (at.name?.toLowerCase() === "label") return wordsOf(at);
+    const id = control.attribs?.id;
+    return (id && labelsFor.get(id)) || "";
+  };
+  const legendOf = (control: ControlNode): string => {
+    for (let at = control.parent; at; at = at.parent) {
+      if (at.name?.toLowerCase() !== "fieldset") continue;
+      const legend = (at.children as ControlNode[] | undefined)?.find(
+        (child) => child.name?.toLowerCase() === "legend",
+      );
+      return wordsOf(legend);
+    }
+    return "";
+  };
+  const found = new Map<string, QuestionForm>();
+  const question = (name: string, kind: string, control: ControlNode): QuestionForm => {
+    const known = found.get(name);
+    if (known) return known;
+    const fresh: QuestionForm = {
+      name,
+      kind,
+      label: legendOf(control),
+      options: [],
+      required: false,
+      writeIn: false,
+      opening: [],
+    };
+    found.set(name, fresh);
+    return fresh;
+  };
+  const walk = (nodes: DomNode[]): void => {
+    for (const node of nodes as ControlNode[]) {
+      if (!ELEMENT_TYPES.has(node.type)) continue;
+      const tag = node.name?.toLowerCase() ?? "";
+      if (NON_COPY.has(tag)) continue;
+      const attrs = node.attribs ?? {};
+      if (tag === "fieldset" && attrs.disabled !== undefined) continue;
+      const name = attrs.name;
+      if (FIELD_TAGS.has(tag) && name && attrs.disabled === undefined) {
+        const type = (attrs.type ?? "text").toLowerCase();
+        if (tag === "input" && SKIPPED_INPUTS.has(type)) continue;
+        const kind = tag === "input" ? type : tag;
+        const entry = question(name, kind, node);
+        if (attrs.required !== undefined) entry.required = true;
+        if (kind === "radio" || kind === "checkbox") {
+          if (hasHook(attrs, "write-in")) entry.writeIn = true;
+          else {
+            const option = {
+              value: attrs.value ?? "on",
+              label: labelOf(node),
+              recommended: hasHook(attrs, "recommended"),
+            };
+            entry.options.push(option);
+            if (attrs.checked !== undefined && option.value !== "") entry.opening.push(option);
+          }
+        } else if (kind === "select") {
+          for (const { option, disabled } of selectOptions(node)) {
+            if (disabled) continue;
+            if (hasHook(option.attribs, "write-in")) {
+              entry.writeIn = true;
+              continue;
+            }
+            const value = optionValue(option);
+            if (value === "") continue;
+            entry.options.push({
+              value,
+              label: wordsOf(option),
+              recommended: hasHook(option.attribs, "recommended"),
+            });
+          }
+          for (const option of openingOptions(node).options) {
+            const value = optionValue(option);
+            if (value === "" || hasHook(option.attribs, "write-in")) continue;
+            entry.opening.push({ value, label: wordsOf(option), recommended: false });
+          }
+        } else {
+          if (!entry.label) entry.label = labelOf(node);
+          const words = (tag === "textarea" ? textOf(node) : (attrs.value ?? "")).trim();
+          if (words) entry.opening.push({ value: words, label: "", recommended: false });
+        }
+        continue;
+      }
+      walk(node.children ?? []);
+    }
+  };
+  walk(document.children as unknown as DomNode[]);
+  return [...found.values()];
+}

@@ -220,6 +220,34 @@ describe("the isolated task AXI runtime", () => {
     }
   });
 
+  // INF-16143 finding 2 (captain chose to build it): a crewmate asked the captain to make a token
+  // it could make itself, so both the ask and the bring help send such a value to bring from a generator.
+  it("tells the crew in secrets ask and bring help to keep a value it can make with bring from a generator", async () => {
+    const tool = secretsAxi("1.0.0", async () => {
+      throw new Error("help must not connect");
+    });
+    for (const [command, sentence] of [
+      [
+        "ask",
+        "A value you can make yourself, such as a random token, is never asked of the captain: keep it with `bring` from a generator, such as `openssl rand -hex 32` read as value.",
+      ],
+      [
+        "bring",
+        "A value you can make yourself, such as a random token, comes this way too: run a generator, such as `openssl rand -hex 32` read as value, and never ask the captain to make one.",
+      ],
+    ] as const) {
+      process.exitCode = 0;
+      let text = "";
+      await runTaskAxiCli(tool, [command, "--help"], {
+        write: (chunk) => {
+          text += chunk;
+        },
+      });
+      expect(process.exitCode).toBe(0);
+      expect((decode(text) as { description?: string }).description).toContain(sentence);
+    }
+  });
+
   // The load command's top-level help holds how a declared run waits and what stays reserved, and
   // CREWMATE_LOAD_LINE names that help (docs/orchestrator-contract.md, "How a trim works"). It is the
   // top-level help because the launcher sends `run --help` to the native wrapper's usage.
@@ -251,6 +279,10 @@ describe("the isolated task AXI runtime", () => {
       "`infinitary-load-axi --help` says how a run waits and what stays reserved.",
     );
     expect(CREWMATE_LOAD_LINE).not.toContain("measured processor load");
+    // #2120's approved plan: a restart ends a waiting run's wrapper, and its place waits for it.
+    expect(CREWMATE_LOAD_LINE).toContain(
+      "An app restart ends a waiting run but keeps its place: run the same command with the same processors and memory again, and it rejoins where it was.",
+    );
   });
 
   // #2088: a background job's stop said whatever was left of it would be

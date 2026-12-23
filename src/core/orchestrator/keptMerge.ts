@@ -18,7 +18,6 @@ import {
   standingAuthorization,
   wakesFirstmate,
 } from "./mergeAuthorization";
-import { appMergeFacts } from "./mergeHostState";
 import { approvalOwner, offerHead } from "./mergeIssuerWords";
 import { pinnedRequestRepo } from "./publicationRepo";
 import type { SettleOutcome, SettleServiceHost } from "./settleHost";
@@ -525,6 +524,12 @@ export class KeptMerge {
     try {
       const authorization = standingAuthorization(this.host.tasks.get(taskId)?.delivery);
       const named = this.host.tasks.get(taskId);
+      // The attempt is the request the app sent: its merge, read back at the
+      // version it sent, is the app's own rather than one found made.
+      const receipt = mergedReceipt(pull, {
+        sent: authorization?.attempt?.head,
+        delivery: named?.delivery,
+      });
       // The version it merged against the approved one, said as the merge
       // said it at once (INF-5193): a push after approval is told.
       const other = otherMergedFacts(
@@ -547,7 +552,7 @@ export class KeptMerge {
             ok: true,
             text: `Merged ${changeName(named, pull.number)} on ${placeOf(this.host.repos, named)}.${other.told}${then === "continue" ? " The task stays open." : ""}`,
             ...other.line,
-            receipt: mergedReceipt(pull),
+            receipt,
           },
           then,
           authorization.issuer !== "captain" ? "app" : "captain",
@@ -563,7 +568,7 @@ export class KeptMerge {
           );
         return;
       }
-      this.approvals.consumeStanding(taskId, mergedReceipt(pull));
+      this.approvals.consumeStanding(taskId, receipt);
       const record = this.host.tasks.get(taskId);
       const text = `Merged ${changeName(record, pull.number)} on ${placeOf(this.host.repos, record)}.${other.told}`;
       // Something else on the task still open keeps it open (INF-2525).
@@ -595,7 +600,7 @@ export class KeptMerge {
         actor: authorization && authorization.issuer !== "captain" ? "host" : "captain",
         text,
         ...(other.line ? { data: { line: other.line.line, lineSaid: other.line.lineSaid } } : {}),
-        delivery: { landedMode: "pr", ...appMergeFacts(mergedReceipt(pull)) },
+        delivery: { landedMode: "pr", mergeResult: receipt },
       });
       this.settle.reportOutcome(
         taskId,

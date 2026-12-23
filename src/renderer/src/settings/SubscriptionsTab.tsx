@@ -25,16 +25,19 @@ import {
 import { codeRanOut, orderedAccounts, type SignInView } from "../accounts/signInFlow";
 import { choicesForUseOn, savingUseOn, useUseOnProjects } from "../accounts/UseOnPanel";
 import { useCommandKeys } from "../app/keyHints";
+import { usePrivateVersion, withStandIns } from "../app/PrivateText";
 import { useShellStore } from "../app/store";
 import { Button, Switch } from "../design";
 import { type AccountActions, AccountGroup, LABEL_STYLE } from "./AccountGroup";
 import { openReaderSheet, useReaderSheet } from "./AllowanceReaderSheet";
 import { HOME_GROUP } from "./accountArrival";
-import { clockOf, rowView } from "./accountRows";
+import { clockOf, computerTabWhy, groupRowView, rowView } from "./accountRows";
 import { CostLimitRow } from "./CostLimitRow";
 import { ComputerAccountGroups } from "./DeviceSignIns";
 import { FIRSTMATE_SELECT_STYLE, FirstmateModelRow, SettingRow } from "./GeneralTab";
 import { ImageGenerationSection } from "./ImageGenerationSection";
+import { LiveVoiceGroup } from "./LiveVoiceGroup";
+import { LIVE_VOICE_ITEM } from "./liveVoiceLanding";
 import { ModelsSection } from "./ModelsSection";
 import { checkModels, offersModelCheck, useModelChecks } from "./modelChecks";
 import { PolicyLockedLine, PolicyLockedValue, useManagedPolicy } from "./policyLock";
@@ -176,6 +179,7 @@ export function FirstmateAccountSelect({
   onChoose: (accountId: string) => void;
 }) {
   const current = choices.some((choice) => choice.id === chosen) ? (chosen as string) : "";
+  usePrivateVersion();
   return (
     <select
       aria-label={m.settingsSubscriptionsFirstmateAccountLabel()}
@@ -193,7 +197,9 @@ export function FirstmateAccountSelect({
       ) : null}
       {choices.map((choice) => (
         <option key={choice.id} value={choice.id} disabled={choice.unavailable !== undefined}>
-          {choice.unavailable ? `${choice.label} · ${choice.unavailable}` : choice.label}
+          {withStandIns(
+            choice.unavailable ? `${choice.label} · ${choice.unavailable}` : choice.label,
+          )}
         </option>
       ))}
     </select>
@@ -220,6 +226,16 @@ const NO_ACCOUNTS: AccountView[] = [];
 function webSearchAccountsKey(accounts: readonly AccountView[]): string {
   return accounts
     .map((account) => `${account.providerId}:${account.id}:${account.enabled ? 1 : 0}`)
+    .join(",");
+}
+
+/** The Live voice list's reason to read again: an account, its switch or its sign-in changed. */
+function liveVoiceAccountsKey(accounts: readonly AccountView[]): string {
+  return accounts
+    .map(
+      (account) =>
+        `${account.providerId}:${account.id}:${account.enabled ? 1 : 0}:${account.connected ? 1 : 0}`,
+    )
     .join(",");
 }
 
@@ -288,9 +304,6 @@ export function SubscriptionsTab() {
   const [enterpriseHost, setEnterpriseHost] = useState<string | undefined>(undefined);
   const [refreshing, setRefreshing] = useState(false);
   const refreshInFlight = useRef(false);
-  // A computer that runs work signs in on its own; once one is listed,
-  // this Mac's accounts sit under their own label.
-  const [grouped, setGrouped] = useState(false);
 
   const refresh = useCallback(() => {
     void window.infinitary.auth
@@ -551,6 +564,15 @@ export function SubscriptionsTab() {
       ? readerSheetAccount(s.settingsItem.item)
       : undefined,
   );
+  // Call with no voice picked lands on the Live voice list, inside the Models heading.
+  const liveVoiceArrival = useShellStore(
+    (s) => s.settingsItem?.section === "subscriptions" && s.settingsItem.item === LIVE_VOICE_ITEM,
+  );
+  useEffect(() => {
+    if (!liveVoiceArrival) return;
+    useShellStore.getState().clearSettingsItem();
+    setModelsOpen(true);
+  }, [liveVoiceArrival]);
   useEffect(() => {
     if (readerArrival === undefined) return;
     useShellStore.getState().clearSettingsItem();
@@ -756,42 +778,57 @@ export function SubscriptionsTab() {
             </div>
           )}
         </div>
-        {grouped && (
-          <div style={{ ...LABEL_STYLE, marginBottom: ROW_GAP }} data-sign-ins-group="this-mac">
-            {place.This}
-          </div>
-        )}
-        <AccountGroup
-          group={HOME_GROUP}
-          accounts={accounts}
-          providers={providers}
-          quotaRow={quotaRowFor}
-          flows={flows}
-          busyProviderId={busyProvider}
-          busyAccountId={busyAccount}
-          actions={actions}
-          extras={(account) => ({
-            isFlagship: flagshipAccountId === account.id,
-            hasModels: hasModels(account.providerId),
-            refreshing,
-            onRetry: refreshQuota,
-            onShowModels: () => {
-              setModelsOpen(true);
-              setModelsFocus(account.id);
-            },
-            onResetSlots: () => {
-              void slotSave.save(() => window.infinitary.models.resetSlots(account.providerId));
-            },
-            ...(offersModelCheck(account)
-              ? { onCheckModels: () => void checkModels(account) }
-              : {}),
-            ...(modelChecks[account.id] ? { modelCheck: modelChecks[account.id] } : {}),
-          })}
-          foot={{ providers }}
-          inviteRename={inviteRename}
+        <ComputerAccountGroups
+          home={{
+            label: place.This,
+            why: computerTabWhy(
+              accounts.map((account) =>
+                groupRowView(account, quotaRowFor(account), Date.now(), false),
+              ),
+              null,
+            ),
+            panel: (tabbed) => (
+              <>
+                <AccountGroup
+                  group={HOME_GROUP}
+                  accounts={accounts}
+                  providers={providers}
+                  quotaRow={quotaRowFor}
+                  flows={flows}
+                  busyProviderId={busyProvider}
+                  busyAccountId={busyAccount}
+                  actions={actions}
+                  extras={(account) => ({
+                    isFlagship: flagshipAccountId === account.id,
+                    hasModels: hasModels(account.providerId),
+                    refreshing,
+                    onRetry: refreshQuota,
+                    onShowModels: () => {
+                      setModelsOpen(true);
+                      setModelsFocus(account.id);
+                    },
+                    onResetSlots: () => {
+                      void slotSave.save(() =>
+                        window.infinitary.models.resetSlots(account.providerId),
+                      );
+                    },
+                    ...(offersModelCheck(account)
+                      ? { onCheckModels: () => void checkModels(account) }
+                      : {}),
+                    ...(modelChecks[account.id] ? { modelCheck: modelChecks[account.id] } : {}),
+                  })}
+                  foot={{ providers }}
+                  inviteRename={inviteRename}
+                  framed={!tabbed}
+                />
+                {/* On the tabs, the first mate's computer's own connections sit in its panel. */}
+                <div className={tabbed ? "fm-computer-custom" : undefined}>
+                  <CustomApiAccountsSection />
+                </div>
+              </>
+            ),
+          }}
         />
-        <ComputerAccountGroups onGroups={setGrouped} />
-        <CustomApiAccountsSection />
         <IntelligenceBoard
           firstmateModel={
             <FirstmateModelRow
@@ -819,6 +856,7 @@ export function SubscriptionsTab() {
             (snapshot && snapshot.providers.length > 0) ||
             (slots && slots.models.length + slots.byName.length > 0) ? (
               <ModelsSection
+                accountsKey={liveVoiceAccountsKey(accounts)}
                 saving={slotSave.saving || decisionSave.saving || routingSave.saving}
                 slots={slots}
                 routing={routing}
@@ -854,7 +892,10 @@ export function SubscriptionsTab() {
                   void decisionSave.save(() => window.infinitary.models.setDecisionUse(request));
                 }}
               />
-            ) : null
+            ) : (
+              // Live voice lists every provider even with nothing to place on the board.
+              <LiveVoiceGroup accountsKey={liveVoiceAccountsKey(accounts)} />
+            )
           }
           webSearch={<WebSearchSection accountsKey={webSearchAccountsKey(accounts)} />}
           imageGeneration={

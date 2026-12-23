@@ -25,7 +25,7 @@ import { SentRows } from "../cards/SentRows";
 import { ResponseCard } from "../design/cards/ResponseCard";
 import { Badge, type BadgeTone } from "../design/core/Badge";
 import { GroupedPills } from "../design/core/GroupedPills";
-import { useWindowedRows } from "../design/core/windowedRows";
+import { standsAtEnd, useWindowedRows } from "../design/core/windowedRows";
 import { focusWithRing } from "../design/focus";
 import { SpokenMark } from "../design/voice/CallControls";
 import {
@@ -309,6 +309,7 @@ function RoundView({
         <CardTile card={round.card} onOpen={onOpen} />
         <You
           words={m.shellConversationChose({ label: round.label })}
+          spoken={round.spoken === true}
           sent={round.sent}
           files={round.files}
         />
@@ -320,7 +321,12 @@ function RoundView({
   return (
     <>
       <CardTile card={round.card} onOpen={onOpen} />
-      <You words={round.words ?? round.you} sent={round.sent} files={round.files} />
+      <You
+        words={round.words ?? round.you}
+        spoken={round.spoken === true}
+        sent={round.sent}
+        files={round.files}
+      />
       {answer ? (
         <Mate words={answer.text} who={answer.who} />
       ) : reply ? (
@@ -587,8 +593,7 @@ export function ConversationCard({
   const readFoot = (movedUp: boolean) => {
     const element = body.current;
     if (!element) return;
-    const gap = element.scrollHeight - element.scrollTop - element.clientHeight;
-    atFoot.current = gap <= 1 || (!movedUp && atFoot.current && gap < FOOT_SLACK_PX);
+    atFoot.current = standsAtEnd(element, movedUp, atFoot.current, FOOT_SLACK_PX);
     const now = loadedRef.current;
     if (shown && now) keepConversationVisit({ loaded: now, atFoot: atFoot.current, heights });
   };

@@ -1,5 +1,6 @@
+import * as m from "@shared/i18n/messages.generated";
 import { SECRETS_RECOVERY_WORDS } from "@shared/secrets";
-import type { HostSecretsRecovery } from "../host";
+import type { HostSecretsRecovery, RecoveryNoPicker } from "../host";
 import type { ProtectedSecrets, RecoveryRestore } from "./protected";
 import type { RecoveryFiles } from "./recoveryArchive";
 import type { SecretRequests } from "./requests";
@@ -13,15 +14,18 @@ export type RecoveryHost = {
   options: { recovery?: HostSecretsRecovery; changed: () => void };
   /** The protected owner, opened (and set up, with `initialize`) when it is not open yet. */
   ready: (initialize?: boolean) => Promise<Owner | undefined>;
-  /** The owner open now, without opening one. */
-  owner: () => Owner | undefined;
-  /** Lets go of the open owner, as Unlock does, so the next read opens it again. */
-  letGo: () => void;
   /** Says a line in the status line of the window that asked. */
   say: (line: string) => void;
   /** Earlier offers no longer apply once the home is replaced, and the next read reopens. */
   homeReplaced: () => void;
 };
+
+/** Why no recovery file was chosen, in the words Settings says. */
+function noPicker(reason: RecoveryNoPicker | undefined): string {
+  if (reason === "no-window") return m.secretsRecoveryNoWindow();
+  if (reason === "old-window") return m.secretsRecoveryOldWindow();
+  return SECRETS_RECOVERY_WORDS.cancelled;
+}
 
 /**
  * Backup, restore and Start over (docs/secrets.md, "Recovery boundary",
@@ -58,16 +62,17 @@ export class SecretsRecovery {
       if (kind === "backup-recovery") {
         const writer = await files.chooseSave();
         this.host.say(
-          writer
+          typeof writer === "function"
             ? SECRETS_RECOVERY_WORDS.save[await owner.protected.backupRecovery(writer)]
-            : SECRETS_RECOVERY_WORDS.cancelled,
+            : noPicker(writer),
         );
       } else {
-        selected = await files.chooseRestore();
-        if (!selected) {
-          this.host.say(SECRETS_RECOVERY_WORDS.cancelled);
+        const chosen = await files.chooseRestore();
+        if (chosen === undefined || typeof chosen === "string") {
+          this.host.say(noPicker(chosen));
           return;
         }
+        selected = chosen;
         restoring = true;
         const result = await owner.protected.restoreRecovery(selected, () =>
           owner.requests.pauseForRecovery(),
@@ -103,11 +108,10 @@ export class SecretsRecovery {
     this.choosingRecovery = true;
     try {
       // An owner that opened without its records keeps the reading it opened
-      // with. Open again first, as Unlock does, so a data folder or root item
-      // that came back is read now, and used rather than replaced.
-      const opened = owner.protected.availability === "available";
-      if (!opened && this.host.owner() === owner) this.host.letGo();
-      const current = opened ? owner : await this.host.ready();
+      // with. Open again first (`ready`), so a data folder or root item that
+      // came back is read now, and used rather than replaced.
+      const current =
+        owner.protected.availability === "available" ? owner : await this.host.ready();
       if (!current) {
         this.host.say(SECRETS_RECOVERY_WORDS.startOver.unavailable);
         return;

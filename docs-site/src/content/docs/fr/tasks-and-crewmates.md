@@ -25,13 +25,15 @@ source:
   "#which-model-reviews":
     "aafa49e9940f1417"
   "#switch-a-tasks-model":
-    "d0c2bc351801c401"
+    "da013bd4e54bb297"
+  "#change-a-tasks-reasoning":
+    "44d42d6aff6b7ee9"
   "#asking-before-merging":
     "253f96cb080d6559"
   "#a-step-that-waits-on-work":
     "0b054ac81962355a"
   "#closing-a-task":
-    "7c8ffc068dacebfc"
+    "ca2df79640bb1c66"
 title: Tâches et équipiers
 description: Ce qu’est une tâche, comment elle passe de la réserve à terminée, où la suivre et comment orienter l’équipier qui s’en charge.
 ---
@@ -263,7 +265,7 @@ Une tâche déjà lancée peut passer à un autre modèle et continuer là où e
 Elle garde sa clé, sa branche, sa copie de travail, son historique et sa pull request ; seul le modèle qui fait le travail change.
 
 Dans l’onglet **Infos** de la tâche, appuyez sur la valeur de **Modèle**, ou lancez **Changer le modèle de la tâche** depuis la recherche de commandes.
-Le menu liste les quatre niveaux de **Difficulté** : Premium, Difficile, Normale et Simple.
+Le menu liste les quatre niveaux de **Difficulté** : À la demande, Difficile, Normale et Simple.
 Chaque niveau ouvre une liste à côté :
 
 - **Auto** nomme le modèle que l’app choisirait maintenant à ce niveau ; choisissez-le pour laisser l’app choisir.
@@ -285,6 +287,19 @@ Chaque étape reçoit une ligne dans l’**Activité** de la tâche.
 
 Changer n’est pas la même chose que demander un meilleur résultat.
 Une nouvelle tentative avec un modèle plus fort lance une nouvelle tâche qui poursuit le travail, avec sa propre clé ; un changement garde la même tâche.
+
+## Changer le raisonnement d’une tâche {#change-a-tasks-reasoning}
+
+Une tâche déjà commencée peut travailler à un autre niveau de raisonnement, comme **Faible** ou **Très élevé**, et continuer dans la même conversation sur le même modèle.
+Vous pouvez le demander à votre second, par exemple « Donne un raisonnement élevé à WEB-12 ».
+
+Un équipier au milieu d’un tour le termine d’abord : le dossier de la tâche indique « Le raisonnement passe à » le nouveau niveau « à la fin de ce tour », et il travaille au niveau actuel d’ici là.
+Pendant l’attente :
+
+- **Changer maintenant** arrête le tour, et l’équipier poursuit le travail au nouveau niveau.
+- **Garder**, suivi du niveau actuel, reste à ce niveau.
+
+Le changement est conservé si vous quittez l’app, et chaque étape reçoit une ligne dans l’**Activité** de la tâche.
 
 ## Demander avant de fusionner {#asking-before-merging}
 
@@ -311,7 +326,9 @@ Infinitary n’ajoute à un changement fusionné aucun mot qui ferme un ticket, 
 La plupart des tâches se ferment d’elles-mêmes :
 
 - Fusionner son changement ferme la tâche.
-- **Abandonner** sur sa carte de fusion écarte le travail.
+- **Abandonner** sur sa carte de fusion demande confirmation avant de terminer la tâche sans fusion.
+  Votre travail reste enregistré.
+  Pour récupérer le travail enregistré, ouvrez la fiche de la tâche et choisissez **Redémarrer**. Une nouvelle tâche reprend le travail à partir de la version enregistrée.
 - **Terminé** sur une note qui répond à votre question la ferme comme traitée.
 
 Vous pouvez aussi en fermer une depuis sa carte :

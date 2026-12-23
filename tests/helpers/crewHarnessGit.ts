@@ -116,7 +116,7 @@ export class KeptForge implements Forge {
   /** The review the host reads with the pull request while it holds it (`ForgePull.review`). */
   review: ForgePull["review"];
   /** The merge request's answer when it refuses; undefined merges. */
-  refuse: ForgeError | undefined;
+  refuse: ForgeError | { unconfirmed: NonNullable<MergeAnswer["unconfirmed"]> } | undefined;
   merged = false;
   referencedBranch?: string;
   merges: string[] = [];
@@ -173,10 +173,11 @@ export class KeptForge implements Forge {
   ): Promise<MergeAnswer> {
     // A failure before the request leaves sends nothing, as the host says.
     await this.beforeLeaving();
-    if (this.refuse?.beforeSend) throw this.refuse;
+    if (this.refuse && "beforeSend" in this.refuse && this.refuse.beforeSend) throw this.refuse;
     // A host whose merge names no version runs the caller's last check as the request leaves.
     if (this.mergeNamesNoVersion) beforeSend?.();
     this.sends += 1;
+    if (this.refuse && "unconfirmed" in this.refuse) return this.refuse;
     if (this.refuse) throw this.refuse;
     if (this.hostQueue) {
       this.inQueue = true;
@@ -316,6 +317,9 @@ export async function approved(
      * builder's). Absent, every open of the builder's task is the builder.
      */
     conversations?: true;
+    /** The decision model's merge question and the files it reads (INF-15301). */
+    mergeDecision?: import("./crewHarness").SetupExtras["mergeDecision"];
+    copiesOf?: import("./crewHarness").SetupExtras["copiesOf"];
   } = {},
 ) {
   const forge = new KeptForge(where.kind);
@@ -409,6 +413,8 @@ export async function approved(
     ...(where.usageLedger ? { usageLedger: where.usageLedger } : {}),
     ...(where.guidance ? { runbooks: bundledRunbooks() } : {}),
     ...(where.hasRunningJobs ? { hasRunningJobs: where.hasRunningJobs } : {}),
+    ...(where.mergeDecision ? { mergeDecision: where.mergeDecision } : {}),
+    ...(where.copiesOf ? { copiesOf: where.copiesOf } : {}),
   });
   delivery = createChangeDelivery({
     tasks: harness.tasks,
@@ -416,6 +422,8 @@ export async function approved(
     forgeFor: (repo) => where.forgeFor?.(repo, forge) ?? forge,
     validateRange: async () => {},
     lineageFacts: async () => facts,
+    // As the home wires it (`startHomeChangeDelivery`).
+    mergeQuestionOn: () => harness.supervisor.mergeDirections?.enabled() === true,
     ...(presentations ? { presentations: presentations(harness.tasks) } : {}),
   });
   const { dir } = gitRepo("meter");

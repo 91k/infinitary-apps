@@ -1,3 +1,4 @@
+import { englishOf, type Said, said } from "@shared/i18n/said";
 import type { TaskEventActor } from "../storage/taskEventStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { TaskGraphRefusal } from "./taskGraph";
@@ -50,14 +51,14 @@ export function admitUnderParent(
     throw new TaskGraphRefusal(
       `Refused: ${keyOrId(parent)} is closed, and opening it to take ${part} would make it wait on a part that already waits on it. ${words}`,
     );
-  reopenContainer(writer, parent, `a part was filed under it (${part})`, actor, at);
+  reopenContainer(writer, parent, said("recordStatusOpenAgainFiled", { part }), actor, at);
 }
 
 /** The container opens again as it stood before its close: open, on request, never started. */
 function reopenContainer(
   writer: TaskWriter,
   parent: TaskRecord,
-  why: string,
+  line: Said,
   actor: TaskEventActor,
   at: number,
 ): void {
@@ -69,8 +70,8 @@ function reopenContainer(
     at,
     actor,
     kind: "status",
-    text: `open again: ${why}`,
-    data: { status: "open", reopened: true },
+    text: englishOf(line),
+    data: { status: "open", reopened: true, said: line },
     feed: false,
   });
 }
@@ -85,6 +86,9 @@ function reopenContainer(
  * on its own part and neither could ever move. Returns the ids it opened.
  */
 export function reopenHeldContainers(writer: TaskWriter, loop: ContainerLoop): string[] {
+  // A write that changes nothing still clears the ready sweep's projection,
+  // which runs this on every pass, so a pass with no such parent opens none.
+  if (writer.store.closedParentsWithLiveChildren().length === 0) return [];
   const run = writer.write((): string[] => {
     const at = writer.now();
     const opened: string[] = [];
@@ -92,7 +96,7 @@ export function reopenHeldContainers(writer: TaskWriter, loop: ContainerLoop): s
       const parent = writer.store.get(id);
       if (!parent || !closedAsContainer(writer, parent)) continue;
       if (loop(id)) continue;
-      reopenContainer(writer, parent, "a part under it is still open", "host", at);
+      reopenContainer(writer, parent, said("recordStatusOpenAgainOpen"), "host", at);
       opened.push(id);
     }
     return opened;

@@ -1,5 +1,6 @@
 {
   "uiButtonPending": "處理中…",
+  "uiCallArmed": "正在等待許可",
   "uiCallConnecting": "連線中…",
   "uiCallControls": "與你的大副通話",
   "uiCallEnd": "結束通話",
@@ -106,7 +107,7 @@
   "uiSlotHigh": "困難",
   "uiSlotLow": "簡單",
   "uiSlotMedium": "普通",
-  "uiSlotPremium": "頂級",
+  "uiSlotPremium": "隨需",
   "uiSubscriptionPinModel": "釘選模型",
   "uiSubscriptionUnpinModel": "取消釘選模型",
   "uiTaskFactsAllDone": "全部完成",
@@ -150,6 +151,7 @@
   "uiTaskPriorityNormal": "普通",
   "uiTaskPriorityUrgent": "緊急",
   "uiTaskResourceRun": "執行",
+  "uiTaskResourceRunDisk": "等待磁碟空間 · 閒置 {space} GB",
   "uiTaskResourceRunFree": {
     "plural": "processors",
     "other": "排在最前 · 閒置 {processors} 個處理器和 {memory} GB"

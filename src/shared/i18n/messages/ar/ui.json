@@ -1,5 +1,6 @@
 {
   "uiButtonPending": "جارٍ العمل...",
+  "uiCallArmed": "بانتظار موافقتك",
   "uiCallConnecting": "جارٍ الاتصال…",
   "uiCallControls": "مكالمة مع نائب القبطان",
   "uiCallEnd": "إنهاء المكالمة",
@@ -121,7 +122,7 @@
   "uiSlotHigh": "صعبة",
   "uiSlotLow": "بسيطة",
   "uiSlotMedium": "عادية",
-  "uiSlotPremium": "ممتاز",
+  "uiSlotPremium": "عند الطلب",
   "uiSubscriptionPinModel": "تثبيت النموذج",
   "uiSubscriptionUnpinModel": "إلغاء تثبيت النموذج",
   "uiTaskFactsAllDone": "اكتمل كل شيء",
@@ -180,6 +181,7 @@
   "uiTaskPriorityNormal": "عادية",
   "uiTaskPriorityUrgent": "عاجلة",
   "uiTaskResourceRun": "التشغيل",
+  "uiTaskResourceRunDisk": "بانتظار مساحة على القرص · المتاح: {space} غيغابايت",
   "uiTaskResourceRunFree": {
     "plural": "processors",
     "zero": "الأول في الدور · المتاح: {processors} معالج و{memory} غيغابايت",

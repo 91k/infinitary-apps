@@ -18,7 +18,7 @@ import { forgetMoved, movedToTell } from "./homeMove/movedToTell";
 import type { HomeHandOver } from "./homeMove/outgoing";
 import { movePending } from "./homeMove/pendingMove";
 import { askSignInsAgainAt, homeMoveStaging, outgoingHomeMove } from "./homeMove/wiring";
-import type { HostCapabilities } from "./host";
+import type { HostCapabilities, HostSecretsRecovery } from "./host";
 import { OwnWindow } from "./ownWindow";
 import type { AppPaths } from "./paths";
 import { appPanelGatesOf, appPanelsFor, watchAppPanels } from "./personal/appPanelsServed";
@@ -95,6 +95,28 @@ export type CoreOptions = {
   joinWork?: Pick<JoinWorkOptions, "version" | "service" | "log">;
 };
 
+/**
+ * A Secrets backup or restore for a first mate a command started: the window
+ * beside it shows the pickers and sends back only the chosen paths, and this
+ * program writes or reads the files itself (docs/secrets.md, "Recovery boundary").
+ */
+function besideRecovery(
+  ownWindow: OwnWindow,
+  atPaths: NonNullable<HostSecretsRecovery["atPaths"]>,
+): HostSecretsRecovery {
+  return {
+    chooseSave: async () => {
+      const paths = await ownWindow.chooseRecoveryPaths("save");
+      return paths === undefined || typeof paths === "string" ? paths : atPaths.save(paths);
+    },
+    chooseRestore: async () => {
+      const paths = await ownWindow.chooseRecoveryPaths("restore");
+      return paths === undefined || typeof paths === "string" ? paths : atPaths.read(paths);
+    },
+    atPaths,
+  };
+}
+
 export async function startCore(given: HostCapabilities, options: CoreOptions = {}): Promise<Core> {
   const events = new CoreEventBus();
   const signInReturns = new SignInReturns();
@@ -103,8 +125,8 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
   // the records and the crew, and only this computer's window, opened
   // beside it in another program, touches the desktop (docs/run.md, "The
   // window opened beside it"). So its own Dock call does nothing, it posts
-  // no notification, and a page's file picker and a panel's picture are
-  // the window's to take.
+  // no notification, and a page's file picker, a Secrets recovery's pickers
+  // and a panel's picture are the window's to take.
   const ownWindow = options.startedByCommand
     ? new OwnWindow((asked) => events.emit("inf:own-window:ask", asked))
     : undefined;
@@ -128,6 +150,14 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
             : {}),
           // This program draws no panel: the window beside it photographs its own.
           capture: { capturePanel: (input) => ownWindow.capturePanel(input) },
+          ...(given.secrets?.recovery?.atPaths
+            ? {
+                secrets: {
+                  ...given.secrets,
+                  recovery: besideRecovery(ownWindow, given.secrets.recovery.atPaths),
+                },
+              }
+            : {}),
         }
       : {}),
     openExternal: async (url) =>
@@ -279,8 +309,9 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
   });
   // What the system starts at login, remembered in the folder for an app
   // that later moves it in (storage/startAtLoginRecord.ts).
-  // A first mate a command started hears it from its window, when one opens.
-  if (!ownWindow) recordStartAtLogin(services.paths.userData, host.presence.getStartAtLogin());
+  if (host.presence.commandLogin)
+    recordStartAtLogin(services.paths.userData, host.presence.commandLogin.get());
+  else if (!ownWindow) recordStartAtLogin(services.paths.userData, host.presence.getStartAtLogin());
   services.projectSetups.bindDispatch(dispatch);
   services.projectChanges.bindDispatch(dispatch);
   // Each project's address is read against git in the background, so a
@@ -390,7 +421,8 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
       services.homeAnnouncement.dispose();
       services.stopPhoneDoor();
       services.privacyWatch?.dispose();
-      services.freezeRecorder?.stop();
+      // The freeze recorder's threads write in the app folder until they end, so the quit waits for them.
+      const freezeStopped = services.freezeRecorder?.stop();
       // A clean quit is not a crash, however early it comes (Step 5).
       services.launchWatch.dispose();
       // Stop the Diagnostics retry and let an event already on the wire finish.
@@ -398,9 +430,15 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
       customApiFile.close();
       // A custom connection's catalog fetch stops, so no late write puts its store back.
       const catalog = services.vault.closeCustomCatalog();
-      return Promise.all([firstmate, crew, placedCopies, records, catalog, usageSent]).then(() =>
-        services.stopGitRoute(),
-      );
+      return Promise.all([
+        firstmate,
+        crew,
+        placedCopies,
+        records,
+        catalog,
+        usageSent,
+        freezeStopped,
+      ]).then(() => services.stopGitRoute());
     },
   };
 }

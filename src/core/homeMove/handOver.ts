@@ -55,6 +55,9 @@ const KEPT_IN_WORK = new Set([
   "work.log",
   "service.log",
   "chromium",
+  // On Linux, its display's key: that display reads it, and the service's
+  // later children find the display by it (`XAUTHORITY`).
+  "display.auth",
   // Its grant, which keeps its background start running, goes once the first mate started (`finishHandOver`).
   "home.json",
   "joined",
@@ -299,8 +302,8 @@ function forgetDevice(homeData: string, deviceId: string): void {
 /**
  * What else the work folder holds goes aside under `moved-away/<move>/work/`,
  * deleting nothing: what the running service and the first mate's start
- * still need stays (`KEPT_IN_WORK`), and so does each clone a working copy
- * still belongs to.
+ * still need stays (`KEPT_IN_WORK`), as does each clone a working
+ * copy still belongs to.
  */
 function setWorkAside(
   workDir: string,

@@ -15,6 +15,7 @@ import type { MergeReview } from "@shared/mergeReview";
 import { isHostAssessment } from "@shared/planCritique";
 import { type KeptPullReview, reviewHolds, reviewWho } from "@shared/pullReview";
 import { opensPullRequest, ownsBatches, type RepoDelivery } from "@shared/repos";
+import { mergeQuestionDecides } from "@shared/taskPolicies";
 import { type AppToolWordsMode, appTool, seatTool } from "../axi/appToolWords";
 import { type ForgeRepo, forgeLocationOf } from "../forge";
 import { approvalCovers, currentChange } from "../storage/changeProjection";
@@ -651,8 +652,8 @@ export function endedAuthorization(
 /**
  * The approval ended in a way that holds the task's merge for the captain
  * (FI3-304 section 2): he withdrew it, it was interrupted, his newer guidance
- * changed the work, or a repair changed it on a task that does not merge on
- * its own (`changedWorkHolds`). Project autonomy does not reach past that
+ * changed the work, or a repair changed it on a task the captain decides
+ * (`changedWorkDecider`). Project autonomy does not reach past that
  * hold - only a new click does.
  */
 export function mergeHold(delivery: TaskDelivery | null | undefined): string | undefined {
@@ -930,17 +931,41 @@ export function unaccountedPaths(
 }
 
 /**
- * Whether a repair that changed the approved work holds the task's merge
- * for the captain (INF-9847): only when the task does not merge on its own
- * at that moment. A task that does merges its new merge card at green
- * through the one merge gate, as it would had the crewmate put up that card
- * without declaring the repair, whoever approved the earlier version. The
- * captain's withdrawal, an interruption and his newer guidance hold anyway.
+ * Who decides a new merge card after a repair changed the approved work.
+ * `self`: the task merges on its own, so the app approves the card at green
+ * through the one merge gate (INF-9847). `directions`: the project asks
+ * before merging and the merge question decides its merges, so the card is
+ * asked and the app approves it only on an answer naming a current heard
+ * direction of the captain's (INF-15301). `captain`: anything else, which
+ * holds the merge for the captain's click. Their withdrawal, an interruption
+ * and their newer guidance hold whatever this says.
  */
-function changedWorkHolds(tasks: TaskService, taskId: string): boolean {
-  const record = tasks.get(taskId);
-  return !(record && tasks.policiesOf(record)?.autonomy.value);
+export type ChangedWorkDecider = "captain" | "self" | "directions";
+
+/**
+ * `mergeQuestion` is whether the decision model's merge use is on now. The
+ * question decides only an autonomy the project set: a task-set one skips it
+ * at the card (`CrewmateCards` `decideThenPublish`), so the captain decides.
+ */
+function changedWorkDecider(
+  tasks: TaskService,
+  taskId: string,
+  mergeQuestion: boolean,
+): ChangedWorkDecider {
+  const autonomy = tasks.policiesOf(tasks.get(taskId))?.autonomy;
+  if (!autonomy) return "captain";
+  if (autonomy.value) return "self";
+  return mergeQuestionDecides({ autonomy }, mergeQuestion) ? "directions" : "captain";
 }
+
+/** Who decides the new merge card, as the crewmate's answer says it. */
+// i18n-exempt: served to the crewmate, never shown to a person
+const CHANGED_WORK_NEXT: Record<ChangedWorkDecider, string> = {
+  captain: "the captain decides again",
+  self: "this task merges on its own, so the app approves that card once its checks pass, unless that card asks the captain first",
+  directions:
+    "the captain's standing directions are read on that card, so the app approves it once its checks pass only when the merge question names a direction of theirs that covers it; otherwise the card asks the captain",
+};
 
 /** Why a repair ended the approval, by who judged it changed: its crewmate or the assessment's verdict. */
 type ChangedWorkWhy = "declared" | Exclude<NonNullable<MergeRepairAssessment["verdict"]>, "none">;
@@ -952,7 +977,7 @@ type ChangedWorkWhy = "declared" | Exclude<NonNullable<MergeRepairAssessment["ve
 function changedWorkNote(
   authorization: MergeAuthorization,
   why: ChangedWorkWhy,
-  holds: boolean,
+  decider: ChangedWorkDecider,
 ): { text: string; said: Said } {
   const approval = saidPart(
     authorization.issuer !== "captain" ? "keptEndedApprovalApp" : "keptEndedApprovalYours",
@@ -966,13 +991,20 @@ function changedWorkNote(
           ? "keptEndedReasonAssessedFailed"
           : "keptEndedReasonAssessedUnknown",
   );
-  return saidLine(said(holds ? "keptEndedChanged" : "keptEndedChangedSelf", { approval, reason }));
+  const key =
+    decider === "captain"
+      ? "keptEndedChanged"
+      : decider === "self"
+        ? "keptEndedChangedSelf"
+        : "keptEndedChangedDirections";
+  return saidLine(said(key, { approval, reason }));
 }
 
 /**
  * A repair declaration, checked as closed facts and recorded on the task
  * (FI3-304 section 3). `read` says whether check_change goes on to read
  * the checks at the new head, as a repair declaration's reading does.
+ * `mergeQuestion` is whether the merge question is on (`changedWorkDecider`).
  */
 export function declareMergeRepair(
   tasks: TaskService,
@@ -982,6 +1014,7 @@ export function declareMergeRepair(
   now: number,
   batch?: BatchRecord,
   repairAtTarget = false,
+  mergeQuestion = false,
 ): { text: string; read: boolean } {
   const task = tasks.get(taskId);
   if (!task) return { read: false, text: "Repair declaration refused: task not found." };
@@ -1109,7 +1142,8 @@ export function declareMergeRepair(
   // The work changed: the approval no longer covers it, whatever the lineage.
   if (step.impact === "changed-work") {
     const reason = "its crewmate declared that its repair changed the approved work";
-    const holds = changedWorkHolds(tasks, taskId);
+    const decider = changedWorkDecider(tasks, taskId, mergeQuestion);
+    const holds = decider === "captain";
     patch(
       {
         status: "invalidated",
@@ -1121,13 +1155,13 @@ export function declareMergeRepair(
         waiting: undefined,
         retryAt: undefined,
       },
-      changedWorkNote(authorization, "declared", holds),
+      changedWorkNote(authorization, "declared", decider),
       true,
     );
     return {
       read: true,
       // i18n-exempt: served to the crewmate, never shown to a person
-      text: `Recorded: ${approvalOwner(authorization.issuer)} kept merge approval no longer covers this change. Drive the checks green and put up a new merge card; ${holds ? "the captain decides again" : "this task merges on its own, so the app approves that card once its checks pass, unless that card asks the captain first"}.`,
+      text: `Recorded: ${approvalOwner(authorization.issuer)} kept merge approval no longer covers this change. Drive the checks green and put up a new merge card; ${CHANGED_WORK_NEXT[decider]}.`,
     };
   }
   const undecided = authorization.undecided;
@@ -1271,8 +1305,8 @@ export function assessmentEndReason(
  * the lineage - the host had checked its lineage when it was declared, and
  * the assessment judged every path either change touches - so the merge goes on
  * under every other gate; any other verdict ends the approval, holding the
- * merge for the captain only when the task does not merge on its own
- * (`changedWorkHolds`). A verdict about a repair
+ * merge for the captain only when the captain decides the new card
+ * (`changedWorkDecider`). A verdict about a repair
  * the approval no longer waits on - a newer repair, a newer approval, an
  * ended one - is stale and records nothing.
  */
@@ -1282,9 +1316,16 @@ export function decideMergeRepair(
   assessorId: string,
   verdict: NonNullable<MergeRepairAssessment["verdict"]>,
   now: number,
+  mergeQuestion = false,
 ):
   | { decided: "accepted"; head: string }
-  | { decided: "ended"; head: string; reason: string; holds: boolean; app: boolean }
+  | {
+      decided: "ended";
+      head: string;
+      reason: string;
+      decider: ChangedWorkDecider;
+      app: boolean;
+    }
   | { decided: "stale" } {
   standInFront(tasks, builderId, (item) => item.undecided?.assessment?.taskId === assessorId);
   const authorization = standingAuthorization(tasks.get(builderId)?.delivery);
@@ -1341,7 +1382,8 @@ export function decideMergeRepair(
   }
   const reason = assessmentEndReason(verdict);
   const assessed = { ...undecided, assessment };
-  const holds = changedWorkHolds(tasks, builderId);
+  const decider = changedWorkDecider(tasks, builderId, mergeQuestion);
+  const holds = decider === "captain";
   tasks.delivery.recordApprovedChangeReading(builderId, {
     ...history,
     mergeAuthorization: {
@@ -1356,7 +1398,7 @@ export function decideMergeRepair(
       retryAt: undefined,
     },
   });
-  const line = changedWorkNote(authorization, verdict, holds);
+  const line = changedWorkNote(authorization, verdict, decider);
   tasks.note(builderId, line.text, {
     news: true,
     feed: true,
@@ -1366,7 +1408,7 @@ export function decideMergeRepair(
     decided: "ended",
     head: undecided.toHead,
     reason,
-    holds,
+    decider,
     app: authorization.issuer !== "captain",
   };
 }
@@ -1467,8 +1509,11 @@ function openWorkPart(hold: SettleRefusal | undefined) {
  * only one in its batch when the batch's checks failed (docs/forge.md,
  * "Batches of your own"): its own crewmate repairs it.
  */
-export const FAILED_BATCH_NOTE =
-  "The change's batch failed its checks with it alone, or sent it back. Merge anyway could do nothing there, so never offer or ask for it: the crewmate reads the failed checks on the batch's pull request and fixes the cause in a new version: one it declares unchanged joins the next batch under the kept approval once its checks pass, and a changed one ends the approval and goes up on a new merge card, which the app approves once its checks pass when the task merges on its own and the card does not ask the captain first, and the captain decides otherwise.";
+// i18n-exempt: served to the first mate, never shown to a person
+const CHANGED_CARD_DECIDER =
+  "which the app approves once its checks pass when the task merges on its own, or when the merge question names a standing direction of the captain's that covers it, and the card does not ask the captain first; the captain decides otherwise.";
+
+export const FAILED_BATCH_NOTE = `The change's batch failed its checks with it alone, or sent it back. Merge anyway could do nothing there, so never offer or ask for it: the crewmate reads the failed checks on the batch's pull request and fixes the cause in a new version: one it declares unchanged joins the next batch under the kept approval once its checks pass, and a changed one ends the approval and goes up on a new merge card, ${CHANGED_CARD_DECIDER}`;
 
 // Autonomy can also take a merge card already on screen. Its issuer proves no captain click,
 // not that the captain never saw a card; only a held story note was kept off the stack.
@@ -1509,7 +1554,7 @@ export function keptNote(
   const pinned = issuer === "direction" || exactOffer;
   const declare = pinned
     ? NEW_MERGE_OFFER
-    : `When the crewmate pushes a new version - brought up to date, or a fix for what stopped the merge - it declares the repair with check_change conflictRepair from ${head}: impact none keeps the approval; changed-work ends it and it puts up a new merge card, which the app approves once its checks pass when the task merges on its own and the card does not ask the captain first, and the captain decides otherwise.`;
+    : `When the crewmate pushes a new version - brought up to date, or a fix for what stopped the merge - it declares the repair with check_change conflictRepair from ${head}: impact none keeps the approval; changed-work ends it and it puts up a new merge card, ${CHANGED_CARD_DECIDER}`;
   // i18n-exempt: the first mate reads the repair instructions at this version
   if (pinned && isRepairStop(wait))
     return `${kept} The crewmate reads what stopped ${head} and fixes it if needed. ${NEW_MERGE_OFFER}`;
@@ -1612,68 +1657,35 @@ export function keptStopSentNote(head: string, issuer: MergeAuthorization["issue
   return `${KEPT_APPROVAL_WORDS[issuer]} The host sent this stop at ${head} to the task's own crewmate as a repair: when the builder's conversation has ended while the approval waited, the repair opens in a fresh conversation on the same task. Nothing is needed from you: steer nothing about it unless the crewmate asks.`;
 }
 
-/** Waits the tick reads again on its own, and how soon. */
-const TIMED_WAITS: Partial<Record<MergeWait, number>> = {
-  // An independent assessment that stopped without answering, or ran past
-  // its bound, wakes nothing either (FI3-663).
-  evidence: 10 * 60_000,
-  refused: 10 * 60_000,
-  // Nothing tells the kept merge that a wait was removed or a part closed, so it reads the close rules again.
-  "open-work": 10 * 60_000,
-  protected: 5 * 60_000,
-  review: 5 * 60_000,
-  computing: 60_000,
-  transient: 60_000,
-  outcome: 60_000,
-  "sign-in": 10 * 60_000,
-  draft: 10 * 60_000,
-  // A change in line is read again here: its place moves with the batch, not with a check of its own.
-  queue: 10 * 60_000,
-  // The host's own merge queue tells the app nothing: its place there is read again.
-  "host-queue": 60_000,
-  // The check watch stops at its bound, and a resting builder has no turn to
-  // read the checks again (INF-10951), so the kept merge reads them itself.
-  checks: 10 * 60_000,
-};
-
-const MAX_RETRY_MS = 30 * 60_000;
-
-/**
- * A wait only a read ends, since the host announces nothing: how far apart
- * its reads may grow, which is how late the app can learn the host merged
- * or now lets the merge go.
- */
-const READ_ONLY_WAITS: Partial<Record<MergeWait, number>> = {
-  "host-queue": 5 * 60_000,
-  // An approval where the project lives announces nothing to the app either.
-  review: 5 * 60_000,
-  // Nor do the branch's rules letting go, which can be moments after the
-  // checks pass: a longer back-off lands the merge long after the host allows it (#1170).
-  protected: 5 * 60_000,
+/** The check watch and assessment have bounds; the tick must still notice a late answer.
+ * Only polling can detect a released branch rule, review or queue, so cap those at five minutes. */
+const waits: Record<MergeWait, { minutes?: number; cap?: number; wake?: true }> = {
+  conflict: { wake: true },
+  repair: { wake: true },
+  evidence: { minutes: 10 },
+  checks: { minutes: 10 },
+  protected: { minutes: 5, cap: 5, wake: true },
+  review: { minutes: 5, cap: 5, wake: true },
+  computing: { minutes: 1 },
+  draft: { minutes: 10, wake: true },
+  "sign-in": { minutes: 10, wake: true },
+  transient: { minutes: 1 },
+  outcome: { minutes: 1 },
+  refused: { minutes: 10, wake: true },
+  "open-work": { minutes: 10, wake: true },
+  guidance: {},
+  queue: { minutes: 10 },
+  "host-queue": { minutes: 1, cap: 5 },
+  "host-removed": { wake: true },
+  questions: {},
 };
 
 export function retryAfter(wait: MergeWait, retries: number, now: number): number | undefined {
-  const base = TIMED_WAITS[wait];
-  if (base === undefined) return undefined;
-  return now + Math.min(base * 2 ** Math.min(retries, 5), READ_ONLY_WAITS[wait] ?? MAX_RETRY_MS);
+  const { minutes, cap = 30 } = waits[wait];
+  if (minutes === undefined) return undefined;
+  return now + 60_000 * Math.min(minutes * 2 ** Math.min(retries, 5), cap);
 }
 
-/**
- * Waits that need someone to move whom nothing else wakes, so the Firstmate
- * hears of each once per head: not the checks (the check watch wakes the
- * crewmate), not an unknown impact (the host's independent assessment
- * decides it), not a hiccup (the tick handles those).
- */
 export function wakesFirstmate(wait: MergeWait): boolean {
-  return (
-    wait === "conflict" ||
-    wait === "repair" ||
-    wait === "refused" ||
-    wait === "open-work" ||
-    wait === "sign-in" ||
-    wait === "protected" ||
-    wait === "review" ||
-    wait === "draft" ||
-    wait === "host-removed"
-  );
+  return waits[wait].wake === true;
 }

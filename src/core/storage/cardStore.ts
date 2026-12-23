@@ -27,8 +27,9 @@ import { englishOf } from "@shared/i18n/said";
 import { heldMerges } from "@shared/mergeHeld";
 import { pastCardEndingSaid } from "@shared/pastCard";
 import { type KeptPutOff, keptPutOffSchema } from "@shared/putOff";
+import { foldForSearch } from "@shared/searchText";
 import type { TaskCardRow } from "@shared/tasks";
-import { THROUGH_THE_COMMAND, type Through } from "@shared/through";
+import { type MarkedThrough, markedThroughOf } from "@shared/through";
 import { throughNow } from "../askedFromTheCommand";
 import {
   ACTION_OBSERVATIONS,
@@ -50,8 +51,10 @@ import {
 } from "./cardRowReaders";
 import { CardThreadStore, type ThreadSummary } from "./cardThreadStore";
 import type { AppDatabase } from "./db";
+import { presentationRead } from "./presentationReads";
 import { QuietUpdates } from "./quietUpdates";
 import { prepared } from "./statements";
+import { registerTaskSearch } from "./taskSelection";
 
 export { type CaptainCardInput, updateSightingId } from "./cardEvidenceStore";
 export type { CardRevision } from "./cardRowReaders";
@@ -147,8 +150,8 @@ export type CardResolution = {
   carried?: ChoiceCarriedRecord;
   /** Exact offer dispatched at the closing interaction, when capture exists. */
   offer?: CardObservationPayload<"offer">;
-  /** The choice came from the captain's own command, `infinitary-axi`, not the window. */
-  through?: Through;
+  /** The choice came from the captain's own command, `infinitary-axi`, or a call's voice, not the window. */
+  through?: MarkedThrough;
   by?: "host"; // The app's Decision cards choice: `host:<id>` on the row, `action` its id.
 };
 
@@ -215,6 +218,19 @@ function fromRow(row: Row): Card | undefined {
   });
   return parsed.success ? parsed.data : undefined;
 }
+
+/** One card the first mate's card search found (`CardStore.searchByWords`). */
+export type CardSearchRow = {
+  id: string;
+  author: Card["author"];
+  title: string;
+  createdAt: number;
+  taskId?: string;
+  taskKey?: string;
+  taskTitle?: string;
+  /** When it closed; absent while it is open. */
+  closedAt?: number;
+};
 
 function refOf(row: Row): DuplicateCardRef {
   return { id: row.id, title: row.title, resolved: row.resolved_at !== null };
@@ -435,10 +451,12 @@ export class CardStore {
 
   /** Every closed card with a kept put-off, oldest first, as `PutOffs` reads them by task. */
   listPutOff(): { card: Card; putOff: KeptPutOff }[] {
-    const rows = prepared(
-      this.db,
-      "SELECT * FROM cards WHERE put_off_json IS NOT NULL ORDER BY created_at",
-    ).all() as Row[];
+    const rows = presentationRead(this.db, "cards", "", "putOff", () =>
+      prepared(
+        this.db,
+        "SELECT * FROM cards WHERE put_off_json IS NOT NULL ORDER BY created_at",
+      ).all(),
+    ) as Row[];
     return rows.flatMap((row) => {
       if (row.resolved_at === null) return [];
       const card = fromRow(row);
@@ -472,7 +490,7 @@ export class CardStore {
     });
   }
 
-  /** The choice that closes a card; one the captain's command made is marked so (`throughNow`). */
+  /** The choice that closes a card; one the captain's command or a call's voice made is marked so (`throughNow`). */
   resolve(cardId: string, chosenAction: string, answers?: readonly CardAnswer[]): void {
     this.db
       .prepare(
@@ -530,7 +548,7 @@ export class CardStore {
   /**
    * The cards resolved at or after `since`, newest first, each without its
    * words: what choosing among them reads. A reader that shows only some of
-   * them reads those whole with `resolutionOf`, so the words of the rest -
+   * them reads those whole with `resolutionsOf`, so the words of the rest -
    * every card the captain answered in a busy few hours - are never read
    * (the first mate's context build, INF-3957).
    */
@@ -548,7 +566,7 @@ export class CardStore {
       chosen_action: string;
       resolved_at: number;
     }[];
-    const actionsOf = prepared(this.db, ACTION_OBSERVATIONS);
+    const actionsOf = this.actionsOfEach(rows.map((row) => row.id));
     const offerActionsOf = prepared(
       this.db,
       `SELECT json_extract(payload_json, '$.actions') AS actions FROM card_observations
@@ -559,7 +577,7 @@ export class CardStore {
       let offerId: string | null | undefined;
       try {
         offerId = closingAction(
-          actionsOf.all(row.id) as ObservationRow[],
+          actionsOf.get(row.id) ?? [],
           row.chosen_action,
           row.resolved_at,
         )?.offerId;
@@ -586,6 +604,22 @@ export class CardStore {
     });
   }
 
+  /**
+   * Each of these cards' action observations in one read, each card's in
+   * `seq` order as `ACTION_OBSERVATIONS` reads one card's.
+   */
+  private actionsOfEach(cardIds: readonly string[]): Map<string, ObservationRow[]> {
+    const byCard = new Map<string, ObservationRow[]>(cardIds.map((id) => [id, []]));
+    if (cardIds.length === 0) return byCard;
+    const rows = prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      "SELECT * FROM card_observations WHERE card_id IN (SELECT value FROM json_each(?)) AND kind = 'action' ORDER BY card_id, seq",
+    ).all(JSON.stringify(cardIds)) as ObservationRow[];
+    for (const row of rows) byCard.get(row.card_id)?.push(row);
+    return byCard;
+  }
+
   /** One resolution whole, words and closing offer included, as `resolvedSince` reads it. */
   resolutionOf(cardId: string): CardResolution | undefined {
     const row = prepared(
@@ -595,7 +629,27 @@ export class CardStore {
     return row ? this.resolutionOfRow(row) : undefined;
   }
 
-  private resolutionOfRow(row: ResolvedRow): CardResolution | undefined {
+  /** `resolutionOf` of each of these cards, two reads for the lot; a card with none is absent. */
+  resolutionsOf(cardIds: readonly string[]): Map<string, CardResolution> {
+    const byCard = new Map<string, CardResolution>();
+    if (cardIds.length === 0) return byCard;
+    const rows = prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      "SELECT * FROM cards WHERE id IN (SELECT value FROM json_each(?)) AND resolved_at IS NOT NULL AND chosen_action IS NOT NULL",
+    ).all(JSON.stringify(cardIds)) as ResolvedRow[];
+    const actions = this.actionsOfEach(rows.map((row) => row.id));
+    for (const row of rows) {
+      const resolution = this.resolutionOfRow(row, actions.get(row.id) ?? []);
+      if (resolution) byCard.set(row.id, resolution);
+    }
+    return byCard;
+  }
+
+  private resolutionOfRow(
+    row: ResolvedRow,
+    actions?: ObservationRow[],
+  ): CardResolution | undefined {
     const card = fromRow(row);
     if (!card) return undefined;
     const answers = row.answers_json
@@ -603,7 +657,7 @@ export class CardStore {
       : undefined;
     const action = row.chosen_action.replace(/^host:/, "");
     const closing = closingAction(
-      prepared(this.db, ACTION_OBSERVATIONS).all(card.id) as ObservationRow[],
+      actions ?? (prepared(this.db, ACTION_OBSERVATIONS).all(card.id) as ObservationRow[]),
       action,
       row.resolved_at,
     );
@@ -613,6 +667,7 @@ export class CardStore {
       ? (prepared(this.db, OFFER_OBSERVATION).get(offerId, card.id) as ObservationRow | undefined)
       : undefined;
     const offer = offerRow ? observationOf(offerRow) : undefined;
+    const through = markedThroughOf(row.resolved_through);
     return {
       card,
       action,
@@ -621,7 +676,7 @@ export class CardStore {
       ...(carried ? { carried } : {}),
       ...(offer?.kind === "offer" ? { offer: offer.payload } : {}),
       ...(answers?.success && answers.data.length > 0 ? { answers: answers.data } : {}),
-      ...(row.resolved_through === THROUGH_THE_COMMAND ? { through: THROUGH_THE_COMMAND } : {}),
+      ...(through ? { through } : {}),
     };
   }
 
@@ -683,6 +738,63 @@ export class CardStore {
           "SELECT * FROM cards WHERE task_id = ? ORDER BY created_at DESC, id DESC LIMIT 1",
         ).get(taskId) as Row | undefined);
     return row ? fromRow(row) : undefined;
+  }
+
+  /**
+   * Cards open or closed whose title or task's title holds every word,
+   * newest first, as the first mate's card search reads them. Words compare folded and by substring,
+   * as task search does (`foldForSearch`). `before` is the last row of the
+   * page before, so a card that arrives between pages shifts nothing.
+   */
+  searchByWords(
+    words: readonly string[],
+    limit: number,
+    before?: { at: number; id: string },
+  ): CardSearchRow[] {
+    const folded = words.map((word) => foldForSearch(word)).filter((word) => word.length > 0);
+    if (folded.length === 0) return [];
+    registerTaskSearch(this.db);
+    const rows = prepared(
+      this.db,
+      // One statement for any count of words, so it is planned once: a card
+      // stays when no word misses both its title and its task's title.
+      // i18n-exempt: SQL, never shown
+      `SELECT c.id, c.task_id, c.author, c.title, c.created_at, c.resolved_at, t.key AS task_key, t.title AS task_title
+       FROM cards AS c LEFT JOIN tasks AS t ON t.id = c.task_id
+       WHERE NOT EXISTS (
+         SELECT 1 FROM json_each(?) AS w
+         WHERE instr(task_search_fold(c.title), w.value) = 0
+           AND instr(task_search_fold(COALESCE(t.title, '')), w.value) = 0
+       )
+       AND (? IS NULL OR c.created_at < ? OR (c.created_at = ? AND c.id < ?))
+       ORDER BY c.created_at DESC, c.id DESC LIMIT ?`,
+    ).all(
+      JSON.stringify(folded),
+      before?.at ?? null,
+      before?.at ?? null,
+      before?.at ?? null,
+      before?.id ?? null,
+      limit,
+    ) as {
+      id: string;
+      task_id: string | null;
+      author: Card["author"];
+      title: string;
+      created_at: number;
+      resolved_at: number | null;
+      task_key: string | null;
+      task_title: string | null;
+    }[];
+    return rows.map((row) => ({
+      id: row.id,
+      author: row.author,
+      title: row.title,
+      createdAt: row.created_at,
+      ...(row.task_id ? { taskId: row.task_id } : {}),
+      ...(row.task_key ? { taskKey: row.task_key } : {}),
+      ...(row.task_title ? { taskTitle: row.task_title } : {}),
+      ...(row.resolved_at !== null ? { closedAt: row.resolved_at } : {}),
+    }));
   }
 
   /**
@@ -1072,10 +1184,11 @@ export class CardStore {
   awaitingAuthor(cardId: string): boolean {
     // Posture reads it for each crewmate card of every active task on each
     // presentation pass: compiling it each time cost more than running it.
-    const row = prepared(
-      this.db,
-      "SELECT awaiting FROM cards WHERE id = ? AND resolved_at IS NULL",
-    ).get(cardId) as { awaiting: string | null } | undefined;
+    const row = presentationRead(this.db, "cards", cardId, "awaiting", () =>
+      prepared(this.db, "SELECT awaiting FROM cards WHERE id = ? AND resolved_at IS NULL").get(
+        cardId,
+      ),
+    ) as { awaiting: string | null } | undefined;
     return row?.awaiting === "answer";
   }
 

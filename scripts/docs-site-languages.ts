@@ -121,12 +121,19 @@ function keptFrontmatter(lines: string[]): string[] {
   });
 }
 
-/**
- * The marketing site's downloads and home pages, which the docs link to. It
- * has its own language segments (`/ru/downloads/`), so a translation's link
- * there keeps its language and compares with English's once that is left out.
- */
+/** The marketing site the docs link to, which serves a translated downloads page under its language's segment. */
 export const WEBSITE_ORIGIN = "https://getinfinitary.com";
+
+/**
+ * The marketing site's pages a translation links to in its own segment, by
+ * segment: each link to one of them must be its expected address, the page
+ * under that segment (`https://getinfinitary.com/ru/downloads/`), and English's
+ * link to it is compared as that address. Languages not listed keep the
+ * comparison every other link gets.
+ */
+export const TRANSLATED_WEBSITE_PAGES: Readonly<Record<string, readonly string[]>> = {
+  ru: ["/downloads/"],
+};
 
 /** The address Starlight builds a page at, from its path in its language's folder. */
 function routeOf(name: string, segment?: string): string {
@@ -159,8 +166,16 @@ export type Structure = {
  * A page's structure. On a translated page, segment is its language's address
  * segment, left out of its links so they compare with English's, and each
  * heading's id is the one it names (`{#id}`); on English, the one its words make.
+ * On English, translatedSegment is the segment of the translation it is compared
+ * with, so its links to a page that translation has at its own address compare
+ * as that address.
  */
-export function structureOf(text: string, name: string, segment?: string): Structure {
+export function structureOf(
+  text: string,
+  name: string,
+  segment?: string,
+  translatedSegment?: string,
+): Structure {
   const { lines, body } = splitPage(text);
   const fences = [...body.matchAll(/^```[^\n]*\n([\s\S]*?)^```/gm)].map((match) => match[1] ?? "");
   const prose = body.replace(/^```[^\n]*\n[\s\S]*?^```/gm, "");
@@ -170,13 +185,16 @@ export function structureOf(text: string, name: string, segment?: string): Struc
   const route = `${SITE_ORIGIN}${routeOf(name, segment)}`;
   const unprefixed = (href: string) => {
     const url = URL.parse(href, route);
-    // A website link in its own language's segment compares with English's link
-    // to the same page; any other website link is kept as written.
-    if (url?.origin === WEBSITE_ORIGIN && segment) {
-      const path = url.pathname;
+    // A translated website page is compared at its expected address, the page
+    // under its language's segment; every other website link is kept as written.
+    if (url?.origin === WEBSITE_ORIGIN) {
       const at = `${url.search}${url.hash}`;
-      if (path === `/${segment}/` || path.startsWith(`/${segment}/`))
-        return `${WEBSITE_ORIGIN}${path.slice(segment.length + 1)}${at}`;
+      const path = url.pathname;
+      const pages = (code?: string) => (code ? (TRANSLATED_WEBSITE_PAGES[code] ?? []) : []);
+      if (segment && pages(segment).some((page) => path === `/${segment}${page}`))
+        return `${WEBSITE_ORIGIN}${path}${at}`;
+      if (translatedSegment && pages(translatedSegment).includes(path))
+        return `${WEBSITE_ORIGIN}/${translatedSegment}${path}${at}`;
       return href;
     }
     if (!url || url.origin !== SITE_ORIGIN) return href;
@@ -317,7 +335,7 @@ export function languageProblems(site: SiteLanguages): string[] {
           );
         }
       }
-      for (const problem of structureProblems(structureOf(source, name), structureOf(text, name, segment))) {
+      for (const problem of structureProblems(structureOf(source, name, undefined, segment), structureOf(text, name, segment))) {
         problems.push(`${segment}/${name}: ${problem}`);
       }
     }

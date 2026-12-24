@@ -187,6 +187,23 @@ describe("the docs site's languages check", () => {
     expect(problems.join("\n")).toContain("its links differ");
   });
 
+  // The Russian downloads page is the expected address; English's downloads link must not stand in for it.
+  it("refuses a Russian downloads link that returns to English's downloads address", () => {
+    const name = "install.md";
+    const russian = site.languages.get("ru");
+    const text = russian?.pages.get(name) ?? "";
+    const returned = new Map(russian?.pages).set(
+      name,
+      text.replace(/getinfinitary\.com\/ru\/downloads\//g, "getinfinitary.com/downloads/"),
+    );
+    const other: SiteLanguages = {
+      ...site,
+      languages: new Map(site.languages).set("ru", { ...russian!, pages: returned }),
+    };
+    const problems = languageProblems(other).filter((problem) => problem.includes(`ru/${name}`));
+    expect(problems.join("\n")).toContain("its links differ");
+  });
+
   // A file the site serves, such as an administrator's sample policy, is the same file in every language.
   it("keeps a link to a file the site serves at its one address", () => {
     const name = pageWith(/\]\(\/policy\/[^)]+\.[a-z]+\)/);

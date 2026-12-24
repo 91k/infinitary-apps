@@ -1389,6 +1389,9 @@
     <string name="cardRequiredActionCrewBrowser">Zrób to w przeglądarce załogi</string>
     <string name="cardRequiredActionMergedApart">Zadanie %3$s scalono w %1$s, a resztę pracy w %2$s, więc żaden pojedynczy tag nie obejmie całości.</string>
     <string name="cardRequiredActionNothingMerged">Zadanie %1$s zamknięto bez scalenia, więc żaden tag nie obejmie jego pracy.</string>
+    <string name="cardRequiredActionSshOpen">Ten krok jest już wykonywany przez SSH na komputerze %1$s.</string>
+    <string name="cardRequiredActionSshRan">Polecenie wykonane przez SSH na komputerze %1$s zakończyło się kodem %2$s.</string>
+    <string name="cardRequiredActionSshResult">Wykonano przez SSH</string>
     <string name="cardRequiredActionTagFound">Tag %1$s obejmuje pracę, na którą czekał ten krok.</string>
     <string name="cardRequiredActionTerminalClosed">Nic nie uruchomiono: terminal zamknięto przed naciśnięciem klawisza Return.</string>
     <string name="cardRequiredActionTerminalCompletes">Krok zostaje ukończony, gdy polecenie zakończy się ze statusem 0 albo gdy wybierzesz „Polecenie uruchomione samodzielnie”.</string>
@@ -2168,6 +2171,19 @@
     <string name="devicesAddressFormSetUp">Konfiguruję go z tego komputera przez SSH, twoim własnym kluczem SSH, i dbam o jego aktualizacje.</string>
     <string name="devicesAddressFormTitle">Dodaj komputer przez jego adres</string>
     <string name="devicesAddressFormTitleNamed">Dodaj swoje urządzenie %1$s przez jego adres</string>
+    <string name="devicesAdminBusy">Uruchamianie przez SSH…</string>
+    <string name="devicesAdminChanged">Krok, komputer lub folder uległ zmianie. Sprawdź polecenie ponownie.</string>
+    <string name="devicesAdminConnect">Na Macu włącz Zdalne logowanie w Ustawieniach systemowych → Ogólne → Udostępnianie. W systemie Linux włącz serwer SSH. Zezwól na klucz SSH tego komputera.</string>
+    <string name="devicesAdminDone">Polecenie zakończyło się powodzeniem.</string>
+    <string name="devicesAdminFailed">Polecenie nie powiodło się. Sprawdź je przed kolejną próbą.</string>
+    <string name="devicesAdminPassword">Hasło administratora</string>
+    <string name="devicesAdminPrivacy">To hasło otrzyma przez SSH tylko sudo. Jeśli polecenie nie wymaga hasła, pozostaw pole puste.</string>
+    <string name="devicesAdminRejected">Wpisz hasło w jednym wierszu i sprawdź, czy sudo je akceptuje.</string>
+    <string name="devicesAdminReview">Uruchom przez SSH</string>
+    <string name="devicesAdminRun">Uruchom polecenie</string>
+    <string name="devicesAdminTarget">Uruchom na komputerze %1$s</string>
+    <string name="devicesAdminUnknown">Infinitary nie może potwierdzić wyniku. Sprawdź komputer przed kolejną próbą.</string>
+    <string name="devicesAdminWindows">Windows nie obsługuje tego kroku z sudo. Skopiuj polecenie i uruchom je w terminalu z uprawnieniami administratora na tamtym komputerze.</string>
     <string name="devicesAppCannot">Aplikacja na nim nie może sama zaktualizować się do Infinitary %1$s.</string>
     <string name="devicesAppCardFailed">Aplikacja próbowała zaktualizować się sama, ale to się nie udało. Przycisk „Zaktualizuj aplikację” w jego wierszu w sekcji Ustawienia → Urządzenia ponawia próbę.</string>
     <string name="devicesAppCardGotIt">Rozumiem</string>
@@ -3994,6 +4010,7 @@
         <item quantity="other">Odczyty z %2$s nie udają się od %3$s – %1$s nieudanej próby z rzędu.</item>
     </plurals>
     <string name="panelFailingStillShows">Panel nadal pokazuje to, co odczytał ostatnio.</string>
+    <string name="panelHeaderSearchTasks">Szukaj zadań</string>
     <string name="panelHide">Ukryj</string>
     <string name="panelIntegrationAskAgain">Zapytaj ponownie</string>
     <string name="panelIntegrationAsking">Ten panel prosi o zgodę na działanie „%1$s” w %2$s. Karta z prośbą o zatwierdzenie jest już widoczna.</string>
@@ -4215,7 +4232,6 @@
     <string name="phoneCardsTaskKeyHint">Otwiera dziennik zadania</string>
     <string name="phoneCharacterFirstMate">Twój pierwszy oficer</string>
     <string name="phoneChecksAfterDuration">%2$s po %1$s</string>
-    <string name="phoneChecksAllowedToFail">mogą się nie powieść</string>
     <string name="phoneChecksCancelled">anulowane</string>
     <plurals name="phoneChecksCounted">
         <item quantity="one">%1$s %2$s</item>
@@ -4223,11 +4239,9 @@
         <item quantity="many">%1$s %2$s</item>
         <item quantity="other">%1$s %2$s</item>
     </plurals>
-    <string name="phoneChecksError">błąd</string>
     <string name="phoneChecksFailed">niezaliczone</string>
     <string name="phoneChecksForDuration">%2$s od %1$s</string>
     <string name="phoneChecksInDuration">%2$s w %1$s</string>
-    <string name="phoneChecksNeutral">neutralne</string>
     <string name="phoneChecksPassed">zaliczone</string>
     <string name="phoneChecksRunning">trwają</string>
     <string name="phoneChecksSkipped">pominięte</string>
@@ -4647,8 +4661,9 @@
     <string name="phoneReportViolent">Brutalne lub niebezpieczne</string>
     <string name="phoneReportWhatGoes">Co jest wysyłane</string>
     <string name="phoneReportWhy">Dlaczego</string>
-    <string name="phoneReviewBlocked">zablokowane</string>
+    <string name="phoneReviewBlocked">zablokowana</string>
     <string name="phoneReviewFindings">ustalenia</string>
+    <string name="phoneReviewPassed">zaliczona</string>
     <string name="phoneReviewWithRisk">%2$s · ryzyko %1$s</string>
     <string name="phoneRowMoveAlreadyHere">Już tu jest. Kolejność wynika z priorytetu i wieku, więc upuszczenie tutaj niczego nie zmienia.</string>
     <string name="phoneRowMoveAlreadyQueued">Już czeka w kolejce i uruchomi się samo. Przeciągnięciem nie da się wymusić uruchomienia.</string>
@@ -4953,21 +4968,14 @@
     <string name="phoneTaskFactsBlockedByAnother">Zablokowane przez inne zadanie</string>
     <string name="phoneTaskFactsChangeBranch">Gałąź</string>
     <string name="phoneTaskFactsChangePull">Pull request</string>
-    <string name="phoneTaskFactsCheckDidNotStart">nie uruchomiła się</string>
-    <string name="phoneTaskFactsCheckNeedsDecision">wymaga decyzji</string>
-    <string name="phoneTaskFactsCheckOutOfDate">nieaktualna</string>
-    <string name="phoneTaskFactsCheckTimedOut">przekroczyła limit czasu</string>
     <string name="phoneTaskFactsChecksAgo">%1$s temu</string>
     <string name="phoneTaskFactsChecksIncomplete">odczyt niepełny</string>
     <string name="phoneTaskFactsChecksJustNow">przed chwilą</string>
     <string name="phoneTaskFactsChecksMergedOutside">scalono poza aplikacją</string>
     <string name="phoneTaskFactsChecksNoPull">nie ma jeszcze pull requesta</string>
-    <string name="phoneTaskFactsChecksNone">bez kontroli</string>
-    <string name="phoneTaskFactsChecksNoneReported">nic nie zgłoszono</string>
     <string name="phoneTaskFactsChecksNotRead">jeszcze nie odczytano</string>
     <string name="phoneTaskFactsChecksOtherVersion">nie odczytano dla tej wersji</string>
     <string name="phoneTaskFactsChecksUnreadable">nie można odczytać wszystkich kontroli</string>
-    <string name="phoneTaskFactsChecksUnreadableWhy">nie można odczytać wszystkich kontroli: %1$s</string>
     <string name="phoneTaskFactsClosedAnswered">Odpowiedziano</string>
     <string name="phoneTaskFactsClosedFailed">Niepowodzenie</string>
     <string name="phoneTaskFactsCouldNotStart">Nie udało się uruchomić</string>
@@ -5063,6 +5071,8 @@
     <string name="phoneWorkspaceShow">Pokaż</string>
     <string name="phoneWorkspaceTabs">Zakładki</string>
     <string name="placeAs">jako %1$s</string>
+    <string name="placeChose">Automatycznie wybrano %1$s: można na nim uruchomić ten projekt i było miejsce na start.</string>
+    <string name="placeChoseBeside">Automatycznie wybrano %1$s: można na nim uruchomić ten projekt i było miejsce na start. Dzięki temu zadanie zostało obok swojej podstawy, %2$s, bez zmiany preferencji modelu.</string>
     <string name="placeDirectedAwayWait">Oczekiwanie na powrót komputera %1$s, zgodnie z twoją stałą wytyczną: „%2$s”. Rozpoczęta praca zostaje tam, gdzie się zaczęła.</string>
     <string name="placeDirectedChose">Automatycznie wybrano %1$s zgodnie z twoją stałą wytyczną „%2$s”.</string>
     <string name="placeDirectedHoldWait">Oczekiwanie, aż twoja stała wytyczna pozwoli komputerowi %1$s je przejąć: „%2$s”. Rozpoczęta praca zostaje tam, gdzie się zaczęła.</string>
@@ -5086,6 +5096,8 @@
     <string name="placeOnOther">na drugim komputerze</string>
     <string name="placeOther">Drugi komputer</string>
     <string name="placePickedAwayWait">Oczekiwanie na powrót komputera %1$s: wybrał go model decyzji na podstawie twoich stałych wytycznych. Rozpoczęta praca zostaje tam, gdzie się zaczęła.</string>
+    <string name="placePickedChose">Automatycznie wybrano %1$s: wybrał go model decyzji na podstawie twoich stałych wytycznych.</string>
+    <string name="placePickedChoseBy">Automatycznie wybrano %1$s: wybrał go model decyzji na podstawie twoich stałych wytycznych (odpowiedź: %2$s).</string>
     <string name="placePickedRoomWait">Oczekiwanie na miejsce na komputerze %1$s: wybrał go model decyzji na podstawie twoich stałych wytycznych. Rozpoczęta praca zostaje tam, gdzie się zaczęła.</string>
     <string name="placePickedRoomWaitHere">Oczekiwanie na miejsce na tym komputerze: wybrał go model decyzji na podstawie twoich stałych wytycznych. Rozpoczęta praca zostaje tam, gdzie się zaczęła.</string>
     <string name="placePremiumModelWait">Oczekiwanie: %1$s, model wskazany dla tego zadania, ma teraz poziom Na żądanie, a o model na żądanie nie proszono. Rozpoczęta praca zostaje tam, gdzie się zaczęła.</string>
@@ -5151,6 +5163,9 @@
     <string name="privateDetailsFocusAddress">Ukryty adres sieciowy. Naciśnij %1$s, aby go pokazać.</string>
     <string name="privateDetailsFocusEmail">Ukryty adres e-mail. Naciśnij %1$s, aby go pokazać.</string>
     <string name="privateDetailsFocusKey">Ukryty klucz. Naciśnij %1$s, aby go pokazać.</string>
+    <string name="privateDetailsOutsideAddress">[ukryty adres sieciowy]</string>
+    <string name="privateDetailsOutsideEmail">[ukryty adres e-mail]</string>
+    <string name="privateDetailsOutsideKey">[ukryty klucz]</string>
     <string name="privateDetailsPointAddress">Ukryty adres sieciowy. Kliknij, aby go pokazać.</string>
     <string name="privateDetailsPointEmail">Ukryty adres e-mail. Kliknij, aby go pokazać.</string>
     <string name="privateDetailsPointKey">Ukryty klucz. Kliknij, aby go pokazać.</string>
@@ -6037,16 +6052,25 @@
     <string name="secretsBringNote">Infinitary samo uruchamia polecenie lub odczytuje plik i zachowuje tylko to, co zaznaczysz. Żadna wartość nie jest tu pokazywana.</string>
     <string name="secretsBringPicks">Zaznacz każdy sekret do przeniesienia</string>
     <string name="secretsBringReplaces">Już jest w Sekretach, wersja %1$s. Zaznacz, aby go zastąpić.</string>
+    <string name="secretsConfirmBackup">Zapisz zaszyfrowaną kopię zapasową sekretów z komputera %1$s i oddzielny klucz.</string>
+    <string name="secretsConfirmRestore">Zastąp sekrety na komputerze %1$s danymi z tej kopii i wyzeruj wszystkie uprawnienia i zatwierdzenia.</string>
+    <string name="secretsConfirmStartOver">Usuń sekrety na komputerze %1$s i wyzeruj wszystkie uprawnienia i zatwierdzenia. Tej operacji nie można cofnąć.</string>
     <string name="secretsDeny">Nie teraz</string>
     <string name="secretsDevicesNeedsWindowsHello">Komputer %1$s wymaga Windows Hello, zanim będzie mógł zatwierdzać. Na komputerze %1$s skonfiguruj PIN, odcisk palca lub twarz w Ustawieniach systemu Windows: Konta, Opcje logowania.</string>
     <string name="secretsEnrollConfirmHere">System poprosi cię o potwierdzenie.</string>
     <string name="secretsEnrollConfirmOn">%2$s nie może potwierdzić, że to ty, więc potwierdź to na komputerze %1$s, który poprosi o własne potwierdzenie.</string>
     <string name="secretsEnrollConfirmReason">pozwolić urządzeniu %1$s zatwierdzać użycia Sekretów na komputerze %2$s</string>
     <string name="secretsEnrollHomeReason">Pozwól, aby urządzenie %1$s zatwierdzało użycia sekretów.</string>
+    <string name="secretsEnrollOnComputer">Porównaj kody i potwierdź na komputerze %1$s.</string>
+    <string name="secretsEnrollUse">Każde zezwolenie na urządzeniu %1$s wymaga Windows Hello, Face ID, Touch ID, kodu lub hasła dla tego jednego użycia. Samo zatwierdzenie nie wysyła sekretu na urządzenie. Zapisane decyzje nadal obowiązują.</string>
     <string name="secretsHistoryExportTitle">Eksportuj historię Sekretów</string>
     <string name="secretsKeyOpenTitle">Wybierz jego osobny klucz odzyskiwania</string>
     <string name="secretsKeySaveMessage">Przechowuj ten klucz osobno od archiwum. Każdy, kto ma jedno i drugie, może odczytać zapisane sekrety. Klucza nie da się zresetować.</string>
     <string name="secretsKeySaveTitle">Zapisz osobny klucz odzyskiwania</string>
+    <string name="secretsLocalBackup">Zapisz zaszyfrowaną kopię zapasową sekretów i osobny klucz odzyskiwania.</string>
+    <string name="secretsLocalReset">Zacznij od pustej listy sekretów i wyzeruj wszystkie zapisane uprawnienia oraz ustawienia urządzeń zatwierdzających. Nieczytelnych wartości nie da się już odzyskać.</string>
+    <string name="secretsLocalRestore">Przywróć wybraną kopię zapasową sekretów, zastąp wartości na tym komputerze i wyzeruj wszystkie zapisane uprawnienia oraz ustawienia urządzeń zatwierdzających.</string>
+    <string name="secretsLocalStandby">Użyj sekretów z kopii pierwszego oficera, zastąp wartości na tym komputerze i wyzeruj wszystkie zapisane uprawnienia oraz ustawienia urządzeń zatwierdzających.</string>
     <string name="secretsMacConfirmAlways">zezwolić na %1$s użyć na komputerze %2$s i zawsze zezwalać wszystkim programom na używanie tych sekretów</string>
     <string name="secretsMacConfirmBring">przekazać raz zachowane klucze programowi, aby przenieść sekrety na komputerze %1$s</string>
     <plurals name="secretsMacConfirmRows">
@@ -6069,10 +6093,11 @@
     <string name="secretsMoveWaitingBody">Twoje Sekrety przyszły razem z twoim pierwszym oficerem, zapieczętowane tak, aby mógł je otworzyć tylko ten komputer. Jego pęk kluczy był zablokowany lub zajęty, więc nie są jeszcze otwarte. Odblokuj go na tym komputerze, a potem naciśnij „Spróbuj ponownie”.</string>
     <string name="secretsMoveWaitingRetry">Spróbuj ponownie</string>
     <string name="secretsMoveWaitingTitle">Twoje Sekrety czekają na pęk kluczy tego komputera</string>
+    <string name="secretsNeedApprover">Użyj Maca lub komputera z Windows skonfigurowanego do zatwierdzania użycia sekretów.</string>
     <string name="secretsPcCode">Ten komputer pokazuje kod %1$s.</string>
     <string name="secretsPcNoHello">Ten komputer nie może zatwierdzać użyć sekretów, dopóki nie zostanie na nim skonfigurowana funkcja Windows Hello. Skonfiguruj PIN, odcisk palca lub rozpoznawanie twarzy w Ustawieniach systemu Windows: Konta → Opcje logowania, albo zezwól na to użycie na komputerze %1$s.</string>
     <string name="secretsPcNotConfirmed">Na nic nie zezwolono. Windows Hello nie potwierdziło, że to ty.</string>
-    <string name="secretsPcNotSetUp">Ten komputer nie zatwierdza użyć sekretów. Aby to ustawić, włącz „Zatwierdza użycia sekretów” w jego wierszu w sekcji Ustawienia → Urządzenia, a potem potwierdź to na komputerze %1$s.</string>
+    <string name="secretsPcNotSetUp">Ten komputer nie zatwierdza użyć sekretów na komputerze %1$s. Włącz „Zatwierdza użycia sekretów” w jego wierszu w sekcji Ustawienia → Urządzenia i potwierdź na komputerze wskazanym na karcie.</string>
     <string name="secretsPcSaveOnHome">Decyzję zapiszesz na komputerze %1$s. Ten komputer może zezwolić tylko tym razem.</string>
     <string name="secretsPcSaveOnHomeTask">Decyzję zapiszesz na komputerze %1$s. Ten komputer może zezwolić tylko tym razem albo dla tego zadania.</string>
     <string name="secretsRecoveryNoWindow">Nie otworzyło się okno wyboru plików, bo okno Infinitary jest zamknięte. Otwórz je i spróbuj ponownie. Nic się nie zmieniło.</string>
@@ -6118,8 +6143,10 @@
         <item quantity="many">Przekazać sekrety %1$s programom?</item>
         <item quantity="other">Przekazać sekrety %1$s programu?</item>
     </plurals>
+    <string name="secretsStartOverNote">Zacznij od nowa usuwa zapisane sekrety i decyzje, zatwierdzenia z urządzeń oraz dostęp tymczasowy. Nie można tego cofnąć.</string>
     <string name="secretsWindowAdded">Komputer %1$s dodał sekret %2$s do Sekretów.</string>
     <string name="secretsWindowApprover">Komputer %1$s potwierdził, że urządzenie %2$s zatwierdza użycia sekretów.</string>
+    <string name="secretsWindowBackup">Komputer %1$s zapisał zaszyfrowaną kopię zapasową sekretów i klucz.</string>
     <string name="secretsWindowCancelled">Komputer %1$s anulował oczekującą prośbę o sekret %2$s.</string>
     <string name="secretsWindowDecision">Potwierdzono na komputerze %1$s: %2$s</string>
     <string name="secretsWindowEnded">Komputer %1$s zakończył dostęp do sekretu %2$s.</string>
@@ -6127,6 +6154,8 @@
     <string name="secretsWindowHistory">Komputer %1$s usunął historię użyć sekretów.</string>
     <string name="secretsWindowNamedDecision">Potwierdzono na komputerze %1$s: %3$s — %2$s</string>
     <string name="secretsWindowReplaced">Komputer %1$s zastąpił sekret %2$s w Sekretach.</string>
+    <string name="secretsWindowRestore">Komputer %1$s potwierdził przywrócenie sekretów z kopii zapasowej.</string>
+    <string name="secretsWindowStartOver">Komputer %1$s potwierdził rozpoczęcie od nowa z pustą listą sekretów.</string>
     <string name="sentFilePasted">Wklejony tekst</string>
     <string name="sentPictureGone">Zapisanej kopii już nie ma</string>
     <string name="sentPictureUnnamed">Obraz</string>
@@ -6236,13 +6265,34 @@
     <string name="settingsAppearanceWashValue">Krycie %1$s%%</string>
     <string name="settingsAutomationAddTime">Dodaj godzinę</string>
     <string name="settingsAutomationBack">Wstecz</string>
-    <string name="settingsAutomationBroughtNote">Jest częścią procedury Heartbeat. Aby ją zmienić lub usunąć, wyłącz tę procedurę w sekcji Ustawienia → Procedury.</string>
+    <string name="settingsAutomationBroughtNote">Jest częścią procedury %1$s. Aby ją zmienić lub usunąć, wyłącz tę procedurę w sekcji Ustawienia → Procedury.</string>
     <string name="settingsAutomationCancelCleared">Rozmowę twojego pierwszego oficera wyczyszczono, zanim to przeczytał.</string>
     <string name="settingsAutomationCancelEdited">Wycofano, zanim twój pierwszy oficer to przeczytał, ponieważ automatyzację zmieniono.</string>
     <string name="settingsAutomationCancelPaused">Wycofano, zanim twój pierwszy oficer to przeczytał, ponieważ automatyzację zapauzowano.</string>
     <string name="settingsAutomationCard">Karta: %1$s</string>
     <string name="settingsAutomationClockHere">Zegar tego komputera</string>
     <string name="settingsAutomationClockThere">Zegar komputera %1$s</string>
+    <string name="settingsAutomationComesWith">Część procedury %1$s</string>
+    <string name="settingsAutomationCost">Koszt</string>
+    <plurals name="settingsAutomationCostDay">
+        <item quantity="one">Uruchamia się mniej więcej raz dziennie. Każde uruchomienie to tura pierwszego oficera, nawet gdy nic się nie zmieniło.</item>
+        <item quantity="few">Uruchamia się około %1$s razy dziennie. Każde uruchomienie to tura pierwszego oficera, nawet gdy nic się nie zmieniło.</item>
+        <item quantity="many">Uruchamia się około %1$s razy dziennie. Każde uruchomienie to tura pierwszego oficera, nawet gdy nic się nie zmieniło.</item>
+        <item quantity="other">Uruchamia się około %1$s razy dziennie. Każde uruchomienie to tura pierwszego oficera, nawet gdy nic się nie zmieniło.</item>
+    </plurals>
+    <string name="settingsAutomationCostOnce">Uruchamia się raz, jako jedna tura pierwszego oficera.</string>
+    <plurals name="settingsAutomationCostWatch">
+        <item quantity="one">Sprawdza co minutę i nie zużywa twojego limitu. Każda zmiana to jedna tura pierwszego oficera, najwyżej %2$s na godzinę.</item>
+        <item quantity="few">Sprawdza co %1$s minuty i nie zużywa twojego limitu. Każda zmiana to jedna tura pierwszego oficera, najwyżej %2$s na godzinę.</item>
+        <item quantity="many">Sprawdza co %1$s minut i nie zużywa twojego limitu. Każda zmiana to jedna tura pierwszego oficera, najwyżej %2$s na godzinę.</item>
+        <item quantity="other">Sprawdza co %1$s minuty i nie zużywa twojego limitu. Każda zmiana to jedna tura pierwszego oficera, najwyżej %2$s na godzinę.</item>
+    </plurals>
+    <plurals name="settingsAutomationCostWeek">
+        <item quantity="one">Uruchamia się mniej więcej raz w tygodniu. Każde uruchomienie to tura pierwszego oficera, nawet gdy nic się nie zmieniło.</item>
+        <item quantity="few">Uruchamia się około %1$s razy w tygodniu. Każde uruchomienie to tura pierwszego oficera, nawet gdy nic się nie zmieniło.</item>
+        <item quantity="many">Uruchamia się około %1$s razy w tygodniu. Każde uruchomienie to tura pierwszego oficera, nawet gdy nic się nie zmieniło.</item>
+        <item quantity="other">Uruchamia się około %1$s razy w tygodniu. Każde uruchomienie to tura pierwszego oficera, nawet gdy nic się nie zmieniło.</item>
+    </plurals>
     <string name="settingsAutomationDateAndTime">Data i godzina</string>
     <string name="settingsAutomationDelete">Usuń</string>
     <string name="settingsAutomationDeleteForGood">Usuń trwale</string>
@@ -6414,6 +6464,7 @@
     <string name="settingsAutomationSunday">Niedziela</string>
     <string name="settingsAutomationThu">czw.</string>
     <string name="settingsAutomationThursday">Czwartek</string>
+    <string name="settingsAutomationTiedNote">Jest częścią procedury %1$s. Znika po wyłączeniu procedury.</string>
     <string name="settingsAutomationTimeOfDay">Godzina</string>
     <string name="settingsAutomationTimeTwice">Podaj każdą godzinę tylko raz.</string>
     <string name="settingsAutomationTimeZone">Strefa czasowa</string>
@@ -7763,6 +7814,7 @@
     <string name="settingsLiveVoiceCostGrok">Każde połączenie zużywa limit twojej subskrypcji Grok przez cały czas jego trwania.</string>
     <string name="settingsLiveVoiceCostOpenai">OpenAI obciąża każdym połączeniem konto twojego klucza przez cały czas jego trwania.</string>
     <string name="settingsLiveVoiceCostOpenrouter">Każde połączenie zużywa twoje saldo OpenRouter przez cały czas jego trwania.</string>
+    <string name="settingsLiveVoiceDecisionsKeyApart">Klucz Gemini dla decyzji jest przechowywany osobno; głos na żywo używa tylko klucza dodanego tutaj.</string>
     <string name="settingsLiveVoiceGeminiNone">Google nie podaje żadnego głosu na żywo dla tego klucza</string>
     <string name="settingsLiveVoiceGeminiVoices">Głosy na żywo Gemini</string>
     <string name="settingsLiveVoiceHeading">Głos na żywo</string>
@@ -8542,16 +8594,16 @@
     </plurals>
     <string name="settingsSecretsCrewElsewhere">Ten komputer nie może potwierdzić, że to ty, więc zezwalaj na każde użycie przez członka załogi jednorazowo z: %1$s.</string>
     <string name="settingsSecretsCrewOffAppImage">Zainstaluj Infinitary z pakietu .deb (Ubuntu, Debian), .rpm (Fedora, openSUSE) albo z pakietu dla Arch zamiast z AppImage: każdy z nich instaluje to potwierdzanie.</string>
-    <string name="settingsSecretsCrewOffApprover">Albo skonfiguruj telefon, Maca lub komputer z systemem Windows do zatwierdzania użyć sekretów: na komputerze, który steruje twoim pierwszym oficerem, włącz „Zatwierdza użycia sekretów” w wierszu tego urządzenia w sekcji Ustawienia → Urządzenia.</string>
+    <string name="settingsSecretsCrewOffApprover">Albo skonfiguruj telefon, Maca lub komputer z systemem Windows do zatwierdzania użyć sekretów. Potwierdź pierwsze urządzenie na dowolnym komputerze, który steruje twoim pierwszym oficerem. Dla kolejnych użyj sterującego nim Maca lub komputera z systemem Windows. Włącz „Zatwierdza użycia sekretów” w wierszu tego urządzenia w sekcji Ustawienia → Urządzenia.</string>
     <string name="settingsSecretsCrewOffBody">Nie może potwierdzić, że to ty, a tego wymaga zezwolenie na użycie. Użycia zapisane przyciskiem „Zawsze zezwalaj” nadal działają, to, co przechowujesz w Sekretach, zostaje, a twoje logowania w Integracjach działają dalej.</string>
     <string name="settingsSecretsCrewOffNix">Zainstaluj Infinitary w konfiguracji systemu NixOS zamiast w profilu użytkownika: to instaluje potwierdzanie.</string>
-    <string name="settingsSecretsCrewOffNoDesktop">Ten komputer nie ma pulpitu przy własnym ekranie, gdzie polkit mógłby cię zapytać. Zamiast tego skonfiguruj telefon, Maca lub komputer z systemem Windows do zatwierdzania użyć sekretów: na komputerze, który steruje twoim pierwszym oficerem, włącz „Zatwierdza użycia sekretów” w wierszu tego urządzenia w sekcji Ustawienia → Urządzenia.</string>
+    <string name="settingsSecretsCrewOffNoDesktop">Ten komputer nie ma pulpitu przy własnym ekranie, gdzie polkit mógłby cię zapytać. Zamiast tego skonfiguruj telefon, Maca lub komputer z systemem Windows do zatwierdzania użyć sekretów. Potwierdź pierwsze urządzenie na dowolnym komputerze, który steruje twoim pierwszym oficerem. Dla kolejnych użyj sterującego nim Maca lub komputera z systemem Windows. Włącz „Zatwierdza użycia sekretów” w wierszu tego urządzenia w sekcji Ustawienia → Urządzenia.</string>
     <string name="settingsSecretsCrewOffNoPassword">Twoje konto Windows nie ma hasła, więc Windows nie ma o co cię zapytać. Ustaw hasło w Ustawieniach systemu Windows, w sekcji Konta, Opcje logowania, gdzie możesz też skonfigurować Windows Hello.</string>
     <string name="settingsSecretsCrewOffNote">Wyłączone, dopóki ten komputer nie będzie mógł potwierdzić, że to ty</string>
     <string name="settingsSecretsCrewOffNoteThere">Wyłączone, dopóki komputer %1$s nie będzie mógł potwierdzić, że to ty</string>
     <string name="settingsSecretsCrewOffOther">Uruchom Infinitary z własnej sesji pulpitu, w której jesteś zalogowany, bo tam może potwierdzić, że to ty.</string>
     <string name="settingsSecretsCrewOffPackage">Uruchom Infinitary z sesji pulpitu przy tym komputerze, gdzie polkit może cię zapytać: odmawia on przy zdalnym pulpicie, SSH i sesji w tle. Jeśli Infinitary już tam działa, uruchom polkit i agenta uwierzytelniania polkit swojego pulpitu albo zainstaluj ponownie pakiet Infinitary.</string>
-    <string name="settingsSecretsCrewOffRemote">Łączysz się z tym komputerem przez zdalny pulpit lub SSH, gdzie polkit nie może cię zapytać. Zaloguj się do pulpitu przy jego własnym ekranie albo skonfiguruj telefon, Maca lub komputer z systemem Windows do zatwierdzania użyć sekretów: na komputerze, który steruje twoim pierwszym oficerem, włącz „Zatwierdza użycia sekretów” w wierszu tego urządzenia w sekcji Ustawienia → Urządzenia.</string>
+    <string name="settingsSecretsCrewOffRemote">Łączysz się z tym komputerem przez zdalny pulpit lub SSH, gdzie polkit nie może cię zapytać. Zaloguj się do pulpitu przy jego własnym ekranie albo skonfiguruj telefon, Maca lub komputer z systemem Windows do zatwierdzania użyć sekretów. Potwierdź pierwsze urządzenie na dowolnym komputerze, który steruje twoim pierwszym oficerem. Dla kolejnych użyj sterującego nim Maca lub komputera z systemem Windows. Włącz „Zatwierdza użycia sekretów” w wierszu tego urządzenia w sekcji Ustawienia → Urządzenia.</string>
     <string name="settingsSecretsCrewOffTitle">Ten komputer nie może zezwalać na nowe użycia sekretów</string>
     <string name="settingsSecretsCustodyLinux">Przechowywane na tym komputerze. Twoja załoga używa ich tylko za twoją zgodą, ale każdy uruchomiony przez ciebie program może po nie sięgnąć, gdy systemowy magazyn sekretów jest odblokowany.</string>
     <string name="settingsSecretsCustodyMac">Przechowywane na tym komputerze. Twoja załoga ich używa, ale nigdy ich nie widzi, chyba że któryś skopiujesz.</string>
@@ -8621,8 +8673,8 @@
     <string name="settingsSecretsRemovalStartsHere">Rozpocznij usuwanie tutaj, w wierszu sekretu, a potem potwierdź je w sekcji Ustawienia → Sekrety na komputerze %1$s.</string>
     <string name="settingsSecretsRestartToUse">Sekrety zatrzymały się, bo nie mogły potwierdzić zapisu. Uruchom ponownie Infinitary, aby znów korzystać ze swoich sekretów.</string>
     <string name="settingsSecretsRestartToUseThere">Sekrety zatrzymały się, bo nie mogły potwierdzić zapisu. Uruchom ponownie Infinitary na komputerze %1$s, aby znów korzystać ze swoich sekretów.</string>
-    <string name="settingsSecretsRestoreNote">Przywrócenie zastępuje przechowywane wartości i czyści zapisane decyzje, zatwierdzenia z telefonu oraz dostęp tymczasowy. Historia zostaje, a ona nigdy nie zezwala na użycie.</string>
-    <string name="settingsSecretsRowOfferSays">„Kopiuj wartość” w wierszu sekretu umieszcza wartość w schowku komputera, na którym działa twój pierwszy oficer, gdy tylko ten komputer potwierdzi, że to ty, i czyści schowek %1$s s później. To, co tam zrobisz, zależy od ciebie.</string>
+    <string name="settingsSecretsRestoreNote">Przywrócenie zastępuje przechowywane wartości i czyści zapisane decyzje, zatwierdzenia z urządzeń oraz dostęp tymczasowy. Historia zostaje, a ona nigdy nie zezwala na użycie.</string>
+    <string name="settingsSecretsRowOfferSays">Kopiuj wartość w wierszu korzysta ze schowka komputera, na którym potwierdzasz kopiowanie. Wartość zniknie po upływie %1$s sekund. To, co tam robisz, pozostaje prywatne.</string>
     <string name="settingsSecretsRowOfferTitle">Otwórz sekret %1$s w Sekretach</string>
     <string name="settingsSecretsSavedStillAsks">Zapisano. Nadal pyta cię przed każdym użyciem, ponieważ „Zawsze dozwolone” nie zostało potwierdzone.</string>
     <string name="settingsSecretsSaving">Zapisywanie…</string>
@@ -9672,99 +9724,100 @@
     <string name="taskBrowserStoppedIdle">zatrzymana po 30 minutach nieużywania</string>
     <string name="taskBrowserStoppedQuit">zatrzymana przy zamknięciu Infinitary</string>
     <string name="taskBrowserStoppedTaskClosed">zatrzymana przy zamknięciu zadania</string>
-    <string name="taskChecksAllowedToFail">mogą się nie powieść</string>
+    <string name="taskCaptainPartActivity">Twój pierwszy oficer zadał ci pytanie tego zadania na karcie: tylko ty możesz na nie odpowiedzieć.</string>
+    <string name="taskChecksAllowedToFail">może się nie powieść</string>
     <plurals name="taskChecksAllowedToFailCount">
-        <item quantity="one">%1$s mogą się nie powieść</item>
+        <item quantity="one">%1$s może się nie powieść</item>
         <item quantity="few">%1$s mogą się nie powieść</item>
-        <item quantity="many">%1$s mogą się nie powieść</item>
-        <item quantity="other">%1$s mogą się nie powieść</item>
+        <item quantity="many">%1$s może się nie powieść</item>
+        <item quantity="other">%1$s może się nie powieść</item>
     </plurals>
-    <string name="taskChecksCancelled">anulowane</string>
+    <string name="taskChecksCancelled">anulowana</string>
     <plurals name="taskChecksCancelledCount">
-        <item quantity="one">%1$s anulowane</item>
+        <item quantity="one">%1$s anulowana</item>
         <item quantity="few">%1$s anulowane</item>
-        <item quantity="many">%1$s anulowane</item>
-        <item quantity="other">%1$s anulowane</item>
+        <item quantity="many">%1$s anulowanych</item>
+        <item quantity="other">%1$s anulowanej</item>
     </plurals>
     <string name="taskChecksDidNotStart">nie uruchomiła się</string>
     <plurals name="taskChecksDidNotStartCount">
         <item quantity="one">%1$s nie uruchomiła się</item>
-        <item quantity="few">%1$s nie uruchomiła się</item>
-        <item quantity="many">%1$s nie uruchomiła się</item>
-        <item quantity="other">%1$s nie uruchomiła się</item>
+        <item quantity="few">%1$s nie uruchomiły się</item>
+        <item quantity="many">%1$s nie uruchomiło się</item>
+        <item quantity="other">%1$s nie uruchomiło się</item>
     </plurals>
-    <string name="taskChecksError">błąd</string>
+    <string name="taskChecksError">z błędem</string>
     <plurals name="taskChecksErrorCount">
-        <item quantity="one">%1$s błąd</item>
-        <item quantity="few">%1$s błąd</item>
-        <item quantity="many">%1$s błąd</item>
-        <item quantity="other">%1$s błąd</item>
+        <item quantity="one">%1$s z błędem</item>
+        <item quantity="few">%1$s z błędem</item>
+        <item quantity="many">%1$s z błędem</item>
+        <item quantity="other">%1$s z błędem</item>
     </plurals>
-    <string name="taskChecksFailed">niezaliczone</string>
+    <string name="taskChecksFailed">niezaliczona</string>
     <plurals name="taskChecksFailedCount">
-        <item quantity="one">%1$s niezaliczone</item>
+        <item quantity="one">%1$s niezaliczona</item>
         <item quantity="few">%1$s niezaliczone</item>
-        <item quantity="many">%1$s niezaliczone</item>
-        <item quantity="other">%1$s niezaliczone</item>
+        <item quantity="many">%1$s niezaliczonych</item>
+        <item quantity="other">%1$s niezaliczonej</item>
     </plurals>
     <string name="taskChecksIncomplete">odczyt niepełny</string>
     <string name="taskChecksNeedsDecision">wymaga decyzji</string>
     <plurals name="taskChecksNeedsDecisionCount">
         <item quantity="one">%1$s wymaga decyzji</item>
-        <item quantity="few">%1$s wymaga decyzji</item>
+        <item quantity="few">%1$s wymagają decyzji</item>
         <item quantity="many">%1$s wymaga decyzji</item>
         <item quantity="other">%1$s wymaga decyzji</item>
     </plurals>
-    <string name="taskChecksNeutral">neutralne</string>
+    <string name="taskChecksNeutral">neutralna</string>
     <plurals name="taskChecksNeutralCount">
-        <item quantity="one">%1$s neutralne</item>
+        <item quantity="one">%1$s neutralna</item>
         <item quantity="few">%1$s neutralne</item>
-        <item quantity="many">%1$s neutralne</item>
-        <item quantity="other">%1$s neutralne</item>
+        <item quantity="many">%1$s neutralnych</item>
+        <item quantity="other">%1$s neutralnej</item>
     </plurals>
     <string name="taskChecksNone">bez kontroli</string>
     <string name="taskChecksNoneReported">nic nie zgłoszono</string>
     <string name="taskChecksOutOfDate">nieaktualna</string>
     <plurals name="taskChecksOutOfDateCount">
         <item quantity="one">%1$s nieaktualna</item>
-        <item quantity="few">%1$s nieaktualna</item>
-        <item quantity="many">%1$s nieaktualna</item>
-        <item quantity="other">%1$s nieaktualna</item>
+        <item quantity="few">%1$s nieaktualne</item>
+        <item quantity="many">%1$s nieaktualnych</item>
+        <item quantity="other">%1$s nieaktualnej</item>
     </plurals>
-    <string name="taskChecksPassed">zaliczone</string>
+    <string name="taskChecksPassed">zaliczona</string>
     <plurals name="taskChecksPassedCount">
-        <item quantity="one">%1$s zaliczone</item>
+        <item quantity="one">%1$s zaliczona</item>
         <item quantity="few">%1$s zaliczone</item>
-        <item quantity="many">%1$s zaliczone</item>
-        <item quantity="other">%1$s zaliczone</item>
+        <item quantity="many">%1$s zaliczonych</item>
+        <item quantity="other">%1$s zaliczonej</item>
     </plurals>
-    <string name="taskChecksRequiredNotReported">wymagane, niezgłoszone</string>
+    <string name="taskChecksRequiredNotReported">wymagana, niezgłoszona</string>
     <plurals name="taskChecksRequiredNotReportedCount">
-        <item quantity="one">%1$s wymagane, niezgłoszone</item>
+        <item quantity="one">%1$s wymagana, niezgłoszona</item>
         <item quantity="few">%1$s wymagane, niezgłoszone</item>
-        <item quantity="many">%1$s wymagane, niezgłoszone</item>
-        <item quantity="other">%1$s wymagane, niezgłoszone</item>
+        <item quantity="many">%1$s wymaganych, niezgłoszonych</item>
+        <item quantity="other">%1$s wymaganej, niezgłoszonej</item>
     </plurals>
-    <string name="taskChecksRunning">trwają</string>
+    <string name="taskChecksRunning">trwa</string>
     <plurals name="taskChecksRunningCount">
-        <item quantity="one">%1$s trwają</item>
+        <item quantity="one">%1$s trwa</item>
         <item quantity="few">%1$s trwają</item>
-        <item quantity="many">%1$s trwają</item>
-        <item quantity="other">%1$s trwają</item>
+        <item quantity="many">%1$s trwa</item>
+        <item quantity="other">%1$s trwa</item>
     </plurals>
-    <string name="taskChecksSkipped">pominięte</string>
+    <string name="taskChecksSkipped">pominięta</string>
     <plurals name="taskChecksSkippedCount">
-        <item quantity="one">%1$s pominięte</item>
+        <item quantity="one">%1$s pominięta</item>
         <item quantity="few">%1$s pominięte</item>
-        <item quantity="many">%1$s pominięte</item>
-        <item quantity="other">%1$s pominięte</item>
+        <item quantity="many">%1$s pominiętych</item>
+        <item quantity="other">%1$s pominiętej</item>
     </plurals>
     <string name="taskChecksTimedOut">przekroczyła limit czasu</string>
     <plurals name="taskChecksTimedOutCount">
         <item quantity="one">%1$s przekroczyła limit czasu</item>
-        <item quantity="few">%1$s przekroczyła limit czasu</item>
-        <item quantity="many">%1$s przekroczyła limit czasu</item>
-        <item quantity="other">%1$s przekroczyła limit czasu</item>
+        <item quantity="few">%1$s przekroczyły limit czasu</item>
+        <item quantity="many">%1$s przekroczyło limit czasu</item>
+        <item quantity="other">%1$s przekroczyło limit czasu</item>
     </plurals>
     <string name="taskChecksUnreadable">nie można odczytać wszystkich kontroli: %1$s</string>
     <string name="taskChecksWaitingForBatch">czekają na swój pakiet</string>
@@ -9775,12 +9828,12 @@
         <item quantity="many">%1$s czeka w kolejce swojego CI</item>
         <item quantity="other">%1$s czeka w kolejce swojego CI</item>
     </plurals>
-    <string name="taskChecksWaitingToStart">czekają na uruchomienie</string>
+    <string name="taskChecksWaitingToStart">czeka na uruchomienie</string>
     <plurals name="taskChecksWaitingToStartCount">
-        <item quantity="one">%1$s czekają na uruchomienie</item>
+        <item quantity="one">%1$s czeka na uruchomienie</item>
         <item quantity="few">%1$s czekają na uruchomienie</item>
-        <item quantity="many">%1$s czekają na uruchomienie</item>
-        <item quantity="other">%1$s czekają na uruchomienie</item>
+        <item quantity="many">%1$s czeka na uruchomienie</item>
+        <item quantity="other">%1$s czeka na uruchomienie</item>
     </plurals>
     <string name="taskFilesListen">Posłuchaj</string>
     <string name="taskFilesNone">Żadna karta tego zadania nie zawiera jeszcze pliku, obrazu, nagrania ani klipu dźwiękowego.</string>
@@ -9830,6 +9883,7 @@
     <string name="taskMoveCrashHeld">Aplikacja dwukrotnie nieoczekiwanie przestała działać podczas jego tury, więc o dalszym ciągu decyduje twój pierwszy oficer.</string>
     <string name="taskMoveWithFirstmate">Jest u twojego pierwszego oficera.</string>
     <string name="taskNextMoveCrewStopped">Członek załogi zatrzymał je %1$s temu i przeniósł do backlogu: %3$s. Czeka na: %2$s, a do recenzji nic nie wróci, dopóki się nie uruchomi.</string>
+    <string name="taskNextMoveFirstmateSilent">Twój pierwszy oficer został powiadomiony dwa razy i nie odpowiedział.</string>
     <string name="taskNextMoveReviewStopped">Recenzja %2$s zatrzymała je %1$s temu i przeniosła do backlogu: %4$s. Czeka na: %3$s, a do recenzji nic nie wróci, dopóki się nie uruchomi.</string>
     <string name="taskNoteReworkHeld">Wstrzymano pokazanie ci karty scalenia „%1$s”, dopóki nie zakończą się kontrole jej nowej wersji.</string>
     <string name="taskNoteSameFiles">Wersja %1$s ma te same pliki co %2$s, więc tamtejsza recenzja i potwierdzenie ją obejmują.</string>

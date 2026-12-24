@@ -5,7 +5,9 @@ Each kind lives in `src/core/prompts/cardContract.ts`:
 
 - **`CARD_AUTHORING`** - what a card IS and how it should look.
   Every persona renders its reader’s text exactly once (`buildCrewmateSystemPrompt` on Pi and Claude; `buildFirstmateSystemPrompt`) and no descriptor repeats a sentence of it.
-  A crewmate's prompt carries `CREWMATE_CARD_AUTHORING`, the full text but for a playable preview's two passages, which an answer task reads once in its brief's answer-shape section as `ANSWER_CARD_AUTHORING`, since only an answer draws a preview (INF-6570's budget card, the captain's choice); the first mate’s `FIRSTMATE_CARD_AUTHORING` omits playable previews, moving-figure rules, demos, working-copy pictures and preview styles, because its cards are static SVG (FI3-566, the captain’s approved cut).
+  A crewmate's prompt carries `CREWMATE_CARD_AUTHORING`, the full text but for a playable preview's two passages, which an answer task reads once in its brief's answer-shape section as `ANSWER_CARD_AUTHORING`, since only an answer draws a preview (INF-6570's budget card, the captain's choice); the first mate’s `FIRSTMATE_CARD_AUTHORING` omits the script line, playable previews, moving-figure rules, demos, pictures and preview styles (FI3-566, the captain’s approved cut), which it reads instead in its `composition` guide (`FIRSTMATE_COMPOSITION_GUIDE`, the `composition` reader of the same parts) before a card with its own script, style, canvas, picture, demo or app data read, since its cards may carry anything a crewmate's can (INF-16652's approved plan, part cards-take-asked-form).
+  A preview's scratch rule, about the working copy the first mate does not have, stays an answer task's alone.
+  Every author reads that the captain's ask for a card's look, layout, motion or interaction overrides core authoring guidance, while consent, host effects, footer buttons and the frame's limits hold; unasked, a moving figure may start on arrival and loop (the captain's answer, free-always, replacing FI3-796's one pass on a press).
   The system prompt is the only channel that arrives whole on every backend, and it is where the deliverable is already defined.
 - **`CARD_MECHANICS`** - how to CALL the tool.
   It stays in the `emit_card` description, under the 2,048-character cap the Claude client silently truncates at; `claudeToolSurface.test.ts` is the guard that what the transport serves equals the source.
@@ -305,7 +307,7 @@ Each file is read and checked as a single Save is; one that cannot be saved is n
 Saved rows then offer Open and name the folder, while the counting row offers Open folder.
 
 A revision passes its files again, and its list replaces the card's; a revision with none draws none.
-Files ride only the crewmate's own task's card, never a contribution to someone else's.
+Files ride only their author's own card, the crewmate's or the first mate's: a write on someone else's card that names files is refused, and the card keeps its own (`docs/card-threads.md`, "Shared cards").
 A saved-story merge card takes its files only from its story's `files`, never from emit_card's, and each of its rows also says whether the file is in the change, made from this version or made from an earlier one (`docs/forge.md`, "Files on a merge card").
 The first mate's cards carry files only from a task they name ("A first mate card's files", below); a required step's card carries the files of the card that declared the step, which the host builds (`docs/required-actions.md`, "The step's own card").
 A past card draws the same rows from the card's latest version, matching what `inf:cards:file` serves, and bytes still move only on the click (INF-9315 part 1).
@@ -685,7 +687,7 @@ A preview or a drawing of a project's screens takes that project's own look, rea
 It may bring its own `<style>` sheet, its own classes, ordinary CSS lengths and colors, and `data-*` hooks its script reads, and it restyles every element it draws, since the frame stylesheet dresses whatever it leaves bare.
 It loads the project's own font files by reference (Fonts by reference, above).
 The card's own answer, explanation and questions keep the app's look.
-An answer task's brief says this in its answer-shape section; the first mate's instructions do not, since it never draws a preview.
+An answer task's brief says this in its answer-shape section, and the first mate reads it in its composition guide.
 
 The vocabulary beyond plain text:
 
@@ -738,7 +740,7 @@ A script is for behavior - drawing a `<canvas>`, toggling a view, wiring a contr
   There is no drawing helper: a script that wants a figure writes the SVG itself.
 - The card must still read without its script: the frame renders the markup first, and a script that fails leaves only the markup.
 - A script that moves a figure sits inside that `<figure>`, one per figure in its own scope (`document.currentScript.closest("figure")` finds it), and the card stays prose; a script anywhere else makes the card a preview (The preview is the decision, above).
-  It moves on the captain's press or drag, one pass, never on arrival and never in a loop, and reads `--dur-med` or `--dur-slow`, which the frame zeroes under reduced motion, so every move is then a cut; a duration written into the script is not zeroed (Figures, below).
+  It may start on arrival, a press or a drag, and may play once or loop; it reads `--dur-med` or `--dur-slow`, which the frame zeroes under reduced motion, so every move is then a cut and a loop or arrival motion rests on its resting markup; a duration written into the script is not zeroed (Figures, below).
 - A script that never yields (a tight loop, an animation that blocks) is stopped after a few seconds: the body shows "This card stopped responding." with a Retry, and the rest of the app is unaffected.
 - When too many cards with scripts are already open, the body says so and offers a Retry, which works once one of them closes.
 - Body size, script included, is capped at 64KB; an app part the body names by reference does not count (Parts by reference, above).
@@ -784,11 +786,11 @@ The design skill states the whole rule (`.claude/skills/infinitary-design/compon
 - **Weight.**
   Thin strokes, generous space, no chart junk.
 - **Motion.**
-  A figure plays only when a press shows what one still drawing cannot hold - the same thing in two places, as a card moving through a stack or crew arriving on a ring, or more states than panels would fit.
+  A figure moves only when motion shows what one still drawing cannot hold - the same thing in two places, as a card moving through a stack or crew arriving on a ring, or more states than panels would fit.
   A figure with one value the reader would vary takes one control that redraws it.
   Every other figure stays still, a timeline, a chart, numbered steps and a flow among them; a cursor or highlight sweeping a drawing that already shows every state adds nothing.
   Previews are exempt: they draw something that does not exist yet.
-  It moves on the captain's press or drag, one pass from one state to the next, never on arrival and never in a loop, through a stepper for arrivals, a scrubber for a moment, one pass for a move, or one control for a value.
+  It may start on arrival, a press or a drag, and may play one pass from one state to the next or loop, through a stepper for arrivals, a scrubber for a moment, one pass for a move, or one control for a value; under reduced motion a loop or arrival motion rests on its resting markup.
   Its controls are unnamed buttons and ranges inside the figure, so the footer never sends them as answers.
   The resting markup is the whole explanation without the script, its labels SVG text in the markup where the 11px check reads them; the check does not read what a script draws.
   Its script sits inside the figure and its style in attributes: a `<style>` sheet makes the card a preview.
@@ -1294,7 +1296,7 @@ Decision options stay 2-3, sentence case; labels can stay short if the body alre
 
 ## A playable preview
 
-An ask for a prototype, a mock-up or a try is a plan whose card carries a playable preview (FI3-872).
+An ask for a prototype, a mock-up or a try of a project's own screens is a plan whose card carries a playable preview (FI3-872); any other card may still bring its own style, canvas and script.
 The sequences document's plan line says so, and the first mate core sends the ask there, so it lands as a read-only plan step: an answer task (`docs/sequences.md`).
 Those two sentences are the only places the word prototype reaches the first mate; `CARD_AUTHORING` speaks of a preview.
 

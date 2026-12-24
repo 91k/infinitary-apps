@@ -1328,6 +1328,9 @@
     <string name="cardRequiredActionCrewBrowser">Fazer no navegador da tripulação</string>
     <string name="cardRequiredActionMergedApart">%3$s foi mesclada em %1$s e o resto do trabalho em %2$s, então nenhuma tag vai conter tudo.</string>
     <string name="cardRequiredActionNothingMerged">%1$s foi fechada sem merge, então nenhuma tag vai conter o trabalho dela.</string>
+    <string name="cardRequiredActionSshOpen">Esta etapa já está em execução via SSH em %1$s.</string>
+    <string name="cardRequiredActionSshRan">O comando foi executado via SSH em %1$s e terminou com o código %2$s.</string>
+    <string name="cardRequiredActionSshResult">Executado via SSH</string>
     <string name="cardRequiredActionTagFound">A tag %1$s contém o trabalho que esta etapa esperava.</string>
     <string name="cardRequiredActionTerminalClosed">Nada foi executado: o terminal foi fechado antes de você pressionar Return.</string>
     <string name="cardRequiredActionTerminalCompletes">A etapa é concluída quando o comando termina com status 0, ou quando você escolhe Executei por conta própria.</string>
@@ -2087,6 +2090,19 @@
     <string name="devicesAddressFormSetUp">Eu o configuro a partir deste computador por SSH, com sua própria chave SSH, e o mantenho atualizado.</string>
     <string name="devicesAddressFormTitle">Adicionar um computador pelo endereço</string>
     <string name="devicesAddressFormTitleNamed">Adicionar seu %1$s pelo endereço</string>
+    <string name="devicesAdminBusy">Executando via SSH…</string>
+    <string name="devicesAdminChanged">A etapa, o computador ou a pasta mudou. Confira o comando novamente.</string>
+    <string name="devicesAdminConnect">No Mac, ative Login Remoto em Ajustes do Sistema → Geral → Compartilhamento. No Linux, ative o servidor SSH. Autorize a chave SSH deste computador.</string>
+    <string name="devicesAdminDone">O comando foi concluído com sucesso.</string>
+    <string name="devicesAdminFailed">O comando falhou. Confira-o antes de tentar novamente.</string>
+    <string name="devicesAdminPassword">Senha de administrador</string>
+    <string name="devicesAdminPrivacy">Só o sudo recebe esta senha via SSH. Deixe em branco se o comando não precisar de senha.</string>
+    <string name="devicesAdminRejected">Digite a senha em uma linha e confira se o sudo a aceita.</string>
+    <string name="devicesAdminReview">Executar via SSH</string>
+    <string name="devicesAdminRun">Executar comando</string>
+    <string name="devicesAdminTarget">Executar em %1$s</string>
+    <string name="devicesAdminUnknown">O Infinitary não conseguiu confirmar o resultado. Confira o computador antes de tentar de novo.</string>
+    <string name="devicesAdminWindows">O Windows não pode executar esta etapa com sudo. Copie o comando e execute-o em um terminal como administrador nesse PC.</string>
     <string name="devicesAppCannot">O app dele não consegue se atualizar sozinho para o Infinitary %1$s.</string>
     <string name="devicesAppCardFailed">Ele tentou se atualizar sozinho e não deu certo. “Atualizar app” na linha dele em Ajustes → Dispositivos tenta de novo.</string>
     <string name="devicesAppCardGotIt">Entendi</string>
@@ -3864,6 +3880,7 @@
         <item quantity="other">As leituras do %2$s falham desde %3$s, %1$s tentativas seguidas.</item>
     </plurals>
     <string name="panelFailingStillShows">O painel continua mostrando o que leu por último.</string>
+    <string name="panelHeaderSearchTasks">Buscar tarefas</string>
     <string name="panelHide">Ocultar</string>
     <string name="panelIntegrationAskAgain">Perguntar de novo</string>
     <string name="panelIntegrationAsking">Este painel pede para %1$s no %2$s. O cartão de aprovação está aberto.</string>
@@ -4082,21 +4099,18 @@
     <string name="phoneCardsTaskKeyHint">Abre o registro dela</string>
     <string name="phoneCharacterFirstMate">Seu imediato</string>
     <string name="phoneChecksAfterDuration">%2$s após %1$s</string>
-    <string name="phoneChecksAllowedToFail">falha permitida</string>
-    <string name="phoneChecksCancelled">cancelado</string>
+    <string name="phoneChecksCancelled">canceladas</string>
     <plurals name="phoneChecksCounted">
         <item quantity="one">%2$s: %1$s</item>
         <item quantity="many">%2$s: %1$s</item>
         <item quantity="other">%2$s: %1$s</item>
     </plurals>
-    <string name="phoneChecksError">erro</string>
     <string name="phoneChecksFailed">com falha</string>
     <string name="phoneChecksForDuration">%2$s há %1$s</string>
     <string name="phoneChecksInDuration">%2$s em %1$s</string>
-    <string name="phoneChecksNeutral">neutro</string>
-    <string name="phoneChecksPassed">aprovado</string>
+    <string name="phoneChecksPassed">aprovadas</string>
     <string name="phoneChecksRunning">em execução</string>
-    <string name="phoneChecksSkipped">pulado</string>
+    <string name="phoneChecksSkipped">puladas</string>
     <string name="phoneChecksWaitingToStart">aguardando início</string>
     <string name="phoneCommonCancel">Cancelar</string>
     <string name="phoneCommonClose">Fechar</string>
@@ -4499,8 +4513,9 @@
     <string name="phoneReportViolent">Violento ou perigoso</string>
     <string name="phoneReportWhatGoes">O que é enviado</string>
     <string name="phoneReportWhy">Motivo</string>
-    <string name="phoneReviewBlocked">bloqueado</string>
+    <string name="phoneReviewBlocked">bloqueada</string>
     <string name="phoneReviewFindings">com apontamentos</string>
+    <string name="phoneReviewPassed">aprovada</string>
     <string name="phoneReviewWithRisk">%2$s · risco %1$s</string>
     <string name="phoneRowMoveAlreadyHere">Já está aqui. A ordem segue a prioridade e a idade, então soltar aqui não muda nada.</string>
     <string name="phoneRowMoveAlreadyQueued">Ela já está na fila para iniciar sozinha. Arrastar não pode forçar o início.</string>
@@ -4797,21 +4812,14 @@
     <string name="phoneTaskFactsBlockedByAnother">Bloqueada por outra tarefa</string>
     <string name="phoneTaskFactsChangeBranch">Branch</string>
     <string name="phoneTaskFactsChangePull">Solicitação de pull</string>
-    <string name="phoneTaskFactsCheckDidNotStart">não iniciou</string>
-    <string name="phoneTaskFactsCheckNeedsDecision">precisa de uma decisão</string>
-    <string name="phoneTaskFactsCheckOutOfDate">desatualizado</string>
-    <string name="phoneTaskFactsCheckTimedOut">tempo esgotado</string>
     <string name="phoneTaskFactsChecksAgo">há %1$s</string>
     <string name="phoneTaskFactsChecksIncomplete">leitura incompleta</string>
     <string name="phoneTaskFactsChecksJustNow">agora mesmo</string>
     <string name="phoneTaskFactsChecksMergedOutside">mesclada fora do app</string>
     <string name="phoneTaskFactsChecksNoPull">ainda sem solicitação de pull</string>
-    <string name="phoneTaskFactsChecksNone">sem verificações</string>
-    <string name="phoneTaskFactsChecksNoneReported">nenhuma relatada</string>
     <string name="phoneTaskFactsChecksNotRead">ainda não lidas</string>
     <string name="phoneTaskFactsChecksOtherVersion">não lidas para esta versão</string>
     <string name="phoneTaskFactsChecksUnreadable">não é possível ler todas as verificações</string>
-    <string name="phoneTaskFactsChecksUnreadableWhy">não é possível ler todas as verificações: %1$s</string>
     <string name="phoneTaskFactsClosedAnswered">Respondida</string>
     <string name="phoneTaskFactsClosedFailed">Falhou</string>
     <string name="phoneTaskFactsCouldNotStart">Não foi possível iniciar</string>
@@ -4903,6 +4911,8 @@
     <string name="phoneWorkspaceShow">Mostrar</string>
     <string name="phoneWorkspaceTabs">Abas</string>
     <string name="placeAs">como %1$s</string>
+    <string name="placeChose">O Automático escolheu %1$s: ele pode executar este projeto e tinha espaço para começar.</string>
+    <string name="placeChoseBeside">O Automático escolheu %1$s: ele pode executar este projeto e tinha espaço para começar. Assim a tarefa ficou junto à sua base, %2$s, sem mudar a preferência de modelo.</string>
     <string name="placeDirectedAwayWait">Aguardando %1$s voltar, como diz sua diretriz permanente: “%2$s”. O trabalho existente fica onde começou.</string>
     <string name="placeDirectedChose">O Automático escolheu %1$s, seguindo sua diretriz permanente “%2$s”.</string>
     <string name="placeDirectedHoldWait">Aguardando sua diretriz permanente deixar %1$s assumir: “%2$s”. O trabalho existente fica onde começou.</string>
@@ -4926,6 +4936,8 @@
     <string name="placeOnOther">no outro computador</string>
     <string name="placeOther">O outro computador</string>
     <string name="placePickedAwayWait">Aguardando %1$s voltar: o modelo de decisões escolheu esse computador seguindo suas diretrizes permanentes. O trabalho existente fica onde começou.</string>
+    <string name="placePickedChose">O Automático escolheu %1$s: o modelo de decisões o escolheu seguindo suas diretrizes permanentes.</string>
+    <string name="placePickedChoseBy">O Automático escolheu %1$s: o modelo de decisões o escolheu seguindo suas diretrizes permanentes (respondido por %2$s).</string>
     <string name="placePickedRoomWait">Aguardando espaço em %1$s: o modelo de decisões escolheu esse computador seguindo suas diretrizes permanentes. O trabalho existente fica onde começou.</string>
     <string name="placePickedRoomWaitHere">Aguardando espaço neste computador: o modelo de decisões o escolheu seguindo suas diretrizes permanentes. O trabalho existente fica onde começou.</string>
     <string name="placePremiumModelWait">Aguardando: %1$s, o modelo indicado para esta tarefa, agora está em Sob demanda, e nenhum modelo sob demanda foi pedido. O trabalho existente fica onde começou.</string>
@@ -4991,6 +5003,9 @@
     <string name="privateDetailsFocusAddress">Endereço de rede oculto. Pressione %1$s para mostrá-lo.</string>
     <string name="privateDetailsFocusEmail">E-mail oculto. Pressione %1$s para mostrá-lo.</string>
     <string name="privateDetailsFocusKey">Chave oculta. Pressione %1$s para mostrá-la.</string>
+    <string name="privateDetailsOutsideAddress">[endereço de rede oculto]</string>
+    <string name="privateDetailsOutsideEmail">[e-mail oculto]</string>
+    <string name="privateDetailsOutsideKey">[chave oculta]</string>
     <string name="privateDetailsPointAddress">Endereço de rede oculto. Clique para mostrá-lo.</string>
     <string name="privateDetailsPointEmail">E-mail oculto. Clique para mostrá-lo.</string>
     <string name="privateDetailsPointKey">Chave oculta. Clique para mostrá-la.</string>
@@ -5835,16 +5850,25 @@
     <string name="secretsBringNote">O Infinitary executa o comando ou lê o arquivo por conta própria e guarda só o que você marcar. Nenhum valor aparece aqui.</string>
     <string name="secretsBringPicks">Marque cada segredo que deseja trazer</string>
     <string name="secretsBringReplaces">Já está em Segredos, versão %1$s. Marque para substituí-lo.</string>
+    <string name="secretsConfirmBackup">Salvar um backup criptografado dos Segredos de %1$s e a chave separada.</string>
+    <string name="secretsConfirmRestore">Substituir os Segredos em %1$s por este backup e redefinir todas as permissões e aprovações.</string>
+    <string name="secretsConfirmStartOver">Apagar os Segredos em %1$s e redefinir todas as permissões e aprovações. Não é possível desfazer esta ação.</string>
     <string name="secretsDeny">Agora não</string>
     <string name="secretsDevicesNeedsWindowsHello">%1$s precisa do Windows Hello para poder aprovar. Em %1$s, configure um PIN, uma digital ou o reconhecimento facial em Configurações do Windows, Contas, Opções de entrada.</string>
     <string name="secretsEnrollConfirmHere">O sistema vai pedir que você confirme.</string>
     <string name="secretsEnrollConfirmOn">%2$s não consegue confirmar que é você, então confirme isto em %1$s, que pede a própria confirmação.</string>
     <string name="secretsEnrollConfirmReason">deixar %1$s aprovar usos de Segredos em %2$s</string>
     <string name="secretsEnrollHomeReason">Permitir que %1$s aprove usos de segredos.</string>
+    <string name="secretsEnrollOnComputer">Compare os códigos e confirme em %1$s.</string>
+    <string name="secretsEnrollUse">Cada permissão em %1$s exige Windows Hello, Face ID, Touch ID, código ou senha para aquele uso. Aprovar um uso não envia o segredo ao dispositivo. Suas decisões salvas continuam valendo.</string>
     <string name="secretsHistoryExportTitle">Exportar o histórico de Segredos</string>
     <string name="secretsKeyOpenTitle">Escolha a chave de recuperação separada dele</string>
     <string name="secretsKeySaveMessage">Guarde esta chave separada do arquivo. Quem tiver os dois pode ler os segredos salvos. Não há como redefinir a chave.</string>
     <string name="secretsKeySaveTitle">Salvar a chave de recuperação separada</string>
+    <string name="secretsLocalBackup">Salvar um backup criptografado de Segredos e a chave de recuperação separada.</string>
+    <string name="secretsLocalReset">Começar do zero sem valores e redefinir todas as permissões salvas e os dispositivos que aprovam. Os valores ilegíveis ficarão inacessíveis para sempre.</string>
+    <string name="secretsLocalRestore">Restaurar o backup de Segredos escolhido, substituir os valores neste computador e redefinir todas as permissões salvas e os dispositivos que aprovam.</string>
+    <string name="secretsLocalStandby">Usar os segredos da cópia do seu imediato, substituir os valores neste computador e redefinir todas as permissões salvas e os dispositivos que aprovam.</string>
     <string name="secretsMacConfirmAlways">permitir %1$s usos em %2$s e sempre permitir os respectivos segredos para qualquer programa</string>
     <string name="secretsMacConfirmBring">entregar chaves guardadas a um programa uma vez para trazer segredos em %1$s</string>
     <plurals name="secretsMacConfirmRows">
@@ -5865,10 +5889,11 @@
     <string name="secretsMoveWaitingBody">Seus Segredos chegaram com seu imediato, selados para que só este computador possa abri-los. O chaveiro dele estava bloqueado ou ocupado, então eles ainda não foram abertos. Desbloqueie-o neste computador e toque em Tentar de novo.</string>
     <string name="secretsMoveWaitingRetry">Tentar de novo</string>
     <string name="secretsMoveWaitingTitle">Seus Segredos esperam o chaveiro deste computador</string>
+    <string name="secretsNeedApprover">Use um Mac ou PC com Windows configurado para aprovar usos de Segredos.</string>
     <string name="secretsPcCode">Este PC mostra o código %1$s.</string>
     <string name="secretsPcNoHello">Este PC não pode aprovar usos de segredos até que o Windows Hello esteja configurado nele. Configure um PIN, uma digital ou o reconhecimento facial em Configurações do Windows, Contas, Opções de entrada, ou permita este uso em %1$s.</string>
     <string name="secretsPcNotConfirmed">Nada foi permitido. O Windows Hello não confirmou que é você.</string>
-    <string name="secretsPcNotSetUp">Este PC não aprova usos de segredos. Para configurar, ative Aprova usos de segredos na linha dele em Ajustes, Dispositivos, e depois confirme em %1$s.</string>
+    <string name="secretsPcNotSetUp">Este computador não aprova usos de segredos em %1$s. Ative Aprova usos de segredos na linha dele em Ajustes → Dispositivos e confirme no computador indicado no cartão.</string>
     <string name="secretsPcSaveOnHome">Salve uma decisão em %1$s. Este PC só pode permitir desta vez.</string>
     <string name="secretsPcSaveOnHomeTask">Salve uma decisão em %1$s. Este PC só pode permitir desta vez ou nesta tarefa.</string>
     <string name="secretsRecoveryNoWindow">Nenhum seletor de arquivos abriu porque a janela do Infinitary está fechada. Abra-a e tente novamente. Nada mudou.</string>
@@ -5910,8 +5935,10 @@
         <item quantity="many">Dar segredos a %1$s programas?</item>
         <item quantity="other">Dar segredos a %1$s programas?</item>
     </plurals>
+    <string name="secretsStartOverNote">Começar do zero apaga os segredos guardados, as decisões salvas, as aprovações de dispositivos e os acessos temporários. Essa ação não pode ser desfeita.</string>
     <string name="secretsWindowAdded">%1$s adicionou %2$s a Segredos.</string>
     <string name="secretsWindowApprover">%1$s confirmou que %2$s aprova usos de Segredos.</string>
+    <string name="secretsWindowBackup">%1$s salvou um backup criptografado de Segredos e a chave.</string>
     <string name="secretsWindowCancelled">%1$s cancelou o pedido pendente de %2$s.</string>
     <string name="secretsWindowDecision">Confirmado em %1$s: %2$s</string>
     <string name="secretsWindowEnded">%1$s encerrou o acesso a %2$s.</string>
@@ -5919,6 +5946,8 @@
     <string name="secretsWindowHistory">%1$s excluiu o histórico de uso de Segredos.</string>
     <string name="secretsWindowNamedDecision">Confirmado em %1$s: %3$s — %2$s</string>
     <string name="secretsWindowReplaced">%1$s substituiu %2$s em Segredos.</string>
+    <string name="secretsWindowRestore">%1$s confirmou a restauração de Segredos a partir de um backup.</string>
+    <string name="secretsWindowStartOver">%1$s confirmou o recomeço com a lista de Segredos vazia.</string>
     <string name="sentFilePasted">Texto colado</string>
     <string name="sentPictureGone">A cópia salva não existe mais</string>
     <string name="sentPictureUnnamed">Imagem</string>
@@ -6026,13 +6055,31 @@
     <string name="settingsAppearanceWashValue">%1$s%% de opacidade</string>
     <string name="settingsAutomationAddTime">Adicionar horário</string>
     <string name="settingsAutomationBack">Voltar</string>
-    <string name="settingsAutomationBroughtNote">Vem com o manual Heartbeat. Para alterá-la ou removê-la, desative o manual em Ajustes, Manuais.</string>
+    <string name="settingsAutomationBroughtNote">Vem com o manual %1$s. Para alterá-la ou removê-la, desative o manual em Ajustes, Manuais.</string>
     <string name="settingsAutomationCancelCleared">A conversa do seu imediato foi apagada antes que ele lesse isto.</string>
     <string name="settingsAutomationCancelEdited">Retirada antes que seu imediato a lesse, porque a automação foi alterada.</string>
     <string name="settingsAutomationCancelPaused">Retirada antes que seu imediato a lesse, porque a automação foi pausada.</string>
     <string name="settingsAutomationCard">Cartão: %1$s</string>
     <string name="settingsAutomationClockHere">O relógio deste computador</string>
     <string name="settingsAutomationClockThere">O relógio de %1$s</string>
+    <string name="settingsAutomationComesWith">Vem com %1$s</string>
+    <string name="settingsAutomationCost">Custo</string>
+    <plurals name="settingsAutomationCostDay">
+        <item quantity="one">Executa cerca de uma vez por dia. Cada execução é um turno do seu imediato, mesmo quando nada mudou.</item>
+        <item quantity="many">Executa cerca de %1$s vezes por dia. Cada execução é um turno do seu imediato, mesmo quando nada mudou.</item>
+        <item quantity="other">Executa cerca de %1$s vezes por dia. Cada execução é um turno do seu imediato, mesmo quando nada mudou.</item>
+    </plurals>
+    <string name="settingsAutomationCostOnce">Executa uma vez, como um turno do seu imediato.</string>
+    <plurals name="settingsAutomationCostWatch">
+        <item quantity="one">Verifica a cada minuto sem gastar seu limite. Cada mudança é um turno do seu imediato, no máximo %2$s por hora.</item>
+        <item quantity="many">Verifica a cada %1$s minutos sem gastar seu limite. Cada mudança é um turno do seu imediato, no máximo %2$s por hora.</item>
+        <item quantity="other">Verifica a cada %1$s minutos sem gastar seu limite. Cada mudança é um turno do seu imediato, no máximo %2$s por hora.</item>
+    </plurals>
+    <plurals name="settingsAutomationCostWeek">
+        <item quantity="one">Executa cerca de uma vez por semana. Cada execução é um turno do seu imediato, mesmo quando nada mudou.</item>
+        <item quantity="many">Executa cerca de %1$s vezes por semana. Cada execução é um turno do seu imediato, mesmo quando nada mudou.</item>
+        <item quantity="other">Executa cerca de %1$s vezes por semana. Cada execução é um turno do seu imediato, mesmo quando nada mudou.</item>
+    </plurals>
     <string name="settingsAutomationDateAndTime">Data e horário</string>
     <string name="settingsAutomationDelete">Excluir</string>
     <string name="settingsAutomationDeleteForGood">Excluir de vez</string>
@@ -6201,6 +6248,7 @@
     <string name="settingsAutomationSunday">Domingo</string>
     <string name="settingsAutomationThu">Qui</string>
     <string name="settingsAutomationThursday">Quinta-feira</string>
+    <string name="settingsAutomationTiedNote">Vem com o manual %1$s. É removida quando o manual é desativado.</string>
     <string name="settingsAutomationTimeOfDay">Horário do dia</string>
     <string name="settingsAutomationTimeTwice">Informe cada horário só uma vez.</string>
     <string name="settingsAutomationTimeZone">Fuso horário</string>
@@ -7523,6 +7571,7 @@
     <string name="settingsLiveVoiceCostGrok">Cada ligação usa a franquia da sua assinatura do Grok enquanto durar.</string>
     <string name="settingsLiveVoiceCostOpenai">A OpenAI cobra cada ligação na conta da sua chave enquanto ela durar.</string>
     <string name="settingsLiveVoiceCostOpenrouter">Cada ligação usa seu saldo do OpenRouter enquanto durar.</string>
+    <string name="settingsLiveVoiceDecisionsKeyApart">Sua chave do Gemini das Decisões fica separada; a voz ao vivo usa só uma chave adicionada aqui.</string>
     <string name="settingsLiveVoiceGeminiNone">O Google não oferece nenhuma voz ao vivo para esta chave</string>
     <string name="settingsLiveVoiceGeminiVoices">Vozes ao vivo do Gemini</string>
     <string name="settingsLiveVoiceHeading">Voz ao vivo</string>
@@ -8283,16 +8332,16 @@
     </plurals>
     <string name="settingsSecretsCrewElsewhere">Este computador não consegue confirmar que é você, então permita cada uso de um tripulante uma vez a partir de %1$s.</string>
     <string name="settingsSecretsCrewOffAppImage">Instale o Infinitary pelo pacote .deb (Ubuntu, Debian), .rpm (Fedora, openSUSE) ou do Arch em vez do AppImage: cada um instala essa confirmação.</string>
-    <string name="settingsSecretsCrewOffApprover">Ou configure um celular, Mac ou PC com Windows para aprovar usos de segredos: em um computador que controla seu imediato, ative Aprova usos de segredos na linha desse dispositivo em Ajustes → Dispositivos.</string>
+    <string name="settingsSecretsCrewOffApprover">Ou configure um celular, Mac ou PC com Windows para aprovar usos de segredos. Confirme o primeiro dispositivo em qualquer computador que controle seu imediato. Para adicionar outro, use um Mac ou PC com Windows que controle seu imediato. Ative Aprova usos de segredos na linha desse dispositivo em Ajustes → Dispositivos.</string>
     <string name="settingsSecretsCrewOffBody">Ele não consegue confirmar que é você, e permitir um uso precisa disso. Usos que você salvou com Sempre permitir continuam rodando, o que você guarda em Segredos continua, e seus logins em Integrações continuam funcionando.</string>
     <string name="settingsSecretsCrewOffNix">Instale o Infinitary na configuração do sistema do NixOS em vez de um perfil de usuário: isso instala a confirmação.</string>
-    <string name="settingsSecretsCrewOffNoDesktop">Este computador não tem um desktop na própria tela, onde o polkit possa perguntar a você. Em vez disso, configure um celular, Mac ou PC com Windows para aprovar usos de segredos: em um computador que controla seu imediato, ative Aprova usos de segredos na linha desse dispositivo em Ajustes → Dispositivos.</string>
+    <string name="settingsSecretsCrewOffNoDesktop">Este computador não tem um desktop na própria tela, onde o polkit possa perguntar a você. Em vez disso, configure um celular, Mac ou PC com Windows para aprovar usos de segredos. Confirme o primeiro dispositivo em qualquer computador que controle seu imediato. Para adicionar outro, use um Mac ou PC com Windows que controle seu imediato. Ative Aprova usos de segredos na linha desse dispositivo em Ajustes → Dispositivos.</string>
     <string name="settingsSecretsCrewOffNoPassword">Sua conta do Windows não tem senha, então o Windows não tem nada para pedir a você. Defina uma senha em Configurações do Windows, Contas, Opções de entrada, onde você também pode configurar o Windows Hello.</string>
     <string name="settingsSecretsCrewOffNote">Desativado até que este computador consiga confirmar que é você</string>
     <string name="settingsSecretsCrewOffNoteThere">Desativado até que %1$s consiga confirmar que é você</string>
     <string name="settingsSecretsCrewOffOther">Abra o Infinitary pela sua própria sessão de desktop conectada, onde ele consegue confirmar que é você.</string>
     <string name="settingsSecretsCrewOffPackage">Abra o Infinitary pela sessão de desktop deste próprio computador, onde o polkit consegue perguntar a você: ele recusa área de trabalho remota, SSH ou uma sessão em segundo plano. Se ele já roda lá, inicie o polkit e o agente de autenticação do polkit do seu desktop, ou reinstale o pacote do Infinitary.</string>
-    <string name="settingsSecretsCrewOffRemote">Você acessa este computador por área de trabalho remota ou SSH, onde o polkit não consegue perguntar a você. Entre no desktop da própria tela dele, ou configure um celular, Mac ou PC com Windows para aprovar usos de segredos: em um computador que controla seu imediato, ative Aprova usos de segredos na linha desse dispositivo em Ajustes → Dispositivos.</string>
+    <string name="settingsSecretsCrewOffRemote">Você acessa este computador por área de trabalho remota ou SSH, onde o polkit não consegue perguntar a você. Entre no desktop da própria tela dele, ou configure um celular, Mac ou PC com Windows para aprovar usos de segredos. Confirme o primeiro dispositivo em qualquer computador que controle seu imediato. Para adicionar outro, use um Mac ou PC com Windows que controle seu imediato. Ative Aprova usos de segredos na linha desse dispositivo em Ajustes → Dispositivos.</string>
     <string name="settingsSecretsCrewOffTitle">Este computador não pode permitir novos usos de segredos</string>
     <string name="settingsSecretsCustodyLinux">Guardados neste computador. Sua tripulação os usa só com sua aprovação, mas qualquer programa que você executa pode alcançá-los enquanto o cofre de segredos do seu sistema estiver desbloqueado.</string>
     <string name="settingsSecretsCustodyMac">Guardados neste computador. Sua tripulação os usa, mas nunca os vê, a menos que você copie um.</string>
@@ -8362,8 +8411,8 @@
     <string name="settingsSecretsRemovalStartsHere">Inicie a remoção pela linha correspondente aqui e confirme em Ajustes → Segredos no %1$s.</string>
     <string name="settingsSecretsRestartToUse">Segredos parou porque não conseguiu confirmar um salvamento. Reinicie o Infinitary para usar seus segredos de novo.</string>
     <string name="settingsSecretsRestartToUseThere">Segredos parou porque não conseguiu confirmar um salvamento. Reinicie o Infinitary em %1$s para usar seus segredos de novo.</string>
-    <string name="settingsSecretsRestoreNote">Restaurar substitui os valores guardados e apaga as decisões salvas, as aprovações pelo celular e os acessos temporários. O histórico continua, e ele nunca permite um uso.</string>
-    <string name="settingsSecretsRowOfferSays">Copiar valor, na linha dele, coloca o valor na área de transferência do computador onde vive seu imediato assim que esse computador confirma que é você, e o limpa %1$s segundos depois. O que você faz lá continua sendo só seu.</string>
+    <string name="settingsSecretsRestoreNote">Restaurar substitui os valores guardados e apaga as decisões salvas, as aprovações de dispositivos e os acessos temporários. O histórico continua, e ele nunca permite um uso.</string>
+    <string name="settingsSecretsRowOfferSays">Copiar valor na linha usa a área de transferência do computador em que você confirma. O valor é apagado após %1$s segundos. O que você faz ali fica só com você.</string>
     <string name="settingsSecretsRowOfferTitle">Abrir %1$s em Segredos</string>
     <string name="settingsSecretsSavedStillAsks">Salvo. Ele ainda pergunta a você antes de cada uso, porque “Sempre permitida” não foi confirmado.</string>
     <string name="settingsSecretsSaving">Salvando…</string>
@@ -9394,100 +9443,101 @@
     <string name="taskBrowserStoppedIdle">parou após 30 minutos sem uso</string>
     <string name="taskBrowserStoppedQuit">parou quando o Infinitary foi fechado</string>
     <string name="taskBrowserStoppedTaskClosed">parou quando a tarefa foi encerrada</string>
-    <string name="taskChecksAllowedToFail">falha permitida</string>
+    <string name="taskCaptainPartActivity">Seu imediato levou a pergunta desta tarefa a você em um cartão: só você pode respondê-la.</string>
+    <string name="taskChecksAllowedToFail">pode falhar</string>
     <plurals name="taskChecksAllowedToFailCount">
-        <item quantity="one">falha permitida: %1$s</item>
-        <item quantity="many">falha permitida: %1$s</item>
-        <item quantity="other">falha permitida: %1$s</item>
+        <item quantity="one">%1$s pode falhar</item>
+        <item quantity="many">%1$s podem falhar</item>
+        <item quantity="other">%1$s podem falhar</item>
     </plurals>
-    <string name="taskChecksCancelled">cancelado</string>
+    <string name="taskChecksCancelled">cancelada</string>
     <plurals name="taskChecksCancelledCount">
-        <item quantity="one">cancelado: %1$s</item>
-        <item quantity="many">cancelado: %1$s</item>
-        <item quantity="other">cancelado: %1$s</item>
+        <item quantity="one">%1$s cancelada</item>
+        <item quantity="many">%1$s canceladas</item>
+        <item quantity="other">%1$s canceladas</item>
     </plurals>
     <string name="taskChecksDidNotStart">não iniciou</string>
     <plurals name="taskChecksDidNotStartCount">
-        <item quantity="one">não iniciou: %1$s</item>
-        <item quantity="many">não iniciou: %1$s</item>
-        <item quantity="other">não iniciou: %1$s</item>
+        <item quantity="one">%1$s não iniciou</item>
+        <item quantity="many">%1$s não iniciaram</item>
+        <item quantity="other">%1$s não iniciaram</item>
     </plurals>
-    <string name="taskChecksError">erro</string>
+    <string name="taskChecksError">com erro</string>
     <plurals name="taskChecksErrorCount">
-        <item quantity="one">erro: %1$s</item>
-        <item quantity="many">erro: %1$s</item>
-        <item quantity="other">erro: %1$s</item>
+        <item quantity="one">%1$s com erro</item>
+        <item quantity="many">%1$s com erro</item>
+        <item quantity="other">%1$s com erro</item>
     </plurals>
     <string name="taskChecksFailed">com falha</string>
     <plurals name="taskChecksFailedCount">
-        <item quantity="one">com falha: %1$s</item>
-        <item quantity="many">com falha: %1$s</item>
-        <item quantity="other">com falha: %1$s</item>
+        <item quantity="one">%1$s com falha</item>
+        <item quantity="many">%1$s com falha</item>
+        <item quantity="other">%1$s com falha</item>
     </plurals>
     <string name="taskChecksIncomplete">leitura incompleta</string>
     <string name="taskChecksNeedsDecision">precisa de uma decisão</string>
     <plurals name="taskChecksNeedsDecisionCount">
-        <item quantity="one">precisa de uma decisão: %1$s</item>
-        <item quantity="many">precisa de uma decisão: %1$s</item>
-        <item quantity="other">precisa de uma decisão: %1$s</item>
+        <item quantity="one">%1$s precisa de uma decisão</item>
+        <item quantity="many">%1$s precisam de uma decisão</item>
+        <item quantity="other">%1$s precisam de uma decisão</item>
     </plurals>
-    <string name="taskChecksNeutral">neutro</string>
+    <string name="taskChecksNeutral">neutra</string>
     <plurals name="taskChecksNeutralCount">
-        <item quantity="one">neutro: %1$s</item>
-        <item quantity="many">neutro: %1$s</item>
-        <item quantity="other">neutro: %1$s</item>
+        <item quantity="one">%1$s neutra</item>
+        <item quantity="many">%1$s neutras</item>
+        <item quantity="other">%1$s neutras</item>
     </plurals>
     <string name="taskChecksNone">sem verificações</string>
     <string name="taskChecksNoneReported">nenhuma relatada</string>
-    <string name="taskChecksOutOfDate">desatualizado</string>
+    <string name="taskChecksOutOfDate">desatualizada</string>
     <plurals name="taskChecksOutOfDateCount">
-        <item quantity="one">desatualizado: %1$s</item>
-        <item quantity="many">desatualizado: %1$s</item>
-        <item quantity="other">desatualizado: %1$s</item>
+        <item quantity="one">%1$s desatualizada</item>
+        <item quantity="many">%1$s desatualizadas</item>
+        <item quantity="other">%1$s desatualizadas</item>
     </plurals>
-    <string name="taskChecksPassed">aprovado</string>
+    <string name="taskChecksPassed">aprovada</string>
     <plurals name="taskChecksPassedCount">
-        <item quantity="one">aprovado: %1$s</item>
-        <item quantity="many">aprovado: %1$s</item>
-        <item quantity="other">aprovado: %1$s</item>
+        <item quantity="one">%1$s aprovada</item>
+        <item quantity="many">%1$s aprovadas</item>
+        <item quantity="other">%1$s aprovadas</item>
     </plurals>
     <string name="taskChecksRequiredNotReported">obrigatória, não relatada</string>
     <plurals name="taskChecksRequiredNotReportedCount">
-        <item quantity="one">obrigatória, não relatada: %1$s</item>
-        <item quantity="many">obrigatória, não relatada: %1$s</item>
-        <item quantity="other">obrigatória, não relatada: %1$s</item>
+        <item quantity="one">%1$s obrigatória, não relatada</item>
+        <item quantity="many">%1$s obrigatórias, não relatadas</item>
+        <item quantity="other">%1$s obrigatórias, não relatadas</item>
     </plurals>
     <string name="taskChecksRunning">em execução</string>
     <plurals name="taskChecksRunningCount">
-        <item quantity="one">em execução: %1$s</item>
-        <item quantity="many">em execução: %1$s</item>
-        <item quantity="other">em execução: %1$s</item>
+        <item quantity="one">%1$s em execução</item>
+        <item quantity="many">%1$s em execução</item>
+        <item quantity="other">%1$s em execução</item>
     </plurals>
-    <string name="taskChecksSkipped">pulado</string>
+    <string name="taskChecksSkipped">pulada</string>
     <plurals name="taskChecksSkippedCount">
-        <item quantity="one">pulado: %1$s</item>
-        <item quantity="many">pulado: %1$s</item>
-        <item quantity="other">pulado: %1$s</item>
+        <item quantity="one">%1$s pulada</item>
+        <item quantity="many">%1$s puladas</item>
+        <item quantity="other">%1$s puladas</item>
     </plurals>
-    <string name="taskChecksTimedOut">tempo esgotado</string>
+    <string name="taskChecksTimedOut">com tempo esgotado</string>
     <plurals name="taskChecksTimedOutCount">
-        <item quantity="one">tempo esgotado: %1$s</item>
-        <item quantity="many">tempo esgotado: %1$s</item>
-        <item quantity="other">tempo esgotado: %1$s</item>
+        <item quantity="one">%1$s com tempo esgotado</item>
+        <item quantity="many">%1$s com tempo esgotado</item>
+        <item quantity="other">%1$s com tempo esgotado</item>
     </plurals>
     <string name="taskChecksUnreadable">não é possível ler todas as verificações: %1$s</string>
     <string name="taskChecksWaitingForBatch">aguardando seu lote</string>
     <string name="taskChecksWaitingInQueue">aguardando na fila do seu CI</string>
     <plurals name="taskChecksWaitingInQueueCount">
-        <item quantity="one">aguardando na fila do seu CI: %1$s</item>
-        <item quantity="many">aguardando na fila do seu CI: %1$s</item>
-        <item quantity="other">aguardando na fila do seu CI: %1$s</item>
+        <item quantity="one">%1$s aguardando na fila do seu CI</item>
+        <item quantity="many">%1$s aguardando na fila do seu CI</item>
+        <item quantity="other">%1$s aguardando na fila do seu CI</item>
     </plurals>
     <string name="taskChecksWaitingToStart">aguardando início</string>
     <plurals name="taskChecksWaitingToStartCount">
-        <item quantity="one">aguardando início: %1$s</item>
-        <item quantity="many">aguardando início: %1$s</item>
-        <item quantity="other">aguardando início: %1$s</item>
+        <item quantity="one">%1$s aguardando início</item>
+        <item quantity="many">%1$s aguardando início</item>
+        <item quantity="other">%1$s aguardando início</item>
     </plurals>
     <string name="taskFilesListen">Ouvir</string>
     <string name="taskFilesNone">Nenhum cartão desta tarefa tem ainda um arquivo, imagem, gravação ou clipe de som.</string>
@@ -9535,6 +9585,7 @@
     <string name="taskMoveCrashHeld">O app parou de forma inesperada duas vezes durante a vez dela, então seu imediato escolhe como ela continua.</string>
     <string name="taskMoveWithFirstmate">Está com seu imediato.</string>
     <string name="taskNextMoveCrewStopped">O tripulante dela a parou há %1$s e a moveu para o Backlog: %3$s. Ela aguarda: %2$s, e nada volta para revisão até ela começar.</string>
+    <string name="taskNextMoveFirstmateSilent">Seu imediato foi avisado duas vezes e não respondeu.</string>
     <string name="taskNextMoveReviewStopped">A revisão %2$s a parou há %1$s e a moveu para o Backlog: %4$s. Ela aguarda: %3$s, e nada volta para revisão até ela começar.</string>
     <string name="taskNoteReworkHeld">Segurei o cartão de mesclagem “%1$s” até as verificações da nova versão terminarem.</string>
     <string name="taskNoteSameFiles">%1$s tem os mesmos arquivos que %2$s, então a revisão e a prova daquela versão o cobrem.</string>

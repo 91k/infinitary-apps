@@ -406,6 +406,7 @@ The first mate's core writes its own computer as this computer (`HERE`, `src/sha
   A project's Runs on line, a computer gone out of reach and the way to run a waiting task here instead save theirs, so a project moved back reads "harbour-site runs on MacBook Pro now" and its next task "starts on MacBook Pro" there.
 - In a task's record (`inf:tasks:detail`), each Activity line the core marks as its own words (`saidHere`, set by `condenseActivity` in `src/core/tasks/recordActivity.ts`), folded lines included: what the host, its own steering or the first mate wrote, never the captain's words or a crewmate's.
   A pull request a line links moves with the words before it.
+  A line whose fact saves this computer as a place has its places named and its words worded again, as a feed line's are, so Automatic's line choosing the first mate's computer reads "Automatic chose MacBook Pro" in the view's language.
   The record's Activity draws a line's timeline reading in its place (`timeline`, `src/core/tasks/taskTimeline.ts`), so each reading the same writers wrote is named the same way: its summary, its whole text and its retained details (`speaksAsFirstMatesComputer`, `src/shared/tasks.ts`).
   The brief and a turn's decision are kept exactly as served and stay as written.
   The record's newest problem (`plainProblem`) is named too, and so is why its start could not begin (`startNotice`), which the host writes from the same failure as its own Activity line.
@@ -769,9 +770,12 @@ Their keyboard commands work there (`src/renderer/src/app/commandRefusals.ts`).
 The Name of a project of several repositories and a project's Tags box change the project there too; a first mate's computer without that change (`paired-project-edits.md`) is not sent them, and the press says to update Infinitary there.
 Secrets is that computer's Secrets, at the same bar as there: its list, Add secret, Replace, Forget, End access, waiting requests and Use history, with Forget's and Delete history's questions asked in this window only (`docs/secrets.md`, "From a window on another computer").
 Open Secrets and Move secrets from another tool in command search reach it here too.
-Backup and restore, Start over and a phone's Approves secret uses are off here, each with a line naming that computer, except Approves secret uses while that computer cannot confirm the person and this one can confirm with its own system confirmation (`docs/secrets.md`, "Setting up from a computer that controls it"), and so is Unlock unless that computer's store is GNOME Keyring, which this window unlocks or sets up with the keyring password typed here; Export history saves on this Mac.
-Copy value stays off unless this window is an enrolled Mac with Touch ID and its home supports signed copy.
-Remove on a saved decision and Stop approvals work in an enrolled Mac window after its own Touch ID or password (docs/secrets.md, "Signed removals").
+Any controlling computer can confirm the first Approves secret uses setup, including a Linux computer (`docs/secrets.md`, "Setting up from a computer that controls it").
+A controlling Mac or Windows PC can confirm another setup without a signature only when the home cannot confirm the person and no enrolled Mac or Windows PC controls it.
+Otherwise an enrolled controlling Mac or Windows PC signs the next setup, as it signs Backup and restore, Start over, Remove and Stop approvals.
+That window chooses both recovery files locally and saves exported history there too.
+Copy value needs Touch ID on an enrolled Mac or Windows Hello on an enrolled PC and a first mate that supports signed copy.
+Unlock stays with the store's own prompt except for GNOME Keyring, which this window unlocks or sets up with the keyring password typed here.
 Secrets ends with that computer's Signed-in sites, as there (`docs/task-browser.md`, "Signed-in sites"); General does not list them.
 A first mate's computer without that change shows the Secrets tab with one line saying to update Infinitary there, then its Signed-in sites (`secretsNeedUpdateThere`).
 The cards for moving the first mate, keeping a copy and keeping one of two first mates open Devices at the row or question in this window, without choosing for the captain.

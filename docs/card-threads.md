@@ -405,6 +405,9 @@ A required body made the first mate resend a card only to answer under it, and a
 A required title made a first mate on commands open every sign-off with a reply alone the command refused before it ran, for want of `--title` (INF-15553), and one on typed tools write a title the host threw away.
 Each field's own description says a reply alone leaves it out, and each is short enough to be its placeholder in emit's call template, since that template is all a first mate on commands is served of either rule: body's, once worded past the placeholder's 64 characters, showed as `--body "<body>"`, and a Claude first mate on commands sent the card's body with every sign-off and settle reply, which the host refused (INF-16635).
 A call with no body and no `reply` or no `id` is refused naming the fix, and nothing is shown; so is a call with a body and no title.
+A call with no body that names `reads`, `sql`, `files` or `actions` is refused naming them, and nothing is written: the line leaves the card as it is, so they would be dropped with no word, and a card's reads, views, files and buttons change only with its body (`replyAloneReachRefusal` in `cardTool.ts`, INF-16935 and INF-16945).
+An empty list names nothing, so a call giving one still writes its line.
+`src/core/pi/cardTool.replyAloneReach.bounded.test.ts` checks it through typed tools, Pi and a command line for each of the four left out, empty or naming entries, on every reply alone shape (486 cases a door).
 Its closing words land as prose (`recordFirstmateThreadAnswer`) only while the reply still waits and it wrote no line there since the captain's, and they leave the question open.
 A parked idle turn keeps the card on its inbox ref (`captain-turn:card:<id>`); a mid-turn reply rides the existing steer with the about line in context, and since v4.14 the turn's closing words land under it too, because the card now waits for an answer across restarts.
 Closing words written into a card's replies count as the action the answer-delivery check looks for (`docs/task-capture.md`); a reply the turn answered with nothing is retried once, under the same card.
@@ -726,6 +729,9 @@ A required action's words change only through `revise_required_action` (`docs/re
 The app's own cards are not prose anyone revises.
 A choice that carries an effect is checked against its own task, checks and version, so only its author's path changes it, and a saved change story belongs to its own crewmate.
 Each of those still takes a reply in its thread when it has one.
+What a card's script may read and the files it hands the captain are its author's too: a write naming `reads`, `sql` or `files`, a revision or a reply alone, from a crewmate or the first mate, is refused and writes nothing (`reachRefusal` in `cardThreads.ts`).
+Its words name the reads and views the card declares, which stay and which a revised body may use, and send a file for the captain to a card of the writer's own.
+`src/core/orchestrator/sharedCards.test.ts` checks it for three writer and author pairs, both writes, an open and a closed card and every subset of the three fields (96 cases).
 
 The record keeps who really wrote (migration `addCardContributions`).
 A thread line written by anyone but the card's answerer carries its contributor in `card_messages.contributor_json`: the first mate, or the crewmate by its task, with the host's own label such as "the crewmate on INF-12".

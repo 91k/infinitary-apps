@@ -1267,6 +1267,9 @@
     <string name="cardRequiredActionCrewBrowser">Do it in the crew\'s browser</string>
     <string name="cardRequiredActionMergedApart">%3$s merged in %1$s and the rest of the work in %2$s, so no one tag will hold all of it.</string>
     <string name="cardRequiredActionNothingMerged">%1$s closed without merging, so no tag will hold its work.</string>
+    <string name="cardRequiredActionSshOpen">This step is already running over SSH on %1$s.</string>
+    <string name="cardRequiredActionSshRan">It ran over SSH on %1$s and exited with status %2$s.</string>
+    <string name="cardRequiredActionSshResult">Ran over SSH</string>
     <string name="cardRequiredActionTagFound">%1$s holds the work this step waited for.</string>
     <string name="cardRequiredActionTerminalClosed">Nothing ran: the terminal closed before you pressed Return.</string>
     <string name="cardRequiredActionTerminalCompletes">The step completes when the command exits with status 0, or when you choose I ran it myself.</string>
@@ -2006,6 +2009,19 @@
     <string name="devicesAddressFormSetUp">I set it up from this computer over SSH, with your own SSH key, and keep it updated.</string>
     <string name="devicesAddressFormTitle">Add a computer by its address</string>
     <string name="devicesAddressFormTitleNamed">Add your %1$s by its address</string>
+    <string name="devicesAdminBusy">Running over SSH…</string>
+    <string name="devicesAdminChanged">The step, computer or folder changed. Check the command again.</string>
+    <string name="devicesAdminConnect">On a Mac, turn on Remote Login in System Settings → General → Sharing. On Linux, enable the SSH server. Allow this computer’s SSH key.</string>
+    <string name="devicesAdminDone">The command finished successfully.</string>
+    <string name="devicesAdminFailed">The command did not finish successfully. Check it before trying again.</string>
+    <string name="devicesAdminPassword">Administrator password</string>
+    <string name="devicesAdminPrivacy">Only sudo receives this password over SSH. Leave it blank if the command needs no password.</string>
+    <string name="devicesAdminRejected">Use one line for the password and check that sudo accepts it.</string>
+    <string name="devicesAdminReview">Run over SSH</string>
+    <string name="devicesAdminRun">Run command</string>
+    <string name="devicesAdminTarget">Run on %1$s</string>
+    <string name="devicesAdminUnknown">Infinitary could not confirm the result. Check the computer before trying again.</string>
+    <string name="devicesAdminWindows">Windows cannot run this step with sudo. Copy the command and run it in an administrator terminal on that PC.</string>
     <string name="devicesAppCannot">Its app cannot update to Infinitary %1$s by itself.</string>
     <string name="devicesAppCardFailed">It tried to update by itself, and it did not go through. Update app on its row in Settings → Devices tries again.</string>
     <string name="devicesAppCardGotIt">Got it</string>
@@ -3734,6 +3750,7 @@
         <item quantity="other">Reads from %2$s have failed since %3$s, %1$s tries in a row.</item>
     </plurals>
     <string name="panelFailingStillShows">The panel still shows what it last read.</string>
+    <string name="panelHeaderSearchTasks">Search tasks</string>
     <string name="panelHide">Hide</string>
     <string name="panelIntegrationAskAgain">Ask again</string>
     <string name="panelIntegrationAsking">This panel asks to %1$s on %2$s. Its approval card is up.</string>
@@ -3949,17 +3966,14 @@
     <string name="phoneCardsTaskKeyHint">Opens its record</string>
     <string name="phoneCharacterFirstMate">Your first mate</string>
     <string name="phoneChecksAfterDuration">%2$s after %1$s</string>
-    <string name="phoneChecksAllowedToFail">allowed to fail</string>
     <string name="phoneChecksCancelled">cancelled</string>
     <plurals name="phoneChecksCounted">
         <item quantity="one">%1$s %2$s</item>
         <item quantity="other">%1$s %2$s</item>
     </plurals>
-    <string name="phoneChecksError">error</string>
     <string name="phoneChecksFailed">failed</string>
     <string name="phoneChecksForDuration">%2$s for %1$s</string>
     <string name="phoneChecksInDuration">%2$s in %1$s</string>
-    <string name="phoneChecksNeutral">neutral</string>
     <string name="phoneChecksPassed">passed</string>
     <string name="phoneChecksRunning">running</string>
     <string name="phoneChecksSkipped">skipped</string>
@@ -4353,6 +4367,7 @@
     <string name="phoneReportWhy">Why</string>
     <string name="phoneReviewBlocked">blocked</string>
     <string name="phoneReviewFindings">findings</string>
+    <string name="phoneReviewPassed">passed</string>
     <string name="phoneReviewWithRisk">%2$s · risk %1$s</string>
     <string name="phoneRowMoveAlreadyHere">Already here. The order follows priority and age, so this drop changes nothing.</string>
     <string name="phoneRowMoveAlreadyQueued">It is already queued to start by itself. A drag cannot force a start.</string>
@@ -4641,21 +4656,14 @@
     <string name="phoneTaskFactsBlockedByAnother">Blocked by another task</string>
     <string name="phoneTaskFactsChangeBranch">Branch</string>
     <string name="phoneTaskFactsChangePull">Pull request</string>
-    <string name="phoneTaskFactsCheckDidNotStart">did not start</string>
-    <string name="phoneTaskFactsCheckNeedsDecision">needs a decision</string>
-    <string name="phoneTaskFactsCheckOutOfDate">out of date</string>
-    <string name="phoneTaskFactsCheckTimedOut">timed out</string>
     <string name="phoneTaskFactsChecksAgo">%1$s ago</string>
     <string name="phoneTaskFactsChecksIncomplete">reading incomplete</string>
     <string name="phoneTaskFactsChecksJustNow">just now</string>
     <string name="phoneTaskFactsChecksMergedOutside">merged outside the app</string>
     <string name="phoneTaskFactsChecksNoPull">no pull request yet</string>
-    <string name="phoneTaskFactsChecksNone">no checks</string>
-    <string name="phoneTaskFactsChecksNoneReported">none reported</string>
     <string name="phoneTaskFactsChecksNotRead">not read yet</string>
     <string name="phoneTaskFactsChecksOtherVersion">not read for this version</string>
     <string name="phoneTaskFactsChecksUnreadable">cannot read all checks</string>
-    <string name="phoneTaskFactsChecksUnreadableWhy">cannot read all checks: %1$s</string>
     <string name="phoneTaskFactsClosedAnswered">Answered</string>
     <string name="phoneTaskFactsClosedFailed">Failed</string>
     <string name="phoneTaskFactsCouldNotStart">Could not start</string>
@@ -4743,6 +4751,8 @@
     <string name="phoneWorkspaceShow">Show</string>
     <string name="phoneWorkspaceTabs">Tabs</string>
     <string name="placeAs">as %1$s</string>
+    <string name="placeChose">Automatic chose %1$s: it can run this project and had room to start.</string>
+    <string name="placeChoseBeside">Automatic chose %1$s: it can run this project and had room to start. This kept the task beside its basis, %2$s, without changing model preference.</string>
     <string name="placeDirectedAwayWait">Waiting for %1$s to come back, as your standing direction says: “%2$s”. Existing work stays where it started.</string>
     <string name="placeDirectedChose">Automatic chose %1$s, following your standing direction “%2$s”.</string>
     <string name="placeDirectedHoldWait">Waiting until your standing direction lets %1$s take it: “%2$s”. Existing work stays where it started.</string>
@@ -4766,6 +4776,8 @@
     <string name="placeOnOther">on the other computer</string>
     <string name="placeOther">The other computer</string>
     <string name="placePickedAwayWait">Waiting for %1$s to come back: the decision model picked it, reading your standing directions. Existing work stays where it started.</string>
+    <string name="placePickedChose">Automatic chose %1$s: the decision model picked it, reading your standing directions.</string>
+    <string name="placePickedChoseBy">Automatic chose %1$s: the decision model picked it, reading your standing directions (answered by %2$s).</string>
     <string name="placePickedRoomWait">Waiting for room on %1$s: the decision model picked it, reading your standing directions. Existing work stays where it started.</string>
     <string name="placePickedRoomWaitHere">Waiting for room on this computer: the decision model picked it, reading your standing directions. Existing work stays where it started.</string>
     <string name="placePremiumModelWait">Waiting: %1$s, the model named for this task, is now at On demand, and an on demand model was not asked for. Existing work stays where it started.</string>
@@ -4831,6 +4843,9 @@
     <string name="privateDetailsFocusAddress">Hidden network address. Press %1$s to show it.</string>
     <string name="privateDetailsFocusEmail">Hidden email address. Press %1$s to show it.</string>
     <string name="privateDetailsFocusKey">Hidden key. Press %1$s to show it.</string>
+    <string name="privateDetailsOutsideAddress">[hidden network address]</string>
+    <string name="privateDetailsOutsideEmail">[hidden email address]</string>
+    <string name="privateDetailsOutsideKey">[hidden key]</string>
     <string name="privateDetailsPointAddress">Hidden network address. Click to show it.</string>
     <string name="privateDetailsPointEmail">Hidden email address. Click to show it.</string>
     <string name="privateDetailsPointKey">Hidden key. Click to show it.</string>
@@ -5633,16 +5648,25 @@
     <string name="secretsBringNote">Infinitary runs the command or reads the file itself and keeps only what you tick. No value is shown here.</string>
     <string name="secretsBringPicks">Tick each secret to bring</string>
     <string name="secretsBringReplaces">Already in Secrets, version %1$s. Tick to replace it.</string>
+    <string name="secretsConfirmBackup">Save an encrypted backup of Secrets from %1$s and its separate key.</string>
+    <string name="secretsConfirmRestore">Replace Secrets on %1$s from this backup and reset all permissions and approvals.</string>
+    <string name="secretsConfirmStartOver">Clear Secrets on %1$s and reset all permissions and approvals. This cannot be undone.</string>
     <string name="secretsDeny">Not now</string>
     <string name="secretsDevicesNeedsWindowsHello">%1$s needs Windows Hello before it can approve. On %1$s, set up a PIN, fingerprint or face in Windows Settings, Accounts, Sign-in options.</string>
     <string name="secretsEnrollConfirmHere">The system will ask you to confirm.</string>
     <string name="secretsEnrollConfirmOn">%2$s cannot confirm it is you, so confirm this on %1$s, which asks for its own confirmation.</string>
     <string name="secretsEnrollConfirmReason">let %1$s approve Secrets uses on %2$s</string>
     <string name="secretsEnrollHomeReason">Let %1$s approve Secrets uses.</string>
+    <string name="secretsEnrollOnComputer">Confirm on %1$s after comparing the codes.</string>
+    <string name="secretsEnrollUse">Each Allow from %1$s needs Windows Hello, Face ID, Touch ID, a passcode or a password for that one use. Approving a use does not send it the secret. Your saved decisions still apply.</string>
     <string name="secretsHistoryExportTitle">Export Secrets history</string>
     <string name="secretsKeyOpenTitle">Choose its separate recovery key</string>
     <string name="secretsKeySaveMessage">Keep this key separately from the archive. Anyone with both can read the saved secrets. There is no key reset.</string>
     <string name="secretsKeySaveTitle">Save the separate recovery key</string>
+    <string name="secretsLocalBackup">Save an encrypted Secrets recovery archive and its separate recovery key.</string>
+    <string name="secretsLocalReset">Start Secrets over with no stored values, leave the values it can no longer read unreadable for good and reset all saved permissions and approval devices.</string>
+    <string name="secretsLocalRestore">Restore the selected Secrets archive, replace this computer\'s stored values and reset all saved permissions and approval devices.</string>
+    <string name="secretsLocalStandby">Use the Secrets kept with your first mate\'s copy, replace this computer\'s stored values and reset all saved permissions and approval devices.</string>
     <string name="secretsMacConfirmAlways">allow the selected uses (%1$s) on %2$s and always allow their secrets for any program</string>
     <string name="secretsMacConfirmBring">give kept keys to a program once to bring secrets on %1$s</string>
     <plurals name="secretsMacConfirmRows">
@@ -5661,10 +5685,11 @@
     <string name="secretsMoveWaitingBody">Your Secrets came with your first mate, sealed so only this computer can open them. Its keychain was locked or busy, so they are not open yet. Unlock it on this computer, then press Try again.</string>
     <string name="secretsMoveWaitingRetry">Try again</string>
     <string name="secretsMoveWaitingTitle">Your Secrets wait for this computer\'s keychain</string>
+    <string name="secretsNeedApprover">Use a Mac or Windows PC set up to approve Secrets uses.</string>
     <string name="secretsPcCode">This PC shows the code %1$s.</string>
     <string name="secretsPcNoHello">This PC cannot approve Secrets uses until Windows Hello is set up on it. Set up a PIN, fingerprint or face in Windows Settings, Accounts, Sign-in options, or allow this use on %1$s.</string>
     <string name="secretsPcNotConfirmed">Nothing was allowed. Windows Hello did not confirm you.</string>
-    <string name="secretsPcNotSetUp">This PC does not approve Secrets uses. To set it up, turn on Approves secret uses on its row in Settings, Devices, then confirm it on %1$s.</string>
+    <string name="secretsPcNotSetUp">This computer does not approve Secrets uses on %1$s. Turn on Approves secret uses on its row in Settings → Devices, then confirm on the computer the card names.</string>
     <string name="secretsPcSaveOnHome">Save a decision on %1$s. This PC can allow only this time.</string>
     <string name="secretsPcSaveOnHomeTask">Save a decision on %1$s. This PC can allow only this time or for this task.</string>
     <string name="secretsRecoveryNoWindow">No file picker opened because Infinitary\'s window is closed. Open it, then try again. Nothing changed.</string>
@@ -5702,8 +5727,10 @@
         <item quantity="one">Give secrets to %1$s program?</item>
         <item quantity="other">Give secrets to %1$s programs?</item>
     </plurals>
+    <string name="secretsStartOverNote">Start over clears your stored secrets, saved decisions, device approvals and temporary access. You cannot undo it.</string>
     <string name="secretsWindowAdded">%1$s added %2$s to Secrets.</string>
     <string name="secretsWindowApprover">%1$s confirmed that %2$s approves Secrets uses.</string>
+    <string name="secretsWindowBackup">%1$s saved an encrypted Secrets backup and its key.</string>
     <string name="secretsWindowCancelled">%1$s cancelled the waiting request for %2$s.</string>
     <string name="secretsWindowDecision">Confirmed on %1$s: %2$s</string>
     <string name="secretsWindowEnded">%1$s ended access to %2$s.</string>
@@ -5711,6 +5738,8 @@
     <string name="secretsWindowHistory">%1$s deleted the Secrets use history.</string>
     <string name="secretsWindowNamedDecision">Confirmed on %1$s: %3$s — %2$s</string>
     <string name="secretsWindowReplaced">%1$s replaced %2$s in Secrets.</string>
+    <string name="secretsWindowRestore">%1$s confirmed restoring Secrets from a backup.</string>
+    <string name="secretsWindowStartOver">%1$s confirmed starting over with empty Secrets.</string>
     <string name="sentFilePasted">Pasted text</string>
     <string name="sentPictureGone">Its saved copy is gone</string>
     <string name="sentPictureUnnamed">Picture</string>
@@ -5816,13 +5845,28 @@
     <string name="settingsAppearanceWashValue">%1$s%% opacity</string>
     <string name="settingsAutomationAddTime">Add a time</string>
     <string name="settingsAutomationBack">Back</string>
-    <string name="settingsAutomationBroughtNote">Comes with the Heartbeat runbook. To change or remove it, turn the runbook off in Settings, Runbooks.</string>
+    <string name="settingsAutomationBroughtNote">Comes with the %1$s runbook. To change or remove it, turn the runbook off in Settings, Runbooks.</string>
     <string name="settingsAutomationCancelCleared">Your first mate\'s conversation was cleared before it read this.</string>
     <string name="settingsAutomationCancelEdited">Taken back before your first mate read it, because the automation was changed.</string>
     <string name="settingsAutomationCancelPaused">Taken back before your first mate read it, because the automation was paused.</string>
     <string name="settingsAutomationCard">Card: %1$s</string>
     <string name="settingsAutomationClockHere">This computer\'s clock</string>
     <string name="settingsAutomationClockThere">The clock on %1$s</string>
+    <string name="settingsAutomationComesWith">Comes with %1$s</string>
+    <string name="settingsAutomationCost">Cost</string>
+    <plurals name="settingsAutomationCostDay">
+        <item quantity="one">Runs about once a day. Each run is a first mate turn, even when nothing changed.</item>
+        <item quantity="other">Runs about %1$s times a day. Each run is a first mate turn, even when nothing changed.</item>
+    </plurals>
+    <string name="settingsAutomationCostOnce">Runs once, as one first mate turn.</string>
+    <plurals name="settingsAutomationCostWatch">
+        <item quantity="one">Looks every minute at no cost to your plan. Each change is one first mate turn, at most %2$s an hour.</item>
+        <item quantity="other">Looks every %1$s minutes at no cost to your plan. Each change is one first mate turn, at most %2$s an hour.</item>
+    </plurals>
+    <plurals name="settingsAutomationCostWeek">
+        <item quantity="one">Runs about once a week. Each run is a first mate turn, even when nothing changed.</item>
+        <item quantity="other">Runs about %1$s times a week. Each run is a first mate turn, even when nothing changed.</item>
+    </plurals>
     <string name="settingsAutomationDateAndTime">Date and time</string>
     <string name="settingsAutomationDelete">Delete</string>
     <string name="settingsAutomationDeleteForGood">Delete for good</string>
@@ -5988,6 +6032,7 @@
     <string name="settingsAutomationSunday">Sunday</string>
     <string name="settingsAutomationThu">Thu</string>
     <string name="settingsAutomationThursday">Thursday</string>
+    <string name="settingsAutomationTiedNote">Comes with the %1$s runbook. It goes when the runbook is turned off.</string>
     <string name="settingsAutomationTimeOfDay">Time of day</string>
     <string name="settingsAutomationTimeTwice">Give each time only once.</string>
     <string name="settingsAutomationTimeZone">Time zone</string>
@@ -7283,6 +7328,7 @@
     <string name="settingsLiveVoiceCostGrok">Each call uses your Grok subscription\'s allowance for as long as it is on.</string>
     <string name="settingsLiveVoiceCostOpenai">OpenAI bills each call to your key\'s account for as long as it is on.</string>
     <string name="settingsLiveVoiceCostOpenrouter">Each call uses your OpenRouter balance for as long as it is on.</string>
+    <string name="settingsLiveVoiceDecisionsKeyApart">Your Decisions Gemini key is kept apart; Live voice spends only a key added here.</string>
     <string name="settingsLiveVoiceGeminiNone">Google lists no live voice for this key</string>
     <string name="settingsLiveVoiceGeminiVoices">Gemini live voices</string>
     <string name="settingsLiveVoiceHeading">Live voice</string>
@@ -8024,16 +8070,16 @@
     </plurals>
     <string name="settingsSecretsCrewElsewhere">This computer cannot confirm it is you, so allow each crewmate\'s use once from %1$s.</string>
     <string name="settingsSecretsCrewOffAppImage">Install Infinitary from the .deb (Ubuntu, Debian), .rpm (Fedora, openSUSE) or Arch package instead of the AppImage: each installs that confirmation.</string>
-    <string name="settingsSecretsCrewOffApprover">Or set up a phone, Mac or Windows PC to approve secret uses: on a computer that controls your first mate, turn on Approves secret uses on that device\'s row in Settings → Devices.</string>
+    <string name="settingsSecretsCrewOffApprover">Or set up a phone, Mac or Windows PC to approve secret uses. Use any computer that controls your first mate to confirm the first device. For another, use a Mac or Windows PC that controls your first mate. In Settings → Devices, turn on Approves secret uses on the row for the device you’re adding.</string>
     <string name="settingsSecretsCrewOffBody">It cannot confirm it is you, which allowing a use needs. Uses you saved with Always allow still run, what you keep in Secrets stays, and your sign-ins in Integrations keep working.</string>
     <string name="settingsSecretsCrewOffNix">Install Infinitary in your NixOS system configuration instead of a user profile: that installs the confirmation.</string>
-    <string name="settingsSecretsCrewOffNoDesktop">This computer has no desktop at its own screen, where polkit could ask you. Set up a phone, Mac or Windows PC to approve secret uses instead: on a computer that controls your first mate, turn on Approves secret uses on that device\'s row in Settings → Devices.</string>
+    <string name="settingsSecretsCrewOffNoDesktop">This computer has no desktop at its own screen, where polkit could ask you. Set up a phone, Mac or Windows PC to approve secret uses instead. Use any computer that controls your first mate to confirm the first device. For another, use a Mac or Windows PC that controls your first mate. In Settings → Devices, turn on Approves secret uses on the row for the device you’re adding.</string>
     <string name="settingsSecretsCrewOffNoPassword">Your Windows account has no password, so Windows has nothing to ask you for. Set a password in Windows Settings, Accounts, Sign-in options, where you can set up Windows Hello too.</string>
     <string name="settingsSecretsCrewOffNote">Off until this computer can confirm it is you</string>
     <string name="settingsSecretsCrewOffNoteThere">Off until %1$s can confirm it is you</string>
     <string name="settingsSecretsCrewOffOther">Start Infinitary from your own signed-in desktop session, where it can confirm it is you.</string>
     <string name="settingsSecretsCrewOffPackage">Start Infinitary from the desktop session at this computer, where polkit can ask you: it refuses a remote desktop, SSH or a session in the background. If it runs there already, start polkit and your desktop\'s polkit authentication agent, or reinstall Infinitary\'s package.</string>
-    <string name="settingsSecretsCrewOffRemote">You reach this computer through a remote desktop or SSH, where polkit cannot ask you. Log in to the desktop at its own screen, or set up a phone, Mac or Windows PC to approve secret uses: on a computer that controls your first mate, turn on Approves secret uses on that device\'s row in Settings → Devices.</string>
+    <string name="settingsSecretsCrewOffRemote">You reach this computer through a remote desktop or SSH, where polkit cannot ask you. Log in to the desktop at its own screen, or set up a phone, Mac or Windows PC to approve secret uses. Use any computer that controls your first mate to confirm the first device. For another, use a Mac or Windows PC that controls your first mate. In Settings → Devices, turn on Approves secret uses on the row for the device you’re adding.</string>
     <string name="settingsSecretsCrewOffTitle">This computer cannot allow new secret uses</string>
     <string name="settingsSecretsCustodyLinux">Kept on this computer. Your crew uses them only with your approval, but any program you run can reach them while your system\'s secret store is unlocked.</string>
     <string name="settingsSecretsCustodyMac">Kept on this computer. Your crew uses them but never sees them, unless you copy one.</string>
@@ -8103,8 +8149,8 @@
     <string name="settingsSecretsRemovalStartsHere">Start a removal from its row here, then confirm it in Settings → Secrets on %1$s.</string>
     <string name="settingsSecretsRestartToUse">Secrets stopped because it could not confirm a save. Restart Infinitary to use your secrets again.</string>
     <string name="settingsSecretsRestartToUseThere">Secrets stopped because it could not confirm a save. Restart Infinitary on %1$s to use your secrets again.</string>
-    <string name="settingsSecretsRestoreNote">Restoring replaces stored values and clears saved decisions, phone approvals and temporary access. History stays, and it never allows a use.</string>
-    <string name="settingsSecretsRowOfferSays">Copy value on its row puts the value on the clipboard of the computer where your first mate lives, once that computer confirms it is you, and clears it %1$s seconds later. What you do there stays yours.</string>
+    <string name="settingsSecretsRestoreNote">Restoring replaces stored values and clears saved decisions, device approvals and temporary access. History stays, and it never allows a use.</string>
+    <string name="settingsSecretsRowOfferSays">Copy value on its row uses the clipboard of the computer you confirm on. It clears the value after %1$s seconds. What you do there stays yours.</string>
     <string name="settingsSecretsRowOfferTitle">Open %1$s in Secrets</string>
     <string name="settingsSecretsSavedStillAsks">Saved. It still asks you before each use, because Always allowed was not confirmed.</string>
     <string name="settingsSecretsSaving">Saving…</string>
@@ -9116,6 +9162,7 @@
     <string name="taskBrowserStoppedIdle">stopped after 30 minutes unused</string>
     <string name="taskBrowserStoppedQuit">stopped when Infinitary quit</string>
     <string name="taskBrowserStoppedTaskClosed">stopped when the task closed</string>
+    <string name="taskCaptainPartActivity">Your first mate put this task\'s question to you on a card: only you can answer it.</string>
     <string name="taskChecksAllowedToFail">allowed to fail</string>
     <plurals name="taskChecksAllowedToFailCount">
         <item quantity="one">%1$s allowed to fail</item>
@@ -9240,6 +9287,7 @@
     <string name="taskMoveCrashHeld">The app stopped unexpectedly twice during its turn, so your first mate chooses how it goes on.</string>
     <string name="taskMoveWithFirstmate">It is with your first mate.</string>
     <string name="taskNextMoveCrewStopped">Its crewmate stopped it %1$s ago and moved it to the backlog: %3$s. It waits until %2$s, and nothing returns to review until it starts.</string>
+    <string name="taskNextMoveFirstmateSilent">Your first mate was told twice and did not answer.</string>
     <string name="taskNextMoveReviewStopped">Its review %2$s stopped it %1$s ago and moved it to the backlog: %4$s. It waits until %3$s, and nothing returns to review until it starts.</string>
     <string name="taskNoteReworkHeld">Kept the merge card “%1$s” from you until its new version\'s checks end.</string>
     <string name="taskNoteSameFiles">%1$s has the same files as %2$s, so the review and proof there cover it.</string>

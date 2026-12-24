@@ -1267,6 +1267,9 @@
     <string name="cardRequiredActionCrewBrowser">Im Browser der Crew erledigen</string>
     <string name="cardRequiredActionMergedApart">%3$s wurde in %1$s zusammengeführt und der Rest der Arbeit in %2$s, daher wird kein einzelnes Tag alles enthalten.</string>
     <string name="cardRequiredActionNothingMerged">%1$s wurde ohne Merge geschlossen, daher wird kein Tag ihre Arbeit enthalten.</string>
+    <string name="cardRequiredActionSshOpen">Dieser Schritt läuft bereits über SSH auf %1$s.</string>
+    <string name="cardRequiredActionSshRan">Der Befehl lief über SSH auf %1$s und endete mit Status %2$s.</string>
+    <string name="cardRequiredActionSshResult">Über SSH ausgeführt</string>
     <string name="cardRequiredActionTagFound">Das Tag %1$s enthält die Arbeit, auf die dieser Schritt gewartet hat.</string>
     <string name="cardRequiredActionTerminalClosed">Nichts lief: Das Terminal wurde geschlossen, bevor du Return gedrückt hast.</string>
     <string name="cardRequiredActionTerminalCompletes">Der Schritt ist erledigt, wenn der Befehl mit Status 0 endet oder wenn du „Ich habe ihn selbst ausgeführt“ wählst.</string>
@@ -2006,6 +2009,19 @@
     <string name="devicesAddressFormSetUp">Ich richte ihn von diesem Computer aus über SSH mit deinem eigenen SSH-Schlüssel ein und halte ihn aktuell.</string>
     <string name="devicesAddressFormTitle">Einen Computer über seine Adresse hinzufügen</string>
     <string name="devicesAddressFormTitleNamed">Deinen %1$s über seine Adresse hinzufügen</string>
+    <string name="devicesAdminBusy">Ausführung über SSH…</string>
+    <string name="devicesAdminChanged">Der Schritt, der Computer oder der Ordner hat sich geändert. Prüfe den Befehl erneut.</string>
+    <string name="devicesAdminConnect">Aktiviere auf dem Mac unter Systemeinstellungen → Allgemein → Teilen „Entfernte Anmeldung“. Aktiviere unter Linux den SSH-Server. Erlaube den SSH-Schlüssel dieses Computers.</string>
+    <string name="devicesAdminDone">Der Befehl war erfolgreich.</string>
+    <string name="devicesAdminFailed">Der Befehl ist fehlgeschlagen. Prüfe ihn vor einem weiteren Versuch.</string>
+    <string name="devicesAdminPassword">Administratorpasswort</string>
+    <string name="devicesAdminPrivacy">Nur sudo erhält dieses Passwort über SSH. Leer lassen, wenn der Befehl kein Passwort braucht.</string>
+    <string name="devicesAdminRejected">Gib das Passwort in einer Zeile ein und prüfe, ob sudo es akzeptiert.</string>
+    <string name="devicesAdminReview">Über SSH ausführen</string>
+    <string name="devicesAdminRun">Befehl ausführen</string>
+    <string name="devicesAdminTarget">Auf %1$s ausführen</string>
+    <string name="devicesAdminUnknown">Infinitary konnte das Ergebnis nicht bestätigen. Prüfe vor einem weiteren Versuch den Computer.</string>
+    <string name="devicesAdminWindows">Windows kann diesen Schritt nicht mit sudo ausführen. Kopiere den Befehl und führe ihn auf diesem PC in einem Terminal mit Administratorrechten aus.</string>
     <string name="devicesAppCannot">Seine App kann sich nicht selbst auf Infinitary %1$s aktualisieren.</string>
     <string name="devicesAppCardFailed">Sie hat versucht, sich selbst zu aktualisieren, und es hat nicht geklappt. „App aktualisieren“ in ihrer Zeile unter Einstellungen → Geräte versucht es noch einmal.</string>
     <string name="devicesAppCardGotIt">Verstanden</string>
@@ -3734,6 +3750,7 @@
         <item quantity="other">Lesen aus %2$s schlägt seit %3$s fehl, %1$s Versuche in Folge.</item>
     </plurals>
     <string name="panelFailingStillShows">Das Panel zeigt weiter, was es zuletzt gelesen hat.</string>
+    <string name="panelHeaderSearchTasks">Aufgaben durchsuchen</string>
     <string name="panelHide">Ausblenden</string>
     <string name="panelIntegrationAskAgain">Erneut fragen</string>
     <string name="panelIntegrationAsking">Dieses Panel bittet um Erlaubnis für „%1$s“ auf %2$s. Seine Freigabekarte ist offen.</string>
@@ -3949,17 +3966,14 @@
     <string name="phoneCardsTaskKeyHint">Öffnet ihr Protokoll</string>
     <string name="phoneCharacterFirstMate">Dein erster Offizier</string>
     <string name="phoneChecksAfterDuration">%2$s nach %1$s</string>
-    <string name="phoneChecksAllowedToFail">Fehlschlag erlaubt</string>
     <string name="phoneChecksCancelled">abgebrochen</string>
     <plurals name="phoneChecksCounted">
         <item quantity="one">%1$s %2$s</item>
         <item quantity="other">%1$s %2$s</item>
     </plurals>
-    <string name="phoneChecksError">Fehler</string>
     <string name="phoneChecksFailed">fehlgeschlagen</string>
     <string name="phoneChecksForDuration">%2$s seit %1$s</string>
     <string name="phoneChecksInDuration">%2$s in %1$s</string>
-    <string name="phoneChecksNeutral">neutral</string>
     <string name="phoneChecksPassed">erfolgreich</string>
     <string name="phoneChecksRunning">laufend</string>
     <string name="phoneChecksSkipped">übersprungen</string>
@@ -4353,6 +4367,7 @@
     <string name="phoneReportWhy">Warum</string>
     <string name="phoneReviewBlocked">blockiert</string>
     <string name="phoneReviewFindings">Anmerkungen</string>
+    <string name="phoneReviewPassed">erfolgreich</string>
     <string name="phoneReviewWithRisk">%2$s · Risiko %1$s</string>
     <string name="phoneRowMoveAlreadyHere">Schon hier. Die Reihenfolge richtet sich nach Priorität und Alter, deshalb ändert dieses Ablegen nichts.</string>
     <string name="phoneRowMoveAlreadyQueued">Sie ist schon eingereiht und startet von selbst. Ziehen kann keinen Start erzwingen.</string>
@@ -4641,21 +4656,14 @@
     <string name="phoneTaskFactsBlockedByAnother">Von einer anderen Aufgabe blockiert</string>
     <string name="phoneTaskFactsChangeBranch">Branch</string>
     <string name="phoneTaskFactsChangePull">Pull Request</string>
-    <string name="phoneTaskFactsCheckDidNotStart">nicht gestartet</string>
-    <string name="phoneTaskFactsCheckNeedsDecision">braucht eine Entscheidung</string>
-    <string name="phoneTaskFactsCheckOutOfDate">veraltet</string>
-    <string name="phoneTaskFactsCheckTimedOut">Zeit überschritten</string>
     <string name="phoneTaskFactsChecksAgo">vor %1$s</string>
     <string name="phoneTaskFactsChecksIncomplete">unvollständig gelesen</string>
     <string name="phoneTaskFactsChecksJustNow">gerade eben</string>
     <string name="phoneTaskFactsChecksMergedOutside">außerhalb der App zusammengeführt</string>
     <string name="phoneTaskFactsChecksNoPull">noch kein Pull Request</string>
-    <string name="phoneTaskFactsChecksNone">keine Überprüfungen</string>
-    <string name="phoneTaskFactsChecksNoneReported">keine gemeldet</string>
     <string name="phoneTaskFactsChecksNotRead">noch nicht gelesen</string>
     <string name="phoneTaskFactsChecksOtherVersion">für diese Version nicht gelesen</string>
     <string name="phoneTaskFactsChecksUnreadable">nicht alle Überprüfungen lesbar</string>
-    <string name="phoneTaskFactsChecksUnreadableWhy">nicht alle Überprüfungen lesbar: %1$s</string>
     <string name="phoneTaskFactsClosedAnswered">Beantwortet</string>
     <string name="phoneTaskFactsClosedFailed">Fehlgeschlagen</string>
     <string name="phoneTaskFactsCouldNotStart">Konnte nicht starten</string>
@@ -4743,6 +4751,8 @@
     <string name="phoneWorkspaceShow">Anzeigen</string>
     <string name="phoneWorkspaceTabs">Tabs</string>
     <string name="placeAs">als %1$s</string>
+    <string name="placeChose">Automatisch hat die Aufgabe %1$s zugewiesen: Dort läuft dieses Projekt, und es gab Platz zum Starten.</string>
+    <string name="placeChoseBeside">Automatisch hat die Aufgabe %1$s zugewiesen: Dort läuft dieses Projekt, und es gab Platz zum Starten. So blieb die Aufgabe bei ihrer Grundlage %2$s, ohne die Modellpräferenz zu ändern.</string>
     <string name="placeDirectedAwayWait">Wartet, bis %1$s zurück ist, wie deine dauerhafte Vorgabe sagt: „%2$s“. Bestehende Arbeit bleibt, wo sie begonnen hat.</string>
     <string name="placeDirectedChose">Automatisch hat die Aufgabe %1$s zugewiesen, nach deiner dauerhaften Vorgabe „%2$s“.</string>
     <string name="placeDirectedHoldWait">Wartet, bis deine dauerhafte Vorgabe %1$s die Aufgabe erlaubt: „%2$s“. Bestehende Arbeit bleibt, wo sie begonnen hat.</string>
@@ -4766,6 +4776,8 @@
     <string name="placeOnOther">auf dem anderen Computer</string>
     <string name="placeOther">Der andere Computer</string>
     <string name="placePickedAwayWait">Wartet, bis %1$s wieder erreichbar ist: Das Entscheidungsmodell hat diesen Computer nach deinen dauerhaften Vorgaben gewählt. Bestehende Arbeit bleibt, wo sie begonnen hat.</string>
+    <string name="placePickedChose">Automatisch hat die Aufgabe %1$s zugewiesen: Das Entscheidungsmodell hat sich nach deinen dauerhaften Vorgaben dafür entschieden.</string>
+    <string name="placePickedChoseBy">Automatisch hat die Aufgabe %1$s zugewiesen: Das Entscheidungsmodell hat sich nach deinen dauerhaften Vorgaben dafür entschieden (beantwortet von %2$s).</string>
     <string name="placePickedRoomWait">Wartet auf Platz auf %1$s: Das Entscheidungsmodell hat diesen Computer nach deinen dauerhaften Vorgaben gewählt. Bestehende Arbeit bleibt, wo sie begonnen hat.</string>
     <string name="placePickedRoomWaitHere">Wartet auf Platz auf diesem Computer: Das Entscheidungsmodell hat ihn nach deinen dauerhaften Vorgaben gewählt. Bestehende Arbeit bleibt, wo sie begonnen hat.</string>
     <string name="placePremiumModelWait">Wartet: %1$s, das für diese Aufgabe genannte Modell, liegt jetzt in der Stufe „Auf Abruf“, und ein Modell auf Abruf wurde nicht angefragt. Bestehende Arbeit bleibt, wo sie begonnen hat.</string>
@@ -4831,6 +4843,9 @@
     <string name="privateDetailsFocusAddress">Verborgene Netzwerkadresse. Drück %1$s, um sie zu zeigen.</string>
     <string name="privateDetailsFocusEmail">Verborgene E-Mail-Adresse. Drück %1$s, um sie zu zeigen.</string>
     <string name="privateDetailsFocusKey">Verborgener Schlüssel. Drück %1$s, um ihn zu zeigen.</string>
+    <string name="privateDetailsOutsideAddress">[verborgene Netzwerkadresse]</string>
+    <string name="privateDetailsOutsideEmail">[verborgene E-Mail-Adresse]</string>
+    <string name="privateDetailsOutsideKey">[verborgener Schlüssel]</string>
     <string name="privateDetailsPointAddress">Verborgene Netzwerkadresse. Klick, um sie zu zeigen.</string>
     <string name="privateDetailsPointEmail">Verborgene E-Mail-Adresse. Klick, um sie zu zeigen.</string>
     <string name="privateDetailsPointKey">Verborgener Schlüssel. Klick, um ihn zu zeigen.</string>
@@ -5633,16 +5648,25 @@
     <string name="secretsBringNote">Infinitary führt den Befehl selbst aus oder liest die Datei selbst und behält nur, was du anhakst. Hier wird kein Wert angezeigt.</string>
     <string name="secretsBringPicks">Hake jedes Geheimnis an, das übernommen werden soll</string>
     <string name="secretsBringReplaces">Schon in Geheimnisse, Version %1$s. Anhaken, um es zu ersetzen.</string>
+    <string name="secretsConfirmBackup">Eine verschlüsselte Sicherung der Geheimnisse von %1$s und den separaten Schlüssel speichern.</string>
+    <string name="secretsConfirmRestore">Die Geheimnisse auf %1$s aus dieser Sicherung ersetzen und alle Berechtigungen und Freigaben zurücksetzen.</string>
+    <string name="secretsConfirmStartOver">Die Geheimnisse auf %1$s löschen und alle Berechtigungen und Freigaben zurücksetzen. Das lässt sich nicht rückgängig machen.</string>
     <string name="secretsDeny">Nicht jetzt</string>
     <string name="secretsDevicesNeedsWindowsHello">%1$s braucht Windows Hello, bevor er freigeben kann. Richte auf %1$s eine PIN, einen Fingerabdruck oder die Gesichtserkennung ein: Windows-Einstellungen, Konten, Anmeldeoptionen.</string>
     <string name="secretsEnrollConfirmHere">Das System bittet dich um eine Bestätigung.</string>
     <string name="secretsEnrollConfirmOn">%2$s kann nicht bestätigen, dass du es bist. Bestätige das darum auf %1$s, das nach seiner eigenen Bestätigung fragt.</string>
     <string name="secretsEnrollConfirmReason">%1$s Nutzungen von Geheimnisse auf %2$s freigeben lassen</string>
     <string name="secretsEnrollHomeReason">%1$s Geheimnisse freigeben lassen.</string>
+    <string name="secretsEnrollOnComputer">Vergleiche die Codes und bestätige dann auf %1$s.</string>
+    <string name="secretsEnrollUse">Jede Freigabe auf %1$s erfordert Windows Hello, Face ID, Touch ID, einen Code oder ein Passwort für diese eine Nutzung. Die Freigabe selbst sendet das Geheimnis nicht an das Gerät. Gespeicherte Entscheidungen gelten weiter.</string>
     <string name="secretsHistoryExportTitle">Verlauf der Geheimnisse exportieren</string>
     <string name="secretsKeyOpenTitle">Den zugehörigen Wiederherstellungsschlüssel wählen</string>
     <string name="secretsKeySaveMessage">Bewahre diesen Schlüssel getrennt vom Archiv auf. Wer beides hat, kann die gespeicherten Geheimnisse lesen. Der Schlüssel lässt sich nicht zurücksetzen.</string>
     <string name="secretsKeySaveTitle">Separaten Wiederherstellungsschlüssel sichern</string>
+    <string name="secretsLocalBackup">Eine verschlüsselte Sicherung der Geheimnisse und den separaten Wiederherstellungsschlüssel speichern.</string>
+    <string name="secretsLocalReset">Mit leeren Geheimnissen neu beginnen und alle gespeicherten Berechtigungen und Gerätefreigaben zurücksetzen. Unlesbare Werte bleiben für immer unlesbar.</string>
+    <string name="secretsLocalRestore">Die gewählte Sicherung der Geheimnisse wiederherstellen, die Werte auf diesem Computer ersetzen und alle gespeicherten Berechtigungen und Gerätefreigaben zurücksetzen.</string>
+    <string name="secretsLocalStandby">Die Geheimnisse aus der Kopie deines ersten Offiziers verwenden, die Werte auf diesem Computer ersetzen und alle gespeicherten Berechtigungen und Gerätefreigaben zurücksetzen.</string>
     <string name="secretsMacConfirmAlways">%1$s Verwendungen auf %2$s und deren Geheimnisse für jedes Programm immer erlauben</string>
     <string name="secretsMacConfirmBring">einem Programm einmal aufbewahrte Schlüssel geben, um Geheimnisse auf %1$s zu übernehmen</string>
     <plurals name="secretsMacConfirmRows">
@@ -5661,10 +5685,11 @@
     <string name="secretsMoveWaitingBody">Deine Geheimnisse sind mit deinem ersten Offizier gekommen, so versiegelt, dass nur dieser Computer sie öffnen kann. Sein Schlüsselbund war gesperrt oder belegt, daher sind sie noch nicht geöffnet. Entsperre ihn auf diesem Computer und wähle dann „Erneut versuchen“.</string>
     <string name="secretsMoveWaitingRetry">Erneut versuchen</string>
     <string name="secretsMoveWaitingTitle">Deine Geheimnisse warten auf den Schlüsselbund dieses Computers</string>
+    <string name="secretsNeedApprover">Verwende einen Mac oder Windows-PC, der die Nutzung von Geheimnissen freigeben kann.</string>
     <string name="secretsPcCode">Dieser PC zeigt den Code %1$s.</string>
     <string name="secretsPcNoHello">Dieser PC kann erst Geheimnisse freigeben, wenn Windows Hello auf ihm eingerichtet ist. Richte eine PIN, einen Fingerabdruck oder die Gesichtserkennung unter Windows-Einstellungen, Konten, Anmeldeoptionen ein, oder erlaube diese Verwendung auf %1$s.</string>
     <string name="secretsPcNotConfirmed">Nichts wurde erlaubt. Windows Hello hat dich nicht bestätigt.</string>
-    <string name="secretsPcNotSetUp">Dieser PC gibt keine Geheimnisse frei. Schalte dazu in seiner Zeile unter Einstellungen, Geräte die Option Gibt Geheimnisse frei ein und bestätige es dann auf %1$s.</string>
+    <string name="secretsPcNotSetUp">Dieser Computer gibt keine Geheimnisse auf %1$s frei. Schalte in seiner Zeile unter Einstellungen → Geräte die Option Gibt Geheimnisse frei ein und bestätige auf dem Computer, den die Karte nennt.</string>
     <string name="secretsPcSaveOnHome">Speichere eine Entscheidung auf %1$s. Dieser PC kann nur für dieses Mal erlauben.</string>
     <string name="secretsPcSaveOnHomeTask">Speichere eine Entscheidung auf %1$s. Dieser PC kann nur für dieses Mal oder für diese Aufgabe erlauben.</string>
     <string name="secretsRecoveryNoWindow">Es hat sich keine Dateiauswahl geöffnet, weil das Fenster von Infinitary geschlossen ist. Öffne es und versuche es dann erneut. Nichts wurde geändert.</string>
@@ -5702,8 +5727,10 @@
         <item quantity="one">Geheimnisse an %1$s Programm geben?</item>
         <item quantity="other">Geheimnisse an %1$s Programme geben?</item>
     </plurals>
+    <string name="secretsStartOverNote">Neu beginnen löscht deine gespeicherten Geheimnisse, gespeicherte Entscheidungen, Gerätefreigaben und befristeten Zugriff. Das lässt sich nicht rückgängig machen.</string>
     <string name="secretsWindowAdded">%1$s hat %2$s zu Geheimnisse hinzugefügt.</string>
     <string name="secretsWindowApprover">%1$s hat bestätigt, dass %2$s Nutzungen von Geheimnisse freigibt.</string>
+    <string name="secretsWindowBackup">%1$s hat eine verschlüsselte Sicherung der Geheimnisse und ihren Schlüssel gespeichert.</string>
     <string name="secretsWindowCancelled">%1$s hat die wartende Anfrage für %2$s abgebrochen.</string>
     <string name="secretsWindowDecision">Auf %1$s bestätigt: %2$s</string>
     <string name="secretsWindowEnded">%1$s hat den Zugriff auf %2$s beendet.</string>
@@ -5711,6 +5738,8 @@
     <string name="secretsWindowHistory">%1$s hat den Nutzungsverlauf von Geheimnisse gelöscht.</string>
     <string name="secretsWindowNamedDecision">Auf %1$s bestätigt: %3$s — %2$s</string>
     <string name="secretsWindowReplaced">%1$s hat %2$s in Geheimnisse ersetzt.</string>
+    <string name="secretsWindowRestore">%1$s hat die Wiederherstellung der Geheimnisse aus einer Sicherung bestätigt.</string>
+    <string name="secretsWindowStartOver">%1$s hat den Neustart mit einer leeren Liste von Geheimnissen bestätigt.</string>
     <string name="sentFilePasted">Eingefügter Text</string>
     <string name="sentPictureGone">Die gespeicherte Kopie ist nicht mehr da</string>
     <string name="sentPictureUnnamed">Bild</string>
@@ -5816,13 +5845,28 @@
     <string name="settingsAppearanceWashValue">%1$s %% Deckkraft</string>
     <string name="settingsAutomationAddTime">Uhrzeit hinzufügen</string>
     <string name="settingsAutomationBack">Zurück</string>
-    <string name="settingsAutomationBroughtNote">Gehört zum Leitfaden Heartbeat. Um sie zu ändern oder zu entfernen, schalte den Leitfaden unter Einstellungen, Leitfäden aus.</string>
+    <string name="settingsAutomationBroughtNote">Gehört zum Leitfaden %1$s. Um sie zu ändern oder zu entfernen, schalte den Leitfaden unter Einstellungen, Leitfäden aus.</string>
     <string name="settingsAutomationCancelCleared">Die Unterhaltung deines ersten Offiziers wurde geleert, bevor er dies gelesen hat.</string>
     <string name="settingsAutomationCancelEdited">Zurückgenommen, bevor dein erster Offizier es gelesen hat, weil die Automatisierung geändert wurde.</string>
     <string name="settingsAutomationCancelPaused">Zurückgenommen, bevor dein erster Offizier es gelesen hat, weil die Automatisierung pausiert wurde.</string>
     <string name="settingsAutomationCard">Karte: %1$s</string>
     <string name="settingsAutomationClockHere">Die Uhr dieses Computers</string>
     <string name="settingsAutomationClockThere">Die Uhr auf %1$s</string>
+    <string name="settingsAutomationComesWith">Gehört zu %1$s</string>
+    <string name="settingsAutomationCost">Kosten</string>
+    <plurals name="settingsAutomationCostDay">
+        <item quantity="one">Läuft etwa einmal am Tag. Jeder Lauf ist ein Durchgang deines ersten Offiziers, auch wenn sich nichts geändert hat.</item>
+        <item quantity="other">Läuft etwa %1$s-mal am Tag. Jeder Lauf ist ein Durchgang deines ersten Offiziers, auch wenn sich nichts geändert hat.</item>
+    </plurals>
+    <string name="settingsAutomationCostOnce">Läuft einmal, als ein Durchgang deines ersten Offiziers.</string>
+    <plurals name="settingsAutomationCostWatch">
+        <item quantity="one">Schaut jede Minute nach, ohne dein Kontingent zu belasten. Jede Änderung ist ein Durchgang deines ersten Offiziers, höchstens %2$s pro Stunde.</item>
+        <item quantity="other">Schaut alle %1$s Minuten nach, ohne dein Kontingent zu belasten. Jede Änderung ist ein Durchgang deines ersten Offiziers, höchstens %2$s pro Stunde.</item>
+    </plurals>
+    <plurals name="settingsAutomationCostWeek">
+        <item quantity="one">Läuft etwa einmal pro Woche. Jeder Lauf ist ein Durchgang deines ersten Offiziers, auch wenn sich nichts geändert hat.</item>
+        <item quantity="other">Läuft etwa %1$s-mal pro Woche. Jeder Lauf ist ein Durchgang deines ersten Offiziers, auch wenn sich nichts geändert hat.</item>
+    </plurals>
     <string name="settingsAutomationDateAndTime">Datum und Uhrzeit</string>
     <string name="settingsAutomationDelete">Löschen</string>
     <string name="settingsAutomationDeleteForGood">Endgültig löschen</string>
@@ -5988,6 +6032,7 @@
     <string name="settingsAutomationSunday">Sonntag</string>
     <string name="settingsAutomationThu">Do</string>
     <string name="settingsAutomationThursday">Donnerstag</string>
+    <string name="settingsAutomationTiedNote">Gehört zum Leitfaden %1$s. Sie wird entfernt, wenn der Leitfaden ausgeschaltet wird.</string>
     <string name="settingsAutomationTimeOfDay">Uhrzeit</string>
     <string name="settingsAutomationTimeTwice">Jede Uhrzeit nur einmal angeben.</string>
     <string name="settingsAutomationTimeZone">Zeitzone</string>
@@ -7283,6 +7328,7 @@
     <string name="settingsLiveVoiceCostGrok">Jeder Anruf verbraucht das Kontingent deines Grok-Abos, solange er läuft.</string>
     <string name="settingsLiveVoiceCostOpenai">OpenAI berechnet jeden Anruf dem Konto deines Schlüssels, solange er läuft.</string>
     <string name="settingsLiveVoiceCostOpenrouter">Jeder Anruf verbraucht dein OpenRouter-Guthaben, solange er läuft.</string>
+    <string name="settingsLiveVoiceDecisionsKeyApart">Der Gemini-Schlüssel für Entscheidungen bleibt getrennt; Live-Sprache nutzt nur einen hier hinzugefügten Schlüssel.</string>
     <string name="settingsLiveVoiceGeminiNone">Google nennt für diesen Schlüssel keine Live-Stimme</string>
     <string name="settingsLiveVoiceGeminiVoices">Gemini-Live-Stimmen</string>
     <string name="settingsLiveVoiceHeading">Live-Sprache</string>
@@ -8024,16 +8070,16 @@
     </plurals>
     <string name="settingsSecretsCrewElsewhere">Dieser Computer kann nicht bestätigen, dass du es bist, darum erlaube jede Nutzung eines Crewmitglieds einmal von %1$s aus.</string>
     <string name="settingsSecretsCrewOffAppImage">Installiere Infinitary aus dem .deb- (Ubuntu, Debian), .rpm- (Fedora, openSUSE) oder Arch-Paket statt aus dem AppImage: Jedes davon installiert diese Bestätigung.</string>
-    <string name="settingsSecretsCrewOffApprover">Oder richte ein Telefon, einen Mac oder einen Windows-PC ein, der Geheimnisse freigibt: Schalte auf einem Computer, der deinen ersten Offizier steuert, unter Einstellungen → Geräte in der Zeile dieses Geräts die Option Gibt Geheimnisse frei ein.</string>
+    <string name="settingsSecretsCrewOffApprover">Oder richte ein Telefon, einen Mac oder einen Windows-PC ein, der Geheimnisse freigibt. Bestätige das erste Gerät auf einem beliebigen Computer, der deinen ersten Offizier steuert. Nimm für weitere Geräte einen steuernden Mac oder Windows-PC. Schalte unter Einstellungen → Geräte in der Zeile dieses Geräts die Option Gibt Geheimnisse frei ein.</string>
     <string name="settingsSecretsCrewOffBody">Er kann nicht bestätigen, dass du es bist, und eine Nutzung zu erlauben braucht das. Nutzungen, die du mit Immer erlauben gespeichert hast, laufen weiter, was du unter Geheimnisse aufbewahrst, bleibt, und deine Anmeldungen unter Integrationen funktionieren weiter.</string>
     <string name="settingsSecretsCrewOffNix">Installiere Infinitary in deiner NixOS-Systemkonfiguration statt in einem Benutzerprofil: Das installiert die Bestätigung.</string>
-    <string name="settingsSecretsCrewOffNoDesktop">Dieser Computer hat keinen Desktop an seinem eigenen Bildschirm, wo polkit dich fragen könnte. Richte stattdessen ein Telefon, einen Mac oder einen Windows-PC ein, der Geheimnisse freigibt: Schalte auf einem Computer, der deinen ersten Offizier steuert, unter Einstellungen → Geräte in der Zeile dieses Geräts die Option Gibt Geheimnisse frei ein.</string>
+    <string name="settingsSecretsCrewOffNoDesktop">Dieser Computer hat keinen Desktop an seinem eigenen Bildschirm, wo polkit dich fragen könnte. Richte stattdessen ein Telefon, einen Mac oder einen Windows-PC ein, der Geheimnisse freigibt. Bestätige das erste Gerät auf einem beliebigen Computer, der deinen ersten Offizier steuert. Nimm für weitere Geräte einen steuernden Mac oder Windows-PC. Schalte unter Einstellungen → Geräte in der Zeile dieses Geräts die Option Gibt Geheimnisse frei ein.</string>
     <string name="settingsSecretsCrewOffNoPassword">Dein Windows-Konto hat kein Passwort, darum hat Windows nichts, wonach es dich fragen kann. Lege unter Windows-Einstellungen, Konten, Anmeldeoptionen ein Passwort fest; dort kannst du auch Windows Hello einrichten.</string>
     <string name="settingsSecretsCrewOffNote">Aus, bis dieser Computer bestätigen kann, dass du es bist</string>
     <string name="settingsSecretsCrewOffNoteThere">Aus, bis %1$s bestätigen kann, dass du es bist</string>
     <string name="settingsSecretsCrewOffOther">Starte Infinitary aus deiner eigenen angemeldeten Desktop-Sitzung, wo es bestätigen kann, dass du es bist.</string>
     <string name="settingsSecretsCrewOffPackage">Starte Infinitary aus der Desktop-Sitzung an diesem Computer, wo polkit dich fragen kann: Es lehnt Remote-Desktop, SSH und eine Sitzung im Hintergrund ab. Läuft es schon dort, starte polkit und den polkit-Authentifizierungsagenten deines Desktops oder installiere das Paket von Infinitary neu.</string>
-    <string name="settingsSecretsCrewOffRemote">Du erreichst diesen Computer über einen Remote-Desktop oder SSH, wo polkit dich nicht fragen kann. Melde dich am Desktop an seinem eigenen Bildschirm an oder richte ein Telefon, einen Mac oder einen Windows-PC ein, der Geheimnisse freigibt: Schalte auf einem Computer, der deinen ersten Offizier steuert, unter Einstellungen → Geräte in der Zeile dieses Geräts die Option Gibt Geheimnisse frei ein.</string>
+    <string name="settingsSecretsCrewOffRemote">Du erreichst diesen Computer über einen Remote-Desktop oder SSH, wo polkit dich nicht fragen kann. Melde dich am Desktop an seinem eigenen Bildschirm an oder richte ein Telefon, einen Mac oder einen Windows-PC ein, der Geheimnisse freigibt. Bestätige das erste Gerät auf einem beliebigen Computer, der deinen ersten Offizier steuert. Nimm für weitere Geräte einen steuernden Mac oder Windows-PC. Schalte unter Einstellungen → Geräte in der Zeile dieses Geräts die Option Gibt Geheimnisse frei ein.</string>
     <string name="settingsSecretsCrewOffTitle">Dieser Computer kann keine neuen Nutzungen von Geheimnissen erlauben</string>
     <string name="settingsSecretsCustodyLinux">Auf diesem Computer aufbewahrt. Deine Crew nutzt sie nur mit deiner Freigabe, aber jedes Programm, das du startest, kann sie erreichen, solange der Geheimnisspeicher deines Systems entsperrt ist.</string>
     <string name="settingsSecretsCustodyMac">Auf diesem Computer aufbewahrt. Deine Crew nutzt sie, sieht sie aber nie, außer du kopierst eines.</string>
@@ -8103,8 +8149,8 @@
     <string name="settingsSecretsRemovalStartsHere">Starte das Entfernen hier in der Zeile und bestätige es auf %1$s unter Einstellungen → Geheimnisse.</string>
     <string name="settingsSecretsRestartToUse">Geheimnisse wurde angehalten, weil ein Speichern nicht bestätigt werden konnte. Starte Infinitary neu, um deine Geheimnisse wieder zu nutzen.</string>
     <string name="settingsSecretsRestartToUseThere">Geheimnisse wurde angehalten, weil ein Speichern nicht bestätigt werden konnte. Starte Infinitary auf %1$s neu, um deine Geheimnisse wieder zu nutzen.</string>
-    <string name="settingsSecretsRestoreNote">Wiederherstellen ersetzt die gespeicherten Werte und löscht gespeicherte Entscheidungen, Freigaben per Telefon und befristeten Zugriff. Der Verlauf bleibt und erlaubt nie eine Nutzung.</string>
-    <string name="settingsSecretsRowOfferSays">„Wert kopieren“ in seiner Zeile legt den Wert in die Zwischenablage des Computers, auf dem dein erster Offizier lebt, sobald dieser Computer bestätigt, dass du es bist, und entfernt ihn %1$s Sekunden später. Was du dort tust, bleibt deine Sache.</string>
+    <string name="settingsSecretsRestoreNote">Wiederherstellen ersetzt die gespeicherten Werte und löscht gespeicherte Entscheidungen, Gerätefreigaben und befristeten Zugriff. Der Verlauf bleibt und erlaubt nie eine Nutzung.</string>
+    <string name="settingsSecretsRowOfferSays">Wert kopieren in der Zeile verwendet die Zwischenablage des Computers, auf dem du bestätigst. Nach %1$s Sekunden wird der Wert gelöscht. Was du dort tust, bleibt deine Sache.</string>
     <string name="settingsSecretsRowOfferTitle">%1$s in Geheimnisse öffnen</string>
     <string name="settingsSecretsSavedStillAsks">Gespeichert. Es fragt dich weiter vor jeder Nutzung, weil „Immer erlaubt“ nicht bestätigt wurde.</string>
     <string name="settingsSecretsSaving">Wird gespeichert …</string>
@@ -9116,6 +9162,7 @@
     <string name="taskBrowserStoppedIdle">nach 30 Minuten ohne Nutzung gestoppt</string>
     <string name="taskBrowserStoppedQuit">beim Beenden von Infinitary gestoppt</string>
     <string name="taskBrowserStoppedTaskClosed">beim Schließen der Aufgabe gestoppt</string>
+    <string name="taskCaptainPartActivity">Dein erster Offizier hat dir die Frage dieser Aufgabe auf einer Karte gestellt: Nur du kannst sie beantworten.</string>
     <string name="taskChecksAllowedToFail">Fehlschlag erlaubt</string>
     <plurals name="taskChecksAllowedToFailCount">
         <item quantity="one">%1$s Fehlschlag erlaubt</item>
@@ -9240,6 +9287,7 @@
     <string name="taskMoveCrashHeld">Die App wurde während ihres Zugs zweimal unerwartet beendet, deshalb entscheidet dein erster Offizier, wie es weitergeht.</string>
     <string name="taskMoveWithFirstmate">Sie liegt bei deinem ersten Offizier.</string>
     <string name="taskNextMoveCrewStopped">Ihr Crewmitglied hat sie vor %1$s gestoppt und ins Backlog verschoben: %3$s. Sie wartet auf: %2$s, und nichts geht zurück ins Review, bis sie startet.</string>
+    <string name="taskNextMoveFirstmateSilent">Dein erster Offizier wurde zweimal informiert und hat nicht geantwortet.</string>
     <string name="taskNextMoveReviewStopped">Ihr Review %2$s hat sie vor %1$s gestoppt und ins Backlog verschoben: %4$s. Sie wartet auf: %3$s, und nichts geht zurück ins Review, bis sie startet.</string>
     <string name="taskNoteReworkHeld">Die Karte zum Zusammenführen „%1$s“ zurückgehalten, bis die Überprüfungen ihrer neuen Version fertig sind.</string>
     <string name="taskNoteSameFiles">%1$s hat dieselben Dateien wie %2$s, daher gelten das Review und der Nachweis dort auch hierfür.</string>

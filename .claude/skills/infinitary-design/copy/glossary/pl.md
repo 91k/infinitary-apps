@@ -13,6 +13,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 
 | English | Polish | Note |
 | --- | --- | --- |
+| a count of checks (a reading's tally) | "1 zaliczona", "3 zaliczone", "5 zaliczonych" | The state agrees with "kontrola" and its count's form: "1 trwa", "3 trwają", "5 trwa", "5 nie uruchomiło się"; a reading of one check names its state alone ("zaliczona"). |
 | a crewmate's notes | notatki członka załogi | |
 | a panel by <name> | panel od <nazwa> | |
 | A phone (the item under Devices) | „Telefon” | Quoted mid-sentence. |
@@ -21,6 +22,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | account | konto | |
 | action (an integration action) | działanie | |
 | administrative template (Windows) | szablon administracyjny | Windows' own Polish word; the Group Policy editor's folder is „Szablony administracyjne”. |
+| administrator password | Hasło administratora | The account password for sudo, not a password to sign in over SSH. |
 | agent plugins | wtyczki agenta | Only the plugins turned on in the person's coding agent; a panel stays "panel". |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | agent oparty na AI | "Agenci AI" for AI agents in general; AI stays AI, never SI. |
 | alias (another name a knowledge entry is found by) | inna nazwa | "Inne nazwy: …" for "Also found as"; "alias" reads as a shell word. |
@@ -239,12 +241,14 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | reset (Infinitary on this computer) | zresetować | Settings → General's row that deletes everything the app keeps on this computer; apart from "usunąć trwale", which clears tasks only. |
 | retire / Retired (a knowledge entry) | wycofać / Wycofane | |
 | Retry / Try again | Ponów / Spróbuj ponownie | |
-| review | recenzja | Feminine, as GitHub's Polish pages name a review; kept apart from "kontrole". |
+| review | recenzja | Feminine, as GitHub's Polish pages name a review, so its verdict agrees: "zaliczona", "zablokowana"; kept apart from "kontrole". |
 | reviewer | recenzent | The person asked to review a pull request. |
 | revision (of a knowledge entry) | rewizja | "Rewizja 3"; kept apart from "wersja". |
 | rigor levels: Quick, Default, Careful | Szybko, Standardowo, Starannie | Adverbs, so no gender agreement; "{care} rigor" is "Staranność: {care}". |
 | rule set (the host's own) | zestaw reguł | Plural "zestawy reguł"; kept apart from "reguły gałęzi", a branch's rules. |
 | run (of an automation) | uruchomienie | "Następne uruchomienie", "Ostatnie uruchomienie", "Trwa". |
+| Run command | Uruchom polecenie | The final press in an administrator step names what will run. |
+| Run over SSH | Uruchom przez SSH | Names the connection in the button that opens the review, unlike Run in Terminal. |
 | Runbooks | Procedury | A plain word for a settings section a non-developer reads. |
 | runner (a CI's machine that runs checks) | runner | Masculine, plural "runnery", as Polish developers say it. |
 | Runs on | Działa na | |

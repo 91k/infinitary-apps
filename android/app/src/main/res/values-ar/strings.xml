@@ -1511,6 +1511,9 @@
     <string name="cardRequiredActionCrewBrowser">نفّذها في متصفح الطاقم</string>
     <string name="cardRequiredActionMergedApart">دُمجت %3$s في %1$s ودُمج باقي العمل في %2$s، لذا لن يتضمن وسم واحد العمل كله.</string>
     <string name="cardRequiredActionNothingMerged">أُغلقت %1$s دون دمج، لذا لن يتضمن أي وسم عملها.</string>
+    <string name="cardRequiredActionSshOpen">تُنفَّذ هذه الخطوة بالفعل عبر SSH على %1$s.</string>
+    <string name="cardRequiredActionSshRan">نُفِّذ الأمر عبر SSH على %1$s وانتهى بالحالة %2$s.</string>
+    <string name="cardRequiredActionSshResult">نُفِّذ عبر SSH</string>
     <string name="cardRequiredActionTagFound">يتضمن الوسم %1$s العمل الذي انتظرته هذه الخطوة.</string>
     <string name="cardRequiredActionTerminalClosed">لم يعمل شيء: أُغلقت الطرفية قبل أن تضغط Return.</string>
     <string name="cardRequiredActionTerminalCompletes">تكتمل الخطوة عندما ينتهي الأمر بالحالة 0، أو عندما تختار ‏«شغّلته بنفسي».</string>
@@ -2330,6 +2333,19 @@
     <string name="devicesAddressFormSetUp">أُعدّه من هذا الحاسوب عبر SSH، بمفتاح SSH الخاص بك، وأُبقيه محدّثًا.</string>
     <string name="devicesAddressFormTitle">إضافة حاسوب بعنوانه</string>
     <string name="devicesAddressFormTitleNamed">إضافة %1$s بعنوانه</string>
+    <string name="devicesAdminBusy">جارٍ التشغيل عبر SSH…</string>
+    <string name="devicesAdminChanged">تغيّرت الخطوة أو الحاسوب أو المجلد. راجع الأمر من جديد.</string>
+    <string name="devicesAdminConnect">على Mac، فعّل تسجيل الدخول عن بُعد في إعدادات النظام ← عام ← المشاركة. على Linux، فعّل خادم SSH. اسمح بمفتاح SSH لهذا الحاسوب.</string>
+    <string name="devicesAdminDone">اكتمل الأمر بنجاح.</string>
+    <string name="devicesAdminFailed">لم ينجح الأمر. راجعه قبل المحاولة مجددًا.</string>
+    <string name="devicesAdminPassword">كلمة مرور المسؤول</string>
+    <string name="devicesAdminPrivacy">يتلقى sudo وحده كلمة المرور هذه عبر SSH. اترك الحقل فارغًا إذا لم يتطلب الأمر كلمة مرور.</string>
+    <string name="devicesAdminRejected">أدخل كلمة المرور في سطر واحد وتأكد من أن sudo يقبلها.</string>
+    <string name="devicesAdminReview">تشغيل عبر SSH</string>
+    <string name="devicesAdminRun">تشغيل الأمر</string>
+    <string name="devicesAdminTarget">تشغيل على %1$s</string>
+    <string name="devicesAdminUnknown">لم يتمكن Infinitary من تأكيد النتيجة. تحقق من الحاسوب قبل المحاولة مجددًا.</string>
+    <string name="devicesAdminWindows">لا يمكن لنظام Windows تشغيل هذه الخطوة باستخدام sudo. انسخ الأمر وشغّله في طرفية بصلاحيات المسؤول على ذلك الحاسوب.</string>
     <string name="devicesAppCannot">لا يستطيع تطبيقه أن يُحدِّث نفسه إلى Infinitary %1$s.</string>
     <string name="devicesAppCardFailed">حاول أن يُحدِّث نفسه ولم ينجح. يحاول «تحديث التطبيق» في صفّه ضمن الإعدادات ← الأجهزة مرة أخرى.</string>
     <string name="devicesAppCardGotIt">فهمت</string>
@@ -4254,6 +4270,7 @@
         <item quantity="other">القراءة من %2$s تفشل منذ %3$s، %1$s محاولة متتالية.</item>
     </plurals>
     <string name="panelFailingStillShows">لا تزال اللوحة تعرض آخر ما قرأته.</string>
+    <string name="panelHeaderSearchTasks">البحث في المهام</string>
     <string name="panelHide">إخفاء</string>
     <string name="panelIntegrationAskAgain">الطلب مجددًا</string>
     <string name="panelIntegrationAsking">تطلب هذه اللوحة الإذن بـ: %1$s على %2$s. بطاقة الموافقة الخاصة بها معروضة.</string>
@@ -4481,7 +4498,6 @@
     <string name="phoneCardsTaskKeyHint">يفتح سجلها</string>
     <string name="phoneCharacterFirstMate">نائب القبطان</string>
     <string name="phoneChecksAfterDuration">%2$s بعد %1$s</string>
-    <string name="phoneChecksAllowedToFail">مسموح بفشلها</string>
     <string name="phoneChecksCancelled">أُلغيت</string>
     <plurals name="phoneChecksCounted">
         <item quantity="zero">%2$s: %1$s</item>
@@ -4491,11 +4507,9 @@
         <item quantity="many">%2$s: %1$s</item>
         <item quantity="other">%2$s: %1$s</item>
     </plurals>
-    <string name="phoneChecksError">خطأ</string>
     <string name="phoneChecksFailed">فشلت</string>
     <string name="phoneChecksForDuration">%2$s منذ %1$s</string>
     <string name="phoneChecksInDuration">%2$s خلال %1$s</string>
-    <string name="phoneChecksNeutral">محايد</string>
     <string name="phoneChecksPassed">نجحت</string>
     <string name="phoneChecksRunning">قيد التشغيل</string>
     <string name="phoneChecksSkipped">متخطّى</string>
@@ -4945,6 +4959,7 @@
     <string name="phoneReportWhy">السبب</string>
     <string name="phoneReviewBlocked">تعذّرت</string>
     <string name="phoneReviewFindings">ملاحظات</string>
+    <string name="phoneReviewPassed">نجحت</string>
     <string name="phoneReviewWithRisk">%2$s · المخاطر %1$s</string>
     <string name="phoneRowMoveAlreadyHere">موجودة هنا بالفعل. يتبع الترتيب الأولوية والقِدم، لذا لا يغيّر هذا الإفلات شيئًا.</string>
     <string name="phoneRowMoveAlreadyQueued">إنها في قائمة الانتظار بالفعل وستبدأ تلقائيًا. لا يمكن للسحب أن يفرض البدء.</string>
@@ -5265,21 +5280,14 @@
     <string name="phoneTaskFactsBlockedByAnother">تعيقها مهمة أخرى</string>
     <string name="phoneTaskFactsChangeBranch">فرع</string>
     <string name="phoneTaskFactsChangePull">طلب سحب</string>
-    <string name="phoneTaskFactsCheckDidNotStart">لم يبدأ</string>
-    <string name="phoneTaskFactsCheckNeedsDecision">يحتاج إلى قرار</string>
-    <string name="phoneTaskFactsCheckOutOfDate">قديم</string>
-    <string name="phoneTaskFactsCheckTimedOut">انتهت مهلته</string>
     <string name="phoneTaskFactsChecksAgo">قبل %1$s</string>
     <string name="phoneTaskFactsChecksIncomplete">القراءة غير مكتملة</string>
     <string name="phoneTaskFactsChecksJustNow">قبل قليل</string>
     <string name="phoneTaskFactsChecksMergedOutside">دُمج خارج التطبيق</string>
     <string name="phoneTaskFactsChecksNoPull">لا يوجد طلب سحب بعد</string>
-    <string name="phoneTaskFactsChecksNone">لا فحوصات</string>
-    <string name="phoneTaskFactsChecksNoneReported">لم يُبلَّغ عن شيء</string>
     <string name="phoneTaskFactsChecksNotRead">لم تُقرأ بعد</string>
     <string name="phoneTaskFactsChecksOtherVersion">لم تُقرأ لهذه النسخة</string>
     <string name="phoneTaskFactsChecksUnreadable">تعذّرت قراءة كل الفحوصات</string>
-    <string name="phoneTaskFactsChecksUnreadableWhy">تعذّرت قراءة كل الفحوصات: %1$s</string>
     <string name="phoneTaskFactsClosedAnswered">تمت الإجابة</string>
     <string name="phoneTaskFactsClosedFailed">فشلت</string>
     <string name="phoneTaskFactsCouldNotStart">تعذّر البدء</string>
@@ -5383,6 +5391,8 @@
     <string name="phoneWorkspaceShow">عرض</string>
     <string name="phoneWorkspaceTabs">علامات التبويب</string>
     <string name="placeAs">باسم %1$s</string>
+    <string name="placeChose">اختار التلقائي %1$s: يمكنه تشغيل هذا المشروع وكانت لديه سعة للبدء.</string>
+    <string name="placeChoseBeside">اختار التلقائي %1$s: يمكنه تشغيل هذا المشروع وكانت لديه سعة للبدء. وبهذا بقيت المهمة بجانب أساسها، %2$s، دون تغيير تفضيل النموذج.</string>
     <string name="placeDirectedAwayWait">في انتظار عودة %1$s كما يقول توجيهك الدائم: «%2$s». يبقى العمل الحالي حيث بدأ.</string>
     <string name="placeDirectedChose">اختار التلقائي %1$s اتباعًا لتوجيهك الدائم: «%2$s».</string>
     <string name="placeDirectedHoldWait">في الانتظار حتى يسمح توجيهك الدائم لـ %1$s بتولّيها: «%2$s». يبقى العمل الحالي حيث بدأ.</string>
@@ -5406,6 +5416,8 @@
     <string name="placeOnOther">على الحاسوب الآخر</string>
     <string name="placeOther">الحاسوب الآخر</string>
     <string name="placePickedAwayWait">في انتظار عودة %1$s: اختاره نموذج القرارات بعد قراءة توجيهاتك الدائمة. يبقى العمل الحالي حيث بدأ.</string>
+    <string name="placePickedChose">اختار التلقائي %1$s: اختاره نموذج القرارات بعد قراءة توجيهاتك الدائمة.</string>
+    <string name="placePickedChoseBy">اختار التلقائي %1$s: اختاره نموذج القرارات بعد قراءة توجيهاتك الدائمة (أجاب %2$s).</string>
     <string name="placePickedRoomWait">في انتظار سعة على %1$s: اختاره نموذج القرارات بعد قراءة توجيهاتك الدائمة. يبقى العمل الحالي حيث بدأ.</string>
     <string name="placePickedRoomWaitHere">في انتظار سعة على هذا الحاسوب: اختاره نموذج القرارات بعد قراءة توجيهاتك الدائمة. يبقى العمل الحالي حيث بدأ.</string>
     <string name="placePremiumModelWait">في الانتظار: %1$s، النموذج المسمّى لهذه المهمة، صار الآن في مستوى «عند الطلب»، ولم يُطلب نموذج «عند الطلب». يبقى العمل الحالي حيث بدأ.</string>
@@ -5471,6 +5483,9 @@
     <string name="privateDetailsFocusAddress">عنوان شبكة مخفي. اضغط %1$s لإظهاره.</string>
     <string name="privateDetailsFocusEmail">عنوان بريد إلكتروني مخفي. اضغط %1$s لإظهاره.</string>
     <string name="privateDetailsFocusKey">مفتاح مخفي. اضغط %1$s لإظهاره.</string>
+    <string name="privateDetailsOutsideAddress">[عنوان شبكة مخفي]</string>
+    <string name="privateDetailsOutsideEmail">[عنوان بريد إلكتروني مخفي]</string>
+    <string name="privateDetailsOutsideKey">[مفتاح مخفي]</string>
     <string name="privateDetailsPointAddress">عنوان شبكة مخفي. انقر لإظهاره.</string>
     <string name="privateDetailsPointEmail">عنوان بريد إلكتروني مخفي. انقر لإظهاره.</string>
     <string name="privateDetailsPointKey">مفتاح مخفي. انقر لإظهاره.</string>
@@ -6441,16 +6456,25 @@
     <string name="secretsBringNote">يشغّل Infinitary الأمر أو يقرأ الملف بنفسه ويحتفظ فقط بما تحدده. لا تظهر أي قيمة هنا.</string>
     <string name="secretsBringPicks">حدِّد كل سر تريد جلبه</string>
     <string name="secretsBringReplaces">موجود بالفعل في الأسرار، النسخة %1$s. حدِّده لاستبداله.</string>
+    <string name="secretsConfirmBackup">احفظ نسخة احتياطية مشفّرة من أسرار %1$s ومفتاحها المنفصل.</string>
+    <string name="secretsConfirmRestore">استبدل الأسرار على %1$s بهذه النسخة الاحتياطية وأعد ضبط جميع الأذونات والموافقات.</string>
+    <string name="secretsConfirmStartOver">امسح الأسرار على %1$s وأعد ضبط جميع الأذونات والموافقات. لا يمكن التراجع عن ذلك.</string>
     <string name="secretsDeny">ليس الآن</string>
     <string name="secretsDevicesNeedsWindowsHello">يحتاج %1$s إلى Windows Hello قبل أن يستطيع الموافقة. على %1$s، اضبط رقم PIN أو بصمة أو الوجه من إعدادات Windows، الحسابات، خيارات تسجيل الدخول.</string>
     <string name="secretsEnrollConfirmHere">سيطلب منك النظام التأكيد.</string>
     <string name="secretsEnrollConfirmOn">لا يستطيع %2$s التأكد من أنك أنت، لذا أكّد هذا على %1$s، الذي يطلب تأكيده الخاص.</string>
     <string name="secretsEnrollConfirmReason">السماح لـ %1$s بالموافقة على استخدامات الأسرار على %2$s</string>
     <string name="secretsEnrollHomeReason">السماح لـ %1$s بالموافقة على استخدام الأسرار.</string>
+    <string name="secretsEnrollOnComputer">قارن الرمزين ثم أكّد على %1$s.</string>
+    <string name="secretsEnrollUse">كل سماح من %1$s يتطلب Windows Hello أو Face ID أو Touch ID أو رمز دخول أو كلمة مرور لهذا الاستخدام وحده. لا ترسل الموافقة على الاستخدام السر إلى الجهاز. وتظل قراراتك المحفوظة سارية.</string>
     <string name="secretsHistoryExportTitle">تصدير سجل الأسرار</string>
     <string name="secretsKeyOpenTitle">اختيار مفتاح الاسترداد المنفصل الخاص به</string>
     <string name="secretsKeySaveMessage">احفظ هذا المفتاح بعيدًا عن الأرشيف. يستطيع أي شخص يملكهما معًا قراءة الأسرار المحفوظة. لا يمكن إعادة تعيين المفتاح.</string>
     <string name="secretsKeySaveTitle">حفظ مفتاح الاسترداد المنفصل</string>
+    <string name="secretsLocalBackup">حفظ نسخة احتياطية مشفّرة من الأسرار ومفتاح استعادة منفصل.</string>
+    <string name="secretsLocalReset">البدء من جديد بقائمة أسرار فارغة وإعادة تعيين كل الأذونات المحفوظة والأجهزة الموافِقة. ستظل القيم التي لا يمكن قراءتها غير مقروءة إلى الأبد.</string>
+    <string name="secretsLocalRestore">استعادة نسخة الأسرار المحددة واستبدال القيم على هذا الحاسوب وإعادة تعيين كل الأذونات المحفوظة والأجهزة الموافِقة.</string>
+    <string name="secretsLocalStandby">استخدام الأسرار المحفوظة مع نسخة نائب القبطان واستبدال القيم على هذا الحاسوب وإعادة تعيين كل الأذونات المحفوظة والأجهزة الموافِقة.</string>
     <string name="secretsMacConfirmAlways">السماح بـ %1$s من الاستخدامات على %2$s والسماح دائمًا لأي برنامج باستخدام أسرارها</string>
     <string name="secretsMacConfirmBring">إعطاء مفاتيح محفوظة لبرنامج مرة واحدة لجلب الأسرار على %1$s</string>
     <plurals name="secretsMacConfirmRows">
@@ -6477,10 +6501,11 @@
     <string name="secretsMoveWaitingBody">وصلت أسرارك مع نائب القبطان مختومة بحيث لا يفتحها إلا هذا الحاسوب. كانت سلسلة مفاتيحه مقفلة أو مشغولة، لذا لم تُفتح بعد. افتحها على هذا الحاسوب، ثم اضغط «إعادة المحاولة».</string>
     <string name="secretsMoveWaitingRetry">إعادة المحاولة</string>
     <string name="secretsMoveWaitingTitle">أسرارك تنتظر سلسلة مفاتيح هذا الحاسوب</string>
+    <string name="secretsNeedApprover">استخدم جهاز Mac أو حاسوب Windows أعددته للموافقة على استخدام الأسرار.</string>
     <string name="secretsPcCode">يعرض هذا الحاسوب الرمز %1$s.</string>
     <string name="secretsPcNoHello">لا يستطيع هذا الحاسوب الموافقة على استخدام الأسرار حتى يُضبط Windows Hello عليه. اضبط رقم PIN أو بصمة أو الوجه من إعدادات Windows، الحسابات، خيارات تسجيل الدخول، أو اسمح بهذا الاستخدام على %1$s.</string>
     <string name="secretsPcNotConfirmed">لم يُسمح بشيء. لم يؤكد Windows Hello أنك أنت.</string>
-    <string name="secretsPcNotSetUp">لا يوافق هذا الحاسوب على استخدام الأسرار. لإعداده، شغّل يوافق على استخدام الأسرار في صفّه ضمن الإعدادات، الأجهزة، ثم أكّد ذلك على %1$s.</string>
+    <string name="secretsPcNotSetUp">لا يوافق هذا الحاسوب على استخدام الأسرار على %1$s. شغّل «يوافق على استخدام الأسرار» في صفّه ضمن الإعدادات ← الأجهزة، ثم أكّد على الحاسوب المذكور في البطاقة.</string>
     <string name="secretsPcSaveOnHome">احفظ قرارًا على %1$s. يستطيع هذا الحاسوب السماح لهذه المرة فقط.</string>
     <string name="secretsPcSaveOnHomeTask">احفظ قرارًا على %1$s. يستطيع هذا الحاسوب السماح لهذه المرة فقط أو لهذه المهمة.</string>
     <string name="secretsRecoveryNoWindow">لم يُفتح منتقي الملفات لأن نافذة Infinitary مغلقة. افتحها ثم حاول مرة أخرى. لم يتغيّر شيء.</string>
@@ -6534,8 +6559,10 @@
         <item quantity="many">هل تعطي الأسرار إلى %1$s برنامجًا؟</item>
         <item quantity="other">هل تعطي الأسرار إلى %1$s برنامج؟</item>
     </plurals>
+    <string name="secretsStartOverNote">البدء من جديد يمسح أسرارك المخزّنة والقرارات المحفوظة وموافقات الأجهزة والوصول المؤقت. لا يمكنك التراجع عن ذلك.</string>
     <string name="secretsWindowAdded">أضاف %1$s ‏%2$s إلى الأسرار.</string>
     <string name="secretsWindowApprover">أكّد %1$s أن %2$s يوافق على استخدامات الأسرار.</string>
+    <string name="secretsWindowBackup">حفظ %1$s نسخة احتياطية مشفّرة من الأسرار ومفتاحها.</string>
     <string name="secretsWindowCancelled">ألغى %1$s الطلب المنتظر لـ %2$s.</string>
     <string name="secretsWindowDecision">تأكيد على %1$s: %2$s</string>
     <string name="secretsWindowEnded">أنهى %1$s الوصول إلى %2$s.</string>
@@ -6543,6 +6570,8 @@
     <string name="secretsWindowHistory">حذف %1$s سجل استخدام الأسرار.</string>
     <string name="secretsWindowNamedDecision">تأكيد على %1$s: %3$s — %2$s</string>
     <string name="secretsWindowReplaced">استبدل %1$s ‏%2$s في الأسرار.</string>
+    <string name="secretsWindowRestore">أكّد %1$s استعادة الأسرار من نسخة احتياطية.</string>
+    <string name="secretsWindowStartOver">أكّد %1$s البدء من جديد بقائمة أسرار فارغة.</string>
     <string name="sentFilePasted">نص ملصق</string>
     <string name="sentPictureGone">لم تعد نسختها المحفوظة موجودة</string>
     <string name="sentPictureUnnamed">صورة</string>
@@ -6656,13 +6685,40 @@
     <string name="settingsAppearanceWashValue">عتامة %1$s%%</string>
     <string name="settingsAutomationAddTime">إضافة وقت</string>
     <string name="settingsAutomationBack">رجوع</string>
-    <string name="settingsAutomationBroughtNote">يأتي مع دليل التشغيل Heartbeat. لتغييره أو إزالته، أوقف دليل التشغيل من الإعدادات، أدلة التشغيل.</string>
+    <string name="settingsAutomationBroughtNote">يأتي مع دليل التشغيل %1$s. لتغييره أو إزالته، أوقف دليل التشغيل من الإعدادات، أدلة التشغيل.</string>
     <string name="settingsAutomationCancelCleared">مُسحت محادثة نائب القبطان قبل أن يقرأ هذه.</string>
     <string name="settingsAutomationCancelEdited">سُحبت قبل أن يقرأها نائب القبطان، لأن الأتمتة تغيّرت.</string>
     <string name="settingsAutomationCancelPaused">سُحبت قبل أن يقرأها نائب القبطان، لأن الأتمتة أُوقفت مؤقتًا.</string>
     <string name="settingsAutomationCard">بطاقة: %1$s</string>
     <string name="settingsAutomationClockHere">ساعة هذا الحاسوب</string>
     <string name="settingsAutomationClockThere">ساعة %1$s</string>
+    <string name="settingsAutomationComesWith">يأتي مع %1$s</string>
+    <string name="settingsAutomationCost">التكلفة</string>
+    <plurals name="settingsAutomationCostDay">
+        <item quantity="zero">يعمل نحو %1$s مرة في اليوم. كل تشغيل جولة لنائب القبطان، حتى إن لم يتغير شيء.</item>
+        <item quantity="one">يعمل نحو مرة واحدة في اليوم. كل تشغيل جولة لنائب القبطان، حتى إن لم يتغير شيء.</item>
+        <item quantity="two">يعمل نحو مرتين في اليوم. كل تشغيل جولة لنائب القبطان، حتى إن لم يتغير شيء.</item>
+        <item quantity="few">يعمل نحو %1$s مرات في اليوم. كل تشغيل جولة لنائب القبطان، حتى إن لم يتغير شيء.</item>
+        <item quantity="many">يعمل نحو %1$s مرة في اليوم. كل تشغيل جولة لنائب القبطان، حتى إن لم يتغير شيء.</item>
+        <item quantity="other">يعمل نحو %1$s مرة في اليوم. كل تشغيل جولة لنائب القبطان، حتى إن لم يتغير شيء.</item>
+    </plurals>
+    <string name="settingsAutomationCostOnce">يعمل مرة واحدة، في جولة واحدة لنائب القبطان.</string>
+    <plurals name="settingsAutomationCostWatch">
+        <item quantity="zero">يتحقق كل %1$s دقيقة دون استهلاك حصتك. كل تغيير جولة واحدة لنائب القبطان، بحد أقصى %2$s في الساعة.</item>
+        <item quantity="one">يتحقق كل دقيقة دون استهلاك حصتك. كل تغيير جولة واحدة لنائب القبطان، بحد أقصى %2$s في الساعة.</item>
+        <item quantity="two">يتحقق كل دقيقتين دون استهلاك حصتك. كل تغيير جولة واحدة لنائب القبطان، بحد أقصى %2$s في الساعة.</item>
+        <item quantity="few">يتحقق كل %1$s دقائق دون استهلاك حصتك. كل تغيير جولة واحدة لنائب القبطان، بحد أقصى %2$s في الساعة.</item>
+        <item quantity="many">يتحقق كل %1$s دقيقة دون استهلاك حصتك. كل تغيير جولة واحدة لنائب القبطان، بحد أقصى %2$s في الساعة.</item>
+        <item quantity="other">يتحقق كل %1$s دقيقة دون استهلاك حصتك. كل تغيير جولة واحدة لنائب القبطان، بحد أقصى %2$s في الساعة.</item>
+    </plurals>
+    <plurals name="settingsAutomationCostWeek">
+        <item quantity="zero">يعمل نحو %1$s مرة في الأسبوع. كل تشغيل جولة لنائب القبطان، حتى إن لم يتغير شيء.</item>
+        <item quantity="one">يعمل نحو مرة واحدة في الأسبوع. كل تشغيل جولة لنائب القبطان، حتى إن لم يتغير شيء.</item>
+        <item quantity="two">يعمل نحو مرتين في الأسبوع. كل تشغيل جولة لنائب القبطان، حتى إن لم يتغير شيء.</item>
+        <item quantity="few">يعمل نحو %1$s مرات في الأسبوع. كل تشغيل جولة لنائب القبطان، حتى إن لم يتغير شيء.</item>
+        <item quantity="many">يعمل نحو %1$s مرة في الأسبوع. كل تشغيل جولة لنائب القبطان، حتى إن لم يتغير شيء.</item>
+        <item quantity="other">يعمل نحو %1$s مرة في الأسبوع. كل تشغيل جولة لنائب القبطان، حتى إن لم يتغير شيء.</item>
+    </plurals>
     <string name="settingsAutomationDateAndTime">التاريخ والوقت</string>
     <string name="settingsAutomationDelete">حذف</string>
     <string name="settingsAutomationDeleteForGood">حذف نهائي</string>
@@ -6840,6 +6896,7 @@
     <string name="settingsAutomationSunday">الأحد</string>
     <string name="settingsAutomationThu">خميس</string>
     <string name="settingsAutomationThursday">الخميس</string>
+    <string name="settingsAutomationTiedNote">يأتي مع دليل التشغيل %1$s. يُزال عند إيقاف دليل التشغيل.</string>
     <string name="settingsAutomationTimeOfDay">الوقت من اليوم</string>
     <string name="settingsAutomationTimeTwice">اذكر كل وقت مرة واحدة فقط.</string>
     <string name="settingsAutomationTimeZone">المنطقة الزمنية</string>
@@ -8243,6 +8300,7 @@
     <string name="settingsLiveVoiceCostGrok">تستهلك كل مكالمة رصيد اشتراكك في Grok طوال مدة استمرارها.</string>
     <string name="settingsLiveVoiceCostOpenai">تحاسب OpenAI حساب مفتاحك على كل مكالمة طوال مدة استمرارها.</string>
     <string name="settingsLiveVoiceCostOpenrouter">تستهلك كل مكالمة رصيدك في OpenRouter طوال مدة استمرارها.</string>
+    <string name="settingsLiveVoiceDecisionsKeyApart">مفتاح Gemini المحفوظ للقرارات منفصل؛ يستخدم الصوت المباشر المفتاح المضاف هنا فقط.</string>
     <string name="settingsLiveVoiceGeminiNone">لا تعرض Google أي صوت مباشر لهذا المفتاح</string>
     <string name="settingsLiveVoiceGeminiVoices">أصوات Gemini المباشرة</string>
     <string name="settingsLiveVoiceHeading">الصوت المباشر</string>
@@ -9060,16 +9118,16 @@
     </plurals>
     <string name="settingsSecretsCrewElsewhere">لا يستطيع هذا الحاسوب التأكد من أنك أنت، لذا اسمح بكل استخدام لفرد الطاقم مرة واحدة من %1$s.</string>
     <string name="settingsSecretsCrewOffAppImage">ثبّت Infinitary من حزمة ‎.deb (Ubuntu وDebian) أو ‎.rpm (Fedora وopenSUSE) أو حزمة Arch بدلًا من AppImage: كل منها يثبّت هذا التأكيد.</string>
-    <string name="settingsSecretsCrewOffApprover">أو أعدّ هاتفًا أو Mac أو حاسوب Windows ليوافق على استخدام الأسرار: على حاسوب يتحكم في نائب القبطان، شغّل «يوافق على استخدام الأسرار» في صف ذلك الجهاز ضمن الإعدادات ← الأجهزة.</string>
+    <string name="settingsSecretsCrewOffApprover">أو أعدّ هاتفًا أو Mac أو حاسوب Windows ليوافق على استخدام الأسرار. أكّد إعداد الجهاز الأول على أي حاسوب يتحكم في نائب القبطان. لإضافة جهاز آخر، استخدم جهاز Mac أو حاسوب Windows يتحكم فيه. شغّل «يوافق على استخدام الأسرار» في صف ذلك الجهاز ضمن الإعدادات ← الأجهزة.</string>
     <string name="settingsSecretsCrewOffBody">لا يستطيع التأكد من أنك أنت، والسماح بأي استخدام يحتاج إلى ذلك. الاستخدامات التي حفظتها بـ«السماح دائمًا» تظل تعمل، وما تحفظه في الأسرار يبقى، وتسجيلات دخولك في التكاملات تظل تعمل.</string>
     <string name="settingsSecretsCrewOffNix">ثبّت Infinitary في إعدادات نظام NixOS بدلًا من ملف تعريف المستخدم: هذا يثبّت التأكيد.</string>
-    <string name="settingsSecretsCrewOffNoDesktop">لا يوجد في هذا الحاسوب سطح مكتب على شاشته نفسها حيث يستطيع polkit أن يسألك. فبدلًا من ذلك، أعدّ هاتفًا أو Mac أو حاسوب Windows ليوافق على استخدام الأسرار: على حاسوب يتحكم في نائب القبطان، شغّل «يوافق على استخدام الأسرار» في صف ذلك الجهاز ضمن الإعدادات ← الأجهزة.</string>
+    <string name="settingsSecretsCrewOffNoDesktop">لا يوجد في هذا الحاسوب سطح مكتب على شاشته نفسها حيث يستطيع polkit أن يسألك. فبدلًا من ذلك، أعدّ هاتفًا أو Mac أو حاسوب Windows ليوافق على استخدام الأسرار. أكّد إعداد الجهاز الأول على أي حاسوب يتحكم في نائب القبطان. لإضافة جهاز آخر، استخدم جهاز Mac أو حاسوب Windows يتحكم فيه. شغّل «يوافق على استخدام الأسرار» في صف ذلك الجهاز ضمن الإعدادات ← الأجهزة.</string>
     <string name="settingsSecretsCrewOffNoPassword">ليس لحسابك في Windows كلمة مرور، لذا لا يجد Windows ما يسألك عنه. عيّن كلمة مرور من إعدادات Windows، الحسابات، خيارات تسجيل الدخول، حيث يمكنك أيضًا ضبط Windows Hello.</string>
     <string name="settingsSecretsCrewOffNote">متوقف حتى يستطيع هذا الحاسوب التأكد من أنك أنت</string>
     <string name="settingsSecretsCrewOffNoteThere">متوقف حتى يستطيع %1$s التأكد من أنك أنت</string>
     <string name="settingsSecretsCrewOffOther">شغّل Infinitary من جلسة سطح المكتب التي سجّلت الدخول إليها بنفسك، حيث يستطيع التأكد من أنك أنت.</string>
     <string name="settingsSecretsCrewOffPackage">شغّل Infinitary من جلسة سطح المكتب على هذا الكمبيوتر نفسه، حيث يستطيع polkit أن يسألك: فهو يرفض سطح المكتب البعيد وSSH والجلسة التي تعمل في الخلفية. وإن كان يعمل هناك من قبل، فشغّل polkit ووكيل مصادقة polkit في سطح المكتب، أو أعد تثبيت حزمة Infinitary.</string>
-    <string name="settingsSecretsCrewOffRemote">تصل إلى هذا الحاسوب عبر سطح مكتب بعيد أو SSH، حيث لا يستطيع polkit أن يسألك. سجّل الدخول إلى سطح المكتب على شاشته نفسها، أو أعدّ هاتفًا أو Mac أو حاسوب Windows ليوافق على استخدام الأسرار: على حاسوب يتحكم في نائب القبطان، شغّل «يوافق على استخدام الأسرار» في صف ذلك الجهاز ضمن الإعدادات ← الأجهزة.</string>
+    <string name="settingsSecretsCrewOffRemote">تصل إلى هذا الحاسوب عبر سطح مكتب بعيد أو SSH، حيث لا يستطيع polkit أن يسألك. سجّل الدخول إلى سطح المكتب على شاشته نفسها، أو أعدّ هاتفًا أو Mac أو حاسوب Windows ليوافق على استخدام الأسرار. أكّد إعداد الجهاز الأول على أي حاسوب يتحكم في نائب القبطان. لإضافة جهاز آخر، استخدم جهاز Mac أو حاسوب Windows يتحكم فيه. شغّل «يوافق على استخدام الأسرار» في صف ذلك الجهاز ضمن الإعدادات ← الأجهزة.</string>
     <string name="settingsSecretsCrewOffTitle">لا يستطيع هذا الحاسوب السماح باستخدامات جديدة للأسرار</string>
     <string name="settingsSecretsCustodyLinux">محفوظة على هذا الحاسوب. يستخدمها طاقمك بموافقتك فقط، لكن أي برنامج تشغّله يستطيع الوصول إليها ما دام مخزن الأسرار في نظامك غير مقفل.</string>
     <string name="settingsSecretsCustodyMac">محفوظة على هذا الحاسوب. يستخدمها طاقمك لكنه لا يراها أبدًا، إلا إذا نسخت واحدًا منها.</string>
@@ -9139,8 +9197,8 @@
     <string name="settingsSecretsRemovalStartsHere">ابدأ الإزالة من صفّها هنا، ثم أكّدها في الإعدادات ← الأسرار على %1$s.</string>
     <string name="settingsSecretsRestartToUse">توقفت الأسرار لأنها لم تتمكن من تأكيد عملية حفظ. أعد تشغيل Infinitary لتستخدم أسرارك من جديد.</string>
     <string name="settingsSecretsRestartToUseThere">توقفت الأسرار لأنها لم تتمكن من تأكيد عملية حفظ. أعد تشغيل Infinitary على %1$s لتستخدم أسرارك من جديد.</string>
-    <string name="settingsSecretsRestoreNote">الاستعادة تستبدل القيم المخزّنة وتمسح القرارات المحفوظة وموافقات الهاتف والوصول المؤقت. يبقى السجل، ولا يسمح أبدًا بأي استخدام.</string>
-    <string name="settingsSecretsRowOfferSays">«نسخ القيمة» في صفه يضع القيمة في حافظة الحاسوب الذي يعمل عليه نائب القبطان بعد أن يتأكد ذلك الحاسوب من أنك أنت، ويمسحها بعد %1$s ثانية. ما تفعله هناك يبقى قرارك.</string>
+    <string name="settingsSecretsRestoreNote">الاستعادة تستبدل القيم المخزّنة وتمسح القرارات المحفوظة وموافقات الأجهزة والوصول المؤقت. يبقى السجل، ولا يسمح أبدًا بأي استخدام.</string>
+    <string name="settingsSecretsRowOfferSays">يستخدم خيار نسخ القيمة في صفّ السر حافظة الحاسوب الذي تؤكد عليه. تُمسح القيمة بعد %1$s ثانية. ما تفعله هناك يبقى خاصًا بك.</string>
     <string name="settingsSecretsRowOfferTitle">فتح %1$s في الأسرار</string>
     <string name="settingsSecretsSavedStillAsks">تم الحفظ. لا يزال يسألك قبل كل استخدام، لأن «مسموح دائمًا» لم يُؤكَّد.</string>
     <string name="settingsSecretsSaving">جارٍ الحفظ…</string>
@@ -10228,6 +10286,7 @@
     <string name="taskBrowserStoppedIdle">أُوقف بعد 30 دقيقة دون استخدام</string>
     <string name="taskBrowserStoppedQuit">توقف عند إغلاق Infinitary</string>
     <string name="taskBrowserStoppedTaskClosed">أُوقف عند إغلاق المهمة</string>
+    <string name="taskCaptainPartActivity">طرح نائب القبطان سؤال هذه المهمة عليك في بطاقة: أنت وحدك من يستطيع الإجابة عنه.</string>
     <string name="taskChecksAllowedToFail">مسموح بفشلها</string>
     <plurals name="taskChecksAllowedToFailCount">
         <item quantity="zero">مسموح بفشلها: %1$s</item>
@@ -10420,6 +10479,7 @@
     <string name="taskMoveCrashHeld">توقّف التطبيق فجأة مرتين أثناء دورها، لذا يختار نائب القبطان كيف تستمر.</string>
     <string name="taskMoveWithFirstmate">إنها مع نائب القبطان.</string>
     <string name="taskNextMoveCrewStopped">أوقفها فرد الطاقم قبل %1$s ونقلها إلى المهام المؤجلة: %3$s. تنتظر: %2$s، ولا يعود شيء إلى المراجعة حتى تبدأ.</string>
+    <string name="taskNextMoveFirstmateSilent">أُبلغ نائب القبطان مرتين ولم يرد.</string>
     <string name="taskNextMoveReviewStopped">أوقفتها المراجعة %2$s قبل %1$s ونقلتها إلى المهام المؤجلة: %4$s. تنتظر: %3$s، ولا يعود شيء إلى المراجعة حتى تبدأ.</string>
     <string name="taskNoteReworkHeld">أبقيتُ بطاقة الدمج «%1$s» عندي حتى تنتهي فحوصات نسختها الجديدة.</string>
     <string name="taskNoteSameFiles">%1$s فيها الملفات نفسها التي في %2$s، لذا تشملها المراجعة والإثبات هناك.</string>

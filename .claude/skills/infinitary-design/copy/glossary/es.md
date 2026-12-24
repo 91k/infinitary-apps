@@ -12,6 +12,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 
 | English | Spanish | Note |
 | --- | --- | --- |
+| a count of checks (a reading's tally) | "3 superadas", "1 fallida" | The count leads and the state agrees with "comprobación", feminine, and the verb with the count: "2 omitidas", "1 no se inició", "5 necesitan una decisión"; a reading of one check names its state alone ("superada"). |
 | a panel by <name> | un panel de <nombre> | |
 | A phone (the item under Devices) | Un teléfono |  |
 | a stronger model | un modelo más potente | "Pasó a un modelo más potente". |
@@ -19,6 +20,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | account | cuenta | |
 | add | agregar | Chosen over "añadir" for consistency with "computadora". |
 | administrative template (Windows) | plantilla administrativa | Windows' own Spanish word; the Group Policy editor's folder is «Plantillas administrativas». |
+| administrator password | Contraseña de administrador | The account password for sudo, not a password to sign in over SSH. |
 | agent plugins | plugins de agente | Only the plugins turned on in the person's coding agent; a panel stays "panel". |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | agente con IA | "agentes de IA" for AI agents in general. |
 | Allow for this task (secrets approval button) | Permitir para esta tarea | Lets any program in one task use the secret until the task closes. |
@@ -77,6 +79,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | custom API | API personalizada | Feminine: "una API personalizada"; a connection the person adds to a server of their own. |
 | Decision cards (a project's setting) / Ask me / Recommend defaults / Decide automatically | Tarjetas de decisión / Preguntarme / Recomendar por defecto / Decidir automáticamente | |
 | decision record | registro de decisiones | What Contribution sends; "anonimizados" for redacted. |
+| decisions / decision model | decisiones / modelo de decisiones | |
 | default (a card question's option a skip sends) | predeterminada | The option a skipped card question sends; feminine, agreeing with "opción". |
 | demo, recording | demo, grabación | Never "video" or "clip". |
 | developer console (X's, where a person makes an X app) | consola de desarrolladores | «la consola de desarrolladores de X»; X's own labels on it stay English, since its console is English-only. |
@@ -214,12 +217,14 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | repository (one of a project's) | repositorio | "Agregar un repositorio", "2 repositorios". Names one of a project's repositories, or the thing on GitHub. |
 | reset (Infinitary on this computer) | restablecer | Settings → General's row that deletes everything the app keeps on this computer; apart from "eliminar", which clears tasks only. |
 | resets (an allowance) | se renueva | "se renueva: 14:32". |
-| review | revisión | "Superó su revisión". |
+| review | revisión | "Superó su revisión"; feminine, so its verdict agrees: "superada", "bloqueada". |
 | reviewer (the one Automatic review uses) | revisor | As Settings' Crew actions description says it. |
 | revision (of a knowledge record) | versión | Kept apart from "revisión", which is review. |
 | rigor levels: Quick, Default, Careful | Rápido, Predeterminado, Cuidadoso | Masculine, agreeing with "cuidado": "Cuidado: Rápido". |
 | rule set (the host's own) | conjunto de reglas | GitHub's Spanish docs. |
 | run (an automation's) | ejecución, ejecutarse | "Próxima ejecución", "Se ejecuta"; the verb is "ejecutar" everywhere. |
+| Run command | Ejecutar comando | The final press in an administrator step names what will run. |
+| Run over SSH | Ejecutar por SSH | Names the connection in the button that opens the review, unlike Run in Terminal. |
 | Runbooks | Manuales | A Settings tab and the folder of guidance it opens. |
 | runner (a CI's machine that runs checks) | ejecutor | GitHub's Spanish docs say "ejecutor". |
 | Save secret / Don't save (an ask for a secret) | Guardar secreto / No guardar | The ask card's buttons; never the word for keep. |

@@ -237,9 +237,10 @@ After the journey, the Ubuntu and Fedora containers check updates with no passwo
 `check-images.yml` fills each system's image once a day and when a push to main changes the packaging files, and `android-sdk` there does the same for the emulator's SDK packages; both live in the Actions cache, as `android-cache.yml` keeps Gradle's.
 The newest alpha's Ubuntu and Fedora packages and the Arch recipe rendered from the Ubuntu one tell the daily fill which dependencies to download (`scripts/fetch-published-linux-packages.sh`), so a release's check reads yesterday's repositories, not today's.
 A run of `linux-packages.yml` whose packaging files have no entry yet fills its own image from the packages it just built, in the check job and before the check installs, so a change to a package's dependencies is resolved against today's repositories in the run that makes it.
+Only a run on main saves the image it filled: another branch or a pull request restores only its own entries and main's, and each image serves only the job that filled it, so a branch's copy would help only its own reruns while its 13 images, about 5 GB, push main's entries out of the cache (`docs/testing.md`, "The Actions cache's room").
 An entry's key names the chip, the system, the base image and a hash of the files that decide its contents (`electron-builder.yml`, `electron-builder.linux.yml`, `packaging/linux/`, the check scripts, the recipes and the fill), so a check restores the newest entry for its packaging files, whoever filled it; the daily fill saves each day's image under its own key and deletes the older ones only after the new one is saved.
 A fill that fails saves nothing and deletes nothing, so the last good image stays and the run fails, which is the report; a check job whose own fill fails fails with it.
-GitHub keeps 10 GB of caches for the project and removes the least recently used first, so each image is a `docker save` of the filled container that the cache compresses.
+Past the project's cache limit GitHub removes the least recently used entries first, so each image is a `docker save` of the filled container that the cache compresses.
 
 A fill is the one place that meets the registries and mirrors, and it keeps what the checks used to carry:
 
@@ -288,6 +289,8 @@ Each installs only a version a person chose: the one clicked to install, or for 
   It writes `/etc/sudoers.d/infinitary-<account>` for the account that asked, never root, checked with `visudo` before and after it is moved into place and dropped when `sudo` would refuse it or does not read the folder.
   The rule lets that account run, with no password, `infinitary-update check`, `infinitary-update stable` or `infinitary-update alpha` followed by any words, which the updater itself checks, and `infinitary-allow-updates off`, and nothing else.
   The Version row, Devices beside a work computer's password update, a window's row for its home and `infinitary help run` each show the line with Copy.
+  On a controlling computer, Run over SSH beside the first mate's update line reviews and runs that exact command without opening a terminal (`docs/required-actions.md`, "Running from another computer").
+  The package checks its own updater permission again before the run and after it; the password never travels in an update request.
 - **What the updater trusts.**
   It takes two words, the channel and the exact version to install, or the one word `check`, which reads and installs nothing and exits 0, and refuses anything else.
   It reads from one place, the release source built into it as the package is built (`packaging/linux/render-updater.mjs`, from `packaging/release-source.json`): the version given's own release folder, which the strict version pattern keeps it inside, so no answer names an address.

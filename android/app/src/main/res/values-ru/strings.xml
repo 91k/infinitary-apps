@@ -1389,6 +1389,9 @@
     <string name="cardRequiredActionCrewBrowser">Сделать в браузере экипажа</string>
     <string name="cardRequiredActionMergedApart">Задача «%3$s» слита в %1$s, а остальная работа — в %2$s, поэтому ни один тег не будет содержать её целиком.</string>
     <string name="cardRequiredActionNothingMerged">Задача «%1$s» закрыта без слияния, поэтому её работа не войдёт ни в один тег.</string>
+    <string name="cardRequiredActionSshOpen">Этот шаг уже выполняется по SSH на компьютере %1$s.</string>
+    <string name="cardRequiredActionSshRan">Команда выполнена по SSH на компьютере %1$s и завершилась с кодом %2$s.</string>
+    <string name="cardRequiredActionSshResult">Выполнено по SSH</string>
     <string name="cardRequiredActionTagFound">Тег %1$s содержит работу, которой ждал этот шаг.</string>
     <string name="cardRequiredActionTerminalClosed">Ничего не выполнено: терминал закрылся до того, как вы нажали Return.</string>
     <string name="cardRequiredActionTerminalCompletes">Шаг выполнен, когда команда завершится с кодом 0 или когда вы выберете «Команда выполнена вручную».</string>
@@ -2168,6 +2171,19 @@
     <string name="devicesAddressFormSetUp">Я настрою его с этого компьютера по SSH с вашим собственным ключом SSH и буду поддерживать его в актуальном состоянии.</string>
     <string name="devicesAddressFormTitle">Добавить компьютер по адресу</string>
     <string name="devicesAddressFormTitleNamed">Добавить компьютер %1$s по адресу</string>
+    <string name="devicesAdminBusy">Выполнение по SSH…</string>
+    <string name="devicesAdminChanged">Шаг, компьютер или папка изменились. Проверьте команду ещё раз.</string>
+    <string name="devicesAdminConnect">На Mac включите «Удаленный вход» в «Системные настройки» → «Основные» → «Общий доступ». В Linux включите сервер SSH. Разрешите ключ SSH этого компьютера.</string>
+    <string name="devicesAdminDone">Команда выполнена успешно.</string>
+    <string name="devicesAdminFailed">Команда завершилась с ошибкой. Проверьте её перед повторной попыткой.</string>
+    <string name="devicesAdminPassword">Пароль администратора</string>
+    <string name="devicesAdminPrivacy">По SSH этот пароль получает только sudo. Если команда не требует пароля, оставьте поле пустым.</string>
+    <string name="devicesAdminRejected">Введите пароль в одну строку и проверьте, что sudo его принимает.</string>
+    <string name="devicesAdminReview">Выполнить по SSH</string>
+    <string name="devicesAdminRun">Выполнить команду</string>
+    <string name="devicesAdminTarget">Выполнить на компьютере %1$s</string>
+    <string name="devicesAdminUnknown">Infinitary не удалось подтвердить результат. Проверьте компьютер перед повторной попыткой.</string>
+    <string name="devicesAdminWindows">В Windows этот шаг нельзя выполнить через sudo. Скопируйте команду и выполните её в терминале с правами администратора на том компьютере.</string>
     <string name="devicesAppCannot">Его приложение не может само обновиться до Infinitary %1$s.</string>
     <string name="devicesAppCardFailed">Приложение попыталось обновиться само, но это не удалось. Кнопка «Обновить приложение» в его строке в разделе Настройки → Устройства попробует ещё раз.</string>
     <string name="devicesAppCardGotIt">Понятно</string>
@@ -3994,6 +4010,7 @@
         <item quantity="other">Чтение из %2$s не удаётся с %3$s: %1$s попытки подряд.</item>
     </plurals>
     <string name="panelFailingStillShows">Панель по-прежнему показывает то, что прочитала в последний раз.</string>
+    <string name="panelHeaderSearchTasks">Поиск задач</string>
     <string name="panelHide">Скрыть</string>
     <string name="panelIntegrationAskAgain">Спросить снова</string>
     <string name="panelIntegrationAsking">Эта панель просит разрешения на действие «%1$s» в %2$s. Карточка с запросом уже показана.</string>
@@ -4215,7 +4232,6 @@
     <string name="phoneCardsTaskKeyHint">Открывает журнал задачи</string>
     <string name="phoneCharacterFirstMate">Ваш старпом</string>
     <string name="phoneChecksAfterDuration">%2$s через %1$s</string>
-    <string name="phoneChecksAllowedToFail">необязательно</string>
     <string name="phoneChecksCancelled">отменено</string>
     <plurals name="phoneChecksCounted">
         <item quantity="one">%1$s %2$s</item>
@@ -4223,11 +4239,9 @@
         <item quantity="many">%1$s %2$s</item>
         <item quantity="other">%1$s %2$s</item>
     </plurals>
-    <string name="phoneChecksError">с ошибкой</string>
     <string name="phoneChecksFailed">не пройдено</string>
     <string name="phoneChecksForDuration">%2$s уже %1$s</string>
     <string name="phoneChecksInDuration">%2$s за %1$s</string>
-    <string name="phoneChecksNeutral">нейтрально</string>
     <string name="phoneChecksPassed">пройдено</string>
     <string name="phoneChecksRunning">выполняется</string>
     <string name="phoneChecksSkipped">пропущено</string>
@@ -4649,6 +4663,7 @@
     <string name="phoneReportWhy">Причина</string>
     <string name="phoneReviewBlocked">заблокировано</string>
     <string name="phoneReviewFindings">замечания</string>
+    <string name="phoneReviewPassed">пройдено</string>
     <string name="phoneReviewWithRisk">%2$s · риск: %1$s</string>
     <string name="phoneRowMoveAlreadyHere">Уже здесь. Порядок зависит от приоритета и возраста, поэтому это перемещение ничего не меняет.</string>
     <string name="phoneRowMoveAlreadyQueued">Она уже в очереди и запустится сама. Перетаскиванием нельзя принудительно запустить задачу.</string>
@@ -4953,21 +4968,14 @@
     <string name="phoneTaskFactsBlockedByAnother">Заблокирована другой задачей</string>
     <string name="phoneTaskFactsChangeBranch">Ветка</string>
     <string name="phoneTaskFactsChangePull">Пул-реквест</string>
-    <string name="phoneTaskFactsCheckDidNotStart">не запустилось</string>
-    <string name="phoneTaskFactsCheckNeedsDecision">ждёт решения</string>
-    <string name="phoneTaskFactsCheckOutOfDate">устарело</string>
-    <string name="phoneTaskFactsCheckTimedOut">прервано по времени</string>
     <string name="phoneTaskFactsChecksAgo">%1$s назад</string>
     <string name="phoneTaskFactsChecksIncomplete">данные неполные</string>
     <string name="phoneTaskFactsChecksJustNow">только что</string>
     <string name="phoneTaskFactsChecksMergedOutside">слито вне приложения</string>
     <string name="phoneTaskFactsChecksNoPull">пул-реквеста пока нет</string>
-    <string name="phoneTaskFactsChecksNone">проверок нет</string>
-    <string name="phoneTaskFactsChecksNoneReported">сведений нет</string>
     <string name="phoneTaskFactsChecksNotRead">ещё не прочитаны</string>
     <string name="phoneTaskFactsChecksOtherVersion">не прочитаны для этой версии</string>
     <string name="phoneTaskFactsChecksUnreadable">не удаётся прочитать все проверки</string>
-    <string name="phoneTaskFactsChecksUnreadableWhy">не удаётся прочитать все проверки: %1$s</string>
     <string name="phoneTaskFactsClosedAnswered">Ответ дан</string>
     <string name="phoneTaskFactsClosedFailed">Не удалась</string>
     <string name="phoneTaskFactsCouldNotStart">Не удалось запустить</string>
@@ -5063,6 +5071,8 @@
     <string name="phoneWorkspaceShow">Показать</string>
     <string name="phoneWorkspaceTabs">Вкладки</string>
     <string name="placeAs">как %1$s</string>
+    <string name="placeChose">Автоматически выбран %1$s: на нём можно запустить этот проект, и там было место для старта.</string>
+    <string name="placeChoseBeside">Автоматически выбран %1$s: на нём можно запустить этот проект, и там было место для старта. Так задача осталась рядом со своей основой, %2$s, без изменения предпочтения модели.</string>
     <string name="placeDirectedAwayWait">Ожидание возвращения компьютера %1$s, как сказано в вашем постоянном указании: «%2$s». Уже начатая работа остаётся там, где началась.</string>
     <string name="placeDirectedChose">Автоматически выбран %1$s по вашему постоянному указанию: «%2$s».</string>
     <string name="placeDirectedHoldWait">Ожидание, пока ваше постоянное указание не позволит компьютеру %1$s взять задачу: «%2$s». Уже начатая работа остаётся там, где началась.</string>
@@ -5086,6 +5096,8 @@
     <string name="placeOnOther">на другом компьютере</string>
     <string name="placeOther">Другой компьютер</string>
     <string name="placePickedAwayWait">Ожидание, пока компьютер %1$s снова станет доступен: модель решений выбрала его по вашим постоянным указаниям. Уже начатая работа остаётся там, где началась.</string>
+    <string name="placePickedChose">Автоматически выбран %1$s: его выбрала модель решений по вашим постоянным указаниям.</string>
+    <string name="placePickedChoseBy">Автоматически выбран %1$s: его выбрала модель решений по вашим постоянным указаниям (ответ: %2$s).</string>
     <string name="placePickedRoomWait">Ожидание места на компьютере %1$s: модель решений выбрала его по вашим постоянным указаниям. Уже начатая работа остаётся там, где началась.</string>
     <string name="placePickedRoomWaitHere">Ожидание места на этом компьютере: модель решений выбрала его по вашим постоянным указаниям. Уже начатая работа остаётся там, где началась.</string>
     <string name="placePremiumModelWait">Ожидание: модель %1$s, указанная для этой задачи, теперь на уровне «По запросу», а модель по запросу не просили. Уже начатая работа остаётся там, где началась.</string>
@@ -5151,6 +5163,9 @@
     <string name="privateDetailsFocusAddress">Скрытый сетевой адрес. Нажмите %1$s, чтобы показать его.</string>
     <string name="privateDetailsFocusEmail">Скрытый адрес почты. Нажмите %1$s, чтобы показать его.</string>
     <string name="privateDetailsFocusKey">Скрытый ключ. Нажмите %1$s, чтобы показать его.</string>
+    <string name="privateDetailsOutsideAddress">[скрытый сетевой адрес]</string>
+    <string name="privateDetailsOutsideEmail">[скрытый адрес почты]</string>
+    <string name="privateDetailsOutsideKey">[скрытый ключ]</string>
     <string name="privateDetailsPointAddress">Скрытый сетевой адрес. Нажмите, чтобы показать его.</string>
     <string name="privateDetailsPointEmail">Скрытый адрес почты. Нажмите, чтобы показать его.</string>
     <string name="privateDetailsPointKey">Скрытый ключ. Нажмите, чтобы показать его.</string>
@@ -6037,16 +6052,25 @@
     <string name="secretsBringNote">Infinitary сам запускает команду или читает файл и сохраняет только то, что вы отметите. Значения здесь не показываются.</string>
     <string name="secretsBringPicks">Отметьте секреты, которые нужно перенести</string>
     <string name="secretsBringReplaces">Уже есть в Секретах, версия %1$s. Отметьте, чтобы заменить.</string>
+    <string name="secretsConfirmBackup">Сохранить зашифрованную резервную копию Секретов с компьютера %1$s и отдельный ключ.</string>
+    <string name="secretsConfirmRestore">Заменить Секреты на компьютере %1$s данными из этой копии и сбросить все разрешения и одобрения.</string>
+    <string name="secretsConfirmStartOver">Очистить Секреты на компьютере %1$s и сбросить все разрешения и одобрения. Это действие нельзя отменить.</string>
     <string name="secretsDeny">Не сейчас</string>
     <string name="secretsDevicesNeedsWindowsHello">%1$s сможет одобрять только после настройки Windows Hello. На %1$s настройте PIN-код, отпечаток пальца или распознавание лица в разделе Параметры Windows → Учётные записи → Варианты входа.</string>
     <string name="secretsEnrollConfirmHere">Система попросит подтвердить.</string>
     <string name="secretsEnrollConfirmOn">%2$s не может подтвердить, что это вы, поэтому подтвердите это на %1$s: он запросит собственное подтверждение.</string>
     <string name="secretsEnrollConfirmReason">разрешить %1$s одобрять использование Секретов на компьютере %2$s</string>
     <string name="secretsEnrollHomeReason">Разрешить %1$s одобрять использование Секретов.</string>
+    <string name="secretsEnrollOnComputer">Сравните коды и подтвердите на компьютере %1$s.</string>
+    <string name="secretsEnrollUse">Каждое разрешение на устройстве %1$s требует Windows Hello, Face ID, Touch ID, кода или пароля для одного использования. Само одобрение не передаёт секрет на устройство. Сохранённые решения остаются в силе.</string>
     <string name="secretsHistoryExportTitle">Экспортировать историю Секретов</string>
     <string name="secretsKeyOpenTitle">Выберите отдельный ключ восстановления</string>
     <string name="secretsKeySaveMessage">Храните этот ключ отдельно от архива. Любой, у кого есть и то и другое, может прочитать сохранённые секреты. Сбросить ключ нельзя.</string>
     <string name="secretsKeySaveTitle">Сохранить отдельный ключ восстановления</string>
+    <string name="secretsLocalBackup">Сохранить зашифрованную резервную копию секретов и отдельный ключ восстановления.</string>
+    <string name="secretsLocalReset">Начать заново с пустым списком секретов и сбросить все сохранённые разрешения и настройки одобряющих устройств. Нечитаемые значения навсегда останутся недоступными.</string>
+    <string name="secretsLocalRestore">Восстановить выбранную копию секретов, заменить значения на этом компьютере и сбросить все сохранённые разрешения и настройки одобряющих устройств.</string>
+    <string name="secretsLocalStandby">Взять секреты из копии старпома, заменить значения на этом компьютере и сбросить все сохранённые разрешения и настройки одобряющих устройств.</string>
     <string name="secretsMacConfirmAlways">разрешить операции (%1$s) на компьютере %2$s и всегда разрешать любым программам использовать эти секреты</string>
     <string name="secretsMacConfirmBring">передать сохранённые ключи программе один раз, чтобы перенести секреты на компьютере %1$s</string>
     <plurals name="secretsMacConfirmRows">
@@ -6069,10 +6093,11 @@
     <string name="secretsMoveWaitingBody">Ваши Секреты переехали вместе со старпомом в запечатанном виде: открыть их может только этот компьютер. Его связка ключей была заблокирована или занята, поэтому они ещё не открыты. Разблокируйте её на этом компьютере, затем нажмите «Повторить».</string>
     <string name="secretsMoveWaitingRetry">Повторить</string>
     <string name="secretsMoveWaitingTitle">Ваши Секреты ждут доступа к связке ключей этого компьютера</string>
+    <string name="secretsNeedApprover">Используйте Mac или ПК с Windows, настроенный для одобрения использования Секретов.</string>
     <string name="secretsPcCode">Этот ПК показывает код %1$s.</string>
     <string name="secretsPcNoHello">Этот ПК не может одобрять использование секретов, пока на нём не настроен Windows Hello. Настройте PIN-код, отпечаток пальца или распознавание лица в разделе Параметры Windows → Учётные записи → Варианты входа или разрешите это использование на %1$s.</string>
     <string name="secretsPcNotConfirmed">Ничего не разрешено. Windows Hello не подтвердил, что это вы.</string>
-    <string name="secretsPcNotSetUp">Этот ПК не одобряет использование секретов. Чтобы настроить это, включите «Одобряет использование секретов» в его строке в разделе Настройки → Устройства, а затем подтвердите на %1$s.</string>
+    <string name="secretsPcNotSetUp">Этот компьютер не одобряет использование секретов на компьютере %1$s. Включите «Одобряет использование секретов» в его строке в разделе Настройки → Устройства и подтвердите действие на компьютере, указанном на карточке.</string>
     <string name="secretsPcSaveOnHome">Сохраните решение на %1$s. Этот ПК может разрешить только в этот раз.</string>
     <string name="secretsPcSaveOnHomeTask">Сохраните решение на %1$s. Этот ПК может разрешить только в этот раз или для этой задачи.</string>
     <string name="secretsRecoveryNoWindow">Окно выбора файлов не открылось, потому что окно Infinitary закрыто. Откройте его и попробуйте снова. Ничего не изменилось.</string>
@@ -6118,8 +6143,10 @@
         <item quantity="many">Передать секреты %1$s программам?</item>
         <item quantity="other">Передать секреты %1$s программам?</item>
     </plurals>
+    <string name="secretsStartOverNote">Если начать заново, сохранённые секреты, решения, одобрения с устройств и временный доступ будут удалены. Это действие нельзя отменить.</string>
     <string name="secretsWindowAdded">Компьютер %1$s добавил %2$s в Секреты.</string>
     <string name="secretsWindowApprover">Компьютер %1$s подтвердил, что %2$s одобряет использование Секретов.</string>
+    <string name="secretsWindowBackup">Компьютер %1$s сохранил зашифрованную резервную копию Секретов и ключ.</string>
     <string name="secretsWindowCancelled">Компьютер %1$s отменил ожидающий запрос для %2$s.</string>
     <string name="secretsWindowDecision">Подтверждено на компьютере %1$s: %2$s</string>
     <string name="secretsWindowEnded">Компьютер %1$s закрыл доступ к %2$s.</string>
@@ -6127,6 +6154,8 @@
     <string name="secretsWindowHistory">Компьютер %1$s удалил историю использования Секретов.</string>
     <string name="secretsWindowNamedDecision">Подтверждено на компьютере %1$s: %3$s — %2$s</string>
     <string name="secretsWindowReplaced">Компьютер %1$s заменил %2$s в Секретах.</string>
+    <string name="secretsWindowRestore">Компьютер %1$s подтвердил восстановление Секретов из резервной копии.</string>
+    <string name="secretsWindowStartOver">Компьютер %1$s подтвердил начало работы с пустым списком Секретов.</string>
     <string name="sentFilePasted">Вставленный текст</string>
     <string name="sentPictureGone">Сохранённой копии больше нет</string>
     <string name="sentPictureUnnamed">Изображение</string>
@@ -6236,13 +6265,34 @@
     <string name="settingsAppearanceWashValue">Непрозрачность %1$s %%</string>
     <string name="settingsAutomationAddTime">Добавить время</string>
     <string name="settingsAutomationBack">Назад</string>
-    <string name="settingsAutomationBroughtNote">Появилась вместе с руководством Heartbeat. Чтобы изменить или удалить её, выключите это руководство в разделе Настройки → Руководства.</string>
+    <string name="settingsAutomationBroughtNote">Появилась вместе с руководством %1$s. Чтобы изменить или удалить её, выключите это руководство в разделе Настройки → Руководства.</string>
     <string name="settingsAutomationCancelCleared">Разговор вашего старпома был очищен раньше, чем он это прочитал.</string>
     <string name="settingsAutomationCancelEdited">Отозвано до того, как старпом это прочитал: автоматизацию изменили.</string>
     <string name="settingsAutomationCancelPaused">Отозвано до того, как старпом это прочитал: автоматизацию поставили на паузу.</string>
     <string name="settingsAutomationCard">Карточка: %1$s</string>
     <string name="settingsAutomationClockHere">Часы этого компьютера</string>
     <string name="settingsAutomationClockThere">Часы компьютера %1$s</string>
+    <string name="settingsAutomationComesWith">Из руководства %1$s</string>
+    <string name="settingsAutomationCost">Стоимость</string>
+    <plurals name="settingsAutomationCostDay">
+        <item quantity="one">Запускается примерно %1$s раз в день. Каждый запуск — это ход старпома, даже если ничего не изменилось.</item>
+        <item quantity="few">Запускается примерно %1$s раза в день. Каждый запуск — это ход старпома, даже если ничего не изменилось.</item>
+        <item quantity="many">Запускается примерно %1$s раз в день. Каждый запуск — это ход старпома, даже если ничего не изменилось.</item>
+        <item quantity="other">Запускается примерно %1$s раза в день. Каждый запуск — это ход старпома, даже если ничего не изменилось.</item>
+    </plurals>
+    <string name="settingsAutomationCostOnce">Запускается один раз — это один ход старпома.</string>
+    <plurals name="settingsAutomationCostWatch">
+        <item quantity="one">Проверяет раз в %1$s минуту, не расходуя ваш лимит. Каждое изменение — один ход старпома, не больше %2$s в час.</item>
+        <item quantity="few">Проверяет раз в %1$s минуты, не расходуя ваш лимит. Каждое изменение — один ход старпома, не больше %2$s в час.</item>
+        <item quantity="many">Проверяет раз в %1$s минут, не расходуя ваш лимит. Каждое изменение — один ход старпома, не больше %2$s в час.</item>
+        <item quantity="other">Проверяет раз в %1$s минуты, не расходуя ваш лимит. Каждое изменение — один ход старпома, не больше %2$s в час.</item>
+    </plurals>
+    <plurals name="settingsAutomationCostWeek">
+        <item quantity="one">Запускается примерно %1$s раз в неделю. Каждый запуск — это ход старпома, даже если ничего не изменилось.</item>
+        <item quantity="few">Запускается примерно %1$s раза в неделю. Каждый запуск — это ход старпома, даже если ничего не изменилось.</item>
+        <item quantity="many">Запускается примерно %1$s раз в неделю. Каждый запуск — это ход старпома, даже если ничего не изменилось.</item>
+        <item quantity="other">Запускается примерно %1$s раза в неделю. Каждый запуск — это ход старпома, даже если ничего не изменилось.</item>
+    </plurals>
     <string name="settingsAutomationDateAndTime">Дата и время</string>
     <string name="settingsAutomationDelete">Удалить</string>
     <string name="settingsAutomationDeleteForGood">Удалить насовсем</string>
@@ -6414,6 +6464,7 @@
     <string name="settingsAutomationSunday">Воскресенье</string>
     <string name="settingsAutomationThu">Чт</string>
     <string name="settingsAutomationThursday">Четверг</string>
+    <string name="settingsAutomationTiedNote">Появилась вместе с руководством %1$s. Удаляется, когда руководство выключают.</string>
     <string name="settingsAutomationTimeOfDay">Время суток</string>
     <string name="settingsAutomationTimeTwice">Указывайте каждое время только один раз.</string>
     <string name="settingsAutomationTimeZone">Часовой пояс</string>
@@ -7763,6 +7814,7 @@
     <string name="settingsLiveVoiceCostGrok">Каждый звонок расходует лимит вашей подписки Grok, пока он идёт.</string>
     <string name="settingsLiveVoiceCostOpenai">OpenAI выставляет счёт за каждый звонок аккаунту вашего ключа, пока звонок идёт.</string>
     <string name="settingsLiveVoiceCostOpenrouter">Каждый звонок расходует ваш баланс OpenRouter, пока он идёт.</string>
+    <string name="settingsLiveVoiceDecisionsKeyApart">Ключ Gemini для решений хранится отдельно; живой голос использует только ключ, добавленный здесь.</string>
     <string name="settingsLiveVoiceGeminiNone">Google не предлагает для этого ключа ни одного живого голоса</string>
     <string name="settingsLiveVoiceGeminiVoices">Живые голоса Gemini</string>
     <string name="settingsLiveVoiceHeading">Живой голос</string>
@@ -8542,16 +8594,16 @@
     </plurals>
     <string name="settingsSecretsCrewElsewhere">Этот компьютер не может подтвердить, что это вы, поэтому каждое использование членом экипажа разрешайте один раз с другого устройства: %1$s.</string>
     <string name="settingsSecretsCrewOffAppImage">Установите Infinitary из пакета .deb (Ubuntu, Debian), .rpm (Fedora, openSUSE) или пакета для Arch вместо AppImage: каждый из них устанавливает это подтверждение.</string>
-    <string name="settingsSecretsCrewOffApprover">Или настройте телефон, Mac или ПК с Windows, который будет одобрять использование секретов: на компьютере, который управляет вашим старпомом, включите «Одобряет использование секретов» в строке этого устройства в разделе Настройки → Устройства.</string>
+    <string name="settingsSecretsCrewOffApprover">Или настройте телефон, Mac или ПК с Windows, который будет одобрять использование секретов. Подтвердите первое устройство на любом компьютере, который управляет старпомом. Для следующего используйте управляющий Mac или ПК с Windows. Включите «Одобряет использование секретов» в строке этого устройства в разделе Настройки → Устройства.</string>
     <string name="settingsSecretsCrewOffBody">Компьютер не может подтвердить, что это вы, а это нужно, чтобы разрешить использование. Использования, сохранённые через «Разрешать всегда», по-прежнему выполняются, всё, что хранится в Секретах, остаётся, а ваши входы в Интеграциях продолжают работать.</string>
     <string name="settingsSecretsCrewOffNix">Установите Infinitary в системной конфигурации NixOS, а не в профиле пользователя: так устанавливается это подтверждение.</string>
-    <string name="settingsSecretsCrewOffNoDesktop">У этого компьютера нет рабочего стола на собственном экране, где polkit мог бы вас спросить. Вместо этого настройте телефон, Mac или ПК с Windows, который будет одобрять использование секретов: на компьютере, который управляет вашим старпомом, включите «Одобряет использование секретов» в строке этого устройства в разделе Настройки → Устройства.</string>
+    <string name="settingsSecretsCrewOffNoDesktop">У этого компьютера нет рабочего стола на собственном экране, где polkit мог бы вас спросить. Вместо этого настройте телефон, Mac или ПК с Windows, который будет одобрять использование секретов. Подтвердите первое устройство на любом компьютере, который управляет старпомом. Для следующего используйте управляющий Mac или ПК с Windows. Включите «Одобряет использование секретов» в строке этого устройства в разделе Настройки → Устройства.</string>
     <string name="settingsSecretsCrewOffNoPassword">У вашей учётной записи Windows нет пароля, поэтому Windows нечего у вас спросить. Задайте пароль в разделе Параметры Windows → Учётные записи → Варианты входа; там же можно настроить Windows Hello.</string>
     <string name="settingsSecretsCrewOffNote">Выключено, пока этот компьютер не сможет подтвердить, что это вы</string>
     <string name="settingsSecretsCrewOffNoteThere">Выключено, пока компьютер %1$s не сможет подтвердить, что это вы</string>
     <string name="settingsSecretsCrewOffOther">Запускайте Infinitary из своего сеанса рабочего стола, в который вы вошли: там приложение может подтвердить, что это вы.</string>
     <string name="settingsSecretsCrewOffPackage">Запустите Infinitary из сеанса рабочего стола на этом компьютере, где polkit может вас спросить: он отказывает удалённому рабочему столу, SSH и фоновому сеансу. Если Infinitary уже работает там, запустите polkit и агент аутентификации polkit вашего рабочего стола или переустановите пакет Infinitary.</string>
-    <string name="settingsSecretsCrewOffRemote">Вы подключаетесь к этому компьютеру через удалённый рабочий стол или SSH, где polkit не может вас спросить. Войдите в рабочий стол на его собственном экране или настройте телефон, Mac или ПК с Windows, который будет одобрять использование секретов: на компьютере, который управляет вашим старпомом, включите «Одобряет использование секретов» в строке этого устройства в разделе Настройки → Устройства.</string>
+    <string name="settingsSecretsCrewOffRemote">Вы подключаетесь к этому компьютеру через удалённый рабочий стол или SSH, где polkit не может вас спросить. Войдите в рабочий стол на его собственном экране или настройте телефон, Mac или ПК с Windows, который будет одобрять использование секретов. Подтвердите первое устройство на любом компьютере, который управляет старпомом. Для следующего используйте управляющий Mac или ПК с Windows. Включите «Одобряет использование секретов» в строке этого устройства в разделе Настройки → Устройства.</string>
     <string name="settingsSecretsCrewOffTitle">Этот компьютер не может разрешать новые использования секретов</string>
     <string name="settingsSecretsCustodyLinux">Хранятся на этом компьютере. Ваш экипаж использует их только с вашего одобрения, но любая запущенная вами программа может получить к ним доступ, пока хранилище секретов вашей системы разблокировано.</string>
     <string name="settingsSecretsCustodyMac">Хранятся на этом компьютере. Ваш экипаж использует их, но никогда не видит — если только вы не скопируете один из них.</string>
@@ -8621,8 +8673,8 @@
     <string name="settingsSecretsRemovalStartsHere">Начните удаление в строке секрета здесь, затем подтвердите его в разделе Настройки → Секреты на компьютере %1$s.</string>
     <string name="settingsSecretsRestartToUse">Секреты остановились, потому что не смогли подтвердить сохранение. Перезапустите Infinitary, чтобы снова пользоваться секретами.</string>
     <string name="settingsSecretsRestartToUseThere">Секреты остановились, потому что не смогли подтвердить сохранение. Перезапустите Infinitary на компьютере %1$s, чтобы снова пользоваться секретами.</string>
-    <string name="settingsSecretsRestoreNote">Восстановление заменяет сохранённые значения и очищает сохранённые решения, одобрения с телефона и временный доступ. История остаётся и никогда не разрешает использование.</string>
-    <string name="settingsSecretsRowOfferSays">«Скопировать значение» в строке секрета помещает значение в буфер обмена компьютера, где живёт ваш старпом, как только этот компьютер подтвердит, что это вы, и очищает его через %1$s с. Что вы сделаете там дальше — решать вам.</string>
+    <string name="settingsSecretsRestoreNote">Восстановление заменяет сохранённые значения и очищает сохранённые решения, одобрения с устройств и временный доступ. История остаётся и никогда не разрешает использование.</string>
+    <string name="settingsSecretsRowOfferSays">Команда «Копировать значение» в строке использует буфер обмена компьютера, на котором вы подтверждаете копирование. Через %1$s секунд значение удаляется. Ваши действия там остаются личными.</string>
     <string name="settingsSecretsRowOfferTitle">Открыть секрет %1$s в Секретах</string>
     <string name="settingsSecretsSavedStillAsks">Сохранено. Секрет по-прежнему спрашивает вас перед каждым использованием, потому что «Всегда разрешено» не подтверждено.</string>
     <string name="settingsSecretsSaving">Сохранение…</string>
@@ -9672,26 +9724,27 @@
     <string name="taskBrowserStoppedIdle">остановлен после 30 минут простоя</string>
     <string name="taskBrowserStoppedQuit">остановлен при выходе из Infinitary</string>
     <string name="taskBrowserStoppedTaskClosed">остановлен при закрытии задачи</string>
-    <string name="taskChecksAllowedToFail">необязательно</string>
+    <string name="taskCaptainPartActivity">Ваш старпом задал вам вопрос этой задачи на карточке: ответить на него можете только вы.</string>
+    <string name="taskChecksAllowedToFail">необязательная</string>
     <plurals name="taskChecksAllowedToFailCount">
-        <item quantity="one">%1$s необязательно</item>
-        <item quantity="few">%1$s необязательно</item>
-        <item quantity="many">%1$s необязательно</item>
-        <item quantity="other">%1$s необязательно</item>
+        <item quantity="one">%1$s необязательная</item>
+        <item quantity="few">%1$s необязательные</item>
+        <item quantity="many">%1$s необязательных</item>
+        <item quantity="other">%1$s необязательные</item>
     </plurals>
-    <string name="taskChecksCancelled">отменено</string>
+    <string name="taskChecksCancelled">отменена</string>
     <plurals name="taskChecksCancelledCount">
-        <item quantity="one">%1$s отменено</item>
-        <item quantity="few">%1$s отменено</item>
+        <item quantity="one">%1$s отменена</item>
+        <item quantity="few">%1$s отменены</item>
         <item quantity="many">%1$s отменено</item>
-        <item quantity="other">%1$s отменено</item>
+        <item quantity="other">%1$s отменены</item>
     </plurals>
-    <string name="taskChecksDidNotStart">не запустилось</string>
+    <string name="taskChecksDidNotStart">не запустилась</string>
     <plurals name="taskChecksDidNotStartCount">
-        <item quantity="one">%1$s не запустилось</item>
-        <item quantity="few">%1$s не запустилось</item>
-        <item quantity="many">%1$s не запустилось</item>
-        <item quantity="other">%1$s не запустилось</item>
+        <item quantity="one">%1$s не запустилась</item>
+        <item quantity="few">%1$s не запустились</item>
+        <item quantity="many">%1$s не запустились</item>
+        <item quantity="other">%1$s не запустились</item>
     </plurals>
     <string name="taskChecksError">с ошибкой</string>
     <plurals name="taskChecksErrorCount">
@@ -9700,71 +9753,71 @@
         <item quantity="many">%1$s с ошибкой</item>
         <item quantity="other">%1$s с ошибкой</item>
     </plurals>
-    <string name="taskChecksFailed">не пройдено</string>
+    <string name="taskChecksFailed">не пройдена</string>
     <plurals name="taskChecksFailedCount">
-        <item quantity="one">%1$s не пройдено</item>
-        <item quantity="few">%1$s не пройдено</item>
+        <item quantity="one">%1$s не пройдена</item>
+        <item quantity="few">%1$s не пройдены</item>
         <item quantity="many">%1$s не пройдено</item>
-        <item quantity="other">%1$s не пройдено</item>
+        <item quantity="other">%1$s не пройдены</item>
     </plurals>
     <string name="taskChecksIncomplete">данные неполные</string>
     <string name="taskChecksNeedsDecision">ждёт решения</string>
     <plurals name="taskChecksNeedsDecisionCount">
         <item quantity="one">%1$s ждёт решения</item>
-        <item quantity="few">%1$s ждёт решения</item>
-        <item quantity="many">%1$s ждёт решения</item>
-        <item quantity="other">%1$s ждёт решения</item>
+        <item quantity="few">%1$s ждут решения</item>
+        <item quantity="many">%1$s ждут решения</item>
+        <item quantity="other">%1$s ждут решения</item>
     </plurals>
-    <string name="taskChecksNeutral">нейтрально</string>
+    <string name="taskChecksNeutral">нейтральная</string>
     <plurals name="taskChecksNeutralCount">
-        <item quantity="one">%1$s нейтрально</item>
-        <item quantity="few">%1$s нейтрально</item>
-        <item quantity="many">%1$s нейтрально</item>
-        <item quantity="other">%1$s нейтрально</item>
+        <item quantity="one">%1$s нейтральная</item>
+        <item quantity="few">%1$s нейтральные</item>
+        <item quantity="many">%1$s нейтральных</item>
+        <item quantity="other">%1$s нейтральные</item>
     </plurals>
     <string name="taskChecksNone">проверок нет</string>
     <string name="taskChecksNoneReported">сведений нет</string>
-    <string name="taskChecksOutOfDate">устарело</string>
+    <string name="taskChecksOutOfDate">устарела</string>
     <plurals name="taskChecksOutOfDateCount">
-        <item quantity="one">%1$s устарело</item>
-        <item quantity="few">%1$s устарело</item>
-        <item quantity="many">%1$s устарело</item>
-        <item quantity="other">%1$s устарело</item>
+        <item quantity="one">%1$s устарела</item>
+        <item quantity="few">%1$s устарели</item>
+        <item quantity="many">%1$s устарели</item>
+        <item quantity="other">%1$s устарели</item>
     </plurals>
-    <string name="taskChecksPassed">пройдено</string>
+    <string name="taskChecksPassed">пройдена</string>
     <plurals name="taskChecksPassedCount">
-        <item quantity="one">%1$s пройдено</item>
-        <item quantity="few">%1$s пройдено</item>
+        <item quantity="one">%1$s пройдена</item>
+        <item quantity="few">%1$s пройдены</item>
         <item quantity="many">%1$s пройдено</item>
-        <item quantity="other">%1$s пройдено</item>
+        <item quantity="other">%1$s пройдены</item>
     </plurals>
     <string name="taskChecksRequiredNotReported">обязательна, не сообщила</string>
     <plurals name="taskChecksRequiredNotReportedCount">
         <item quantity="one">%1$s обязательна, не сообщила</item>
-        <item quantity="few">%1$s обязательна, не сообщила</item>
-        <item quantity="many">%1$s обязательна, не сообщила</item>
-        <item quantity="other">%1$s обязательна, не сообщила</item>
+        <item quantity="few">%1$s обязательны, не сообщили</item>
+        <item quantity="many">%1$s обязательны, не сообщили</item>
+        <item quantity="other">%1$s обязательны, не сообщили</item>
     </plurals>
     <string name="taskChecksRunning">выполняется</string>
     <plurals name="taskChecksRunningCount">
         <item quantity="one">%1$s выполняется</item>
-        <item quantity="few">%1$s выполняется</item>
-        <item quantity="many">%1$s выполняется</item>
-        <item quantity="other">%1$s выполняется</item>
+        <item quantity="few">%1$s выполняются</item>
+        <item quantity="many">%1$s выполняются</item>
+        <item quantity="other">%1$s выполняются</item>
     </plurals>
-    <string name="taskChecksSkipped">пропущено</string>
+    <string name="taskChecksSkipped">пропущена</string>
     <plurals name="taskChecksSkippedCount">
-        <item quantity="one">%1$s пропущено</item>
-        <item quantity="few">%1$s пропущено</item>
+        <item quantity="one">%1$s пропущена</item>
+        <item quantity="few">%1$s пропущены</item>
         <item quantity="many">%1$s пропущено</item>
-        <item quantity="other">%1$s пропущено</item>
+        <item quantity="other">%1$s пропущены</item>
     </plurals>
-    <string name="taskChecksTimedOut">прервано по времени</string>
+    <string name="taskChecksTimedOut">прервана по времени</string>
     <plurals name="taskChecksTimedOutCount">
-        <item quantity="one">%1$s прервано по времени</item>
-        <item quantity="few">%1$s прервано по времени</item>
+        <item quantity="one">%1$s прервана по времени</item>
+        <item quantity="few">%1$s прерваны по времени</item>
         <item quantity="many">%1$s прервано по времени</item>
-        <item quantity="other">%1$s прервано по времени</item>
+        <item quantity="other">%1$s прерваны по времени</item>
     </plurals>
     <string name="taskChecksUnreadable">не удаётся прочитать все проверки: %1$s</string>
     <string name="taskChecksWaitingForBatch">ждёт своего пакета</string>
@@ -9778,9 +9831,9 @@
     <string name="taskChecksWaitingToStart">ждёт запуска</string>
     <plurals name="taskChecksWaitingToStartCount">
         <item quantity="one">%1$s ждёт запуска</item>
-        <item quantity="few">%1$s ждёт запуска</item>
-        <item quantity="many">%1$s ждёт запуска</item>
-        <item quantity="other">%1$s ждёт запуска</item>
+        <item quantity="few">%1$s ждут запуска</item>
+        <item quantity="many">%1$s ждут запуска</item>
+        <item quantity="other">%1$s ждут запуска</item>
     </plurals>
     <string name="taskFilesListen">Слушать</string>
     <string name="taskFilesNone">Ни в одной карточке этой задачи пока нет файла, изображения, записи или звукового фрагмента.</string>
@@ -9830,6 +9883,7 @@
     <string name="taskMoveCrashHeld">Приложение дважды неожиданно остановилось во время её хода, поэтому ваш старпом решает, как она продолжится.</string>
     <string name="taskMoveWithFirstmate">Задача у вашего старпома.</string>
     <string name="taskNextMoveCrewStopped">Член экипажа остановил её %1$s назад и перенёс в бэклог: %3$s. Она ждёт, пока %2$s, и ничего не вернётся на ревью, пока её не запустят.</string>
+    <string name="taskNextMoveFirstmateSilent">Вашему старпому сообщили дважды, и он не ответил.</string>
     <string name="taskNextMoveReviewStopped">Ревью %2$s остановило её %1$s назад и перенесло в бэклог: %4$s. Она ждёт, пока %3$s, и ничего не вернётся на ревью, пока её не запустят.</string>
     <string name="taskNoteReworkHeld">Карточка слияния «%1$s» придержана до конца проверок новой версии.</string>
     <string name="taskNoteSameFiles">В версии %1$s те же файлы, что и в %2$s, поэтому ревью и подтверждение той версии распространяются и на неё.</string>

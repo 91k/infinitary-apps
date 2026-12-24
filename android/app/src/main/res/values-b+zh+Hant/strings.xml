@@ -1206,6 +1206,9 @@
     <string name="cardRequiredActionCrewBrowser">在船員的瀏覽器中完成</string>
     <string name="cardRequiredActionMergedApart">%3$s 合併到了 %1$s，其餘工作合併到了 %2$s，因此不會有一個標籤包含全部工作。</string>
     <string name="cardRequiredActionNothingMerged">%1$s 未合併就已關閉，因此不會有標籤包含它的工作。</string>
+    <string name="cardRequiredActionSshOpen">此步驟正在 %1$s 上透過 SSH 執行。</string>
+    <string name="cardRequiredActionSshRan">指令已在 %1$s 上透過 SSH 執行，結束狀態為 %2$s。</string>
+    <string name="cardRequiredActionSshResult">已透過 SSH 執行</string>
     <string name="cardRequiredActionTagFound">標籤 %1$s 已包含此步驟等待的工作。</string>
     <string name="cardRequiredActionTerminalClosed">什麼都沒有執行：在你按下 Return 鍵之前終端機已關閉。</string>
     <string name="cardRequiredActionTerminalCompletes">指令以狀態 0 結束，或你選擇「我已自行執行」時，此步驟即完成。</string>
@@ -1925,6 +1928,19 @@
     <string name="devicesAddressFormSetUp">我會從這台電腦透過 SSH、用你自己的 SSH 金鑰設定它，並讓它保持最新。</string>
     <string name="devicesAddressFormTitle">用位址加入電腦</string>
     <string name="devicesAddressFormTitleNamed">用位址加入你的 %1$s</string>
+    <string name="devicesAdminBusy">正在透過 SSH 執行…</string>
+    <string name="devicesAdminChanged">步驟、電腦或檔案夾已變更。請重新檢查指令。</string>
+    <string name="devicesAdminConnect">在 Mac 上，前往「系統設定」→「一般」→「共享」，開啟「遠端登入」。在 Linux 上，啟用 SSH 伺服器。允許這部電腦使用 SSH 金鑰登入。</string>
+    <string name="devicesAdminDone">指令已成功完成。</string>
+    <string name="devicesAdminFailed">指令未成功完成。請檢查指令後再試。</string>
+    <string name="devicesAdminPassword">管理員密碼</string>
+    <string name="devicesAdminPrivacy">只有 sudo 會透過 SSH 收到此密碼。如果指令不需要密碼，請留空。</string>
+    <string name="devicesAdminRejected">請在同一行輸入密碼，並確認 sudo 接受此密碼。</string>
+    <string name="devicesAdminReview">透過 SSH 執行</string>
+    <string name="devicesAdminRun">執行指令</string>
+    <string name="devicesAdminTarget">在 %1$s 上執行</string>
+    <string name="devicesAdminUnknown">Infinitary 無法確認結果。請先檢查該電腦，再試一次。</string>
+    <string name="devicesAdminWindows">Windows 無法使用 sudo 執行此步驟。請拷貝指令，在該電腦上以系統管理員身分開啟終端機並執行。</string>
     <string name="devicesAppCannot">它的應用程式無法自行更新到 Infinitary %1$s。</string>
     <string name="devicesAppCardFailed">它嘗試自行更新，但沒有成功。在「設定 → 裝置」中它那一列的「更新應用程式」會再試一次。</string>
     <string name="devicesAppCardGotIt">知道了</string>
@@ -3604,6 +3620,7 @@
         <item quantity="other">從 %2$s 讀取自 %3$s 起一直失敗，已連續 %1$s 次。</item>
     </plurals>
     <string name="panelFailingStillShows">面板仍顯示它上次讀取的內容。</string>
+    <string name="panelHeaderSearchTasks">搜尋任務</string>
     <string name="panelHide">隱藏</string>
     <string name="panelIntegrationAskAgain">再問一次</string>
     <string name="panelIntegrationAsking">這個面板要求在 %2$s 上%1$s。它的核准卡片已顯示。</string>
@@ -3816,16 +3833,13 @@
     <string name="phoneCardsTaskKeyHint">開啟它的紀錄</string>
     <string name="phoneCharacterFirstMate">你的大副</string>
     <string name="phoneChecksAfterDuration">%1$s後%2$s</string>
-    <string name="phoneChecksAllowedToFail">允許失敗</string>
     <string name="phoneChecksCancelled">已取消</string>
     <plurals name="phoneChecksCounted">
         <item quantity="other">%1$s 項%2$s</item>
     </plurals>
-    <string name="phoneChecksError">錯誤</string>
     <string name="phoneChecksFailed">未通過</string>
     <string name="phoneChecksForDuration">%2$s，持續 %1$s</string>
     <string name="phoneChecksInDuration">%2$s，耗時 %1$s</string>
-    <string name="phoneChecksNeutral">中性</string>
     <string name="phoneChecksPassed">已通過</string>
     <string name="phoneChecksRunning">執行中</string>
     <string name="phoneChecksSkipped">已略過</string>
@@ -4205,6 +4219,7 @@
     <string name="phoneReportWhy">原因</string>
     <string name="phoneReviewBlocked">受阻</string>
     <string name="phoneReviewFindings">有待修正</string>
+    <string name="phoneReviewPassed">已通過</string>
     <string name="phoneReviewWithRisk">%2$s · 風險：%1$s</string>
     <string name="phoneRowMoveAlreadyHere">已經在這裡了。順序取決於優先順序和時間，所以這次放下不會改變什麼。</string>
     <string name="phoneRowMoveAlreadyQueued">它已經排入佇列，會自行開始。拖曳無法強制開始。</string>
@@ -4485,21 +4500,14 @@
     <string name="phoneTaskFactsBlockedByAnother">被另一項任務擋住</string>
     <string name="phoneTaskFactsChangeBranch">分支</string>
     <string name="phoneTaskFactsChangePull">Pull request</string>
-    <string name="phoneTaskFactsCheckDidNotStart">未開始</string>
-    <string name="phoneTaskFactsCheckNeedsDecision">需要決定</string>
-    <string name="phoneTaskFactsCheckOutOfDate">已過時</string>
-    <string name="phoneTaskFactsCheckTimedOut">已逾時</string>
     <string name="phoneTaskFactsChecksAgo">%1$s前</string>
     <string name="phoneTaskFactsChecksIncomplete">讀取不完整</string>
     <string name="phoneTaskFactsChecksJustNow">剛剛</string>
     <string name="phoneTaskFactsChecksMergedOutside">已在 Infinitary 之外合併</string>
     <string name="phoneTaskFactsChecksNoPull">還沒有 pull request</string>
-    <string name="phoneTaskFactsChecksNone">沒有檢查</string>
-    <string name="phoneTaskFactsChecksNoneReported">沒有回報任何檢查</string>
     <string name="phoneTaskFactsChecksNotRead">尚未讀取</string>
     <string name="phoneTaskFactsChecksOtherVersion">尚未針對這個版本讀取</string>
     <string name="phoneTaskFactsChecksUnreadable">無法讀取所有檢查</string>
-    <string name="phoneTaskFactsChecksUnreadableWhy">無法讀取所有檢查：%1$s</string>
     <string name="phoneTaskFactsClosedAnswered">已回答</string>
     <string name="phoneTaskFactsClosedFailed">已失敗</string>
     <string name="phoneTaskFactsCouldNotStart">無法開始</string>
@@ -4583,6 +4591,8 @@
     <string name="phoneWorkspaceShow">顯示</string>
     <string name="phoneWorkspaceTabs">分頁</string>
     <string name="placeAs">以 %1$s 身分</string>
+    <string name="placeChose">自動選擇了 %1$s：它可以執行這個專案，而且有空間開始。</string>
+    <string name="placeChoseBeside">自動選擇了 %1$s：它可以執行這個專案，而且有空間開始。這讓任務留在它所依據的任務 %2$s 旁邊，沒有改變模型偏好。</string>
     <string name="placeDirectedAwayWait">依照你的長期指引等待 %1$s 回來：「%2$s」。現有的工作留在開始的地方。</string>
     <string name="placeDirectedChose">自動依照你的長期指引「%2$s」選擇了 %1$s。</string>
     <string name="placeDirectedHoldWait">等待你的長期指引允許 %1$s 接手：「%2$s」。現有的工作留在開始的地方。</string>
@@ -4606,6 +4616,8 @@
     <string name="placeOnOther">在另一台電腦上</string>
     <string name="placeOther">另一台電腦</string>
     <string name="placePickedAwayWait">等待 %1$s 恢復連線：決策模型依照你的長期指引選擇了它。現有的工作留在開始的地方。</string>
+    <string name="placePickedChose">自動選擇了 %1$s：決策模型依照你的長期指引選擇了它。</string>
+    <string name="placePickedChoseBy">自動選擇了 %1$s：決策模型依照你的長期指引選擇了它（由 %2$s 回答）。</string>
     <string name="placePickedRoomWait">等待 %1$s 上的空間：決策模型依照你的長期指引選擇了它。現有的工作留在開始的地方。</string>
     <string name="placePickedRoomWaitHere">等待這台電腦上的空間：決策模型依照你的長期指引選擇了它。現有的工作留在開始的地方。</string>
     <string name="placePremiumModelWait">等待中：為此任務指定的模型 %1$s 現在位於隨需等級，但沒有要求隨需模型。現有的工作留在開始的地方。</string>
@@ -4671,6 +4683,9 @@
     <string name="privateDetailsFocusAddress">已隱藏的網路位址。按 %1$s 顯示。</string>
     <string name="privateDetailsFocusEmail">已隱藏的電子郵件地址。按 %1$s 顯示。</string>
     <string name="privateDetailsFocusKey">已隱藏的金鑰。按 %1$s 顯示。</string>
+    <string name="privateDetailsOutsideAddress">[已隱藏的網路位址]</string>
+    <string name="privateDetailsOutsideEmail">[已隱藏的電子郵件地址]</string>
+    <string name="privateDetailsOutsideKey">[已隱藏的金鑰]</string>
     <string name="privateDetailsPointAddress">已隱藏的網路位址。按一下即可顯示。</string>
     <string name="privateDetailsPointEmail">已隱藏的電子郵件地址。按一下即可顯示。</string>
     <string name="privateDetailsPointKey">已隱藏的金鑰。按一下即可顯示。</string>
@@ -5431,16 +5446,25 @@
     <string name="secretsBringNote">Infinitary 會自己執行指令或讀取檔案，只保存你勾選的內容。這裡不會顯示任何值。</string>
     <string name="secretsBringPicks">勾選要匯入的每項機密</string>
     <string name="secretsBringReplaces">已在機密中，版本 %1$s。勾選即可取代。</string>
+    <string name="secretsConfirmBackup">儲存 %1$s 上機密的加密備份，並另外儲存金鑰。</string>
+    <string name="secretsConfirmRestore">用此備份取代 %1$s 上的機密，並重設所有權限和核准。</string>
+    <string name="secretsConfirmStartOver">清空 %1$s 上的機密並重設所有權限和核准。此操作無法復原。</string>
     <string name="secretsDeny">暫時不要</string>
     <string name="secretsDevicesNeedsWindowsHello">%1$s 需要先設定 Windows Hello 才能核准。請在 %1$s 的 Windows 設定、帳戶、登入選項中設定 PIN、指紋或臉部辨識。</string>
     <string name="secretsEnrollConfirmHere">系統會請你確認。</string>
     <string name="secretsEnrollConfirmOn">%2$s 無法確認是你本人，請在 %1$s 上確認，它會請你在那台電腦上確認。</string>
     <string name="secretsEnrollConfirmReason">允許 %1$s 核准 %2$s 上機密的使用</string>
     <string name="secretsEnrollHomeReason">允許 %1$s 核准使用機密。</string>
+    <string name="secretsEnrollOnComputer">核對代碼後，在 %1$s 上確認。</string>
+    <string name="secretsEnrollUse">每次在 %1$s 上允許使用時，都需要透過 Windows Hello、Face ID、Touch ID、裝置密碼或登入密碼確認這一次使用。核准使用本身不會把機密傳送到該裝置。已儲存的決定仍然有效。</string>
     <string name="secretsHistoryExportTitle">匯出機密的歷史紀錄</string>
     <string name="secretsKeyOpenTitle">選擇它另外存放的復原金鑰</string>
     <string name="secretsKeySaveMessage">請將這把金鑰和封存檔分開保管。同時擁有兩者的人就能讀取儲存的機密。金鑰無法重設。</string>
     <string name="secretsKeySaveTitle">儲存另外存放的復原金鑰</string>
+    <string name="secretsLocalBackup">儲存機密的加密備份和單獨的復原金鑰。</string>
+    <string name="secretsLocalReset">清空機密並重新開始，重設所有已儲存的權限和核准裝置設定。無法讀取的值將永遠無法讀取。</string>
+    <string name="secretsLocalRestore">從選取的備份還原機密，取代這台電腦上的值，並重設所有已儲存的權限和核准裝置設定。</string>
+    <string name="secretsLocalStandby">使用大副副本中的機密取代這台電腦上的值，並重設所有已儲存的權限和核准裝置設定。</string>
     <string name="secretsMacConfirmAlways">允許在 %2$s 上使用 %1$s 次，並一律允許任何程式使用這些密鑰</string>
     <string name="secretsMacConfirmBring">在 %1$s 上帶入機密時，把保存的金鑰交給程式一次</string>
     <plurals name="secretsMacConfirmRows">
@@ -5457,10 +5481,11 @@
     <string name="secretsMoveWaitingBody">你的機密隨大副一起到達，已密封，只有這台電腦能開啟。它的鑰匙圈當時已鎖定或正忙，所以還沒有開啟。請在這台電腦上解鎖，然後按「再試一次」。</string>
     <string name="secretsMoveWaitingRetry">再試一次</string>
     <string name="secretsMoveWaitingTitle">你的機密正在等待這台電腦的鑰匙圈</string>
+    <string name="secretsNeedApprover">請使用已設定為可核准使用機密的 Mac 或 Windows 電腦。</string>
     <string name="secretsPcCode">這台電腦顯示的代碼是 %1$s。</string>
     <string name="secretsPcNoHello">在這台電腦上設定 Windows Hello 之前，它無法核准使用機密。請在 Windows 設定、帳戶、登入選項中設定 PIN、指紋或臉部辨識，或在 %1$s 上允許這次使用。</string>
     <string name="secretsPcNotConfirmed">沒有允許任何內容。Windows Hello 未能確認你本人。</string>
-    <string name="secretsPcNotSetUp">這台電腦不核准使用機密。要設定，請在設定、裝置中這台電腦的那一列開啟「核准使用機密」，然後在 %1$s 上確認。</string>
+    <string name="secretsPcNotSetUp">這台電腦還不能核准使用 %1$s 上的機密。請在「設定」→「裝置」中這台電腦所在列開啟「核准使用機密」，然後在卡片指明的電腦上確認。</string>
     <string name="secretsPcSaveOnHome">請在 %1$s 上儲存決定。這台電腦只能允許僅此一次。</string>
     <string name="secretsPcSaveOnHomeTask">請在 %1$s 上儲存決定。這台電腦只能允許僅此一次或在此任務中允許。</string>
     <string name="secretsRecoveryNoWindow">Infinitary 的視窗已關閉，因此沒有開啟檔案選擇器。請開啟視窗後再試一次。沒有任何變更。</string>
@@ -5494,8 +5519,10 @@
     <plurals name="secretsRowsTitle">
         <item quantity="other">將機密交給 %1$s 個程式？</item>
     </plurals>
+    <string name="secretsStartOverNote">重新開始會清除儲存的機密、已儲存的決定、裝置核准和暫時存取權。這項操作無法復原。</string>
     <string name="secretsWindowAdded">%1$s 在機密中新增了 %2$s。</string>
     <string name="secretsWindowApprover">%1$s 確認了 %2$s 可以核准機密的使用。</string>
+    <string name="secretsWindowBackup">%1$s 已儲存機密的加密備份和金鑰。</string>
     <string name="secretsWindowCancelled">%1$s 取消了對 %2$s 的待處理請求。</string>
     <string name="secretsWindowDecision">已在 %1$s 上確認：%2$s</string>
     <string name="secretsWindowEnded">%1$s 結束了對 %2$s 的存取。</string>
@@ -5503,6 +5530,8 @@
     <string name="secretsWindowHistory">%1$s 刪除了機密的使用歷史紀錄。</string>
     <string name="secretsWindowNamedDecision">已在 %1$s 上確認：%3$s — %2$s</string>
     <string name="secretsWindowReplaced">%1$s 在機密中取代了 %2$s。</string>
+    <string name="secretsWindowRestore">%1$s 已確認從備份還原機密。</string>
+    <string name="secretsWindowStartOver">%1$s 已確認清空機密並重新開始。</string>
     <string name="sentFilePasted">貼上的文字</string>
     <string name="sentPictureGone">已儲存的副本不見了</string>
     <string name="sentPictureUnnamed">圖片</string>
@@ -5606,13 +5635,25 @@
     <string name="settingsAppearanceWashValue">%1$s%% 不透明度</string>
     <string name="settingsAutomationAddTime">新增時間</string>
     <string name="settingsAutomationBack">返回</string>
-    <string name="settingsAutomationBroughtNote">隨 Heartbeat 作業手冊提供。若要變更或移除，請在設定的作業手冊中關閉該手冊。</string>
+    <string name="settingsAutomationBroughtNote">隨 %1$s 作業手冊提供。若要變更或移除，請在設定的作業手冊中關閉該手冊。</string>
     <string name="settingsAutomationCancelCleared">你的大副讀到這則之前，它的對話已被清除。</string>
     <string name="settingsAutomationCancelEdited">在你的大副讀到之前已收回，因為這項自動化已變更。</string>
     <string name="settingsAutomationCancelPaused">在你的大副讀到之前已收回，因為這項自動化已暫停。</string>
     <string name="settingsAutomationCard">卡片：%1$s</string>
     <string name="settingsAutomationClockHere">這台電腦的時鐘</string>
     <string name="settingsAutomationClockThere">%1$s 上的時鐘</string>
+    <string name="settingsAutomationComesWith">隨 %1$s 提供</string>
+    <string name="settingsAutomationCost">成本</string>
+    <plurals name="settingsAutomationCostDay">
+        <item quantity="other">每天約執行 %1$s 次。即使沒有變化，每次執行也是大副的一輪。</item>
+    </plurals>
+    <string name="settingsAutomationCostOnce">執行一次，即大副的一輪。</string>
+    <plurals name="settingsAutomationCostWatch">
+        <item quantity="other">每 %1$s 分鐘查看一次，不佔用你的額度。每次變化是大副的一輪，每小時最多 %2$s 輪。</item>
+    </plurals>
+    <plurals name="settingsAutomationCostWeek">
+        <item quantity="other">每週約執行 %1$s 次。即使沒有變化，每次執行也是大副的一輪。</item>
+    </plurals>
     <string name="settingsAutomationDateAndTime">日期和時間</string>
     <string name="settingsAutomationDelete">刪除</string>
     <string name="settingsAutomationDeleteForGood">永久刪除</string>
@@ -5775,6 +5816,7 @@
     <string name="settingsAutomationSunday">星期日</string>
     <string name="settingsAutomationThu">週四</string>
     <string name="settingsAutomationThursday">星期四</string>
+    <string name="settingsAutomationTiedNote">隨 %1$s 作業手冊提供。關閉該手冊時會一併移除。</string>
     <string name="settingsAutomationTimeOfDay">時間</string>
     <string name="settingsAutomationTimeTwice">每個時間只能填寫一次。</string>
     <string name="settingsAutomationTimeZone">時區</string>
@@ -7043,6 +7085,7 @@
     <string name="settingsLiveVoiceCostGrok">通話期間，每次通話都會使用你的 Grok 訂閱方案額度。</string>
     <string name="settingsLiveVoiceCostOpenai">通話期間，OpenAI 會將每次通話的費用計入你的金鑰所屬帳號。</string>
     <string name="settingsLiveVoiceCostOpenrouter">通話期間，每次通話都會使用你的 OpenRouter 餘額。</string>
+    <string name="settingsLiveVoiceDecisionsKeyApart">決定的 Gemini 金鑰另外保存；即時語音只使用在這裡新增的金鑰。</string>
     <string name="settingsLiveVoiceGeminiNone">Google 沒有為這個金鑰列出任何即時語音</string>
     <string name="settingsLiveVoiceGeminiVoices">Gemini 即時語音</string>
     <string name="settingsLiveVoiceHeading">即時語音</string>
@@ -7765,16 +7808,16 @@
     </plurals>
     <string name="settingsSecretsCrewElsewhere">這台電腦無法確認是你本人，所以請從 %1$s 逐次允許船員的每次使用。</string>
     <string name="settingsSecretsCrewOffAppImage">請改用 .deb（Ubuntu、Debian）、.rpm（Fedora、openSUSE）或 Arch 安裝套件安裝 Infinitary，而不是 AppImage：它們都會安裝這項確認。</string>
-    <string name="settingsSecretsCrewOffApprover">或者設定一支手機、Mac 或 Windows 電腦來核准使用機密：在控制你的大副的電腦上，打開設定 → 裝置，在那台裝置的那一列開啟「核准使用機密」。</string>
+    <string name="settingsSecretsCrewOffApprover">或者設定一支手機、Mac 或 Windows 電腦來核准使用機密。第一台裝置可以在任一台能控制大副的電腦上確認。新增其他裝置時，請使用能控制大副的 Mac 或 Windows PC。打開設定 → 裝置，在那台裝置的那一列開啟「核准使用機密」。</string>
     <string name="settingsSecretsCrewOffBody">它無法確認是你本人，而允許使用需要這項確認。你用「一律允許」儲存的使用仍會執行，你在機密中保存的內容會保留，整合中的登入也照常可用。</string>
     <string name="settingsSecretsCrewOffNix">請把 Infinitary 安裝在 NixOS 系統設定中，而不是使用者設定檔中：這樣會安裝這項確認。</string>
-    <string name="settingsSecretsCrewOffNoDesktop">這台電腦本機的螢幕上沒有可供 polkit 詢問你的桌面。請改為設定一支手機、Mac 或 Windows 電腦來核准使用機密：在控制你的大副的電腦上，打開設定 → 裝置，在那台裝置的那一列開啟「核准使用機密」。</string>
+    <string name="settingsSecretsCrewOffNoDesktop">這台電腦本機的螢幕上沒有可供 polkit 詢問你的桌面。請改為設定一支手機、Mac 或 Windows 電腦來核准使用機密。第一台裝置可以在任一台能控制大副的電腦上確認。新增其他裝置時，請使用能控制大副的 Mac 或 Windows PC。打開設定 → 裝置，在那台裝置的那一列開啟「核准使用機密」。</string>
     <string name="settingsSecretsCrewOffNoPassword">你的 Windows 帳戶沒有密碼，因此 Windows 沒有可向你確認的內容。請在 Windows 設定、帳戶、登入選項中設定密碼，也可以在那裡設定 Windows Hello。</string>
     <string name="settingsSecretsCrewOffNote">在這台電腦能確認是你本人之前保持關閉</string>
     <string name="settingsSecretsCrewOffNoteThere">在 %1$s 能確認是你本人之前保持關閉</string>
     <string name="settingsSecretsCrewOffOther">請從你自己已登入的桌面工作階段啟動 Infinitary，在那裡它可以確認是你本人。</string>
     <string name="settingsSecretsCrewOffPackage">請從這台電腦本機的桌面工作階段啟動 Infinitary，polkit 在那裡才能詢問你：它會拒絕遠端桌面、SSH 或在背景的工作階段。如果它已經在那裡執行，請啟動 polkit 和桌面的 polkit 驗證代理程式，或重新安裝 Infinitary 的安裝套件。</string>
-    <string name="settingsSecretsCrewOffRemote">你是透過遠端桌面或 SSH 連到這台電腦的，polkit 在那裡無法詢問你。請登入這台電腦本機螢幕上的桌面，或設定一支手機、Mac 或 Windows 電腦來核准使用機密：在控制你的大副的電腦上，打開設定 → 裝置，在那台裝置的那一列開啟「核准使用機密」。</string>
+    <string name="settingsSecretsCrewOffRemote">你是透過遠端桌面或 SSH 連到這台電腦的，polkit 在那裡無法詢問你。請登入這台電腦本機螢幕上的桌面，或設定一支手機、Mac 或 Windows 電腦來核准使用機密。第一台裝置可以在任一台能控制大副的電腦上確認。新增其他裝置時，請使用能控制大副的 Mac 或 Windows PC。打開設定 → 裝置，在那台裝置的那一列開啟「核准使用機密」。</string>
     <string name="settingsSecretsCrewOffTitle">這台電腦無法允許新的機密使用</string>
     <string name="settingsSecretsCustodyLinux">保存在這台電腦上。船員只有在你核准後才會使用它們，但在系統的機密儲存區解鎖期間，你執行的任何程式都能讀取它們。</string>
     <string name="settingsSecretsCustodyMac">保存在這台電腦上。船員會使用它們，但看不到它們，除非你複製其中一項。</string>
@@ -7844,8 +7887,8 @@
     <string name="settingsSecretsRemovalStartsHere">在此處的對應列發起移除，再到 %1$s 上的「設定 → 機密」確認。</string>
     <string name="settingsSecretsRestartToUse">機密無法確認一次儲存，因此已停止。重新啟動 Infinitary 即可再次使用你的機密。</string>
     <string name="settingsSecretsRestartToUseThere">機密無法確認一次儲存，因此已停止。在 %1$s 上重新啟動 Infinitary 即可再次使用你的機密。</string>
-    <string name="settingsSecretsRestoreNote">還原會取代儲存的值，並清除已儲存的決定、手機核准和暫時存取權。歷史紀錄會保留，但它絕不會允許任何使用。</string>
-    <string name="settingsSecretsRowOfferSays">在其所在列按「複製值」，你的大副所在的電腦確認是你本人後，會把值放到那台電腦的剪貼簿上，並在 %1$s 秒後清除。你在那裡做的事仍由你自己決定。</string>
+    <string name="settingsSecretsRestoreNote">還原會取代儲存的值，並清除已儲存的決定、裝置核准和暫時存取權。歷史紀錄會保留，但它絕不會允許任何使用。</string>
+    <string name="settingsSecretsRowOfferSays">所在列的「複製值」會使用你確認複製的那台電腦的剪貼簿。%1$s 秒後會清除該值。你在那裡的操作只有自己知道。</string>
     <string name="settingsSecretsRowOfferTitle">在機密中開啟 %1$s</string>
     <string name="settingsSecretsSavedStillAsks">已儲存。因為「一律允許」未獲確認，它每次使用前仍會詢問你。</string>
     <string name="settingsSecretsSaving">儲存中…</string>
@@ -8838,6 +8881,7 @@
     <string name="taskBrowserStoppedIdle">閒置 30 分鐘後已停止</string>
     <string name="taskBrowserStoppedQuit">Infinitary 結束時已停止</string>
     <string name="taskBrowserStoppedTaskClosed">任務關閉時已停止</string>
+    <string name="taskCaptainPartActivity">你的大副已在一張卡片上向你提出這項任務的問題：只有你能回答。</string>
     <string name="taskChecksAllowedToFail">允許失敗</string>
     <plurals name="taskChecksAllowedToFailCount">
         <item quantity="other">%1$s 項允許失敗</item>
@@ -8945,6 +8989,7 @@
     <string name="taskMoveCrashHeld">應用程式在它的回合中意外停止了兩次，所以由你的大副決定如何繼續。</string>
     <string name="taskMoveWithFirstmate">它在你的大副手上。</string>
     <string name="taskNextMoveCrewStopped">它的船員在 %1$s 前停止了它並移到待辦清單：%3$s。它在等待：%2$s。在它開始之前，不會有任何內容回到審查。</string>
+    <string name="taskNextMoveFirstmateSilent">已告知你的大副兩次，它沒有回應。</string>
     <string name="taskNextMoveReviewStopped">它的審查 %2$s 在 %1$s 前停止了它並移到待辦清單：%4$s。它在等待：%3$s。在它開始之前，不會有任何內容回到審查。</string>
     <string name="taskNoteReworkHeld">在新版本的檢查結束前，暫不把合併卡片「%1$s」交給你。</string>
     <string name="taskNoteSameFiles">%1$s 與 %2$s 檔案相同，因此那裡的審查和證明也涵蓋它。</string>

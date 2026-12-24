@@ -319,7 +319,9 @@ Each code-host sign-in's lasting value - its refresh token where it renews, else
   A sign-in that renews renews once right after its move, so the values that sat in the file stop working.
   While Secrets is locked or cannot keep a value, the file stays as it was and the sign-in works from it.
 - **A computer that runs work seals its own.**
-  Its sign-ins' lasting values are sealed with AES-256-GCM under one random key its own native store keeps - the Keychain, the Secret Service or Credential Manager, in the standby lock's store under the `forge-sign-ins` slot - and the seal is written in the sign-in's file in place of the token (`sealed`).
+  Its sign-ins' lasting values are sealed with AES-256-GCM under one random key its own native store keeps - the Keychain, the Secret Service, Linux TPM custody or Credential Manager, in the standby lock's store under the `forge-sign-ins` slot - and the seal is written in the sign-in's file in place of the token (`sealed`).
+  If the TPM can no longer open this key, signing in again there creates a new key under the working TPM.
+  A lookup alone never does, and earlier sign-ins must each be renewed.
   A computer with no native store keeps the token in its file, as before.
   When a first mate starts on that computer, the home opens each seal with the same key and moves the sign-in into Secrets.
 - **Before a first mate moves away.**
@@ -1496,10 +1498,11 @@ The captain's answer: every rule the account may skip, failed checks included.
 It is stored only at that version, when a rule or a failed check holds the pull request, every check has finished, and squash is allowed.
 GitHub must also say this sign-in may skip every rule set holding a merge to the default branch: `GET .../rules/branches/{branch}`, then each rule set's `current_user_can_bypass` (always, pull requests only or exempt; `GitHubForge.branchRules`).
 A conflict, a draft, GitHub still working it out, or a hold outside the rule sets, such as classic branch protection, is refused.
-The review names each rule that can hold a merge, in plain words with its rule set (`mergeRuleWords`), and each failed check; rules that only guard creating, deleting or force-pushing the branch, or the repository itself (creating, deleting, renaming, transferring, visibility), are not named and need no permission to skip.
+The review names each rule that can hold a merge, in plain English words with its rule set (`mergeRuleWords`) and GitHub's own rule type beside them (`SkippedRule.type`), and each failed check; rules that only guard creating, deleting or force-pushing the branch, or the repository itself (creating, deleting, renaming, transferring, visibility), are not named and need no permission to skip.
 A rule set whose skip right is exempt is named apart, as one the sign-in is exempt from, and none of its rules is named as skipped (`MergeSkips.exempt`): GitHub applies none of them to that sign-in, so the merge skips none of them.
 When every rule set holding the branch is exempt, a pull request GitHub still holds (`blocked` or `behind`) is held by something outside them and is refused like any hold outside the rule sets, and what the review merges past is its failed checks alone.
 The host draws them at the end of the card (`.inf-call`, `src/core/orchestrator/requestStrips.ts`) and names the button "Merge, skipping the rules", or "Merge with failed checks" when the review skips no rule.
+The strip, its rule names and call line included, and the button are worded in the reader's language: each rule from its saved type (`skippedRuleWords`), so a review saved before rules carried their type names them in the English it saved; the review's answer to the crewmate keeps the English words.
 Before the card goes up and again on the click, the host reads it fresh: a moved version, a closed pull request, or a rule or failed check the review did not name sends nothing.
 Only the captain's click sends it; who merges, `settle_task` and a kept merge approval never do, and an ordinary review never sets `bypass_rules`.
 The review is marked sent first, then GitHub's asynchronous merge goes once (`PUT .../merge-async` with `sha`, `squash`, `direct_merge` and `bypass_rules: true`, at API version 2026-03-10), and its result is read by its id as every asynchronous merge's is ("The host's merge queue").
@@ -1920,7 +1923,8 @@ A later part built on another part's version that its crewmate rebuilt on the op
 The app keeps what it told on the project's batch record (`BatchRebuild`, `toldRebuild`, `src/core/batches/line.ts`): the change's version, the batch's branch and version, and the changes that version carries, in order.
 Its crewmate hears it once for each approved version, batch branch and ordered set of member versions.
 For an excluded candidate with an exact approval, a rewrite that keeps those members preserves a target still fetchable through the batch branch and replaces a target that branch no longer contains once.
-The `batch-rebuild` wake tells the crewmate which version to rebuild its own commits on and asks it to validate the result.
+The `batch-rebuild` wake tells the crewmate which version to rebuild its own commits on and asks for what its project's rules ask of a change rebuilt or brought up to date like this, which can be nothing before the push, or its validation again where no rule covers it.
+The wakes that ask for the same work with no batch version to build on, a left-out change whose clash merged and a kept merge stopped on a conflict, ask for the same in the same words (`REBUILD_CHECKS`, `deliveryWakes.ts`).
 When the approval is bound to its offer, the rebuilt commit needs a new merge offer after its checks pass.
 For an approval that can carry to a repair, the wake names the batch and its members and asks for `conflictRepair` with the batch's version as `newBase` (`deliveryWakes.ts`).
 A left-out change that was told reads `rebuild` in its place while its instruction stands, so its merge waits quietly on `queue` and names the version to build on.
@@ -2511,6 +2515,7 @@ Starting and ending a watch each writes one task timeline line.
 While a watch stands, `checksWatched` keeps the idle ladder from nudging or reporting the task stuck, and its existing posture reads Waiting for checks.
 Each reading also keeps the run's state and host times for the checks cell ("The checks cell's time").
 An ordinary reading saves that checks cell with its own time, any newly failed jobs and the watch's next read in one write; a reading that wakes the crewmate saves its checks cell and failed jobs before the wake goes out (INF-2220).
+Readings whose answers land together save in turns, one to an event-loop turn, in one line with the check watch's (`docs/task-record.md`, INF-17187).
 
 The run watch never writes pull request check readings, diagnoses, repair counts or merge permission; like the short read, it keeps the run's failed jobs on the repair ledger ("A workflow run's failures" below).
 `check_change` remains the pull request fact reader and declaration seam; `github_read`, job log reads and downloads keep their existing contracts.

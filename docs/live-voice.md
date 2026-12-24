@@ -35,6 +35,7 @@ The first mate's computer sends the list as the view's `sources` (`LiveVoiceMode
 
 The list is read again when Settings asks for the group, when the accounts change, when the Gemini key changes and when the custom API form closes.
 The group shows whenever calls are offered, even when the Models board has nothing to place.
+It draws once Intelligence has read the model slots and pins, which say whether it sits inside the board or alone, so it is drawn in one place and never redrawn there with focus on it (`SubscriptionsTab`, `ModelsSection`).
 Call with no voice picked opens Settings with the Models heading open and focus on the first voice to pick, or else the first unlock button (`openLiveVoiceModels`).
 A view from before `sources` gets the view without it (`liveVoiceCatalogFor`, `src/core/connection/liveVoiceCatalogCompatibility.ts`), and a view of a first mate from before it lists only the ready voices.
 
@@ -139,7 +140,7 @@ Its approval screen says the call goes to OpenRouter, which passes it on to xAI.
 ## A call
 
 `inf:call:start` opens a call for the window or phone that asks (`Calls`, `src/core/call/calls.ts`); one call at a time, whichever computer or phone started it.
-Its pushes, `inf:call:live`, go to that window or phone alone: state (`connecting`, `live`, `ended` with why), the voice's audio, a cut when the person talks over it, words heard and said, how many requests are still working, and a move the voice pressed on the window's cards ("Moving through the cards").
+Its pushes, `inf:call:live`, go to that window or phone alone: state (`connecting`, `live`, `ended` with why), the voice's audio, a cut when the person talks over it, words heard and said, how many requests are still working, a move the voice pressed on the window's cards ("Moving through the cards"), and, to a listener that reads them, each turn as it changes ("Turns").
 It ends when the person hangs up (`endCall`), the window goes, the connection to the first mate's computer closes, the provider closes it, or it fails; while a call is on the dictation key is the call's ("Mute") and the ambient music hushes.
 A window ends its own call when its connection to the first mate closes, on another computer or its own, since the first mate's word of that end has no connection left to come by: it hears the call end, says The call dropped and no longer has the microphone (`CallsOverLink`, `src/main/callsHere.ts`); every live voice model ends the same way, since the window's side reads only the call's own pushes.
 A window that hangs up while the call still opens gives the microphone back as soon as the system hands it over, and ends the call as soon as it learns its name.
@@ -173,6 +174,42 @@ They are the window's alone and last one exchange.
 Once a spoken request is a message on the record, that round takes their place and carries the mark there and in the conversation (`spoken`, `src/shared/conversation.ts`).
 The provider may write the person's words out after the request they became, so words heard between a spoken round and the first mate's next words are that round's own and show nowhere else.
 
+### Turns
+
+The first mate's computer also holds the call's words as turns, one per exchange, so every window and phone can draw the same thing (`CallTurns`, `src/core/call/callTurns.ts`).
+A turn holds the person's words in the order heard, the requests that took them as the first mate received them, the voice's presses, the voice's words and the first mate's answer, under one key for its whole life.
+It reads typed facts alone, never what the words mean:
+
+- A turn opens when the app's own speech detector hears the person (`speaking`, read piece by piece by a quiet call whether or not a session is open), when words arrive with none open, or when the voice speaks first.
+  A turn that closes while the detector still hears the person opens the next one at once, hearing them.
+- Words the provider is still writing out go in as the person speaks, marked unsettled, and its completed transcript settles them in place (`hearing`, `VoiceEvents`): Grok Voice asks for them by naming `grok-transcribe` as its transcription model and sends the whole turn so far each time, which may correct earlier words, and repeats each as a completed transcript still marked `in_progress`, which the adapter reads as words being written out; GPT-Realtime sends pieces, which the adapter joins per item; GPT-Live and Gemini already send pieces as they hear them; Nova Sonic sends the person's words once per turn.
+  Only turns get these words: a window or phone that does not read turns hears the completed words alone, and they never count as an answer to a held press nor join what a new session is retold.
+  A turn shown as it came whose completed transcript is empty ends empty, and one whose transcription failed keeps the words written out before it.
+  A quiet call leaving a session ends each turn that session was still writing out: a turn the provider took keeps its last words, and one whose audio goes on to the next session ends empty, since that session writes it out again under its own item.
+  At the call's end every word settles as last shown, since no provider completes words after it.
+- Words with a provider item go into the turn that holds that item, so words written out after their turn moved on, or a corrected transcript, replace their own text there and are never shown twice; words without one follow the turn's last piece as the provider spaced them, with a space added only after a finished sentence (`joinHeard`, `src/shared/liveVoice.ts`), and the voice's words join exactly as they arrive.
+- A request takes every word of its turn not yet sent; its turn is the one whose words the voice is answering, else the open one.
+  Words heard after a request and before its answer join the same turn, unsent, until a request takes them; a request that takes words left in a turn the first mate answered, or one a typed message closed, moves them into a turn of their own.
+  A request that replaces another (`finishes_last`, "What the voice is told") leaves only the whole, with the replaced request's words, in the turn holding its newest words.
+- A press or move by voice takes its turn's words the same way and stands in that turn.
+- A turn stops taking words once it is answered, once the person was quiet for `QUIET_TURN_MS` (5 seconds), at a typed message or at the call's end; it still takes its answer.
+  It is answered when the first mate's answer to each of its requests came, or once `SAME_TURN_MS` (1 second) passed from the start of a voice reply, uncut, with no request open and the person quiet; a reply shorter than that answers only once the second has passed.
+  A reply the person started speaking over inside that second, or one that began while they were still speaking, is held: it answers nothing until the provider's cut withdraws it, however late and even after its audio played out, and the turn goes on taking words.
+  The hold ends once the person has been quiet for `CUT_WAIT_MS` (2.5 seconds, longer than a provider takes to cut; the detector turns off at every pause between words) with no cut, since the sound most likely was the voice's own in the microphone; the reply then answers.
+  It also ends when the person starts again, past the reply's first second, after a pause longer than `RESUME_GAP_MS` (0.8 seconds, longer than the pauses between words): that is their next exchange, so the reply answers its turn and their words open a new one.
+- Each reply of the voice starts with its first audio or words and ends once its audio has played out at 24 kHz (`ReplyClock`).
+  Words that come after a reply's audio played out wait until audio or `REPLY_GAP_MS` (0.5 seconds) decides: audio inside that spare continues the reply and they join it; otherwise, or at a cut, they start the next reply, since GPT-Realtime sends a response's first words before its audio.
+  The voice's next reply after an answer it was handed to say, or after a press or move it made and was told the result of, stands in that turn, even once it closed, unless the person speaks in another turn first, before or after the answer came, when it stands in theirs.
+
+`Calls` sends each turn that changed, whole, as the push `turn`, and names the reply of each audio push, only to a window or phone whose connection lists `call-turns`; any other keeps hearing exactly today's pushes, `words` included, so an older phone keeps its captions.
+No window or phone draws turns yet: each keeps its caption until its own part lands.
+A spoken request's message keeps its turn's key (`callTurn` on `captain_asks.call_turn`, the `user_turn` event, the last round and the conversation round), so the record can show one turn's spoken messages together; a message saved before reads with none.
+The turns stay in the first mate's computer's memory for the call and go with it.
+
+`scripts/live-voice-replay.ts` hears through the shipped speech detector, waits past the quiet stretch once before its first request so a closed session reopens on speech, listens for turns, and keeps each turn push and each audio push's reply in a turns log on its protocol log's clock.
+
+`src/core/call/callTurns.bounded.test.ts` checks over every order of up to five events from speech starting and stopping, words with and without an item, a corrected item, an item taken before its words, the voice speaking, being cut and playing out, a request, one that replaces the last, an answer, a press, a typed message, a second passing and the quiet passing, each followed by the call's end, that every word heard shows in exactly one turn with its newest text, that no turn's key is dropped or given twice and a word changes turn only when a request or press takes it, that a closed turn gains no newly heard word, and that at most one turn takes words, none after the end.
+
 ### Mute
 
 Muting stops sending the person's voice; the first mate can still speak, and the call goes on.
@@ -185,7 +222,7 @@ After the mute one second of silence follows (`MUTE_TAIL_MS`), then nothing: the
 
 ### A call that ends by itself
 
-One line under the message box says why, with one button (`CallNotice`, `src/renderer/src/app/CallNotice.tsx`):
+One line under the message box says why, with Dismiss and one button (`CallNotice`, `src/renderer/src/app/CallNotice.tsx`):
 
 | What happened | The line | The button |
 | --- | --- | --- |
@@ -194,7 +231,8 @@ One line under the message box says why, with one button (`CallNotice`, `src/ren
 | The picked model is not there to call | The live voice model's sign-in or key is gone | Open settings |
 | Another window holds a call | A call is already on in another window | Try again |
 
-It goes once the person calls again or sends a message.
+It goes once the person presses Dismiss, calls again or sends a message.
+When Dismiss or the button held the keyboard as the line went, the keyboard lands in the message box, as it does after End.
 A microphone the system refuses shows its own line instead (`docs/composer.md`, "Voice").
 
 ### What the voice is told
@@ -437,7 +475,7 @@ Nothing said while muted leaves the phone.
 End, a lost connection, another app or a phone call taking the sound, and leaving the app each end the call and close the microphone.
 Neither app holds a call in the background or behind the lock screen; while a call is on, the screen stays awake.
 Showing another computer ends the call too.
-A call that ended without End, or could not start, leaves one line under the message box with what to do: Call again, Try again or Open Settings.
+A call that ended without End, or could not start, leaves one line under the message box with what to do: Call again, Try again or Open Settings, and an × named Dismiss that takes the line away.
 
 **The look** is the window's own in the message box ("The look" above): Call stands where Send does while the box is empty, the box takes the accent's edge and grows by a row with End, who speaks, the time and Mute, and the words of the call stand in the last round's place.
 While the message box is out of sight a small chip stands for the row.
@@ -460,7 +498,7 @@ Picks and words the voice made show through the card's draft, as another screen'
 ## The record and usage
 
 The person's spoken words reach the record as the messages the first mate answers, marked spoken; the first mate's replies are its own replies.
-The provider's transcript of the call stays in the window's memory for captions and goes with it.
+The provider's transcript of the call stays in the window's memory for captions, and in the first mate's computer's memory for the call's turns, and goes with the call.
 A call's tokens land in usage with the task id `live-voice-call`, and a test call's with `live-voice-check`, on the account the call used or as Google's model, so both count as other work (`docs/usage.md`).
 Usage holds only what the provider reports: a call's minutes are not recorded, and a provider that reports no tokens, as Grok Voice does, leaves nothing in usage.
 
@@ -478,6 +516,7 @@ Each line has `ms` since the call or the reopened session started:
   Gemini and Nova Sonic send no such event: a failure ends their session, and the `end` line names it;
 - `heard` and `said`, how many words one side's transcript held, timed by its first piece, never the words;
 - `output`, where the phone that started the call plays the voice (`loudspeaker`, `earpiece`, `wired`, `bluetooth` or `other`, never a device's name), as it says at the call's start and on each change ("From a phone");
+- `hearing` for each time the provider wrote out more of the person's turn while they spoke, with how many words it held so far, so the time from their first sound to the first word shown reads from the first `hearing` line;
 - `session` when a quiet call reopens, saying why (`speech`, `work` or `move`) and where in the call's audio the new session starts;
 - `end` when the call ended, however long it ran: `why`, as `CallEnd` names it (`hung-up`, `listener-gone` when the window or its connection to the first mate's computer went, `provider-closed` or `failed`), and `callMs` since the call started.
   It adds what the session's end said (`VoiceClosedDetail`): the provider's WebSocket close `code` and `reason`, where 1006 means the connection went with no close from the provider and 1007 that Gemini refused what the session sent; the provider's message that ended it, by its `type`, such as GPT-Live's `session.closed`; or the `error` that failed it with its cause, such as `unreachable limited: Unexpected server response: 429` for a session a quiet call could not open again, or `unreachable limited: closed during setup: 1011 Your prepayment credits are depleted. …` for a Gemini call whose setup Google closed for a project out of credit, since a close during setup keeps the provider's words.

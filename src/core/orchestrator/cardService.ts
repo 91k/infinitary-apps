@@ -32,6 +32,7 @@ import {
   onStage,
   type PastCard,
 } from "@shared/cards";
+import type { CardEnded } from "@shared/endedCard";
 import { type SaidPart, said } from "@shared/i18n/said";
 import { unknownCloseCardRefusal } from "@shared/refusalList";
 import { SPENT_START_CARD_PREFIX } from "@shared/spentStartAnswer";
@@ -190,9 +191,13 @@ export class CardService {
       now: host.now,
       tasks: host.tasks,
       cardStore: host.cardStore,
-      // The same card, back on top: its answer was only put off.
-      raise: ({ minimized: _aside, awaiting: _held, ...card }) =>
-        this.put({ ...card, priority: this.topPriority(card.priority) }),
+      // The same card, back on top: its answer was only put off, so what the
+      // captain left on it comes back too, into the opening `put` just made.
+      raise: ({ minimized: _aside, awaiting: _held, ...card }, draft) => {
+        this.put({ ...card, priority: this.topPriority(card.priority) });
+        const back = this.cards.get(card.id);
+        if (draft && back) host.giveBackDraft?.(card.id, back.lifecycleId, draft);
+      },
     });
     this.order = new StackOrder(host, this.cards, this, {
       staged: (card) => this.stageVersion(card),
@@ -227,7 +232,7 @@ export class CardService {
       ended: this.ended,
       place: (id) => this.place(id),
     };
-    this.threads = new CardThreads(host, stack);
+    this.threads = new CardThreads(host, stack, this.putOffs);
     this.emits = new CardEmits(host, stack, this.threads, this.putOffs);
     host.cardStore.markCaptureEpoch(host.now(), host.build);
     // Unresolved cards survive restarts (D-9). Migration 73 has retired
@@ -440,7 +445,12 @@ export class CardService {
     by: "captain" | "firstmate" | "crewmate" | "host" = "captain",
     evidence?: CardInteractionEvidence,
     alongside?: () => void,
-    ends?: { by: "crewmate" | "firstmate"; settled?: { reason: string } },
+    ends?: {
+      by: "crewmate" | "firstmate";
+      settled?: { reason: string };
+      /** The line a card put off by the captain's reply ends on (INF-13176); its resolution is a put-off choice. */
+      putOff?: Pick<CardEnded, "line" | "said">;
+    },
   ): boolean {
     // The row and the action it records commit together, before the stack
     // moves: a choice that could not be kept is never shown as made. What
@@ -467,14 +477,24 @@ export class CardService {
       if (by === "captain") this.host.captainResponded?.(card, "choice", action);
       if (ends) {
         const reason = ends.settled?.reason;
-        kept = this.ended.end(shown, ends.by, reason, this.host.now(), ends.settled !== undefined);
+        kept = this.ended.end(
+          shown,
+          ends.by,
+          reason,
+          this.host.now(),
+          ends.settled !== undefined,
+          ends.putOff,
+        );
       }
     });
     this.drop(card.id);
     if (ends) this.ended.hold(card.id, kept);
     // Only a mark that ends the card (`ends`) is an ending of the app's own;
     // any other `action` is one the card declared, whatever its spelling.
-    const how = ends ? (ends.settled ? "settled" : "signed-off") : "chose";
+    // A put-off by reply is a choice of its one action, which carries its
+    // `until`, so the resolution keeps the card's task and row open as a
+    // Not until click does (`CardResolutions.record`).
+    const how = ends && !ends.putOff ? (ends.settled ? "settled" : "signed-off") : "chose";
     const closedAnswer = this.resolutions.record(
       card,
       { how, action },
@@ -1138,6 +1158,7 @@ export class CardService {
         ...(records ? { answersMessage } : {}),
         ...(facts.clarification ? { clarification: true as const } : {}),
         ...(facts.responseId ? { responseId: facts.responseId } : {}),
+        ...(facts.said ? { said: facts.said } : {}),
       });
       if (about) this.evidence.noteMessage(about, message, by, { interim, answers, submission });
       if (who === "captain" && !facts.owesNoAnswer)

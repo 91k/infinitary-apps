@@ -4,9 +4,9 @@ How the app controls the first mate on another Mac: it joins with a link pasted 
 That Mac serves it over the connection (`docs/connection.md`) as a paired Mac's view (`docs/devices.md`); a Mac it joins as also runs that Mac's work (below, "A Mac that runs work").
 How it looks and reads is the design skill's `components/devices/JoinAnotherMac` and `RemoteControl`.
 
-When the administrator sets `disableRemoteAccess`, this computer cannot become a view or connect to another first mate.
+When the administrator sets `disableRemoteAccess`, this computer cannot become a view or connect to another first mate, and its first launch offers only This computer (`docs/first-launch.md`).
 Turning it on closes a remote view already connected; this computer’s own window remains available.
-An `allowRemoteAccess` list without `computer-windows` does the same for windows alone: another computer's window cannot control this first mate, this computer cannot become a view, and Settings → Devices offers no other first mate to add (`docs/managed-policy.md`, "Remote access by kind").
+An `allowRemoteAccess` list without `computer-windows` does the same for windows alone: another computer's window cannot control this first mate, this computer cannot become a view, its first launch offers neither Another computer nor One already running, and Settings → Devices offers no other first mate to add (`docs/managed-policy.md`, "Remote access by kind").
 
 ## What this app is
 
@@ -766,6 +766,7 @@ A view leaves out Show in Dock and dictation.
 Runbooks offers View and Open folder as read-only lists and file contents from that computer (`docs/runbooks.md`); no path opens on the controlling computer.
 A view of an older first mate leaves out both General rows and the file controls and names the computer that holds the folder.
 A project's folder is typed as its path on that computer, since a folder picker here shows only this computer's folders: Choose folder on the projects folder's line under Add project, and Folder on Mac mini in Add project (`FOLDER_THERE_WORDS`, `src/renderer/src/settings/addProjectWords.ts`); that computer checks the path and says why one cannot be used.
+A window on a computer that runs work picks a folder of its own with its own picker, and the first mate's computer copies it into its projects folder (`docs/fleet.md`, "A folder on another computer").
 Their keyboard commands work there (`src/renderer/src/app/commandRefusals.ts`).
 The Name of a project of several repositories and a project's Tags box change the project there too; a first mate's computer without that change (`paired-project-edits.md`) is not sent them, and the press says to update Infinitary there.
 Secrets is that computer's Secrets, at the same bar as there: its list, Add secret, Replace, Forget, End access, waiting requests and Use history, with Forget's and Delete history's questions asked in this window only (`docs/secrets.md`, "From a window on another computer").

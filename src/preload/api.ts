@@ -155,6 +155,7 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
           : invoke("inf:app:choose-file", startAt),
       savePicture: (name, png) => invoke("inf:app:save-picture", name, png),
       startHere: () => invoke("inf:app:start-here"),
+      startDetails: (action) => invoke("inf:app:start-details", action),
       restartCommand: () => invoke("inf:app:restart-command"),
       stopCommand: () => invoke("inf:app:stop-command"),
       quit: () => invoke("inf:app:quit"),
@@ -1145,6 +1146,10 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
       remove: (id) => invoke("inf:integrations:remove", id),
       check: (id) => invoke("inf:integrations:check", id),
       secret: (id, slot, value) => invoke("inf:integrations:secret", id, slot, value),
+      discord: (request) =>
+        readableRequest("inf:integrations:discord", () =>
+          invoke("inf:integrations:discord", request),
+        ),
       keepClient: (kind, file, target) =>
         target
           ? invoke("inf:integrations:client", kind, file, target)

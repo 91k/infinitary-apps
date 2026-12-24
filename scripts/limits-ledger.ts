@@ -214,6 +214,12 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       way: "an answer past 16 MB is read as a failed request, which the crewmate reads in fixed words and may ask again",
     },
   },
+  // A call turn's push crosses the connection to the phone in one message; its schema bounds each text field.
+  "src/shared/liveVoice.ts": {
+    CALL_TURN_TEXT_MAX: physical(
+      "the turn's text is cut to its first 20,000 characters; the captain's ask and the first mate's answer stay whole in the conversation",
+    ),
+  },
   // A live voice model list or session token from Google is a few kilobytes; the bound keeps a broken answer out of memory.
   "src/core/call/liveVoiceKeys.ts": {
     MAX_REPLY_BYTES: physical(
@@ -638,6 +644,17 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       way: "the address is refused in words naming 1024 to 65535; serve it on a higher port, or the administrator lifts restrictLoopbackMcp",
     },
     MCP_LOOPBACK_PORT_MAX: physical("no port is higher; the refusal names 1024 to 65535"),
+  },
+  // A Discord attachment is held whole in the core's memory between Discord and the hand-over folder.
+  "src/core/integrations/providers/discord/discordActions.ts": {
+    ATTACHMENT_MAX: physical(
+      "save_attachment refuses a larger file before fetching it, in words that ask the captain to download it from Discord",
+    ),
+  },
+  // Discord's own API: a bot's message holds at most 2,000 characters, and one read of a channel lists at most 100.
+  "src/shared/discord.ts": {
+    DISCORD_MESSAGE_MAX: outside("the crew splits longer words into several messages"),
+    DISCORD_READ_MAX: outside("the crew reads further with before, after or around"),
   },
   "src/core/integrations/providers/mcp/store.ts": {
     SCOPE_MAX: outside(
@@ -1070,6 +1087,11 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/main/host/claudeKeychainTool.ts": {
     MAX_OUTPUT: physical("the read counts as incomplete or untrusted; the next refresh retries"),
   },
+  "src/main/host/linuxCredentials.ts": {
+    MAX_REPLY_BYTES: physical(
+      "a larger systemd reply refuses the seal; repair the service and restart",
+    ),
+  },
   "src/main/host/linuxSecretCustody.ts": {
     KEYRING_PROMPT_LIMIT_MS: physical("Unlock cancels the store's prompt and stops waiting on it, and the card offers Set up keyring again, whose next press opens a fresh prompt"),
   },
@@ -1384,6 +1406,9 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   },
   "src/shared/sql.ts": {
     SQL_LIMITS: physical("cut at a whole row, marked truncated; a narrower query reads more"),
+    SQL_AGENT_LIMITS: outside(
+      "a query stops inside the agent's three-second shell, which ends a longer call; a narrower query, or a crewmate's --out of a paged query, reads more",
+    ),
   },
   "src/shared/sshConnection.ts": {
     SSH_MESSAGE_MAX_BYTES: physical("a longer line ends the SSH session; the app's own lines stay short"),

@@ -344,6 +344,7 @@ describe("ipc contract", () => {
       "inf:app:restart-command",
       // Wrapped's save sheet, on the window the person pressed Save picture in (docs/usage.md).
       "inf:app:save-picture",
+      "inf:app:start-details",
       "inf:app:start-here",
       "inf:app:stop-command",
       "inf:cards:open-saved-file",
@@ -718,6 +719,7 @@ describe("ipc contract", () => {
       "inf:integrations:check",
       "inf:integrations:client",
       "inf:integrations:configure",
+      "inf:integrations:discord",
       "inf:integrations:forget-place",
       "inf:integrations:group-rule",
       "inf:integrations:inbox-link",
@@ -988,6 +990,7 @@ describe("ipc contract", () => {
       "inf:work:sign-ins",
       "inf:work:speed",
       "inf:work:speed-note",
+      "inf:work:sql",
       "inf:work:start-program",
       "inf:work:tailscale",
       "inf:work:task-command-facts",

@@ -523,6 +523,11 @@ export type CrewSupervisorOptions = {
    * Optional only for isolated callers that provide no Knowledge service.
    */
   knowledge?: KnowledgeService;
+  /**
+   * The agents' read-only query over the record's views (`sql`,
+   * docs/ui-plugins.md, "Agents' queries"). Absent, no crewmate is served it.
+   */
+  agentSql?: import("../sql/agentSql").AgentSql;
   /** The durable inbox: one lane per task, plus the firstmate lane. */
   inbox: InboxStore;
   /** Optional routing (D-7/D-18); absent defers to the runtime default. */
@@ -843,6 +848,11 @@ export type CrewSupervisorOptions = {
    */
   othersRunning?: CheckWatcherHost["othersRunning"];
   /**
+   * The line the minute's check readings and run watch readings share
+   * (`ChangeChecks.turns`). Absent means each goes on as its answer lands.
+   */
+  readingTurns?: CheckWatcherHost["turns"];
+  /**
    * The quiet refresh's comment reading (`PullComments.readTask`,
    * docs/forge.md "Comments on a pull request"): new comments on the task's
    * pull request wake its crewmate once. Absent means none are read.
@@ -1057,6 +1067,20 @@ export type CrewSupervisorOptions = {
    * the card's field, through the drafts' one writer (`CardDrafts.replied`).
    */
   emptyCardField?: (cardId: string) => void;
+  /**
+   * What the captain left on an open card's draft, read as its author puts
+   * it off, through the drafts' one writer (`CardDrafts.kept`).
+   */
+  keptCardDraft?: (cardId: string) => import("@shared/putOff").KeptCardDraft | undefined;
+  /**
+   * A put-off card came back: what the captain left on it becomes the new
+   * opening's draft, through the drafts' one writer (`CardDrafts.giveBack`).
+   */
+  giveBackCardDraft?: (
+    cardId: string,
+    lifecycle: string | undefined,
+    draft: import("@shared/putOff").KeptCardDraft,
+  ) => void;
   presentationChanged?: () => void;
   crewSpeed?: (model: { provider: string; id: string }) => import("@shared/crewSpeed").CrewSpeed;
   /** A model by the name Settings → Models gives it (`ModelSlots.nameOf`); its id when absent. */

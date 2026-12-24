@@ -1,9 +1,10 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { CheckChangeInput } from "@shared/checkRepair";
-import { type SpeedSelection, speedNote } from "@shared/crewSpeed";
+import { type SpeedSelection, speedNoteSaid } from "@shared/crewSpeed";
 import { COMPUTER, HOME } from "@shared/deviceNames";
 import type { FmEvent } from "@shared/events";
+import { englishOf, said } from "@shared/i18n/said";
 import { formatDurationShort } from "@shared/quotaSignals";
 import type { ConversationWindowInput, ConversationWindowPage } from "@shared/reviewWindow";
 import { isPullRepair } from "@shared/routingPolicy";
@@ -75,6 +76,8 @@ import { readerReport, readerReportRefusal } from "./readerData";
 import { servedNewestBody, servedNewestWords, servedResolutionForTask } from "./readerResolution";
 import { deliverableOf } from "./workShape";
 
+/** A crewmate's query over the record's views, asked of the home there (`agent-sql.md`). */
+const AGENT_SQL = contractChange("agent-sql");
 const SECRET_USE_CONFIRMATION = contractChange("secret-use-confirmation");
 /** Allow for this task on a computer that runs work (`secret-task-yes-elsewhere.md`). */
 const SECRET_TASK_YES_ELSEWHERE = contractChange("secret-task-yes-elsewhere");
@@ -210,7 +213,11 @@ export class CrewToolHooks {
     if (!this.core.options.tasks.get(limited.taskId)) return;
     this.core.options.tasks.note(
       limited.taskId,
-      `answered ${limited.tool} for the crewmate after ${formatDurationShort(limited.waitedMs)} with no progress; its last step: ${limited.step}`,
+      said("recordNoteCrewRequestLimited", {
+        tool: limited.tool,
+        waited: formatDurationShort(limited.waitedMs),
+        step: limited.step,
+      }),
       { news: true },
     );
     const task = this.core.tasks.get(limited.taskId);
@@ -339,6 +346,7 @@ export class CrewToolHooks {
             onReadCard: (cardId: string) => this.core.crewmateCards.readCard(cardId),
             onQueryTasks: (input: TaskQueryInput) => this.queryTasks(input),
             onReadConversation: (input: ConversationWindowInput) => this.readConversation(input),
+            ...this.sqlHooks(machine),
             ...this.knowledgeHooks(task, machine),
             ...this.panelToolHooks(task, personal),
           }),
@@ -485,7 +493,7 @@ export class CrewToolHooks {
     taskId: string,
     spec: Pick<
       import("../session/session").SessionSpec,
-      "tools" | "appCommands" | "appCommandTool" | "shell" | "cwd"
+      "tools" | "appCommands" | "appCommandTool" | "shellCommands" | "shell" | "cwd"
     >,
     commitName?: (
       cwd: string,
@@ -497,8 +505,12 @@ export class CrewToolHooks {
     // Commands its command tool runs are granted to no shell.
     if (taskCommands?.grantAppTools && !spec.appCommandTool) {
       // Served commands, it holds them only in its shell; otherwise its
-      // shell is granted the bridged tools it is also served.
-      const bridged = spec.appCommands ?? spec.tools.filter((tool) => isBridgedAppTool(tool.name));
+      // shell is granted the bridged tools it is also served, and the
+      // command-only ones it holds there alone.
+      const bridged = spec.appCommands ?? [
+        ...spec.tools.filter((tool) => isBridgedAppTool(tool.name)),
+        ...(spec.shellCommands ?? []),
+      ];
       if (bridged.length > 0)
         shell = taskCommands.grantAppTools(taskId, bridged, (command) =>
           this.appCommandHome(taskId, command),
@@ -593,6 +605,23 @@ export class CrewToolHooks {
           : undefined,
       ),
     };
+  }
+
+  /**
+   * The read-only query over the record's views (docs/ui-plugins.md, "Agents'
+   * queries"), answered on this Mac for a crewmate here or on a computer that
+   * asks it of the home (`agent-sql.md`); none where the home runs no agents'
+   * query process. An unsafe data reader is never handed it.
+   */
+  private sqlHooks(machine: string): Pick<CrewmateSpec, "onSql"> {
+    const sql = this.core.options.agentSql;
+    if (!sql) return {};
+    if (
+      machine !== LOCAL_MACHINE_ID &&
+      !this.core.options.machines?.listsChange?.(machine, AGENT_SQL)
+    )
+      return {};
+    return { onSql: (input) => sql.query(input) };
   }
 
   /**
@@ -932,10 +961,14 @@ export class CrewToolHooks {
   ): Promise<PanelPlaceResult> {
     const result = await personal.place({ taskId: task.id, ...(id ? { id } : {}) });
     if (result.ok && this.core.options.tasks.get(task.id)) {
-      this.core.options.tasks.note(task.id, `placed on the rail: ${renderPlaceText(result)}`, {
-        news: false,
-        data: { placed: result.panels },
-      });
+      this.core.options.tasks.note(
+        task.id,
+        said("recordNoteCrewPlacedOnRail", { placed: renderPlaceText(result) }),
+        {
+          news: false,
+          data: { placed: result.panels },
+        },
+      );
     }
     return result;
   }
@@ -947,8 +980,9 @@ export class CrewToolHooks {
   ): void {
     const task = this.core.options.tasks.get(taskId);
     if (!task) return;
-    const text = speedNote(model, selection);
-    this.core.options.tasks.note(taskId, text, {
+    const fact = speedNoteSaid(model, selection);
+    const text = englishOf(fact);
+    this.core.options.tasks.note(taskId, fact, {
       news: true,
       data: { speed: { ...selection, model } },
     });

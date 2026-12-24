@@ -7,7 +7,7 @@ import {
 import { CLAUDE_ACCESS_REFUSED_LINE, type ClaudeAccessSource } from "./claudeAccess";
 import { HERE } from "./deviceNames";
 import { formatTime } from "./i18n/format";
-import { englishOf, type SaidPart, saidPart } from "./i18n/said.ts";
+import { englishOf, type Said, type SaidPart, said, saidPart } from "./i18n/said.ts";
 
 /**
  * What a failure means for the person, in the vocabulary's words (roadmap
@@ -320,9 +320,9 @@ export function retriedProblemLine(
     : `Problem: ${what} - the app tries again on its own (${tries} failed since ${feedClock(retry.since)})`;
 }
 
-/** The feed line when the crewmate answers again after an outage. */
-export function answeringAgainLine(failures: number): string {
-  return `Answering again after ${failures} failed ${failures === 1 ? "try" : "tries"} at its provider`;
+/** The feed line when the crewmate answers again after an outage, as a fact. */
+export function answeringAgainSaid(failures: number): Said {
+  return said("recordNoteCrewAnsweringAgain", { count: failures });
 }
 
 /** The fallback when no known shape matches: plain, and still true. */
@@ -499,6 +499,16 @@ export function failureProblem(
  */
 export function isProviderRefusal(error: string | undefined): boolean {
   return crewProblem(error) === PROVIDER_REFUSED_LINE;
+}
+
+/**
+ * Whether a crewmate's provider failure is its plan's allowance running out,
+ * by the feed line's own reading: it waits for the reset, so the honest
+ * retry's still-down wake would tell the first mate nothing its first wake
+ * did not (outside issue #2037).
+ */
+export function isSpentAllowance(error: string | undefined, typed?: TypedFailure): boolean {
+  return crewProblem(error, typed) === ALLOWANCE_LINE;
 }
 
 /**

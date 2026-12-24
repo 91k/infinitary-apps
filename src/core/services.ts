@@ -19,6 +19,7 @@ import { readClaudeWorkSettings, resolvePlacedClaudePolicyFixture } from "./clau
 import { claudeCrewMode } from "./claude/claudePermissionMode";
 import { lateSavedResetCalls, type SavedResets } from "./codex/savedResets";
 import type { Computer, SignInsNow } from "./computers/computers";
+import { FOLDER_BUNDLE_CHANGE, folderComputersOf } from "./computers/folders";
 import { startHomeComputerPort } from "./computers/homeComputerPort";
 import type { CoreServices } from "./coreServices";
 import { CORRECTION_CASES, CORRECTION_QUESTIONS } from "./decisions/correctionConsumer";
@@ -117,7 +118,7 @@ import { startHomeSessionFactories } from "./session/homeSessionFactories";
 import { LOCAL_MACHINE_ID, type SessionFactories } from "./session/session";
 import { startHomeSharing } from "./sharing/homeSharing";
 import { newestProvider, OutputReports } from "./sharing/outputReport";
-import { SqlService } from "./sql/sqlService";
+import { startHomeSql } from "./sql/homeSql";
 import { SettledBeforeAct } from "./standby/settled";
 import { readStandIns } from "./standIns";
 import { StartTimings } from "./startTimings";
@@ -165,10 +166,11 @@ export async function createServices(
     computerLanguage?: string;
     paused?: boolean;
     accepted?: () => void;
+    progress?: (step: import("@shared/startStep").StartStep) => void;
     policy?: ManagedPolicyOwner;
   } = {},
 ): Promise<CoreServices> {
-  const startTimings = new StartTimings();
+  const startTimings = new StartTimings(undefined, undefined, options.progress);
   const paths = appPathsFor(host.app.userDataDir);
   // Refuse before account warming, shell probes, counters or any service writes.
   assertSavedDataCompatible(paths.userData);
@@ -254,15 +256,7 @@ export async function createServices(
   // The one decision ledger (P6): routing, account and whose-turn sort rows,
   // one writer.
   const ledger = new DecisionStore(db);
-  // The `sql` read (plugin data surface, Phase B): a process of its own with
-  // its own read-only connection, started on the first query. The database
-  // path goes to it and to no plugin.
   const recordReader = new RecordReader(host.recordProcess, join(paths.userData, "firstmate.db"));
-  const sql = new SqlService({
-    spawner: host.sqlProcess,
-    databasePath: join(paths.userData, "firstmate.db"),
-    log: (message) => console.warn(`[infinitary] sql: ${message}`),
-  });
   // The person's own-server hosts the app knows (GitHub Enterprise), read from the sign-ins below.
   let knownForgeHosts: () => KnownForgeHost[] = () => [];
   const knownHosts = () => knownForgeHosts();
@@ -345,6 +339,12 @@ export async function createServices(
     readFacts: (read) => readTaskFacts(read),
   });
   attachHomeProjectGit(gitRoute, tasks, repos);
+  const { sql, agentSql, agentSqlService } = startHomeSql({
+    sqlProcess: host.sqlProcess,
+    databasePath: join(paths.userData, "firstmate.db"),
+    db,
+    tasks,
+  });
   const cardStore = new CardStore(db);
   const preferences = new ShellPreferencesService(settings, emit);
   // Boot recovery and the inbox below word their turns in the captain's choice.
@@ -685,6 +685,7 @@ export async function createServices(
   const selfSourceDir = runbookSource;
   const { workflowEvidence, batches, changeDelivery, githubGateway } = startHomeChangeDelivery({
     step,
+    holdUpdates: () => holdUpdates(),
     tasks,
     repos,
     forgeFor,
@@ -736,6 +737,7 @@ export async function createServices(
   const {
     integrations,
     inbox: integrationInbox,
+    discord: integrationDiscord,
     panelAsks,
     outsideReads,
     moveKeys: moveIntegrationKeys,
@@ -989,6 +991,7 @@ export async function createServices(
     selectors: homeRouting.selectors,
     recordReader,
     noteCutOff,
+    agentSql,
     costLimitStore,
     recordUsage,
     usageStore,
@@ -1333,6 +1336,7 @@ export async function createServices(
     source,
     sourceLocation,
     noteCutOff,
+    agentSql,
     recordUsage,
     ledger,
     preferences,
@@ -1465,6 +1469,21 @@ export async function createServices(
     homeDevices,
     placedCopies: placed.copies,
     saidPolicies,
+    ownFiles: () => files.own,
+  });
+  // A folder on a computer that runs work, added as a project (docs/fleet.md, "A folder on another computer").
+  const folderComputers = folderComputersOf(computerPort, () => files.computers());
+  repos.bindFolders(folderComputers, (...args) => files.fetchCopy(...args));
+  projectSetups.bindFolders({
+    at: folderComputers,
+    reachable: () =>
+      files
+        .computers()
+        .filter(
+          (computer) =>
+            computer.inReach && computerPort.at(computer.id).supports(FOLDER_BUNDLE_CHANGE),
+        ),
+    homeName,
   });
   if (!options.paused) ticker.start();
   // R2 wakes: the agent through its inbox (origin the `agent` stamp), a crewmate's next turn.
@@ -1693,6 +1712,7 @@ export async function createServices(
     },
     pluginFetch: createMediatedFetch(),
     sql,
+    agentSqlService,
     recordReader,
     personal,
     removePanel,
@@ -1716,6 +1736,7 @@ export async function createServices(
     forges: forgeSignIns,
     integrations,
     integrationInbox,
+    integrationDiscord,
     secrets,
     secretBrings,
     savedOutsideData,

@@ -812,9 +812,10 @@ export const MIGRATIONS: readonly Migration[] = [
   // own form (inline decisions, contract 4.22; docs/card-authoring.md
   // "Questions in the body"): the serialised form the footer click carried,
   // JSON, written when the click resolves the card. Null on every card
-  // resolved without answers and on every card written before it. No
-  // published view reads the table. Additive and reversible: dropping the
-  // column undoes it.
+  // resolved without answers and on every card written before it.
+  // `v_card_answers_v1` reads it (views 1.5), so dropping the column means
+  // re-creating that view. Additive and reversible: dropping the column
+  // undoes it.
   (db) => addColumn(db, "cards", "answers_json", "TEXT"),
   // 55: how wide a card is (the captain's Q5 to Q7 A of 2026-09-28;
   // docs/card-authoring.md "Card width"). `width` is `wide` or `full`, which
@@ -826,7 +827,7 @@ export const MIGRATIONS: readonly Migration[] = [
   // 56: the model a card's author ran on, as the chip its chrome paints
   // beside the meta line (the captain's 1C, 2026-09-28). A crewmate's card
   // used to carry it inside `meta`; null on every card written before it,
-  // which keeps its meta as it was. No published view reads the column.
+  // which keeps its meta as it was. `v_cards_v1` reads it (views 1.5).
   // Additive and reversible: dropping the column undoes it.
   (db) => addColumn(db, "cards", "model", "TEXT"),
   // 57: the card evidence (the human-supervision capture; docs/card-evidence.md).
@@ -1786,4 +1787,14 @@ export const MIGRATIONS: readonly Migration[] = [
   // A task's stay (docs/saved-data-compatibility.md, "A task's stay"): its
   // own comment says what and how to undo it.
   addTaskStays,
+  // The call's turn a spoken message was said in (docs/live-voice.md,
+  // "Turns"): null on every existing row, which reads as no turn, as a
+  // message saved before turns were kept. `AskStore` is the only writer; no
+  // published view reads it. Dropping the column reverses it.
+  (db) => addColumn(db, "captain_asks", "call_turn", "TEXT"),
+  // The fact a card thread's line was worded from, beside its English
+  // (docs/i18n.md, "Saved facts"): null on every existing line, which reads
+  // its words as saved. `CardThreadStore` is the only writer; no published
+  // view reads it. Dropping the column reverses it.
+  (db) => addColumn(db, "card_messages", "said_json", "TEXT"),
 ];

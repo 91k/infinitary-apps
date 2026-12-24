@@ -57,6 +57,7 @@ import type { SessionBinder } from "../session/binding";
 import type { JobEnds } from "../session/conversationRules";
 import type { HomePersonalSet } from "../session/homePersonalSet";
 import { LOCAL_MACHINE_ID, type SessionFactories } from "../session/session";
+import type { AgentSql } from "../sql/agentSql";
 import type { CardStore } from "../storage/cardStore";
 import type { CostLimitStore } from "../storage/costLimitStore";
 import type { DecisionStore } from "../storage/decisionStore";
@@ -128,6 +129,7 @@ export function startHomeCrew({
   selectors,
   recordReader,
   noteCutOff,
+  agentSql,
   costLimitStore,
   recordUsage,
   usageStore,
@@ -201,6 +203,7 @@ export function startHomeCrew({
   taskTime: (record: TaskRecord) => TaskTime;
   cardStore: CardStore;
   knowledge: KnowledgeService;
+  agentSql: AgentSql;
   inbox: InboxStore;
   router: HomeRouting["router"];
   auth: Pick<PiAuthService, "accountless">;
@@ -250,7 +253,7 @@ export function startHomeCrew({
   /** Late-bound like it: a crew change, whose counts the presentation's pass announces. */
   crewCountsPass: () => void;
   notifier: Pick<ReturnType<typeof cardNotifiers>, "observe">;
-  cardDrafts: Pick<CardDrafts, "prefill" | "replied">;
+  cardDrafts: Pick<CardDrafts, "prefill" | "replied" | "kept" | "giveBack">;
   emit: CoreEventSink;
   /** Late-bound: the first launch is built after the crew. */
   onCardsChanged: () => void;
@@ -406,6 +409,7 @@ export function startHomeCrew({
     taskTime,
     cardStore,
     knowledge,
+    agentSql,
     inbox,
     router,
     ...auth.accountless(),
@@ -555,6 +559,7 @@ export function startHomeCrew({
     readerOpenIssue: (taskId, issue) => githubGateway.readerOpenIssue(taskId, issue),
     readCheckWatch: (taskId, afterTurn) => changeDelivery.checks.readWatched(taskId, afterTurn),
     othersRunning: (taskId, own, now) => changeDelivery.checks.othersRunning(taskId, own, now),
+    readingTurns: changeDelivery.checks.turns,
     readComments: (taskId) => changeDelivery.comments.readTask(taskId),
     readMainChecks: (repoId) => changeDelivery.checks.readDefaultBranchChecks(repoId),
     readRunWatch: (taskId, runId) => workflowEvidence.readWatched(taskId, runId),
@@ -650,6 +655,9 @@ export function startHomeCrew({
     onCardPlaced,
     prefillCard: (cardId, lifecycle, answers) => cardDrafts.prefill(cardId, lifecycle, answers),
     emptyCardField: (cardId) => cardDrafts.replied(cardId),
+    keptCardDraft: (cardId) => cardDrafts.kept(cardId),
+    giveBackCardDraft: (cardId, lifecycle, draft) =>
+      void cardDrafts.giveBack(cardId, lifecycle, draft),
     // One card's thread, whole, after any message lands on it (cards-as-
     // threads phase 1). A thread never notifies natively and never pings:
     // the captain is looking at the card he typed under.

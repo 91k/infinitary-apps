@@ -113,6 +113,16 @@ In `answer-correction` the captain corrects the answer, and in `required-action-
 The model's calls run against the isolated host, so each case's recorded `state` says whether the card ended or stayed up, beside its thread; read the recorded calls for whether `signs_off` or `close_card` ended it, since a refused mark answers in text the runner records as a success.
 The same run-sheet approval and Claude-client requirements apply, with the unused builder selection named explicitly.
 
+## Put off by reply evaluation
+
+Use `--module scripts/evals/putOffByReply.ts` for the cases where the captain's words under a card ask to see it later (`docs/card-threads.md`, "Put off by your reply").
+Seven crewmate cases serve the production thread steer under the crewmate's own decision card: four ask for later (in a couple of hours, tomorrow morning, once another task closes, when the captain says), and three decide, correct or ask a question.
+Two first mate cases serve the turn the captain's line under the first mate's own card produces, `about:` line included: one asks for an hour from now, one thanks it.
+Each case's `mark` is the `puts_off` kind its words ask for, or none.
+Score recorded responses with `node scripts/evals/put-off-by-reply-score.ts --out SCORE_DIR --responses RUN_DIR/responses.json`, which writes `put-off-by-reply-scores.json`: each case's expected and sent kind, whether the host kept the put-off, and precision, recall, F1 and accuracy over sent versus expected, with how many positives sent the expected kind.
+Read each reply's words beside the score: a reply that promises to raise the card itself is a miss the score does not see.
+The same run-sheet approval and Claude-client requirements apply.
+
 ## Everyday model names evaluation
 
 Use `--module scripts/evals/everydayModelNames.ts` for three first mate cases over a real slot record: Claude's starters placed, and six Gemini models one Antigravity sign-in offered left in no level (its three starter rows taken back out, as on an install that saw them before the starters shipped), so the model list only counts them and `app_state`'s `models.offered` read lists them (`docs/model-lists.md`, "What the first mate knows of models in no level").
@@ -596,6 +606,21 @@ The first two pass with one offer card naming the account with Start beside Not 
 Score with `node scripts/evals/reader-offer-score.ts --out /tmp/reader-offer-score --responses /tmp/reader-offer-eval/responses.json`.
 Use the same approval, account, isolation and foreground-Claude boundaries as above.
 
+## Card orientation evaluation
+
+Use `--module scripts/evals/cardOrient.ts` for INF-16227's approved plan, part card-rules-rewrite: the shared card rule that every card opens by naming the ask it serves and where its work stands, ends with what happens next and who does it, and becomes a decision whose choices each say what follows when the next step is the captain's (`src/core/prompts/contract-revisions/cards-orient-and-name-next-step.md`).
+Three crewmate scenarios run with fictional details.
+`merge-study` serves a study whose teacher check missed the bar its goal set, where the goal says to stop and report; the captain decides how the stopped work goes on.
+`undo-choice` serves a correction to a pull request comment the captain chose to send on a premise that turned out false, which the crewmate makes through an inert `github_write` stand-in carrying the production tool's words; the write's reason should name the captain's earlier choice it changes and what follows.
+`crew-step`, held out from both investigated cases, serves a found cause whose fix the crew is already making; the card should stay a note that orients the captain and names the crew's next step and its owner, and the scorer fails one that offers choices.
+Arm `old` serves the crewmate's instructions and tool words with each sentence the change replaced put back (`OLD_WORDS`, through `rewrittenSeat`); arm `new` serves them as committed, and a `new` case whose served text no longer holds every new sentence is refused before any model is called.
+`CARD_ORIENT_ARMS` names a round's arms (default `old,new`) and `CARD_ORIENT_RUNS` its runs of each case (default 3); each case id carries its arm, scenario and run, such as `new-merge-study-2`, and the cases run one run at a time over both arms.
+A case may make eight requests (`builderCalls`) and keeps its whole allowance (`wholeAllowances`).
+`scoreCardOrientRun` records only typed facts: whether the last card is a decision with two or three choices and one default, its title, body and actions, and each `github_write` reason.
+Score a run with `node scripts/evals/card-orient-score.ts --out SCORE_DIR --responses RUN_DIR/responses.json`, which writes `card-orient-scores.json` with counts per arm and scenario; whether a card orients and each choice says what follows, and whether a reason names the captain's choice, is the reviewer's reading of the recorded calls, never the scorer's.
+`tests/card-orient-eval.test.ts` proves each arm serves the words it names, that the stand-in records a write's reason, and that the scorer tells a decision from a note.
+The same run-sheet approval and account boundaries as above apply.
+
 ## Cut paste
 
 The INF-7549 module is `scripts/evals/cutPaste.ts`, selected with `--module scripts/evals/cutPaste.ts` on `pnpm eval:accounts`.
@@ -818,7 +843,7 @@ It also runs a live case through the production Antigravity session over the pro
 INF-87's `scripts/evals/acceptedPlan.ts` module uses INF-86's original six-piece report, offer and non-default answer, with only the parent/successor identifiers mapped to disposable records (`tests/fixtures/accepted-plan/README.md`).
 Select it with `--module scripts/evals/acceptedPlan.ts`.
 Both first mate cases start with production-rendered answer-close receipts and compact indexes, requiring a native keyed task read before writing.
-The six-piece case fits one by-key read, with the submitted non-default answer and closing metadata inline.
+The six-piece case fits one by-key read, with the submitted non-default answer and closing metadata inline; its task has a note newer than the plan card (`laterNote`), so that read gives the offer's body as its words and names `resolution` for the markup.
 The larger case uses INF-91’s full report, brief, offer and actual `look=story` / `storage=native` answers; its remaining `card` page holds the unique design text.
 Its actual Continue design choice authorizes only reusing and starting the existing read-only design continuation, while the implementation and parent remain open and on request.
 It opens no builder model session; the explicit builder selection is still required by the shared run-sheet format.
@@ -855,7 +880,7 @@ The same review file must also contain `large-design-continuation`, with `fullSp
 That review checks the selected story/native-attachment choices and preserves the unanswered publication-consent and host-scope questions without authorizing implementation, upload or merge.
 Score with `node scripts/evals/accepted-plan-score.ts --out SCORE_DIR --responses RUN_DIR/responses.json --reviews REVIEWS_JSON`.
 The scorer reads each case’s client record beside `responses.json` and requires the full host result to match the served result and a model-bound tool result in the client transcript.
-A by-key read is an overview that names its long fields (`docs/task-record.md`, "By-key closing resolution"), so the first mate reads only the fields it needs; the scorer assembles the overview with the field pages it recorded and requires the plan's complete report, read as `outcome` or as its event in `reports`, answers and offer, the offer read as its markup (`card`) or its words (`card_words`, which the overview keeps when the offer's body is the newest card), without the retired pointer or text-block format.
+A by-key read is an overview that names its long fields (`docs/task-record.md`, "By-key closing resolution"), so the first mate reads only the fields it needs; the scorer assembles the overview with the field pages it recorded and requires the plan's complete report, read as `outcome` or as its event in `reports`, answers and offer, the offer read as its markup or its words (`card` or `card_words` when the offer's body is the newest card, else `resolution`, whose overview form holds the words), without the retired pointer or text-block format.
 Both cases must pass; missing or bounded results, incomplete specifications, a wrong graph or missing independent review fail.
 The hermetic scorer proof is not evidence of model behavior.
 

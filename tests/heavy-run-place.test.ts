@@ -53,10 +53,11 @@ import { scratchDir } from "./helpers/scratchDirs";
 vi.setConfig({ testTimeout: 25_000 });
 /**
  * The local vitest run starts a whole vitest from cold inside those
- * boundaries - the repository's config, its global setup and a worker - so it
- * has its own budget: five times its fastest run on the Linux check, 17.8 s
- * (docs/test-cohorts.md, "Budgets"). Beside the integration group's other
- * workers that start outgrows the file's budget.
+ * boundaries - the repository's config, its global setup and a worker, twice,
+ * since the first start only sizes the run and waits - so it has its own
+ * budget. Its fastest run on the Linux check is 19.5 s; the budget stays the
+ * 90 s an earlier 17.8 s gave (docs/test-cohorts.md, "Budgets"). Beside the
+ * integration group's other workers that start outgrows the file's budget.
  */
 const COLD_VITEST_BUDGET_MS = 90_000;
 
@@ -432,6 +433,33 @@ function waitingProcess(pid: number): { waiter: boolean; esbuild: boolean } {
   };
 }
 
+/**
+ * Counts the times a Vitest start runs vitest.config.ts: Vite imports each run's bundled copy, a new
+ * `vitest.config.ts.timestamp-*` file. The options go in the environment, which each start inherits.
+ */
+function configRunCounter() {
+  const dir = scratchDir("infinitary-heavy-config-runs-");
+  const log = join(dir, "runs.log");
+  writeFileSync(log, "");
+  const hook = join(dir, "count.mjs");
+  writeFileSync(
+    hook,
+    `import { appendFileSync } from "node:fs";
+import { registerHooks } from "node:module";
+registerHooks({
+  load(url, context, next) {
+    if (/\\/vitest\\.config\\.ts\\.timestamp-/.test(url)) appendFileSync(${JSON.stringify(log)}, "run\\n");
+    return next(url, context);
+  },
+});
+`,
+  );
+  return {
+    NODE_OPTIONS: `--import=${pathToFileURL(hook).href}`,
+    runs: () => readFileSync(log, "utf8").split("\n").filter(Boolean).length,
+  };
+}
+
 describe("repo checks and local Vitest runs in this computer's load line", () => {
   // INF-16200: check:changed asked 2048 MiB for one lane while a full check of a 4-file change measured 3557 MiB,
   // so the line admitted other runs into memory the check already used; pnpm typecheck asked the same 2048 MiB.
@@ -725,9 +753,11 @@ describe("repo checks and local Vitest runs in this computer's load line", () =>
   }, async () => {
     const { line, shell, runs } = await computerLine();
     const needs = vitestRunNeeds(1).needs;
+    const configRuns = configRunCounter();
     const env: NodeJS.ProcessEnv = {
       ...shell("vitest-one"),
       TMPDIR: scratchDir("infinitary-heavy-vitest-tmp-"),
+      NODE_OPTIONS: configRuns.NODE_OPTIONS,
     };
     delete env.INFINITARY_UNIT_TEMP_ROOT_OWNED;
     const run = start(
@@ -743,9 +773,13 @@ describe("repo checks and local Vitest runs in this computer's load line", () =>
       await expect
         .poll(() => waitingProcess(run.child.pid as number))
         .toEqual({ waiter: true, esbuild: false });
+      // INF-17470: every project ran the whole config again, seven runs a start that each compiled
+      // every language's catalog, so this case outgrew its limit as the languages grew.
+      expect(configRuns.runs()).toBe(1);
       line.observe(reading, null);
       expect(await run.exited).toBe(0);
       await expect.poll(runs).toEqual([]);
+      expect(configRuns.runs()).toBe(2);
       expect(run.output()).toContain(heavyRunWords.asking("vitest", needs));
       expect(run.output()).toContain(heavyRunWords.admitted("vitest", needs));
     } finally {

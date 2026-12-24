@@ -125,15 +125,11 @@ function keptFrontmatter(lines: string[]): string[] {
 export const WEBSITE_ORIGIN = "https://getinfinitary.com";
 
 /**
- * The marketing site's pages a translation links to in its own segment, by
- * segment: each link to one of them must be its expected address, the page
- * under that segment (`https://getinfinitary.com/ru/downloads/`), and English's
- * link to it is compared as that address. Languages not listed keep the
- * comparison every other link gets.
+ * The English downloads page on the marketing site. The Russian page links to
+ * `https://getinfinitary.com/ru/downloads/` instead, so English's link compares
+ * as that address when the page is checked against Russian.
  */
-export const TRANSLATED_WEBSITE_PAGES: Readonly<Record<string, readonly string[]>> = {
-  ru: ["/downloads/"],
-};
+const DOWNLOADS_PAGE = "/downloads/";
 
 /** The address Starlight builds a page at, from its path in its language's folder. */
 function routeOf(name: string, segment?: string): string {
@@ -167,8 +163,7 @@ export type Structure = {
  * segment, left out of its links so they compare with English's, and each
  * heading's id is the one it names (`{#id}`); on English, the one its words make.
  * On English, translatedSegment is the segment of the translation it is compared
- * with, so its links to a page that translation has at its own address compare
- * as that address.
+ * with: its link to the downloads page compares as that translation's own page.
  */
 export function structureOf(
   text: string,
@@ -185,16 +180,11 @@ export function structureOf(
   const route = `${SITE_ORIGIN}${routeOf(name, segment)}`;
   const unprefixed = (href: string) => {
     const url = URL.parse(href, route);
-    // A translated website page is compared at its expected address, the page
-    // under its language's segment; every other website link is kept as written.
+    // The Russian page's downloads link is its own page's address, and English's
+    // downloads link compares as that address; every other website link is kept as written.
     if (url?.origin === WEBSITE_ORIGIN) {
-      const at = `${url.search}${url.hash}`;
-      const path = url.pathname;
-      const pages = (code?: string) => (code ? (TRANSLATED_WEBSITE_PAGES[code] ?? []) : []);
-      if (segment && pages(segment).some((page) => path === `/${segment}${page}`))
-        return `${WEBSITE_ORIGIN}${path}${at}`;
-      if (translatedSegment && pages(translatedSegment).includes(path))
-        return `${WEBSITE_ORIGIN}/${translatedSegment}${path}${at}`;
+      if (!segment && translatedSegment === "ru" && url.pathname === DOWNLOADS_PAGE)
+        return `${WEBSITE_ORIGIN}/ru${DOWNLOADS_PAGE}${url.search}${url.hash}`;
       return href;
     }
     if (!url || url.origin !== SITE_ORIGIN) return href;

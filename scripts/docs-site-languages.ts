@@ -121,6 +121,13 @@ function keptFrontmatter(lines: string[]): string[] {
   });
 }
 
+/**
+ * The marketing site's downloads and home pages, which the docs link to. It
+ * has its own language segments (`/ru/downloads/`), so a translation's link
+ * there keeps its language and compares with English's once that is left out.
+ */
+export const WEBSITE_ORIGIN = "https://getinfinitary.com";
+
 /** The address Starlight builds a page at, from its path in its language's folder. */
 function routeOf(name: string, segment?: string): string {
   const page = name.replace(/\.mdx?$/, "").replace(/(^|\/)index$/, "");
@@ -163,6 +170,15 @@ export function structureOf(text: string, name: string, segment?: string): Struc
   const route = `${SITE_ORIGIN}${routeOf(name, segment)}`;
   const unprefixed = (href: string) => {
     const url = URL.parse(href, route);
+    // A website link in its own language's segment compares with English's link
+    // to the same page; any other website link is kept as written.
+    if (url?.origin === WEBSITE_ORIGIN && segment) {
+      const path = url.pathname;
+      const at = `${url.search}${url.hash}`;
+      if (path === `/${segment}/` || path.startsWith(`/${segment}/`))
+        return `${WEBSITE_ORIGIN}${path.slice(segment.length + 1)}${at}`;
+      return href;
+    }
     if (!url || url.origin !== SITE_ORIGIN) return href;
     const path = url.pathname;
     const at = `${url.search}${url.hash}`;

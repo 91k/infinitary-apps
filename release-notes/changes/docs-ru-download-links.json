@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "docs-ru-download-links",
+      "reason": "Points two Russian documentation pages at the Russian downloads page on the website. Public documentation only; the app and how it is released do not change."
+    }
+  ]
+}

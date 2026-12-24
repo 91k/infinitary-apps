@@ -168,6 +168,25 @@ describe("the docs site's languages check", () => {
     expect(problemsOf(drafted, name).join("\n")).toContain('"draft: true"');
   });
 
+  // Installation pages send readers to the Russian downloads page on the website, which compares with English's downloads page (docs/docs-site.md, "Languages").
+  it("keeps a website link in its own language's segment comparable with English's", () => {
+    const name = "install.md";
+    const russian = site.languages.get("ru");
+    const text = russian?.pages.get(name) ?? "";
+    expect(text).toMatch(/getinfinitary\.com\/ru\/downloads\//);
+    expect(languageProblems(site).filter((problem) => problem.includes(`ru/${name}`))).toEqual([]);
+    const pages = new Map(russian?.pages).set(
+      name,
+      text.replace(/getinfinitary\.com\/ru\/downloads\//g, "getinfinitary.com/ru/privacy/"),
+    );
+    const other: SiteLanguages = {
+      ...site,
+      languages: new Map(site.languages).set("ru", { ...russian!, pages }),
+    };
+    const problems = languageProblems(other).filter((problem) => problem.includes(`ru/${name}`));
+    expect(problems.join("\n")).toContain("its links differ");
+  });
+
   // A file the site serves, such as an administrator's sample policy, is the same file in every language.
   it("keeps a link to a file the site serves at its one address", () => {
     const name = pageWith(/\]\(\/policy\/[^)]+\.[a-z]+\)/);

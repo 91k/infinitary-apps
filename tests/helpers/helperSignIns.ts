@@ -30,6 +30,7 @@ import { WorkDevices } from "../../src/core/placed/workDevices";
 import { SaidPolicies } from "../../src/core/policy/computerPolicies";
 import type { QuotaHttp } from "../../src/core/quota/http";
 import { ModelSlots } from "../../src/core/routing/modelSlots";
+import type { StandbyLockHost } from "../../src/core/standby/lock";
 import { openInMemoryDatabase } from "../../src/core/storage/db";
 import { SettingsStore } from "../../src/core/storage/settingsStore";
 import { claimedPort } from "./claimedPort";
@@ -358,6 +359,9 @@ beforeEach(() => {
   // Codex's own callback page would listen on this Mac; a pasted code is the path under test.
   vi.stubEnv("PI_OAUTH_CALLBACK_HOST", "203.0.113.1");
   vi.stubEnv("PI_OFFLINE", "1");
+  // A computer started on its own clock asks the served starter list at
+  // once; an unused port, as every journey's, keeps it off the real feed.
+  vi.stubEnv("INFINITARY_STARTERS_URL", "http://127.0.0.1:9/infinitary-starters.json");
   // GitHub at its own address, which the stand-in answers.
   vi.stubEnv("INFINITARY_GITHUB_OAUTH_URL", "");
   vi.stubEnv("INFINITARY_GITHUB_API_URL", "");
@@ -401,6 +405,10 @@ export async function joined(
     onStep?: (signInId: string, step: SignInStep) => void;
     /** The Codex CLI there; none by default, so no test starts the real one. */
     codex?: ReturnType<typeof standInCodex>;
+    /** That computer's native custody, the standby lock's; none by default, so its sign-ins stay in their files. */
+    standbyLock?: StandbyLockHost;
+    /** Starts that computer's own clock (`ComputerAccountsOptions.clock`); off by default, so tests drive its readings. */
+    clock?: boolean;
   } = {},
 ) {
   const homeDir = scratchDir("infinitary-signins-home-");
@@ -525,6 +533,7 @@ export async function joined(
     log: (line) => logs.push(line),
     ...(options.gitHelper ? { gitHelper: options.gitHelper } : {}),
     ...(keychain ? { keychain } : {}),
+    ...(options.standbyLock ? { standbyLock: options.standbyLock } : {}),
     signIns: (start) => {
       held = startSignIns({
         ...start,
@@ -557,7 +566,7 @@ export async function joined(
           const accounts = await startComputerAccounts({
             ...accountsOptions,
             http: allowance.http,
-            clock: false,
+            clock: options.clock ?? false,
             claudeList: {
               read: async () => {
                 claude.listReads += 1;

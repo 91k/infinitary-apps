@@ -1,4 +1,6 @@
+import { type CardPlace, keepsCaptainTurn, ON_STACK, shownToCaptain } from "@shared/cardPlace";
 import { type Card, cardWord } from "@shared/cards";
+import { said } from "@shared/i18n/said";
 import type { ProofAwaitingReader } from "@shared/liveValidation";
 import { answeringAgainLine, providerOutageFold } from "@shared/plainProblem";
 import type { KeptPutOff } from "@shared/putOff";
@@ -9,6 +11,7 @@ import { capWithOverflow } from "../overflow";
 import { FIRSTMATE_RECIPIENT, type InboxStore } from "../storage/inboxStore";
 import type { FirstmateAsk, TaskGate, TaskRecord } from "../storage/taskRecords";
 import { standingDependencyWaits } from "../tasks/dependencyWaits";
+import { gateFacts, liveGate, liveGates } from "../tasks/taskHolds";
 import { builtOnRows } from "../tasks/taskQuery";
 import { TaskService } from "../tasks/taskService";
 import { cardEmitter } from "./cardEmit";
@@ -48,7 +51,6 @@ import { type IdleRule, type IdleTurn, idleTurn, reworking, type Witnesses } fro
 import { wakeBuiltOn } from "./reportWakes";
 import { asksAbout } from "./reviewCard";
 import { proofAwaitingReaderOf } from "./reviewCarry";
-import { keepsCaptainTurn, type StackHold } from "./stackHold";
 import { carryWaitsOn } from "./startWakes";
 import { waitingGuidance } from "./waitingGuidance";
 import type { TypedWake, WakeFacts, WakeTask } from "./wakes";
@@ -148,12 +150,17 @@ export type IdleLadderHost = Pick<
   servesTurn(taskId: string, now: number): boolean;
   runtime(
     taskId: string,
-  ): Pick<TaskRuntime, "turn" | "crewmate" | "answeredAt" | "failedAt" | "committed"> | undefined;
+  ):
+    | Pick<TaskRuntime, "turn" | "crewmate" | "answeredAt" | "failedAt" | "committed" | "workRuns">
+    | undefined;
   hasRunningJobs?: (taskId: string) => boolean;
   oldestRunningJob?: (taskId: string) => RunningJob | undefined;
   oldestBoundJob?: (taskId: string, now: number) => BoundJob | undefined;
+  /** A run of the task waits in its computer's heavy-run line (`CrewSupervisorOptions.lineRun`). */
+  lineWaiting?: (taskId: string) => boolean;
   openCards(): Iterable<Card>;
-  stackHold?(id: string): StackHold | undefined;
+  /** Where a card stands for the captain (`CardService.place`); on the stack when absent. */
+  place?(id: string): CardPlace | undefined;
   heldMerge?(record: TaskRecord): HeldMergeFact | undefined;
   /** A saved marked answer waits for explicit Done even after it was read. */
   answerNoteForTask?(taskId: string): Card | undefined;
@@ -279,8 +286,13 @@ export class IdleLadder {
 
   private readonly accountHolds: AccountHolds;
 
+  /** The idle clocks the pass under way starts, written together as it ends (`reconcileIdle`). */
+  private clocksToStart: string[] | undefined;
+
   constructor(private readonly host: IdleLadderHost) {
-    this.nextMove = new NextMove(host, STALL_WAKE_MS);
+    this.nextMove = new NextMove(host, STALL_WAKE_MS, (taskId, now) =>
+      this.jobInBound(taskId, now),
+    );
     this.steers = new DependencySteers(host, (record) => this.liveWaits(record));
     this.accountHolds = new AccountHolds(host);
   }
@@ -298,15 +310,15 @@ export class IdleLadder {
    */
   witnesses(taskId: string, now: number, reportingWait?: boolean): Witnesses {
     const record = this.host.tasks.get(taskId);
-    const gate = record?.gate ?? null;
+    const { decision, continuation } = liveGates(record);
     const finished = record?.delivery?.finishedAt !== undefined;
     const waitingOnCaptain = reportingWait ?? Boolean(record?.delivery?.captainWait);
     const screen = idleCardFacts(
       this.host.openCards(),
-      (id) => this.host.stackHold?.(id),
+      (id) => this.placeOf(id),
       this.host.tasks,
       taskId,
-      gate,
+      decision?.ref,
       waitingOnCaptain,
       finished,
     );
@@ -322,10 +334,7 @@ export class IdleLadder {
     // An ordinary read can start its author's next turn; aside and saved-
     // answer reads cannot. A marked saved answer waits for explicit Done.
     const finishedCardUp = finished && screen.own;
-    const proofUnread = record ? this.proofUnread(record) : undefined;
-    const carefulUnreviewed = record ? this.carefulUnreviewed(record) : undefined;
-    const unstartedReview =
-      record && (proofUnread || carefulUnreviewed) ? this.unstartedReview(record, now) : undefined;
+    const { proofUnread, carefulUnreviewed, unstartedReview } = this.reviewHolds(record, now);
     const waiting = this.host.threadsAwaitingAuthor(taskId);
     return {
       threadAwaitingAuthor: waiting.length > 0,
@@ -340,7 +349,7 @@ export class IdleLadder {
       finishedNoCard: finished && !finishedCardUp,
       browserWithCaptain,
       askedFirstmate: record ? this.unansweredAsk(record) !== undefined : false,
-      captainGateOwed: gate?.kind === "captain" && !screen.decision && !captainWait && !answerReady,
+      captainGateOwed: decision !== null && !screen.decision && !captainWait && !answerReady,
       deliverable:
         this.host.runtime(taskId)?.turn.stage !== "stopped" && this.host.servesTurn(taskId, now),
       jobsRunning: this.jobInBound(taskId, now),
@@ -348,7 +357,7 @@ export class IdleLadder {
       // A due one is the sweep's, on this same tick: counting it until then
       // keeps the nudge and the wait's own steer from both going out. A
       // check-back with nothing running counts only inside its bound.
-      timedWait: gate?.kind === "at-time" && !(record && this.timerPastBound(record, now)),
+      timedWait: continuation !== null && !(record && this.timerPastBound(record, now)),
       checksWatched: record ? this.host.checksWatched?.(record) === true : false,
       mergeInLine: record ? keptMergeRestsNow(record, this.host.tasks.graph) : false,
       accountHeld: record ? this.cutOffHolds(record) : false,
@@ -378,6 +387,18 @@ export class IdleLadder {
           child.activity !== "idle" &&
           refusedReviewStart(child) === undefined,
       );
+  }
+
+  reviewHolds(record: TaskRecord | undefined, now: number) {
+    const proofUnread = record ? this.proofUnread(record) : undefined;
+    const carefulUnreviewed = record ? this.carefulUnreviewed(record) : undefined;
+    const unstartedReview =
+      record && (proofUnread || carefulUnreviewed) ? this.unstartedReview(record, now) : undefined;
+    // Unread proof needs the reviewer even while the builder still has a job running.
+    const reviewHeld = Boolean(
+      carefulUnreviewed && !proofUnread && record && this.host.runtime(record.id)?.workRuns,
+    );
+    return { proofUnread, carefulUnreviewed, unstartedReview, reviewHeld };
   }
 
   /**
@@ -712,7 +733,9 @@ export class IdleLadder {
   private noteFor(taskId: string): WakeNote | undefined {
     const notes = [...this.host.openCards()].filter(
       (card) =>
-        card.taskId === taskId && cardWord(card) === "note" && !this.host.stackHold?.(card.id),
+        card.taskId === taskId &&
+        cardWord(card) === "note" &&
+        shownToCaptain(this.placeOf(card.id)),
     );
     const note = newestCard(notes);
     return note ? { id: note.id, title: note.title } : undefined;
@@ -732,6 +755,10 @@ export class IdleLadder {
     );
   }
 
+  private placeOf(id: string): CardPlace | undefined {
+    return this.host.place ? this.host.place(id) : ON_STACK;
+  }
+
   private cardOpen(id: string): boolean {
     for (const card of this.host.openCards()) if (card.id === id) return true;
     return false;
@@ -745,7 +772,7 @@ export class IdleLadder {
         cardEmitter(card.id, card.taskId ?? taskId) !== "crewmate"
       )
         continue;
-      if (keepsCaptainTurn(this.host.stackHold?.(card.id))) return true;
+      if (keepsCaptainTurn(this.placeOf(card.id))) return true;
     }
     return false;
   }
@@ -776,9 +803,43 @@ export class IdleLadder {
     // read composed the whole record again, its saved delivery facts
     // parsed anew each time (INF-3412). A write inside clears it.
     this.host.tasks.readProjection(() => {
+      // Every live task: the started ones the loop reads, and the open parts,
+      // their parents and the work waiting on them the next-move check reads.
+      const live = [...this.host.tasks.listOpen(), ...this.host.tasks.listActive()].map(
+        (record) => record.id,
+      );
+      this.host.tasks.readAhead(live);
       this.checkCutOffs();
-      for (const record of this.host.tasks.listActive()) this.reconcileIdleTask(record.id, now);
-      this.nextMove.reconcile(now);
+      // A clock this pass starts is its task's last act in the pass, and no
+      // other task's reconcile reads it, so the pass writes them in one
+      // commit: one each, at the start after a quit cut every turn short,
+      // ran every task-change listener the app wires once per started task.
+      const clocks: string[] = [];
+      this.clocksToStart = clocks;
+      try {
+        for (const record of this.host.tasks.listActive()) this.reconcileIdleTask(record.id, now);
+        this.clocksToStart = undefined;
+        // Any write, even one that changes nothing, clears what the pass read
+        // ahead, and the check would then read every open part again row by
+        // row. A task's reconcile above may write, so the check reads ahead
+        // again, which reads only what a write cleared. It runs before the
+        // clocks' commit for the same reason (INF-15995); it reads no idle
+        // clock, so it sees the same record either way.
+        this.host.tasks.readAhead(live);
+        this.nextMove.reconcile(now);
+      } finally {
+        this.clocksToStart = undefined;
+        // A turn that began later in the pass ended the stretch a clock would
+        // start. Read before the first write, which clears the projection.
+        const idle = clocks.filter(
+          (id) =>
+            this.host.tasks.get(id)?.idleSince == null && this.host.runtime(id)?.turn.busy !== true,
+        );
+        if (idle.length > 0)
+          this.host.tasks.together(() => {
+            for (const id of idle) this.host.tasks.turns.markIdle(id, { at: now });
+          });
+      }
     });
   }
 
@@ -861,7 +922,7 @@ export class IdleLadder {
     // A started task in the backlog waits for a Start; it is not stalled (INF-2062).
     if (record.backlogSince != null) return undefined;
     const runtime = this.host.runtime(record.id);
-    if (runtime && runtime.turn.busy) return undefined;
+    if (runtime?.turn.busy) return undefined;
     // A request the Firstmate left unanswered stalls it once the ladder has
     // raised it again, whatever card is up (FI3-714).
     const witnesses = this.witnesses(record.id, now);
@@ -890,6 +951,11 @@ export class IdleLadder {
    */
   private checkJobBound(record: TaskRecord, now: number): void {
     if (this.host.hasRunningJobs?.(record.id) !== true) return;
+    // While a run of the task waits in its line, any job past the bound is
+    // usually the shell or client job wrapping that run: the line's wake tells
+    // it, and only when the task can move (`LineWait`). The bound still ends
+    // the count as moving (`jobInBound`).
+    if (this.host.lineWaiting?.(record.id) === true) return;
     const job =
       this.host.oldestBoundJob?.(record.id, now) ?? this.host.oldestRunningJob?.(record.id);
     if (!job || now - job.startedAt < JOB_BOUND_MS) return;
@@ -1089,7 +1155,8 @@ export class IdleLadder {
     if (idleSince == null) {
       // Idle with no clock: a record from before the clock, or one a quit
       // interrupted mid-turn. Its clock starts here.
-      this.host.tasks.turns.markIdle(record.id, { at: now });
+      if (this.clocksToStart) this.clocksToStart.push(record.id);
+      else this.host.tasks.turns.markIdle(record.id, { at: now });
       return;
     }
     const rung = record.recoveryRung ?? 0;
@@ -1189,7 +1256,7 @@ export class IdleLadder {
     const ask = record ? this.askOf(record) : undefined;
     if (!record || !ask || !("finished" in ask)) return;
     const runtime = this.host.runtime(taskId);
-    if (runtime && runtime.turn.busy) return;
+    if (runtime?.turn.busy) return;
     this.wake(record, runtime, now, 1, "asked");
   }
 
@@ -1479,17 +1546,15 @@ export class IdleLadder {
   syncCaptainGate(taskId: string, now: number): void {
     const record = this.host.tasks.get(taskId);
     if (record?.status !== "active" || record.kind !== "work") return;
-    const have = record.gate;
     const want = this.captainGateFor(record);
-    if (!want && have?.kind !== "captain") return;
-    if (sameGate(want, have)) return;
+    if (sameGate(want, liveGates(record).decision)) return;
     this.host.tasks.placement.setGate(taskId, want);
     this.restartClock(record, now);
   }
 
   private captainGateFor(record: TaskRecord): TaskGate | null {
     const cards = this.decisionCardsFor(record.id);
-    const held = record.gate?.kind === "captain" ? record.gate.ref : undefined;
+    const held = liveGates(record).decision?.ref;
     const card = cards.find((entry) => entry.id === held) ?? newestCard(cards);
     if (card) return { kind: "captain", ref: card.id };
     const answer = this.host.answerNoteForTask?.(record.id);
@@ -1525,9 +1590,12 @@ export class IdleLadder {
   async sweepGates(now: number): Promise<void> {
     const tasks = this.host.tasks;
     for (const record of tasks.listOpen()) {
-      const gate = record.gate;
+      const gate = liveGate(record);
       if (record.delivery?.captainAction) continue;
-      if (record.kind === "decision" || (record.kind === "operation" && gate?.kind === "captain")) {
+      if (
+        record.kind === "decision" ||
+        (record.kind === "operation" && gateFacts(gate).decision !== null)
+      ) {
         // A card's row lives exactly as long as its card is on the stack:
         // the choice, a dismissal, or a close_card closes it
         // (recordCardResolution). One whose card is off the stack anyway -
@@ -1540,7 +1608,7 @@ export class IdleLadder {
             status: "dropped",
             reason: "superseded",
             actor: "host",
-            text: "its card is gone",
+            said: said("recordClosedCardGone"),
             ...(record.kind === "operation" ? { feed: false } : {}),
           });
           this.host.broadcastCrewCounts();
@@ -1550,33 +1618,22 @@ export class IdleLadder {
       if (record.kind !== "work") continue;
       // Unheld work is the ready query's business, below.
       if (!gate) continue;
-      switch (gate.kind) {
-        case "at-time": {
-          if (gate.until !== undefined && gate.until <= now) {
-            await this.host.dispatchQueuedTask(record.id);
-          }
-          break;
-        }
-        case "quota-reset": {
-          if (
-            gate.ref &&
-            ((await this.host.quotaGateCleared?.(gate.ref, record.deviceId ?? null, record.id)) ||
-              this.host.heldOnItsLevel?.(record))
-          ) {
-            await this.host.dispatchQueuedTask(record.id);
-          }
-          break;
-        }
-        case "captain":
-          // Cleared only by the user's answer on its card.
-          break;
+      const { continuation, allowance } = gateFacts(gate);
+      if (continuation?.until !== undefined && continuation.until <= now) {
+        await this.host.dispatchQueuedTask(record.id);
+      } else if (
+        allowance?.ref &&
+        ((await this.host.quotaGateCleared?.(allowance.ref, record.deviceId ?? null, record.id)) ||
+          this.host.heldOnItsLevel?.(record))
+      ) {
+        await this.host.dispatchQueuedTask(record.id);
       }
     }
     for (const record of tasks.listActive()) {
       if (record.kind !== "work") continue;
       this.syncCaptainGate(record.id, now);
-      const gate = tasks.get(record.id)?.gate;
-      if (gate?.kind === "at-time" && gate.until !== undefined && gate.until <= now) {
+      const gate = liveGates(tasks.get(record.id)).continuation;
+      if (gate && gate.until !== undefined && gate.until <= now) {
         this.endTimedWait(record.id, gate, now);
       }
       // The part under a part built on it says more than its wait's close does.
@@ -1644,9 +1701,9 @@ export class IdleLadder {
    */
   endHoldOnEvent(taskId: string, ref: string | undefined, events: string): boolean {
     const record = this.host.tasks.get(taskId);
-    const gate = record?.gate;
+    const gate = liveGates(record).continuation;
     const named = ref === undefined ? gate?.update !== undefined : gate?.ref === ref;
-    if (record?.status !== "active" || gate?.kind !== "at-time" || !named) return false;
+    if (record?.status !== "active" || !gate || !named) return false;
     this.endTimedWait(taskId, gate, this.host.now(), events);
     return true;
   }
@@ -1668,5 +1725,10 @@ function newestCard(cards: Card[]): Card | undefined {
 
 function sameGate(a: TaskGate | null, b: TaskGate | null): boolean {
   if (!a || !b) return a === b;
-  return a.kind === b.kind && a.ref === b.ref && a.until === b.until && a.reason === b.reason;
+  return a.ref === b.ref && a.until === b.until && a.reason === b.reason;
 }
+
+export type HeartbeatWaits = Pick<
+  IdleLadder,
+  "unstartedWaits" | "underwayWaits" | "witnesses" | "declaredOutside"
+>;

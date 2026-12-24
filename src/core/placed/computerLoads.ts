@@ -57,6 +57,10 @@ export class ComputerLoads {
    * kept, named in its next order so that line stops answering them.
    */
   private readonly endedKept = new Map<string, string[]>();
+  /** Computers whose newest kept answer carried ended runs: the next order names what the home kept, or asks again. */
+  private readonly endedAnswered = new Set<string>();
+  /** Computers heard from since their last order: the first order after a contact collects what their line kept while away. */
+  private readonly contacted = new Set<string>();
 
   constructor(
     private readonly options: {
@@ -98,9 +102,20 @@ export class ComputerLoads {
         /** Whether that computer lists `load-moved-places`; one that does not gets none. */
         takes: (computerId: string) => boolean;
       };
+      /**
+       * Each computer's System resource scheduler switch (`SchedulerSwitches`):
+       * `on` is what its order carries, undefined while its first answer has
+       * not decided it (the update rule), which an order then leaves out so its
+       * line stays on; `heard` hands each kept answer's runs to that rule.
+       */
+      scheduler?: {
+        on: (computerId: string) => boolean | undefined;
+        heard: (computerId: string, holdsRun: boolean) => void;
+      };
     },
   ) {
     this.unsubscribe = options.work.onWorkDevice(({ deviceId }) => {
+      this.contacted.add(deviceId);
       this.projection?.delete(deviceId);
       this.generations.set(deviceId, (this.generations.get(deviceId) ?? 0) + 1);
       this.asking.delete(deviceId);
@@ -165,7 +180,9 @@ export class ComputerLoads {
       jobId: `load:${computer.id ?? "home"}:${run.id}`,
       // i18n-exempt: A description for the model, not a shell command.
       command: `heavy run on ${computer.label}`,
-      startedAt: now - run.ageMs,
+      // A run admitted after waiting counts from its admission: its bound
+      // means it held the line that long, never that it waited (`LineWait`).
+      startedAt: now - (run.state === "running" ? (run.runningMs ?? run.ageMs) : run.ageMs),
       lineState: run.state,
     };
   }
@@ -193,6 +210,37 @@ export class ComputerLoads {
     const reading = this.read(computerId);
     if (this.projection) return this.projection.get(computerId)?.tasks.has(taskId) ?? false;
     return reading?.status === "fresh" && reading.runs.some((run) => run.taskId === taskId);
+  }
+
+  /**
+   * Whether a line still needs the feed's rounds, which are its only orders
+   * and readings: a work computer in reach that has had no order since it was
+   * last heard from, whose last answer lists a run or carried ended runs, or
+   * whose move's order still waits for its answer (`confirm`), or ended runs
+   * on this computer's line the home has not kept. Without them a run waiting
+   * there is never admitted, its reading goes stale, and an ended run is
+   * never kept or keeps being sent. The home builds this reader before the
+   * feed and contact listeners run in the order they subscribed, so a
+   * contact counts here by the time the feed hears it.
+   */
+  keepsAsking(): boolean {
+    const asks = (computerId: string) =>
+      this.options.work.inReach(computerId) && this.supports(computerId);
+    if (this.options.ended && (this.options.local.endedRuns?.().length ?? 0) > 0) return true;
+    for (const computerId of this.endedAnswered) if (asks(computerId)) return true;
+    for (const computerId of this.contacted) if (asks(computerId)) return true;
+    for (const [computerId, held] of this.held)
+      if (held.snapshot.runs.length > 0 && asks(computerId)) return true;
+    for (const [computerId, waiters] of this.waiting)
+      if (waiters.length > 0 && asks(computerId)) return true;
+    return false;
+  }
+
+  /** How many runs wait in a computer's line as last read, null for this one's own. */
+  runsWaiting(computerId: string | null): number {
+    const snapshot =
+      computerId === null ? this.options.local.snapshot() : this.held.get(computerId)?.snapshot;
+    return snapshot?.runs.filter((run) => run.state === "waiting").length ?? 0;
   }
 
   supports(computerId: string): boolean {
@@ -223,12 +271,14 @@ export class ComputerLoads {
     const generation = this.generations.get(computerId) ?? 0;
     const order = (this.sent.get(computerId) ?? 0) + 1;
     this.sent.set(computerId, order);
+    this.contacted.delete(computerId);
     const at = this.now();
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       const priorities = this.prioritiesFor(computerId);
       this.sentPriorities.set(computerId, priorities);
       const places = this.placesFor(computerId);
+      const scheduler = this.options.scheduler?.on(computerId);
       const request = work.ask(computerId, LOAD_ORDER, [
         {
           overrides: this.options.overrides(computerId),
@@ -237,6 +287,7 @@ export class ComputerLoads {
           ...(priorities.size > 0 ? { priorities: Object.fromEntries(priorities) } : {}),
           ...(this.options.ended ? { endedKept: this.endedKept.get(computerId) ?? [] } : {}),
           ...(places ? { places } : {}),
+          ...(scheduler === undefined ? {} : { scheduler }),
         },
       ]);
       this.asking.set(computerId, request);
@@ -289,6 +340,9 @@ export class ComputerLoads {
     if (order < (this.kept.get(computerId) ?? 0)) return true;
     const snapshot = loadSnapshotSchema.parse(raw);
     this.kept.set(computerId, order);
+    // `holds` is the order's answer's alone, as `ended` and `placed` are.
+    const holds = (raw as { holds?: unknown } | null)?.holds === true;
+    this.options.scheduler?.heard(computerId, snapshot.runs.length > 0 || holds);
     this.keepEnded(computerId, raw);
     this.keepPlaced(raw);
     const waiters = this.waiting.get(computerId) ?? [];
@@ -333,6 +387,8 @@ export class ComputerLoads {
       // Nothing is named kept, so that line answers them again for the next try.
     }
     this.endedKept.set(computerId, kept);
+    if (runs.length > 0) this.endedAnswered.add(computerId);
+    else this.endedAnswered.delete(computerId);
   }
 
   /**
@@ -476,6 +532,8 @@ export class ComputerLoads {
     this.sentPriorities.clear();
     this.localPriorities.clear();
     this.endedKept.clear();
+    this.endedAnswered.clear();
+    this.contacted.clear();
   }
 
   private now(): number {

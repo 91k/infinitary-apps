@@ -13,7 +13,12 @@ import { diskFolders, readDiskFolderSizes } from "./diskFolders";
 import { folderGrowth, openFileGrowth, ownedDiskFiles } from "./diskGrowth";
 import { readDiskOpenFiles } from "./diskOpenFiles";
 import { READ_VOLUME } from "./diskVolumeProbe";
-import { type DiskDiscovery, DiskVolumeReader, type PathReading } from "./diskVolumes";
+import {
+  type DiskDiscovery,
+  type DiskPath,
+  DiskVolumeReader,
+  type PathReading,
+} from "./diskVolumes";
 import { DiskWatch } from "./diskWatch";
 import { ProcessAttribution, readProcesses, readProcessPass } from "./processResources";
 import { ResourceSampler } from "./resourceSampler";
@@ -135,7 +140,15 @@ it("reports work locations on the same real filesystem once, in bytes", async ()
         freeBytes: expect.any(Number),
       },
     ],
+    placed: [
+      { location: { kind: "app-data" }, mountIdentity: expect.any(String) },
+      { location: { kind: "work-area" }, mountIdentity: expect.any(String) },
+    ],
   });
+  // Both folders are placed on the one volume, so a task's working copy finds its disk.
+  expect(new Set(actual.placed?.map(({ mountIdentity }) => mountIdentity))).toEqual(
+    new Set([actual.volumes[0]?.mountIdentity]),
+  );
   const free = [before, after].map(({ bavail, bsize }) => Number(bavail * bsize));
   // Other work can allocate blocks between the two native observations.
   const tolerance = 16 * 1024 * 1024;
@@ -223,6 +236,43 @@ it("reads known volumes again on one thread every reader shares, starting none",
   } finally {
     unsubscribe("worker_threads", started);
   }
+});
+
+const threadReads: [string, (reader: DiskVolumeReader, entry: DiskPath) => Promise<unknown>][] = [
+  ["a round's discovery probe", (reader, entry) => reader.read([entry])],
+  ["a fresh read's own thread", (reader, entry) => reader.readFresh(entry)],
+];
+
+// INF-16354: the reader's one-read thread and its discovery probe each called unref() before
+// adding their "message" listener, which in Node refs a worker again, so while a read went
+// unanswered its thread kept a plain Node process alive past the round's budget: on a slow mount,
+// until the whole read answered. A round's and a fresh read's own timers hold the process while
+// they wait, and their threads hold nothing. Node lists a worker's hold among the process's
+// active resources as one more "MessagePort"; it is read as the thread starts, while its read is
+// still unanswered.
+it.each(threadReads)("keeps no process alive on %s while it reads", async (_, read) => {
+  const entry = {
+    path: scratchDir("infinitary-disk-no-hold-"),
+    location: { kind: "app-data" as const },
+  };
+  const ports = () =>
+    process.getActiveResourcesInfo().filter((type) => type === "MessagePort").length;
+  const workers: Worker[] = [];
+  const started = (message: unknown) => workers.push((message as { worker: Worker }).worker);
+  const before = ports();
+  let reading: Promise<unknown>;
+  subscribe("worker_threads", started);
+  try {
+    reading = read(new DiskVolumeReader(), entry);
+  } finally {
+    unsubscribe("worker_threads", started);
+  }
+  const held = ports() - before;
+  const [worker] = workers;
+  if (!worker || workers.length !== 1) throw new Error("The reader did not start one thread");
+  const exited = once(worker, "exit");
+  expect(held, "ports its thread holds open").toBe(0);
+  await Promise.all([reading, exited]);
 });
 
 it("delivers a steady-low warning after the only work root disappears", async () => {

@@ -13,6 +13,7 @@ import {
 import { TASK_KEY_IN_TEXT } from "../taskKeys";
 import { FRAME_BRIDGE_VERSION, FRAME_LOG_NAME_MAX } from "./bridge";
 import { FRAME_ANNOTATION_SCRIPT } from "./frameAnnotationScript";
+import { FRAME_COPY_SCRIPT } from "./frameCopyScript";
 import { FRAME_EXPAND_SCRIPT } from "./frameExpandScript";
 import { FRAME_FIND_SCRIPT } from "./frameFindScript";
 import { FRAME_FORM_SCRIPT } from "./frameFormScript";
@@ -21,6 +22,7 @@ import { FRAME_KEYBOARD_SCRIPT } from "./frameKeyboardScript";
 import { FRAME_LINK_SCRIPT } from "./frameLinkScript";
 import { FRAME_PICTURE_SCRIPT } from "./framePictureScript";
 import { FRAME_PRESS_SCRIPT } from "./framePressScript";
+import { FRAME_PRIVATE_SCRIPT } from "./framePrivateScript";
 import { FRAME_SOUND_SCRIPT } from "./frameSoundScript";
 import { FRAME_VISUAL_SCRIPT } from "./frameVisualScript";
 import { CLASSIC_WEBRTC_GUARD } from "./frameWebRtc";
@@ -156,6 +158,12 @@ import { READ_VALUE_DECODER } from "./readTransfer";
  * own click for a press it already clicked. A phone's host says `press-moved` when its own scroller
  * or swipe took the press, which then does nothing of its own.
  *
+ * A block of exact text to take out of the app, marked `data-inf-copy`,
+ * gets the bridge's own Copy in its corner: `FRAME_COPY_SCRIPT`
+ * (./frameCopyScript.ts) copies the block's shown text, as plain text, on a
+ * person's press alone, and asks the host with the one-way `copy` only where
+ * the browser refused.
+ *
  * A card body's KEYBOARD is the bridge's to complete once the host says
  * which of its keys it hears (`keys`): `FRAME_KEYBOARD_SCRIPT`
  * (./frameKeyboardScript.ts) gives focus back and posts the one-way `escape`.
@@ -214,6 +222,7 @@ export const FRAME_BRIDGE_SCRIPT = `${CLASSIC_WEBRTC_GUARD}(function () {
   ${FRAME_ANNOTATION_SCRIPT}
   ${FRAME_FIND_SCRIPT}
   ${FRAME_VISUAL_SCRIPT}
+  ${FRAME_PRIVATE_SCRIPT}
   var nextId = 1;
   var pending = {};
   var subscriptions = {};
@@ -651,9 +660,12 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
       visualEnd(false, true);
       if (typeof data.html === "string") refreshMarkup(data.html);
     } else if (data.type === "theme") {
+      // The message also carries the window's privacy, which moves on every Esc; the look and inf.onTheme change only
+      // when the theme or the color sheet does (docs/card-authoring.md).
+      var changed = data.theme !== theme;
       theme = data.theme;
-      document.documentElement.setAttribute("data-theme", theme);
-      if (document.body) document.body.setAttribute("data-theme", theme);
+      if (document.documentElement.getAttribute("data-theme") !== theme) document.documentElement.setAttribute("data-theme", theme);
+      if (document.body && document.body.getAttribute("data-theme") !== theme) document.body.setAttribute("data-theme", theme);
       // The window's color theme (docs/themes.md): one sheet, last in the head, over the birth rule.
       if (typeof data.colors === "string") {
         var sheet = document.getElementById("inf-color-theme");
@@ -661,10 +673,15 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
           sheet = document.createElement("style");
           sheet.id = "inf-color-theme";
         }
-        if (sheet.textContent !== data.colors) sheet.textContent = data.colors;
+        if (sheet.textContent !== data.colors) {
+          sheet.textContent = data.colors;
+          changed = true;
+        }
         if (document.head && sheet.parentNode !== document.head) document.head.appendChild(sheet);
       }
-      themeListeners.slice().forEach(function (listener) { listener(theme); });
+      if (changed) themeListeners.slice().forEach(function (listener) { listener(theme); });
+      // The window's choice on personal details rides with its look (FRAME_PRIVATE_SCRIPT).
+      privateSet(data.private);
     }
   });
   var fm = {
@@ -748,7 +765,7 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
   ).join(" ")}
 ${FRAME_PICTURE_SCRIPT}
 ${FRAME_PRESS_SCRIPT}
-  var pressed = { ends: [], x: 0, y: 0, mouse: false, drag: null };
+${FRAME_COPY_SCRIPT}  var pressed = { ends: [], x: 0, y: 0, mouse: false, drag: null };
   function selectionEnds(selection) {
     return [selection.anchorNode, selection.anchorOffset, selection.focusNode, selection.focusOffset];
   }
@@ -1008,4 +1025,4 @@ ${FRAME_KEYBOARD_SCRIPT}
  * to the script moves it: re-pin it in the same change, or
  * frameBridgeHash.test.ts fails and every frame's CSP blocks the script.
  */
-export const FRAME_BRIDGE_SHA256 = "sha256-3izK+1mS6RwoJILah23pSzmPb+GGygtACMANSfAz3BE=";
+export const FRAME_BRIDGE_SHA256 = "sha256-bcGplRWDHuGc0ZzY2d7gYrKX8Ae2R8hO0ozQG0HsHtA=";

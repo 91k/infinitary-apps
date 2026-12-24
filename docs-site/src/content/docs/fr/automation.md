@@ -5,9 +5,9 @@ source:
   "#where-automations-live":
     "4d752cdec814c83c"
   "#make-an-automation":
-    "84dbb4621596ed55"
+    "668d20d1c7ca55d1"
   "#when-it-runs":
-    "b5d239e3eb4521b1"
+    "ea93e138e9c5a831"
   "#turn-it-on":
     "daad71929ed133a3"
   "#pause-change-or-delete":
@@ -23,7 +23,7 @@ source:
   "#notes":
     "5f18c1eb44373f41"
   "#kept-running":
-    "09b619aef95c8a72"
+    "573c0cd70aaa461d"
   "#the-automation-panel":
     "1b9072414d50d0fb"
 title: Automatisation
@@ -60,7 +60,7 @@ Choisissez une automatisation pour la lire ou la modifier.
 5. Sous **Dites à votre second**, écrivez la consigne.
 6. Choisissez **Enregistrer le brouillon** pour la garder pour plus tard, ou **Activer…** pour la vérifier et la mettre en marche.
 
-**Aperçu** affiche les trois prochaines exécutions, et la consigne telle que votre second la recevra.
+**Aperçu** affiche les trois prochaines exécutions, et la consigne telle que votre second la recevra. Pour une automatisation sur **Sa réponse change**, **Lire une fois** sous **Aperçu** fait sa lecture une seule fois et montre les 10 premières lignes de la réponse et leur nombre total ; rien n’est enregistré.
 Rien n’est envoyé.
 
 ## Quand elle s’exécute {#when-it-runs}
@@ -73,6 +73,8 @@ Rien n’est envoyé.
 - **Quand quelque chose se produit** s’exécute chaque fois que quelque chose de nouveau se produit, comme **Une tâche se termine**, **Le travail atteint un tag**, ou un événement venant de quelque chose que vous avez connecté dans les Réglages.
 
 **Le travail atteint un tag** se produit dès qu’un des tags de votre projet contient tout le travail fusionné des tâches que vous nommez, et il indique quel tag. Vous pouvez donner un motif de nom de tag, comme `^v[0-9]`, pour que seuls comptent les tags dont le nom correspond. Infinitary regarde toutes les 5 minutes, et un tag créé pendant que l’app était fermée compte au passage suivant.
+
+**Sa réponse change** surveille une lecture de quelque chose que vous avez connecté, comme un chemin GitHub, un outil d’un serveur MCP ou une lecture Google, et ne s’exécute que lorsque sa réponse diffère du dernier coup d’œil. Chaque exécution liste les lignes ajoutées et combien ont disparu. **Prévenir quand** choisit tout changement ou seulement les nouvelles lignes, et **Après une exécution** attend 15 minutes avant le coup d’œil suivant ou prévient à chaque changement. Infinitary regarde chaque minute sur GitHub et GitLab et toutes les 5 minutes sur Bitbucket et Google, et attend aussi longtemps que le service le demande. Une lecture qui vous demande d’abord n’est faite qu’une fois l’automatisation activée.
 
 Une automatisation quotidienne ou hebdomadaire garde le **Fuseau horaire** que vous choisissez, pour s’exécuter à la même heure où que se trouve votre ordinateur.
 
@@ -163,7 +165,7 @@ Ce sont des conseils, jamais des instructions.
 
 ## Toujours en marche {#kept-running}
 
-Sous la liste, **Toujours en marche** affiche les programmes qu’un équipier a mis en place à votre demande et qui continuent de tourner après la fermeture de leur tâche.
+Sous la liste, **Toujours en marche** affiche les programmes qu’un équipier a mis en place à votre demande et qui continuent de tourner après la fermeture de leur tâche ou son passage sur un autre ordinateur.
 **Vérifier** regarde si un programme tourne encore, et **Retirer** le supprime.
 
 ## Le panneau Automatisation {#the-automation-panel}

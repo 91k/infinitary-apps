@@ -13,6 +13,7 @@ import {
 } from "../../api";
 import { ForgeAllowanceSpent, ForgeError, type ForgeFailure, ForgeWriteError } from "../../forge";
 import { RELEASE_UPLOAD_TIMEOUT_MS } from "../../releaseFile";
+import { retryAfterSecondsOf } from "../github/failures";
 import { bitbucketDownloadName } from "./api";
 
 /**
@@ -98,7 +99,7 @@ export class BitbucketClient {
     const token = await this.options.token();
     if (!token) throw new ForgeError("sign-in", notSignedInText(this.place, this.host), true);
     let response: Response;
-    beforeSend?.();
+    checkBeforeSend(beforeSend);
     try {
       response = await fetchWithin(
         this.fetcher,
@@ -149,9 +150,10 @@ export class BitbucketClient {
     path: string,
     body: unknown,
     what: string,
+    beforeSend?: () => void,
   ): Promise<{ status: number; body: unknown; location: string | null }> {
     try {
-      return await this.request(method, path, body);
+      return await this.request(method, path, body, beforeSend);
     } catch (caught) {
       if (!(caught instanceof ForgeError)) throw caught;
       if (
@@ -332,15 +334,22 @@ export class BitbucketClient {
       );
     }
     const remaining = response.headers.get("x-ratelimit-remaining");
-    const retryAfter = Number(response.headers.get("retry-after"));
+    const limit = Number(response.headers.get("x-ratelimit-limit"));
     const answerOf = (text: string): ForgeApiResponse => ({
       status: response.status,
       requestId: response.headers.get("x-request-id"),
       rateLimit:
         remaining === null || !Number.isFinite(Number(remaining))
           ? null
-          : { remaining: Number(remaining), resetAt: null },
-      retryAfterSeconds: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null,
+          : {
+              remaining: Number(remaining),
+              resetAt: null,
+              ...(Number.isFinite(limit) && limit > 0 ? { limit } : {}),
+            },
+      retryAfterSeconds: retryAfterSecondsOf(response.headers.get("retry-after"), Date.now()),
+      ...(response.headers.get("x-ratelimit-nearlimit")?.trim().toLowerCase() === "true"
+        ? { nearLimit: true }
+        : {}),
       link: response.ok ? nextLinkOf(text) : null,
       body: text,
     });
@@ -472,6 +481,15 @@ function failureOf(status: number): ForgeFailure {
   if (status === 404) return "not-found";
   if (status === 429 || status >= 500) return "transient";
   return "refused";
+}
+
+/** A guard refusal is not a response from Bitbucket, even when both use ForgeError. */
+export function checkBeforeSend(check?: () => void): void {
+  try {
+    check?.();
+  } catch (caught) {
+    throw caught instanceof ForgeError ? sentNothing(caught) : caught;
+  }
 }
 
 /** A failure before a write left: nothing was sent, which a caller may retry. */

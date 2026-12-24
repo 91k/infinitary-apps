@@ -1,5 +1,10 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import {
+  FRAME_COPIED_WORD_ATTRIBUTE,
+  FRAME_COPY_WORD_ATTRIBUTE,
+  FRAME_PRIVATE_ATTRIBUTE,
+} from "@shared/plugins/bridge";
 import { FRAME_CSP, frameCsp } from "@shared/plugins/containment";
 import type { DocumentMountRequest } from "@shared/plugins/frameDocument";
 import { FRAME_BRIDGE_SCRIPT, FRAME_BRIDGE_SHA256 } from "@shared/plugins/frameScript";
@@ -26,6 +31,23 @@ const cardRequest = (script: string): DocumentMountRequest => ({
   kind: "card",
 });
 
+describe("scriptHash", () => {
+  it("hashes raw UTF-8 script bytes to a base64 SHA-256 CSP source without normalizing line endings", () => {
+    // Precomputed SHA-256 digests so FrameMountRegistry tests can read
+    // scriptHash as an owned source.
+    expect(scriptHash("")).toBe("sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=");
+    expect(scriptHash("window.__first = 1;\nwindow.__second = 2;\nwindow.__third = 3;")).toBe(
+      "sha256-Nby6f2klhnzTs4PFgksbngTaBL6A0WviU9J9Gx3GnBE=",
+    );
+    expect(scriptHash("window.__first = 1;\r\nwindow.__second = 2;\rwindow.__third = 3;")).toBe(
+      "sha256-+eF/zzSj/WMAW77SPPXTIU3Zrk31DaMnUvWZU/ap3m4=",
+    );
+    expect(scriptHash("const label = 'café';")).toBe(
+      "sha256-vsx1Gmud1fGmYN7aXzeyiFG6W3hNpTU0yCuBS62rcH0=",
+    );
+  });
+});
+
 describe("FrameMountRegistry", () => {
   it("serves a mounted template at a random url with its own hash-pinned CSP", () => {
     const ids = ["first", "second"];
@@ -47,7 +69,10 @@ describe("FrameMountRegistry", () => {
     const bridgeAt = body.indexOf(`<script>${FRAME_BRIDGE_SCRIPT}</script>`);
     expect(bridgeAt).toBeGreaterThan(-1);
     expect(body.indexOf("<main data-probe>")).toBeGreaterThan(bridgeAt);
-    expect(served?.body).toContain('<html lang="en" dir="ltr" data-theme="dark">');
+    // A page is born hiding personal details, as hiding is on from the start (docs/private-details.md).
+    expect(served?.body).toContain(
+      `<html lang="en" dir="ltr" ${FRAME_COPY_WORD_ATTRIBUTE}="Copy" ${FRAME_COPIED_WORD_ATTRIBUTE}="Copied" data-theme="dark" ${FRAME_PRIVATE_ATTRIBUTE}>`,
+    );
     expect(served?.body).toContain("<title>Probe</title>");
     // The document's own meta carries the same policy as the header will.
     expect(served?.body).toContain(`content="${served?.csp.replaceAll('"', "&quot;")}"`);
@@ -151,7 +176,7 @@ describe("FrameMountRegistry", () => {
     expect(mounts.cardDocument("c1")?.body).toContain(`<script>${guarded}</script>`);
     // Its page is born held: its own script waits until the card is shown (FI3-871).
     expect(mounts.cardDocument("c1")?.body).toContain(
-      '<html lang="en" dir="ltr" data-theme="dark" data-inf-held>',
+      `<html lang="en" dir="ltr" ${FRAME_COPY_WORD_ATTRIBUTE}="Copy" ${FRAME_COPIED_WORD_ATTRIBUTE}="Copied" data-theme="dark" data-inf-held ${FRAME_PRIVATE_ATTRIBUTE}>`,
     );
     // The bridge is the only script the host adds.
     expect(mounts.cardDocument("c1")?.body.match(/<script>/g)).toHaveLength(2);
@@ -191,15 +216,17 @@ describe("FrameMountRegistry", () => {
 });
 
 describe("the frame scheme handler", () => {
-  const fonts = { "ui-latin.woff2": "/fonts/ui-latin.woff2" };
-  const pictures = () => ({ root: "/user/crewmates" });
+  const fontFile = join("/fonts", "ui-latin.woff2");
+  const fonts = { "ui-latin.woff2": fontFile };
+  const picturesRoot = join("/user", "crewmates");
+  const pictures = () => ({ root: picturesRoot });
   const picture = "t1-0123456789abcdef0123456789abcdef";
   const files: Record<string, Uint8Array> = {
-    "/fonts/ui-latin.woff2": new Uint8Array([1, 2, 3]),
-    [`/user/crewmates/t1/cards/${picture}.png`]: new Uint8Array([4, 5]),
-    [`/user/crewmates/t1/cards/${picture}.jpg`]: new Uint8Array([6]),
-    [`/user/crewmates/t1/cards/${picture}.webp`]: new Uint8Array([7]),
-    "/user/crewmates/t1/sessions/session.jsonl": new Uint8Array([8]),
+    [fontFile]: new Uint8Array([1, 2, 3]),
+    [join(picturesRoot, "t1", "cards", `${picture}.png`)]: new Uint8Array([4, 5]),
+    [join(picturesRoot, "t1", "cards", `${picture}.jpg`)]: new Uint8Array([6]),
+    [join(picturesRoot, "t1", "cards", `${picture}.webp`)]: new Uint8Array([7]),
+    [join(picturesRoot, "t1", "sessions", "session.jsonl")]: new Uint8Array([8]),
   };
   const read = async (path: string) => {
     const bytes = files[path];

@@ -87,7 +87,8 @@ async function dataCenterWhoAmI(
     const named = users.user ? safeDecode(users.user) : await client.signedInUser();
     // i18n-exempt: a reason for the sign-in log, never shown to a person
     if (!named) return { state: "unavailable", reason: "unreadable answer", status: 200 };
-    return { state: "ok", login: named, status: 200, gitUser: named };
+    // A Data Center user name is the account's one lasting name, so it is its number too.
+    return { state: "ok", login: named, status: 200, gitUser: named, user: named };
   } catch (caught) {
     return refusedReading(caught);
   }
@@ -140,12 +141,18 @@ async function cloudWhoAmI(
       username?: unknown;
       nickname?: unknown;
       display_name?: unknown;
+      uuid?: unknown;
     } | null>("/user");
     const login = [user?.username, user?.nickname, user?.display_name].find(
       (entry): entry is string => typeof entry === "string" && entry.length > 0,
     );
     return login
-      ? { state: "ok", login, status: 200 }
+      ? {
+          state: "ok",
+          login,
+          status: 200,
+          ...(typeof user?.uuid === "string" && user.uuid ? { user: user.uuid } : {}),
+        }
       : { state: "unavailable", reason: "unreadable answer", status: 200 };
   } catch (caught) {
     if (caught instanceof ForgeError) {

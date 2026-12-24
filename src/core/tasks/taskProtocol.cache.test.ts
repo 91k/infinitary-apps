@@ -1,11 +1,12 @@
-import { BOARD_RECENT_MS } from "@shared/tasks";
+import { BOARD_RECENT_MS, type TaskDetail } from "@shared/tasks";
 import type { WorkPosture } from "@shared/workPosture";
 import { describe, expect, it, vi } from "vitest";
 import { rowsRead } from "../../../tests/helpers/database";
+import { statementsDuring } from "../../../tests/helpers/statementRuns";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { taskProtocolFixture } from "../../../tests/helpers/taskProtocol";
 import { seedTask } from "./seedTask";
-import { TaskService } from "./taskService";
+import * as holdOwner from "./taskHolds";
 
 /**
  * The task protocol (task-system P3, design section 9): the rows it keeps
@@ -13,6 +14,66 @@ import { TaskService } from "./taskService";
  */
 
 describe("the task protocol (task-system P3)", () => {
+  it("shares incoming links in posture order and dates waits without loading old blockers", () => {
+    const incoming = new Map<string, string[]>();
+    const f = taskProtocolFixture({
+      workPosture: (record) => {
+        incoming.set(
+          record.id,
+          f.tasks.graph.linksTo(record.id).map((link) => link.fromId),
+        );
+        return { state: "idle", reason: "inactive" };
+      },
+    });
+    try {
+      for (const id of ["z", "a", "waiting", "free", "dated"])
+        f.tasks.create({ id, title: id, prompt: "p", repoId: "r1", startPolicy: "on-request" });
+      for (const id of ["z", "a"]) f.tasks.graph.link(id, "waiting", "blocks", "firstmate");
+      f.tasks.graph.link("z", "dated", "blocks", "firstmate");
+      f.tick(100);
+      f.tasks.close("z", { status: "done", reason: "settled", actor: "host" });
+      f.tick(100);
+      f.tasks.close("a", { status: "dropped", reason: "cancelled", actor: "host" });
+      f.tick(BOARD_RECENT_MS + 1);
+      incoming.clear();
+      const getMany = vi.spyOn(f.tasks, "getMany");
+      const { result: board, runs } = statementsDuring(f.db, () => f.protocol.board());
+      const row = board.tasks.find((task) => task.id === "waiting");
+      const incomingOrder = incoming.get("waiting");
+      expect(incomingOrder).toEqual(["z", "a"]);
+      expect(incoming.get("free")).toEqual([]);
+      expect(getMany.mock.calls.flatMap(([ids]) => ids).sort()).toEqual([
+        "dated",
+        "free",
+        "waiting",
+      ]);
+      const links = runs.filter((run) => run.source.includes("FROM task_links"));
+      expect(links.map((run) => run.rows.length)).toEqual([3]);
+      const dated = board.tasks.find((task) => task.id === "dated");
+      expect(dated?.queueWait?.since).toBe(f.tasks.get("z")?.closedAt);
+      expect(row?.flags.blocked).toBe(true);
+      expect(row?.queueWait).toEqual(f.protocol.detail("waiting").queueWait);
+      f.tasks.graph.unlink("a", "waiting", "blocks", "firstmate");
+      const updated = f.protocol.board();
+      const ready = updated.tasks.find((task) => task.id === "waiting");
+      expect(ready?.flags.blocked).toBe(false);
+      expect(ready?.queueWait?.since).toBe(f.clock());
+      expect(updated).toEqual(f.fresh());
+      console.info({
+        incomingOrder,
+        dated: dated?.queueWait,
+        linkReads: links.length,
+        wait: row?.queueWait,
+        afterUnlink: ready?.queueWait,
+      });
+      f.tasks.setPinned("z", true, { actor: "captain" });
+      expect(f.protocol.board()).toEqual(f.fresh());
+    } finally {
+      f.protocol.dispose();
+      f.db.close();
+    }
+  });
+
   // INF-2255: projects() rebuilt full task views for counts even after a
   // warm board had already derived exactly those counts.
   it("serves project counts through the current board without rebuilding unchanged views", () => {
@@ -42,7 +103,7 @@ describe("the task protocol (task-system P3)", () => {
   // INF-2186: unchanged board reads must not repeat blockerCleared work.
   it("does not recheck blocker statuses on unchanged board reads, but sees a blocker finish", () => {
     const f = taskProtocolFixture();
-    const cleared = vi.spyOn(TaskService, "blockerCleared");
+    const cleared = vi.spyOn(holdOwner, "blockerCleared");
     try {
       const blocker = f.tasks.create({
         id: "build",
@@ -325,6 +386,73 @@ describe("the task protocol (task-system P3)", () => {
     expect(long.found).toEqual(short.found);
     expect(long.rows.search).toBeGreaterThan(0);
     expect(long.rows).toEqual(short.rows);
+  });
+
+  // A long-running task's record held the main thread 50 to 100 ms on each
+  // read, and its window reads it again on every push while it is open. Its
+  // brief was read back on each read, and each report the brief keeps by
+  // reference read the whole history of the task that wrote it.
+  it("reads a brief's reports back without reading the rest of their task's history", () => {
+    const spec = `The agreed spec. ${"A clause kept word for word. ".repeat(40)}`;
+    const lead = "Goal: build it\n\nIts report - the final answer it recorded:\n";
+    const read = (history: number) => {
+      const f = taskProtocolFixture({ timeline: true });
+      try {
+        f.tasks.create({ id: "plan", title: "Plan the meter", prompt: "p", repoId: "r1" });
+        f.tasks.turns.recordReport("plan", { text: spec });
+        for (let i = 0; i < history; i++) f.tasks.noteProgress("plan", `checkpoint ${i}`);
+        const report = f.tasks.timeline("plan").find((event) => event.kind === "report");
+        f.tasks.create({ id: "build", title: "Build the meter", prompt: "p", repoId: "r1" });
+        f.tasks.recordBrief("build", [
+          lead,
+          { taskId: "plan", eventId: report?.id ?? 0, text: spec },
+        ]);
+        let detail: TaskDetail | undefined;
+        const rows = rowsRead(f.db, () => {
+          detail = f.protocol.detail("build");
+        });
+        const briefed = detail?.events.find((event) => event.kind === "briefed");
+        const reading = detail?.timeline?.find(
+          (each) =>
+            each.entry.content.ref.source === "task-event" &&
+            each.entry.content.ref.eventId === briefed?.id,
+        );
+        return { rows, brief: briefed?.text, timeline: reading?.text };
+      } finally {
+        f.protocol.dispose();
+        f.db.close();
+      }
+    };
+    const short = read(0);
+    const long = read(200);
+    expect(long.brief).toBe(`${lead}${spec}`);
+    expect(long.timeline).toBe(`${lead}${spec}`);
+    expect(long.rows).toBe(short.rows);
+  });
+
+  // The same record read its own events twice on each read: once for its
+  // Activity and once more for its timeline.
+  it("reads a record's own events once on each read, timeline included", () => {
+    const added = 200;
+    const read = (history: number) => {
+      const f = taskProtocolFixture({ timeline: true });
+      try {
+        f.tasks.create({ id: "build", title: "Build the meter", prompt: "p", repoId: "r1" });
+        for (let i = 0; i < history; i++) f.tasks.noteProgress("build", `checkpoint ${i}`);
+        let detail: TaskDetail | undefined;
+        const rows = rowsRead(f.db, () => {
+          detail = f.protocol.detail("build");
+        });
+        return { rows, timeline: detail?.timeline?.length ?? 0 };
+      } finally {
+        f.protocol.dispose();
+        f.db.close();
+      }
+    };
+    const short = read(0);
+    const long = read(added);
+    expect(long.timeline - short.timeline).toBe(added);
+    expect(long.rows - short.rows).toBe(added);
   });
 
   // INF-2070: the board names what replaced each dropped row it shows, and

@@ -182,8 +182,10 @@ describe("CardDrafts", () => {
       storedCard: (id: string) => h.cardStore.get(id),
       pastCard: (id: string) => h.supervisor.cards.past(id),
       owed: (id: string) => h.supervisor.cards.owed(id),
-      stackHold: (id: string) => h.supervisor.cards.stackHold(id),
+      place: (id: string) => h.supervisor.cards.place(id),
       thread: (id: string) => h.supervisor.cards.thread(id),
+      searchCards: (...args: Parameters<typeof h.supervisor.cards.search>) =>
+        h.supervisor.cards.search(...args),
       served: h.supervisor.cards.threads,
     };
     // Each read with what it shows of this card - the card itself, or for

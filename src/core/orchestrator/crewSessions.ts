@@ -6,6 +6,7 @@ import { NO_POLICY } from "@shared/managedPolicy";
 import { offeringKey, parseOfferingKey } from "@shared/modelSlots";
 import type { InterruptEventData } from "@shared/provenance";
 import { catalogEntry, isComingSoonProvider, isProviderOff } from "@shared/providers";
+import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import { isFolderRepair } from "@shared/routingPolicy";
 import { planOf, type TaskPlan } from "@shared/taskPlan";
 import { renderKeptAppToolMentions } from "../axi/appToolWords";
@@ -205,6 +206,11 @@ export class CrewSessions {
       ...this.core.placement.computersFor(crewmate.machineId),
       // Its app reads here are answerable by the quiet check; there, that computer keeps its own.
       ...(crewmate.machineId === LOCAL_MACHINE_ID ? { openReads: task.openReads } : {}),
+      // A bare command run through its command tool shows what the channel's would; a computer
+      // that runs work builds its own, since a function does not cross to it.
+      ...(crewmate.appCommandTool
+        ? { appHome: (command: string) => this.core.toolHooks.appCommandHome(task.id, command) }
+        : {}),
       ...(crewmate.machineId === LOCAL_MACHINE_ID ||
       this.core.options.machines?.listsChange?.(crewmate.machineId, CODEX_WEB_SEARCH)
         ? {}
@@ -756,6 +762,15 @@ export class CrewSessions {
             changed: "computer",
             to: this.core.moves.computerName(this.core.moves.computerOf(record)),
             ...(moved?.joined ? { joined: true as const } : {}),
+            ...(moved && !moved.away && !moved.joined
+              ? {
+                  // The crewmate now runs elsewhere, so the first mate's computer is never "this computer" to it.
+                  left:
+                    moved.from === RUNS_ON_THIS_MAC
+                      ? { on: HOME.the, home: true as const }
+                      : { on: this.core.moves.computerName(moved.from) },
+                }
+              : {}),
             ...(moved?.away
               ? {
                   leftBehind: {
@@ -936,7 +951,11 @@ export class CrewSessions {
       ? this.core.options.personal
       : undefined;
     const asked: Pick<CrewmateSpec, "model" | "thinkingLevel" | "quick"> = move
-      ? { model: move.model, thinkingLevel: move.thinkingLevel }
+      ? {
+          model: move.model,
+          thinkingLevel: move.thinkingLevel,
+          ...(move.quick ? { quick: true } : {}),
+        }
       : rerouted
         ? {
             model: rerouted.model,
@@ -1097,6 +1116,9 @@ export class CrewSessions {
     this.endIfLetGo(task);
     this.acceptOpened(session);
     this.core.moves.openedThere(record.id);
+    // Every open reads the task's own effort: one that opened at an effort
+    // change still waiting spends it, so the turn's end reopens nothing more.
+    this.core.moves.efforts.opened(record.id, task);
     // A sibling account the resume moved to is written, and said, only
     // once the conversation on it was accepted. A move to another computer
     // binds an account there by its own choice, never because the one it

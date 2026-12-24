@@ -56,10 +56,11 @@ import type { PreferenceSource } from "./windowSize";
  * window; the window applies it to its own program. So the window joins
  * the first mate over its local door with no core of its own, follows its
  * look and keys, applies its Dock choice, answers what only a program in
- * the person's session can (Start at login, a file picker), posts its
- * cards' notifications, and installs an update for it where only a
- * window can. Once the command no longer runs the window says so over
- * itself and never starts a first mate by itself.
+ * the person's session can (such as a file picker), posts its cards'
+ * notifications, and installs an update for it where only a window can.
+ * The command manages its own start entry; only one without an eligible
+ * starter needs the window's native login item. Once the command no longer
+ * runs the window says so over itself and never starts a first mate by itself.
  */
 
 /** Join by its address asked of the command's first mate (`join-by-address-beside.md`). */
@@ -113,6 +114,10 @@ export type BesideOptions = {
   presence: HostPresence;
   /** This program's own file picker, over its window. */
   chooseFiles: (options: { multiple: boolean }) => Promise<string[]>;
+  /** This program's own pickers for a Secrets backup's or restore's two files, over its window (`chooseSecretRecoveryPaths`). */
+  chooseRecoveryPaths?: (
+    step: "save" | "restore",
+  ) => Promise<{ archive: string; key: string } | "cancelled" | "no-window">;
   /** A picture of one panel as this program's window draws it (`HostPanelCapture`). */
   capturePanel?: HostPanelCapture["capturePanel"];
   /**
@@ -819,13 +824,20 @@ export class BesideWindow {
           get: () => presence.getStartAtLogin(),
           set: (enabled: boolean) => presence.setStartAtLogin(enabled),
         };
-        if (ask.set !== undefined) login.set(ask.set);
+        if (ask.set !== undefined) await login.set(ask.set);
         answer = { kind: "start-at-login", enabled: login.get() };
       } else if (ask.kind === "update")
         answer = { kind: "update", status: await this.ownUpdate(ask) };
       else if (ask.kind === "capture-panel")
         answer = { kind: "capture-panel", picture: await this.panelPicture(ask) };
-      else answer = { kind: "choose-files", paths: await chooseFiles({ multiple: ask.multiple }) };
+      else if (ask.kind === "secrets-recovery") {
+        const choose = this.options.beside.chooseRecoveryPaths;
+        answer = {
+          kind: "secrets-recovery",
+          paths: choose ? await choose(ask.step) : "no-window",
+        };
+      } else
+        answer = { kind: "choose-files", paths: await chooseFiles({ multiple: ask.multiple }) };
     } catch (error) {
       answer = { kind: "failed", message: (error as Error).message };
     }

@@ -83,12 +83,15 @@ export type SecretsJourneyGlobal = typeof globalThis & { secretsJourney: Secrets
  */
 export async function launchSecrets({
   leftCustody,
+  lockedCustody,
   standbyLock,
   approver,
   keyringPassword,
   ...options
 }: Omit<LaunchOptions, "entry" | "packaged"> & {
   leftCustody?: ReadonlyMap<CustodySlot, Buffer>;
+  /** The stand-in custody's store is locked as the app starts, as after a restart with automatic login. */
+  lockedCustody?: boolean;
   /**
    * This computer's own lock for the secrets kept with a copy, every item as
    * its custody holds it (docs/devices.md, "Secrets on a computer that keeps
@@ -112,6 +115,7 @@ export async function launchSecrets({
 } = {}) {
   const entry = await secretsEntry({
     leftCustody,
+    ...(lockedCustody ? { lockedCustody } : {}),
     ...(standbyLock ? { standbyLock } : {}),
     ...(approver ? { approver } : {}),
     ...(keyringPassword ? { keyringPassword } : {}),
@@ -131,6 +135,7 @@ export async function secretsEntry(
   options: {
     run?: boolean;
     leftCustody?: ReadonlyMap<CustodySlot, Buffer>;
+    lockedCustody?: boolean;
     standbyLock?: ReadonlyMap<CustodySlot, Buffer>;
     approver?: Buffer;
     keyringPassword?: string;
@@ -162,6 +167,7 @@ export async function secretsEntry(
         import { disposableCustody, standInKeyring } from './tests/helpers/disposableCustody';
         import { httpSecretBroker } from './src/core/secrets/httpBroker';
         import { readSecretRecoveryFiles, saveSecretRecoveryFiles } from './src/main/host/secretRecoveryFiles';
+        import { createSecretRecoveryDialogs } from './src/main/host/secretRecoveryDialogs';
         // Taken before the app answers any request, so every Playwright call
         // into this process reads this computer's own window, never the
         // paired window whose request it interrupted (docs/e2e-contracts.md,
@@ -177,6 +183,7 @@ export async function secretsEntry(
           recovery: { archive: ${JSON.stringify(join(dir, "fixture-archive"))}, key: ${JSON.stringify(join(dir, "fixture-key"))}, cancel: false }
         };
         for (const [slot, bytes] of ${JSON.stringify(left)}) fixture.custody.slots.set(slot, Buffer.from(bytes, 'base64'));
+        if (${options.lockedCustody === true}) fixture.custody.state = 'locked';
         const lock = ${JSON.stringify(lock)};
         const standbyLock = lock.length > 0 ? disposableCustody() : undefined;
         for (const [slot, bytes] of lock) standbyLock.slots.set(slot, Buffer.from(bytes, 'base64'));
@@ -191,7 +198,9 @@ export async function secretsEntry(
             custody: fixture.custody,
             recovery: {
               chooseSave: async () => fixture.recovery.cancel ? undefined : files => saveSecretRecoveryFiles(fixture.recovery, files),
-              chooseRestore: async () => fixture.recovery.cancel ? undefined : readSecretRecoveryFiles(fixture.recovery)
+              chooseRestore: async () => fixture.recovery.cancel ? undefined : readSecretRecoveryFiles(fixture.recovery),
+              // The real private file owner for paths the window beside a run chose (docs/secrets.md, "Recovery boundary").
+              atPaths: createSecretRecoveryDialogs().atPaths
             },
             authentication: {
               available: async () => fixture.canConfirm,

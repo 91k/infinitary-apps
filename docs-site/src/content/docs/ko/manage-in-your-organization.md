@@ -3,7 +3,7 @@ source:
   start:
     "996347c04e756ac3"
   "#what-you-can-turn-off":
-    "4bb3c12c24754c83"
+    "8ee3f598bb8cade7"
   "#allow-only-some-kinds-of-remote-connection":
     "b459c032b5882e9b"
   "#ask-the-person-before-another-device-drives-a-computer":
@@ -13,7 +13,7 @@ source:
   "#the-reviewers-rules":
     "e5a1fb566fedc593"
   "#run-your-organizations-hooks":
-    "b8d462f8e5666041"
+    "74aa58461781c436"
   "#allow-only-some-mcp-servers":
     "43eda37d3572713d"
   "#the-addresses-of-infinitarys-own-mcp-connections":
@@ -47,7 +47,7 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "df6635a9fe5bc014"
+    "bcfe0124791f5e50"
   "#what-the-keys-leave-out":
     "cd605f70e0780c4b"
   "#send-usage-errors-and-an-audit-log-to-your-collector":
@@ -71,7 +71,7 @@ source:
   "#carry-over-a-claude-code-or-codex-policy":
     "574e2da20251fd52"
   "#what-claude-code-and-antigravity-still-enforce":
-    "906c4068edf75cdb"
+    "f7acfe4a30d37eb2"
 title: 조직에서 Infinitary 관리하기
 description: 관리자용. 관리하는 컴퓨터에서 선원들의 브라우저, 원격 접근, 진단, 각 사람의 사용량 보고를 Mac 프로파일, Windows 그룹 정책 또는 정책 파일로 끄고, 선원들의 브라우저가 여는 사이트와 로그인하는 계정을 제한하고, 다른 기기가 컴퓨터를 조작하기 전에 허용을 받도록 하고, 선원들이 스스로 하는 범위를 제한하고, 선원들의 각 동작 전에 자체 훅을 실행하고, 선원들이 닿는 MCP 서버, 읽는 스킬, 런북과 패널을 가져오는 곳을 제한하고, 사용량, 오류, 감사 로그를 자체 컬렉터로 보내요.
 ---
@@ -91,10 +91,12 @@ description: 관리자용. 관리하는 컴퓨터에서 선원들의 브라우�
 | `disableDiagnostics` | 진단. Infinitary는 관리되는 컴퓨터와 페어링된 휴대폰에서 진단을 보관하지도 보내지도 않고, 설치 ID와 전송을 기다리는 이벤트를 잊어요. |
 | `disableCardSharing` | 카드를 링크로 공유하기. 어떤 카드도 **공유**를 제공하지 않고, 열린 링크는 복사하거나 끝낼 수 있도록 설정에 계속 나와요. |
 | `disableUsageConnection` | 그 사람이 직접 설정하는 사용량 보고. 설정에서 보고 연결을 추가하거나 편집할 수 없고, 이미 저장된 연결은 아무것도 보내지 않지만, **제거**는 계속 제공돼요. Claude Code 관리형 설정에 있는 회사의 보고 설정은 이 연결이 아니며 계속 보고해요. |
+| `disableSecretsWithoutAsking` | 보관한 비밀 정보의 **항상 허용**. 설정 → **비밀 정보**에서 이 선택이 꺼진 상태로 보이고, 비밀 정보 카드에 **항상 허용**이 나오지 않으며, 항상 허용인 모든 비밀 정보가 사용할 때마다 다시 물어봐요. 설정은 저장된 채로 남고, 정책이 풀리면 다시 적용돼요. |
 
 각 컴퓨터는 자기 정책을 읽어요.
 작업이 그 사람의 다른 컴퓨터에서 실행되면 두 컴퓨터의 정책 중 더 엄격한 쪽을 따르므로, 일등항해사가 있는 컴퓨터의 정책은 거기서 다른 곳으로 보내는 작업에도 적용돼요.
 진단, 사용량 보고 연결, 공유한 카드는 일등항해사가 있는 컴퓨터에서만 보내므로, `disableDiagnostics`, `disableUsageConnection`, `disableCardSharing`은 그 컴퓨터에 적용돼요.
+비밀 정보도 그 컴퓨터에서 모든 사용을 결정하므로, `disableSecretsWithoutAsking`은 그 컴퓨터에 적용돼요.
 
 키를 모르는 버전의 Infinitary는 그 키를 설정에 표시하고, 그 키에 대해서는 아무것도 끄지 않아요.
 
@@ -207,6 +209,9 @@ Windows에서 이 정책을 **사용 안 함**으로 설정하거나 줄 없이 
 ```
 
 각 이벤트에는 훅 그룹이 들어 있고, 각 그룹의 `matcher`는 모든 모델에서 그 그룹이 다루는 동작을 지정해요. 예를 들어 셸 명령에는 `Bash`, 편집과 새 파일에는 `Edit|Write`를 써요.
+모든 선원은 보고와 카드 같은 Infinitary 자체 도구를 `infinitary-task-axi report` 같은 셸 명령으로 호출하므로, `Bash` 훅도 이 호출을 받아요.
+모르는 명령을 거부하는 가드는 이 명령을 통과시켜야 해요.
+그렇지 않으면 선원이 보고할 수 없어요.
 Infinitary는 동작 전인 `PreToolUse`와 동작 후인 `PostToolUse`에서 `command` 훅을 실행해요. 다른 이벤트나 유형의 훅은 설정에 실행되지 않는 훅으로 표시돼요.
 훅은 Claude Code에서와 같은 방식으로 답해요. 동작 전에는 종료 코드 2나 `deny`가 동작을 멈추고, `ask`는 그 사람이 허용할 때까지 동작을 보류해요. 동작 후에는 종료 코드 2나 `block`이 결과를 실패로 처리해요.
 시작할 수 없거나 초 단위의 `timeout`(생략하면 60)을 넘겨 실행되는 훅은 동작을 멈추거나, 동작 후라면 그 결과를 실패로 처리해요.
@@ -509,6 +514,8 @@ printf '{"policy":"%s","signature":"%s"}' "$(base64 < policy.json | tr -d '\n')"
 설정 → **일반**에는 관리하는 컴퓨터에서만 **조직에서 설정함**이 표시되고, 설정한 키마다 한 줄씩 그 키가 온 위치와 함께 나타나요.
 그곳의 어떤 것도 앱에서 바꿀 수 없어요.
 읽을 수 없는 위치, 그리고 이 버전이 모르는 키나 값은 각각 자기 줄을 따로 가져요.
+읽을 수 없는 위치의 줄에는 10초 안에 응답이 없었거나 키의 값 형식이 잘못됐다는 식의 이유와 언제부터인지도 나와요.
+한 번 읽은 프로필이나 레지스트리 키가 10초 안에 응답하지 않으면, 마지막으로 읽은 내용이 최대 60초까지 적용되고, 언제부터 응답이 없는지와 그 내용이 언제까지 적용되는지를 알려 주는 줄이 나와요. 그 뒤에는 읽을 수 없는 위치로 다뤄요.
 
 <img class="picture-dark" src="/pictures/organization-policy-dark.webp" alt="설정의 일반에서 Infinitary 재설정과 공유 사이에 조직에서 설정함이 있는 화면. 작업 브라우저와 다른 기기에서의 연결이 모두 꺼짐이고, 구성 프로파일에서 설정됐어요." width="984" height="492" />
 <img class="picture-light" src="/pictures/organization-policy-light.webp" alt="설정의 일반에서 Infinitary 재설정과 공유 사이에 조직에서 설정함이 있는 화면. 작업 브라우저와 다른 기기에서의 연결이 모두 꺼짐이고, 구성 프로파일에서 설정됐어요." width="984" height="492" />
@@ -774,6 +781,12 @@ Infinitary가 모델을 실행할 때 거치는 프로그램 중 두 개는 자�
   Claude Code가 사람에게 맡기려고 멈춰 둔 동작은 카드에서 그 사람이 허락한 뒤에만 실행돼요.
   Claude Code 정책이 자동 모드를 강제하면 Claude 자체의 검토자가 각 동작을 판단하고, 내 `autoReview` 규칙은 그 검토자에게 `autoMode` 설정으로 전달되며, Infinitary의 검토자에게는 따로 묻지 않으므로 검토가 두 번 겹치지 않아요.
   설정 → **일반**에는 권한 우회를 끄는 Claude Code 정책이 표시되고, Claude 선원이 어떤 모드로 일하는지 알려 줘요.
+  샌드박스가 어떤 명령도 밖으로 내보내지 않으면(`allowUnsandboxedCommands`가 `false`) 선원의 명령이 Infinitary에 닿지 않으므로, Claude 선원은 Infinitary 자체 명령을 Infinitary의 도구 `mcp__infinitary__app_command`로 실행하고, 다른 명령은 모두 샌드박스 안에 그대로 남아요.
+  Infinitary는 모든 선원에게 그렇듯 이 명령을 샌드박스 밖의 자체 프로세스에서 실행하므로, 샌드박스의 네트워크 규칙과 파일 규칙은 이 명령에 적용되지 않아요.
+  선원들의 브라우저는 [브라우저 자체의 제한](#limit-what-the-crews-browser-opens) 안에서 페이지를 열고, 연동은 각 서비스에 닿으며, Infinitary는 카드 본문처럼 명령이 지정한 파일을 읽어요.
+  그곳에서 Infinitary는 샌드박스 밖에서 프로그램을 시작하게 하는 명령을 모두 거부해요.
+  훅은 이 호출을 그 도구의 이름으로 보고, Claude의 검토자는 Infinitary 자체 도구를 Infinitary에 맡기므로 Infinitary가 다른 모델의 동작을 확인하듯 각 호출을 확인해요.
+  정책이 자체 권한 규칙만 받아들이면(`allowManagedPermissionRulesOnly`) 이 호출도 Claude의 검토자가 판단하고, Infinitary의 검토자에게는 묻지 않아요.
 - **Antigravity**는 그 사람의 Google 계정과 Google 약관 아래에서 자체 에이전트 루프를 실행해요.
   모든 동작 전에 Infinitary에 묻고, Infinitary는 다른 모든 모델과 같은 확인으로, **자동 검토**에서는 자체 검토자를 써서 각각에 답해요.
   Antigravity가 스스로 거부한 동작은 계속 거부된 채로 남아요.

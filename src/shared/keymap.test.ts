@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { inLanguage } from "./i18n/current";
+import { CATALOG_LANGUAGES } from "./i18n/messages.generated";
 import {
   bindingLabel,
   COMMAND_IDS,
@@ -28,8 +30,10 @@ import {
   prefixProblem,
   presetKeymap,
   readSavedKeymap,
+  reservedKeys,
   resolveBindings,
   type SavedKeymap,
+  SCOPE_WORDS,
   sharedPlace,
   unknownCommands,
   withAllCatalogKeys,
@@ -519,6 +523,48 @@ describe("changes Keyboard settings makes", () => {
   });
 });
 
+/**
+ * INF-15651: Keyboard settings' place lines and its warnings for a risky key
+ * follow the window's language. en-XA brackets each message it words, so
+ * words that skipped the catalog read without the brackets.
+ */
+describe("Keyboard settings' place words and key warnings in the window's language", () => {
+  const catalogWorded = /^\[.*~\]$/s;
+  const optionKey: KeyBinding = { key: "x", alt: true };
+  const words = (): Record<string, string | null> => ({
+    window: SCOPE_WORDS.window,
+    "message field": SCOPE_WORDS["message-field"],
+    "main message": SCOPE_WORDS["main-message"],
+    "answers a card": bindingWarning({ key: "a", when: "not-typing" }, "cards.choice-1"),
+    "stops typing a character": bindingWarning(optionKey, "commands.search", [], "mac", "≈"),
+    "stops typing": bindingWarning(optionKey, "commands.search", [], "mac", "x"),
+  });
+
+  it("words every place a command works and every key warning from the catalog", () => {
+    const pseudo = inLanguage("en-XA", words);
+    expect(Object.entries(pseudo).filter(([, said]) => !catalogWorded.test(said ?? ""))).toEqual(
+      [],
+    );
+    expect(pseudo["stops typing a character"]).toContain("⌥X");
+    expect(pseudo["stops typing a character"]).toContain("≈");
+    expect(pseudo["stops typing"]).toContain("⌥X");
+  });
+
+  it("says them in each catalog language, with the key and the character filled in", () => {
+    const english = words();
+    for (const language of CATALOG_LANGUAGES.filter((tag) => tag !== "en")) {
+      const said = inLanguage(language, words);
+      for (const [name, worded] of Object.entries(said)) {
+        expect(worded, `${language}: ${name}`).toBeTruthy();
+        expect(worded, `${language}: ${name}`).not.toBe(english[name]);
+      }
+      expect(said["stops typing a character"], language).toContain("⌥X");
+      expect(said["stops typing a character"], language).toContain("≈");
+      expect(said["stops typing"], language).toContain("⌥X");
+    }
+  });
+});
+
 describe("a panel's commands (docs/keyboard.md, \"A panel's commands\")", () => {
   const open = {
     id: panelCommandId("reading-list", "open"),
@@ -735,5 +781,134 @@ describe("tmux's prefix", () => {
     // ⌘U is a person's key for Go to the main message, so it cannot start the layer.
     const own = withKeys(tmux, "focus.main-message", [{ key: "u", meta: true }]);
     expect(keymapRefusal(withPrefix(own, { key: "u", meta: true }), own)).not.toBeNull();
+  });
+});
+
+/**
+ * INF-10586: every reason Keyboard settings gives for refusing a key comes
+ * from the catalog. en-XA brackets each message it words, so a reason that
+ * skipped the catalog reads without the brackets.
+ */
+describe("refusals in the window's language", () => {
+  const catalogWorded = /^\[.*~\]$/s;
+  const quits = { key: "q", meta: true };
+
+  it("words every reason a recorded or saved key is refused from the catalog", () => {
+    const refusals = inLanguage("en-XA", (): [string, string | null][] => {
+      const tmux = presetKeymap("tmux");
+      const [same] = clashesWith(DEFAULT_BINDINGS, "cards.next", { key: "k", meta: true });
+      const [prefix] = clashesWith(DEFAULT_BINDINGS, "settings.keyboard", {
+        key: "k",
+        meta: true,
+        second: { key: "s" },
+      });
+      const twoKeys = resolveBindings(
+        saved({ "settings.keyboard": [{ key: "u", meta: true, second: { key: "s" } }] }),
+      );
+      const [starts] = clashesWith(twoKeys, "commands.search", { key: "u", meta: true });
+      return [
+        ...(["mac", "ctrl"] as const).flatMap((system) =>
+          reservedKeys(system).map(({ chord }): [string, string | null] => [
+            `${system} ${bindingLabel(chord, system)}`,
+            bindingProblem(chord, "commands.search", [], system),
+          ]),
+        ),
+        ...["Enter", "Tab", "Escape", "Backspace", "Delete", "ArrowUp", "Home", "PageDown"].map(
+          (key): [string, string | null] => [
+            key,
+            bindingProblem({ key, meta: true }, "commands.search"),
+          ],
+        ),
+        ["space", bindingProblem({ key: " ", when: "not-typing" }, "commands.search")],
+        ["accent", bindingProblem({ key: "Dead", alt: true }, "commands.search")],
+        ["named key", bindingProblem({ key: "CapsLock", meta: true }, "commands.search")],
+        ["desktop", bindingProblem({ key: "j", meta: true }, "cards.next", [], "ctrl")],
+        [
+          "not typing outside the window",
+          bindingProblem({ key: "g", when: "not-typing" }, "message.delete-word-before"),
+        ],
+        ["anywhere", bindingProblem({ key: "g" }, "settings.keyboard")],
+        ["anywhere ctrl", bindingProblem({ key: "g" }, "settings.keyboard", [], "ctrl")],
+        [
+          "two keys outside the window",
+          bindingProblem(
+            { key: "k", ctrl: true, second: { key: "u" } },
+            "message.delete-word-before",
+          ),
+        ],
+        [
+          "two keys start",
+          bindingProblem({ key: "F6", second: { key: "s" } }, "settings.keyboard"),
+        ],
+        [
+          "two keys start ctrl",
+          bindingProblem({ key: "F6", second: { key: "s" } }, "settings.keyboard", [], "ctrl"),
+        ],
+        ["prefix holds", prefixProblem({ key: "a" })],
+        ["prefix holds ctrl", prefixProblem({ key: "a" }, "ctrl")],
+        ["prefix reserved", prefixProblem(quits)],
+        ["prefix answers", prefixProblem({ key: "1", meta: true })],
+        ["clash same", same ? clashWords("cards.next", same) : null],
+        ["clash cannot start", prefix ? clashWords("settings.keyboard", prefix) : null],
+        ["clash starts", starts ? clashWords("commands.search", starts) : null],
+        ["place message field", sharedPlace("window", "message-field")],
+        ["place main message", sharedPlace("message-field", "main-message")],
+        ["save prefix", keymapRefusal({ ...tmux, prefix: quits }, tmux)],
+        [
+          "save key",
+          keymapRefusal(
+            saved({ "commands.search": [{ key: "c", meta: true }] }),
+            DEFAULT_SAVED_KEYMAP,
+          ),
+        ],
+        [
+          "save taken",
+          keymapRefusal(saved({ "cards.next": [{ key: "k", meta: true }] }), DEFAULT_SAVED_KEYMAP),
+        ],
+        [
+          "save clash",
+          keymapRefusal(
+            saved({
+              "cards.next": [{ key: "u", meta: true }],
+              "cards.previous": [{ key: "u", meta: true }],
+            }),
+            DEFAULT_SAVED_KEYMAP,
+          ),
+        ],
+        [
+          "save twice",
+          keymapRefusal(
+            saved({
+              "commands.search": [
+                { key: "p", meta: true },
+                { key: "P", meta: true },
+              ],
+            }),
+            DEFAULT_SAVED_KEYMAP,
+          ),
+        ],
+      ];
+    });
+    expect(refusals.filter(([, words]) => !catalogWorded.test(words ?? ""))).toEqual([]);
+  });
+
+  it("says a refusal in each catalog language, the key as Keyboard settings writes it", () => {
+    expect(inLanguage("de", () => bindingProblem(quits, "commands.search"))).toBe(
+      "⌘Q beendet Infinitary",
+    );
+    expect(
+      inLanguage("de", () =>
+        keymapRefusal(
+          saved({ "commands.search": [{ key: "c", meta: true }] }),
+          DEFAULT_SAVED_KEYMAP,
+        ),
+      ),
+    ).toBe("Befehle suchen: ⌘C kopiert");
+    const english = bindingProblem(quits, "commands.search");
+    for (const language of CATALOG_LANGUAGES.filter((tag) => tag !== "en")) {
+      const words = inLanguage(language, () => bindingProblem(quits, "commands.search"));
+      expect(words, language).not.toBe(english);
+      expect(words, language).toContain("⌘Q");
+    }
   });
 });

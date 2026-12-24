@@ -1,5 +1,4 @@
-import { execFileSync } from "node:child_process";
-import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import electronPath from "electron";
@@ -8,6 +7,7 @@ import { readInstalled } from "../../src/core/helper/background";
 import { helperWords } from "../../src/core/helper/words";
 import { WorkingCopies } from "../../src/core/helper/workingCopies";
 import { HERE } from "../../src/shared/deviceNames";
+import { processTable } from "../helpers/processTable";
 import { builtAppDir } from "./launch";
 import { endRunWork, home, ME, THIS_MAC, user, work } from "./runWork";
 import { seedRetainedAccountDirectory } from "./workFixtures";
@@ -43,10 +43,11 @@ function expectedHome(dataDir: string): string[] {
  * is not one of them.
  */
 function chromiumProcesses(pid: number | undefined): string[] {
-  return execFileSync("ps", ["-A", "-o", "ppid=,command="], { encoding: "utf8" })
-    .split("\n")
-    .map((row) => row.trim().match(/^(\d+)\s.*--type=(\S+)/))
-    .flatMap((match) => (match && Number(match[1]) === pid ? [match[2] ?? ""] : []))
+  return processTable()
+    .flatMap((row) => {
+      const type = row.ppid === pid ? /.*--type=(\S+)/.exec(row.command)?.[1] : undefined;
+      return type === undefined ? [] : [type];
+    })
     .filter((type) => type !== "zygote");
 }
 
@@ -248,6 +249,35 @@ test("the app will not run work as the user Firstmate itself runs as", async () 
   expect(join.lines().slice(-2)).toEqual(helperWords.sameUser);
   expect(at.pairing.list()).toEqual([]);
   expect(new JoinedHome(me.dataDir).read()).toBeNull();
+});
+
+/**
+ * INF-15825: a work command whose start throws ends with that error and a
+ * non-zero exit, so the person, the home's command or the service manager that
+ * started it can start it again, rather than running on with nothing said.
+ * Data: a person types the join into Terminal where their work folder is one
+ * they may not write, as one an earlier command run as another user made is.
+ * Completion: the command exits. Linux only: there the start writes the work
+ * folder, its display's key, before the command runs; a Mac's start writes
+ * nothing there.
+ */
+test("on Linux, a join whose work folder this user may not write ends with that error and exit code 1", async () => {
+  test.skip(process.platform !== "linux", "only Linux's start writes the work folder");
+  const at = await home(ME.uid + 1);
+  const me = user();
+  mkdirSync(me.dataDir);
+  // e2e-fixture: mutation -- the person's work folder is one they may not write.
+  chmodSync(me.dataDir, 0o555);
+  try {
+    const join = work(["join", await at.link()], me.env, "yes\n");
+    expect(await join.exited, join.error()).toBe(1);
+    expect(join.error()).toContain(`Error: EACCES: permission denied, open '${me.dataDir}/`);
+    expect(join.lines()).toEqual([]);
+    expect(at.pairing.list()).toEqual([]);
+  } finally {
+    // e2e-fixture: mutation -- writable again, so the test's scratch folder can be removed.
+    chmodSync(me.dataDir, 0o755);
+  }
 });
 
 test("an installed build runs the work mode: it answers its version and that it has joined nothing", async () => {

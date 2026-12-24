@@ -8,7 +8,7 @@ import {
 } from "@shared/decisions";
 import type { DecisionUseRequest } from "@shared/decisionUses";
 import * as m from "@shared/i18n/messages.generated";
-import { levelWord } from "@shared/levelWords";
+import { levelWordInSentence } from "@shared/levelWords";
 import { modelNames } from "@shared/modelDisplayName";
 import type { ModelSlotsView, ReasoningChoice, Slot } from "@shared/modelSlots";
 import { SLOTS } from "@shared/modelSlots";
@@ -21,6 +21,7 @@ import { LiveVoiceGroup } from "./LiveVoiceGroup";
 import { ModelLevels } from "./ModelLevels";
 import { MODELS_WORDS } from "./modelsWords";
 import { SettingError } from "./settingRows";
+import { useFocusThroughSave } from "./useFocusThroughSave";
 
 /**
  * "Which of my models may Firstmate use, and as what." Level-first: four
@@ -32,7 +33,7 @@ import { SettingError } from "./settingRows";
  * lineage), the only way into premium without a pin or an ask.
  *
  * Since the Instruments relayout the section is a disclosure: the header
- * line carries the whole story ("premium 2 · high 4 · 31 not in use · 1
+ * line carries the whole story ("on demand 2 · hard 4 · 31 not in use · 1
  * pinned ✱") and the board opens on demand, or from a row's "Model
  * slots".
  *
@@ -82,7 +83,10 @@ export function ModelsSection({
   onSetDecisionKey,
   onRemoveDecisionKey,
   onSetDecisionUse,
+  accountsKey,
 }: {
+  /** The accounts as they stand, whose change has Live voice read its list again. */
+  accountsKey: string;
   saving?: boolean;
   slots: ModelSlotsView | null;
   routing: RoutingSettings | null;
@@ -115,6 +119,7 @@ export function ModelsSection({
   const byName = slots?.byName ?? [];
   const [resetArmed, setResetArmed] = useState(false);
   const resetButton = useRef<HTMLButtonElement>(null);
+  const group = useFocusThroughSave(saving);
   useEffect(() => {
     if (!open || !focusAccountId) return;
     document.getElementById("fm-subs-models-panel")?.scrollIntoView({ block: "nearest" });
@@ -124,7 +129,9 @@ export function ModelsSection({
   const dormant = [
     ...new Map((routing?.dormantPins ?? []).map((pin) => [servedModelKey(pin), pin])).values(),
   ];
-  if (models.length === 0 && dormant.length === 0) return null;
+  // Live voice lists every provider even with nothing to place on the board.
+  if (models.length === 0 && dormant.length === 0)
+    return <LiveVoiceGroup accountsKey={accountsKey} />;
 
   const restorePins = () => {
     if (!routing) return;
@@ -161,7 +168,7 @@ export function ModelsSection({
     ? MODELS_WORDS.startingLevelsSummary
     : [
         ...SLOTS.map((slot) =>
-          inLevel(slot) > 0 ? `${levelWord(slot).toLocaleLowerCase()} ${inLevel(slot)}` : "",
+          inLevel(slot) > 0 ? `${levelWordInSentence(slot)} ${inLevel(slot)}` : "",
         ),
         notInUse > 0 ? m.settingsModelsSummaryNotInUse({ count: String(notInUse) }) : "",
         alwaysUse.length
@@ -253,7 +260,7 @@ export function ModelsSection({
               onSetDecisionUse={onSetDecisionUse}
             />
           )}
-          <LiveVoiceGroup />
+          <LiveVoiceGroup accountsKey={accountsKey} />
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <Button
               ref={resetButton}
@@ -295,6 +302,7 @@ export function ModelsSection({
   );
   return (
     <fieldset
+      ref={group}
       disabled={saving}
       aria-busy={saving}
       style={{ margin: 0, padding: 0, border: 0, minWidth: 0 }}

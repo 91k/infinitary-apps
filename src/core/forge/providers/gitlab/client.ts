@@ -11,6 +11,7 @@ import {
 } from "../../api";
 import { ForgeError, type ForgeFailure, ForgeWriteError, isSignInForgeFailure } from "../../forge";
 import { RELEASE_UPLOAD_TIMEOUT_MS } from "../../releaseFile";
+import { retryAfterSecondsOf } from "../github/failures";
 import { gitlabReleaseFileCalls } from "./api";
 
 /** The host's status and its own message, for a refusal that must not hide them. */
@@ -162,7 +163,13 @@ export class GitLabClient {
    * success that cannot be read may follow a write, so it is `uncertain` and
    * is read back before any retry, never replayed.
    */
-  async write(method: string, path: string, body: unknown, what: string): Promise<unknown> {
+  async write(
+    method: string,
+    path: string,
+    body: unknown,
+    what: string,
+    beforeSend?: () => void,
+  ): Promise<unknown> {
     const token = await this.options.token();
     if (!token)
       throw new ForgeWriteError("failed", "sign-in", notSignedInText(this.place, this.host));
@@ -173,6 +180,7 @@ export class GitLabClient {
         `${this.place} ${answered} when ${what}; read it back before any retry.`,
       );
     let response: Response;
+    beforeSend?.();
     try {
       response = await this.send(token, method, path, body, { redirect: "manual" });
     } catch {
@@ -326,7 +334,7 @@ export class GitLabClient {
     }
     const remaining = response.headers.get("ratelimit-remaining");
     const reset = Number(response.headers.get("ratelimit-reset"));
-    const retryAfter = Number(response.headers.get("retry-after"));
+    const limit = Number(response.headers.get("ratelimit-limit"));
     const answerOf = (body: string): ForgeApiResponse => ({
       status: response.status,
       requestId: response.headers.get("x-request-id"),
@@ -337,8 +345,9 @@ export class GitLabClient {
               remaining: Number(remaining),
               resetAt:
                 Number.isFinite(reset) && reset > 0 ? new Date(reset * 1000).toISOString() : null,
+              ...(Number.isFinite(limit) && limit > 0 ? { limit } : {}),
             },
-      retryAfterSeconds: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null,
+      retryAfterSeconds: retryAfterSecondsOf(response.headers.get("retry-after"), Date.now()),
       link: response.headers.get("link"),
       body,
     });

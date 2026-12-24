@@ -1,6 +1,8 @@
 import { z } from "zod";
+import { shellBrowserSchema } from "./cards";
 import * as m from "./i18n/messages.generated";
 import { GROK_PROVIDER_ID } from "./providers";
+import { VOICE_MOVES } from "./voiceMoves";
 
 /**
  * Live voice models (docs/live-voice.md): the models a call with the first
@@ -15,7 +17,7 @@ import { GROK_PROVIDER_ID } from "./providers";
  * to OpenAI with a key, or an OpenRouter account. An older app knows only the
  * first two (`src/shared/contract-changes/live-voice-sources.md`).
  */
-export const LIVE_VOICE_SOURCES = ["xai", "gemini", "bedrock", "openai", "openrouter"] as const;
+export const LIVE_VOICE_SOURCES = ["xai", "gemini", "openai", "bedrock", "openrouter"] as const;
 export const liveVoiceSourceSchema = z.enum(LIVE_VOICE_SOURCES);
 export type LiveVoiceSource = z.infer<typeof liveVoiceSourceSchema>;
 
@@ -40,13 +42,26 @@ export const NOVA_VOICE_MODELS = [
   { model: "amazon.nova-2-5-sonic", name: "Nova 2.5 Sonic" },
   { model: "amazon.nova-2-sonic-v1:0", name: "Nova 2 Sonic" },
 ] as const;
-export const GPT_LIVE_MODEL = "gpt-live-1.1";
+export const GPT_LIVE_MODEL = "gpt-live-1.2";
+/** The GPT-Live an earlier build offered; a pick saved on it reads as `GPT_LIVE_MODEL`. */
+export const EARLIER_GPT_LIVE_MODEL = "gpt-live-1.1";
 // i18n-exempt: products' own names
 export const OPENAI_VOICE_MODELS = [
-  { model: GPT_LIVE_MODEL, name: "GPT-Live 1.1" },
+  { model: GPT_LIVE_MODEL, name: "GPT-Live 1.2" },
   { model: "gpt-realtime-2.1", name: "GPT-Realtime-2.1" },
 ] as const;
 export const OPENROUTER_GROK_VOICE_MODEL = "x-ai/grok-voice";
+
+/** OpenAI's own API address, the one a connection's key must be saved for to reach its voices. */
+export const OPENAI_VOICE_ADDRESS = "https://api.openai.com/v1";
+
+/** The AWS regions Amazon serves Nova Sonic from. */
+export const NOVA_VOICE_REGIONS = [
+  "us-east-1",
+  "us-west-2",
+  "eu-north-1",
+  "ap-northeast-1",
+] as const;
 
 /** The approval screen's version: a newer screen asks again before a call uses that source. */
 export const LIVE_VOICE_APPROVAL_VERSION = 1;
@@ -83,6 +98,97 @@ export const liveVoiceModelSchema = z.strictObject({
 });
 export type LiveVoiceModel = z.infer<typeof liveVoiceModelSchema>;
 
+/**
+ * What a voice can do on a call, from what its protocol carries
+ * (docs/live-voice.md, "Moving through the cards" and "Buttons held for the
+ * click"): `full` moves through cards, answers them and confirms a held
+ * button after a spoken yes, since its provider names each turn; `answers`
+ * moves and answers but leaves held buttons to the click, since its provider
+ * names no turns; `talks` calls no tool, so the first mate makes every move.
+ */
+export const LIVE_VOICE_MOVES = ["full", "answers", "talks"] as const;
+export const liveVoiceMovesSchema = z.enum(LIVE_VOICE_MOVES);
+export type LiveVoiceMoves = z.infer<typeof liveVoiceMovesSchema>;
+
+/** The one owner of what each voice can do on a call; a call reads `namesTurns` from it. */
+export function liveVoiceMoves(pick: LiveVoicePick): LiveVoiceMoves {
+  switch (pick.source) {
+    case "xai":
+    case "openrouter":
+      return "full";
+    case "openai":
+      return pick.model === GPT_LIVE_MODEL ? "talks" : "full";
+    case "gemini":
+    case "bedrock":
+      return "answers";
+  }
+}
+
+/**
+ * Why a source offers no voice, read only from typed facts the first mate's
+ * computer holds about its sign-ins and keys:
+ * - `no-account`: nothing signed in for it;
+ * - `key-only`: a Grok API key, which Grok Voice does not take;
+ * - `paused`: its sign-in or connection is turned off;
+ * - `signed-out`: its sign-in is known to be signed out;
+ * - `no-key`: no Gemini key kept for Live voice, or an OpenAI connection with none;
+ * - `key-rejected`: Google refused the kept key;
+ * - `no-storage`: this computer cannot keep a key;
+ * - `other-plan`: a Codex subscription, which OpenAI's voices do not take;
+ * - `no-profile`: an Amazon Bedrock sign-in with a key and no AWS profile;
+ * - `region`: an AWS region Nova Sonic is not served from;
+ * - `custom-address`: an organization's own Bedrock address, or a connection
+ *   to OpenAI at an address other than `https://api.openai.com/v1`;
+ * - `key-command`: an OpenAI connection whose key comes from a command.
+ */
+export const LIVE_VOICE_LOCKS = [
+  "no-account",
+  "key-only",
+  "paused",
+  "signed-out",
+  "no-key",
+  "key-rejected",
+  "no-storage",
+  "other-plan",
+  "no-profile",
+  "region",
+  "custom-address",
+  "key-command",
+] as const;
+export const liveVoiceLockSchema = z.enum(LIVE_VOICE_LOCKS);
+export type LiveVoiceLock = z.infer<typeof liveVoiceLockSchema>;
+
+/** One voice a source offers, or would offer once unlocked. */
+export const liveVoiceCatalogVoiceSchema = z.strictObject({
+  model: z.string().min(1).max(160),
+  name: z.string().min(1).max(200),
+  moves: liveVoiceMovesSchema,
+  /** As `LiveVoiceModel.refused`. */
+  refused: z.boolean().optional(),
+});
+export type LiveVoiceCatalogVoice = z.infer<typeof liveVoiceCatalogVoiceSchema>;
+
+/**
+ * One provider in the Live voice list, ready or locked
+ * (`src/shared/contract-changes/live-voice-catalog.md`). A locked source
+ * names the voices it would offer from the app's own constants, except
+ * Gemini, whose names only Google's list read with a key supplies.
+ */
+export const liveVoiceCatalogSchema = z.discriminatedUnion("state", [
+  z.strictObject({
+    source: liveVoiceSourceSchema,
+    state: z.literal("ready"),
+    voices: z.array(liveVoiceCatalogVoiceSchema),
+  }),
+  z.strictObject({
+    source: liveVoiceSourceSchema,
+    state: z.literal("locked"),
+    reason: liveVoiceLockSchema,
+    voices: z.array(liveVoiceCatalogVoiceSchema),
+  }),
+]);
+export type LiveVoiceCatalog = z.infer<typeof liveVoiceCatalogSchema>;
+
 /** Where the Gemini key stands: none kept, kept, or refused by Google. */
 export const liveVoiceKeyStateSchema = z.enum(["none", "kept", "rejected", "unavailable"]);
 export type LiveVoiceKeyState = z.infer<typeof liveVoiceKeyStateSchema>;
@@ -114,6 +220,18 @@ export const liveVoiceViewSchema = z.strictObject({
   approvalVersion: z.number().int().positive(),
   /** The newest pick's test call, until the next write. */
   check: liveVoiceCheckSchema.optional(),
+  /**
+   * The model that test call tried, beside `check`: a failed one keeps the
+   * earlier pick, so `pick` never names it. A home from before it sends none
+   * (`src/shared/contract-changes/live-voice-check-tried.md`).
+   */
+  tried: liveVoicePickSchema.optional(),
+  /**
+   * Every source in `LIVE_VOICE_SOURCES` order, ready or locked with its
+   * reason. A home from before it sends none, and a view then lists only
+   * `models` (`src/shared/contract-changes/live-voice-catalog.md`).
+   */
+  sources: z.array(liveVoiceCatalogSchema).optional(),
 });
 export type LiveVoiceView = z.infer<typeof liveVoiceViewSchema>;
 
@@ -224,18 +342,32 @@ export const CALL_AUDIO_OUT_RATE = 24_000;
 export const callAudioSchema = z.string().max(Math.ceil((CALL_AUDIO_IN_RATE * 2 * 4) / 3) + 4);
 
 /**
+ * Where a phone plays the first mate's voice on a call (`call-output`): its
+ * kind alone, never a device's name, kept in the call-start trace.
+ */
+export const CALL_OUTPUTS = ["loudspeaker", "earpiece", "wired", "bluetooth", "other"] as const;
+export const callOutputSchema = z.enum(CALL_OUTPUTS);
+export type CallOutput = z.infer<typeof callOutputSchema>;
+
+/**
  * The hum a call plays under the voice from the moment it is live until it
  * ends. Many USB speakers, sound adapters and headsets switch their
  * amplifier off in quiet stretches and take a quarter to half a second to
  * switch it on again, so the first word of each reply was lost on them.
- * The hum keeps the device on. At 30 Hz and 40 dB below full scale it sits
- * under what small speakers reproduce and under hearing at that level; on a
- * USB device that lost every word's start, it kept every word with no hum
- * heard. A hiss 80 dB down did not keep that device on.
+ * The hum keeps the device on. At 30 Hz and 60 dB below full scale it sits
+ * under what small speakers reproduce and under hearing; on a USB device
+ * that lost every word's start, it kept every word with no hum heard. A
+ * hiss 80 dB down did not keep that device on.
+ *
+ * Keep it under about 50 dB below full scale: louder, the microphone's echo
+ * canceller treats it as the voice talking during the call's first seconds
+ * and drops the person's first words. At 40 dB down it broke up a sentence
+ * spoken right after the call went live; at 60 dB down that sentence stayed
+ * whole.
  */
 export const WAKE_HUM_HZ = 30;
-/** -40 dBFS as a linear gain. */
-export const WAKE_HUM_GAIN = 0.01;
+/** -60 dBFS peak as a linear gain. */
+export const WAKE_HUM_GAIN = 0.001;
 
 /**
  * What a call says to the one window that started it, unnumbered and never
@@ -264,5 +396,63 @@ export const callLiveSchema = z.discriminatedUnion("kind", [
     /** Requests the call started that have no result yet. */
     open: z.number().int().nonnegative(),
   }),
+  /**
+   * A move the voice made on the card stack, which the window runs as its
+   * command and answers on `inf:call:moved` (docs/live-voice.md, "Moving
+   * through the cards"). `card` is the title words Go to a card looks for.
+   * Only a window whose connection lists `call-voice-moves` hears one.
+   */
+  z.strictObject({
+    kind: z.literal("move"),
+    callId: z.string(),
+    moveId: z.string().min(1).max(128),
+    move: z.enum(VOICE_MOVES),
+    card: z.string().max(200).optional(),
+  }),
+  /**
+   * The button a call's voice got ready on the card in front, which waits for
+   * the captain's yes to its read-back (docs/live-voice.md, "Buttons held for
+   * the click"): the window lights it, and `cardId` null puts the light out.
+   * Only a window whose connection lists `call-voice-held-presses` hears one.
+   */
+  z.strictObject({
+    kind: z.literal("armed"),
+    callId: z.string(),
+    cardId: z.string().min(1).max(128).nullable(),
+    actionId: z.string().min(1).max(128).optional(),
+  }),
+  /**
+   * A browser hand-off the voice pressed after the captain's yes: the window
+   * opens the task's browser view as the button's click would. Only a window
+   * whose connection lists `call-voice-held-presses` hears one.
+   */
+  z.strictObject({
+    kind: z.literal("browser"),
+    callId: z.string(),
+    browser: shellBrowserSchema,
+  }),
 ]);
 export type CallLive = z.infer<typeof callLiveSchema>;
+
+/**
+ * Where a card a voice move brought to the front stood before it: put aside,
+ * or held back by this window's project focus. Absent for a card already on
+ * the stack.
+ */
+export const VOICE_MOVE_PLACES = ["aside", "held-back"] as const;
+export type VoiceMovePlace = (typeof VOICE_MOVE_PLACES)[number];
+
+/**
+ * What a window's run of a voice move came to: it ran, with the card in
+ * front once it had and where that card came from, or the window refused it
+ * in its own words.
+ */
+export const callMovedSchema = z.discriminatedUnion("ran", [
+  z.strictObject({
+    ran: z.literal(true),
+    cardId: z.string().min(1).max(128).nullable(),
+    from: z.enum(VOICE_MOVE_PLACES).optional(),
+  }),
+  z.strictObject({ ran: z.literal(false), refusal: z.string().min(1).max(300) }),
+]);
+export type CallMoved = z.infer<typeof callMovedSchema>;

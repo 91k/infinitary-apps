@@ -11,6 +11,7 @@ import {
 } from "../hooks/hookStep";
 import { claudePass, editedPaths, gateAction } from "../policy/actionKinds";
 import { type ActionGateAsk, gateCall } from "../policy/gateCall";
+import { CLAUDE_SEAT_TOOL_PREFIX } from "../storage/sessionReader";
 
 /**
  * A Claude crewmate's two entry points to the action gate
@@ -50,6 +51,12 @@ export type ClaudeActionGateInput = {
   hooks?: CrewHooks;
   /** Told each file a write or edit the hook lets run writes (`SessionSpec.edits`). */
   edits?: (path: string) => void;
+  /**
+   * The client's policy ignores the app's allow rule
+   * (`ClaudeModePolicy.managedRulesOnly`), so in auto mode its reviewer
+   * reviews the app's own tools too.
+   */
+  managedRulesOnly?: true;
 };
 
 /** The most hook verdicts kept for the permission check that may follow. */
@@ -71,8 +78,13 @@ export function claudeActionGate(input: ClaudeActionGateInput): {
   const action = (tool: string, toolInput: unknown, held: boolean): GateAction =>
     gateAction("claude", tool, toolInput, claudePass(input.cwd, tool, toolInput), {
       ...(held ? { held: true as const } : {}),
-      // The client's own reviewer decides each call in auto mode: Infinitary's is not asked as well.
-      ...(input.clientMode() === "auto" ? { runtimeReviews: true as const } : {}),
+      // The client's own reviewer decides each call in auto mode, so Infinitary's is not asked as
+      // well, except for the app's own tools while the app's allow rule lets them run unreviewed:
+      // a crewmate's command tool carries lines its shell's would have had reviewed.
+      ...(input.clientMode() === "auto" &&
+      (input.managedRulesOnly || !tool.startsWith(CLAUDE_SEAT_TOOL_PREFIX))
+        ? { runtimeReviews: true as const }
+        : {}),
     });
   const decide = (tool: string, toolInput: unknown, held: boolean, signal?: AbortSignal) =>
     gateCall(input.approval(), input.ask, action(tool, toolInput, held), signal);

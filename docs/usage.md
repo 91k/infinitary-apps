@@ -30,6 +30,8 @@ A Codex crewmate on a computer whose app predates the Web search list still sear
 A routed `web_search` that ran on a Codex or Claude plan row books that search's usage itself, under the task that asked and the account and model it ran on (`WebSearchService`, `docs/web-search.md`); one that ran on a computer that runs work is booked at the home with `inf:work:web-search-usage`, on that computer's account.
 A `generate_image` picture books its picture session's usage itself, with the image tool's own tokens the Responses API reports apart (`tool_usage.image_gen`) added to its input and output and priced at `gpt-image-2`'s listed rates, or a Grok picture with the cost xAI reports for its request, under the task that asked and the account and model it ran on (`generateImage`, `docs/image-generation.md`); one made on a computer that runs work is booked at the home with `inf:work:image-usage`, on that computer's account.
 The first mate and crewmate owners record it under the serving task, account and requested model, including calls settling while a task closes.
+A decision question books its usage itself, under the task it asks about or under its purpose when it asks about none, and names the question by that purpose in `question` (`UsageInput.question`, `docs/decision-models.md`), such as `action-review` or `task-tags`; every other record leaves it null.
+So a question asked about a task, such as an action review of its crewmate's call, counts toward the task's usage while the ledger keeps it apart from the task's own conversation, which the quiet look reads (`docs/report-sort.md`, "The quiet look") and the possible-repetition wake quotes (`docs/tool-repetition.md`); a request that never had an accounting record keeps no question in `usage_requests`.
 Usage subscribers refresh on these completions as well as ordinary replies.
 
 - **Models.**
@@ -184,6 +186,7 @@ The process answers the summary's and Wrapped's models by their recorded ids, an
 Settings → Intelligence's cost limit row counts its recent task families there too (`appCostLimitView`, `src/core/storage/homeUsage.ts`; "The cost limit"): the count reads every ledger record of the last 30 days, so on the main thread a long record held the window with each read (issue #1144).
 It reads the ledger itself, not the daily totals, since its 30 days are a rolling window rather than whole local days, so it needs no fold first; the core passes the limit and the window's first moment, and a read the process fails counts on the main thread, so a saved limit still answers with its count.
 A host with no record process runs these reads on the main thread.
+A crewmate's review window read of token use (`UsageStore.windowUsage`, `docs/axi-commands.md`, "Reading a review window") runs there too: it reads the ledger rows dated inside the window, grouped by task and model, not the daily totals, since a window starts and ends at any moment of a day.
 
 ## The summary
 

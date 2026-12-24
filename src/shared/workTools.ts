@@ -6,6 +6,7 @@ import {
 } from "./changePresentation";
 import { checkChangeInputSchema } from "./checkRepair";
 import { crewResponseSchema } from "./crewResponses";
+import { CREW_STOP_OWNERS } from "./crewStopOwners";
 import { keptValidationInputSchema } from "./liveValidation";
 import { keptRecoveryWaySchema, workWaitSchema } from "./recovery";
 import { requiredActionRevisionInputSchema } from "./requiredActions";
@@ -168,7 +169,14 @@ export const WORK_TOOL_REQUESTS = {
           /** The tasks its task waits on (`report-waits-on.md`); the home resolves and links them. */
           waitsOn: z.array(z.string()).optional(),
           /** A stop the crew declares (`crew-stop.md`); the home moves the task to the backlog. */
-          stop: z.object({ why: z.string(), until: z.string() }).optional(),
+          stop: z
+            .object({
+              why: z.string(),
+              until: z.string(),
+              /** Who ends the wait (`crew-stop-owner.md`); the home keeps it on the stop. */
+              owner: z.enum(CREW_STOP_OWNERS).optional(),
+            })
+            .optional(),
         })
         .optional(),
     }),
@@ -237,6 +245,9 @@ export const WORK_TOOL_REQUESTS = {
         tag: z.string().optional(),
         // Only side-effect tasks, or none of them (`tasks-side-effect.md`).
         side_effect: z.boolean().optional(),
+        // A review window, in milliseconds (`review-window-reads.md`).
+        since: z.number().optional(),
+        until: z.number().optional(),
       }),
     }),
     response: z.object({
@@ -256,6 +267,27 @@ export const WORK_TOOL_REQUESTS = {
         )
         .optional(),
       order: z.array(z.string()).optional(),
+      // A review window's first page (`review-window-reads.md`).
+      summary: z.record(z.string(), z.unknown()).optional(),
+    }),
+  },
+  /** The captain's own rounds in a review window (`review-window-reads.md`); an older home lacks it. */
+  "inf:work:conversation": {
+    tool: "conversation",
+    slot: "onReadConversation",
+    carries: ["input"],
+    effect: "read",
+    request: asked({
+      input: z.object({
+        since: z.number(),
+        until: z.number(),
+        before: z.object({ at: z.number(), id: z.string().max(200) }).optional(),
+        limit: z.number().int().min(1).max(100),
+      }),
+    }),
+    response: z.object({
+      rounds: z.array(z.record(z.string(), z.unknown())),
+      more: z.boolean(),
     }),
   },
   "inf:work:read-workflow": {

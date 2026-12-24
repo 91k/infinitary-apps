@@ -6,20 +6,26 @@ import {
   GROK_VOICE_NAME,
   LIVE_VOICE_APPROVAL_VERSION,
   LIVE_VOICE_GROK_PROVIDER,
+  LIVE_VOICE_SOURCES,
+  type LiveVoiceCatalog,
+  type LiveVoiceCatalogVoice,
   type LiveVoiceCheck,
   type LiveVoiceKeyState,
+  type LiveVoiceLock,
   type LiveVoiceModel,
   type LiveVoicePick,
   type LiveVoiceSet,
   type LiveVoiceSettings,
+  type LiveVoiceSource,
   type LiveVoiceView,
   liveVoiceApproved,
+  liveVoiceMoves,
   NOVA_VOICE_MODELS,
   OPENAI_VOICE_MODELS,
   OPENROUTER_GROK_VOICE_MODEL,
 } from "@shared/liveVoice";
 import { BEDROCK_PROVIDER_ID } from "@shared/providers";
-import type { BedrockVoicePlace, ConnectNova } from "../pi/bedrockVoice";
+import type { BedrockVoiceMiss, BedrockVoicePlace, ConnectNova } from "../pi/bedrockVoice";
 import type { OpenAiVoice } from "../pi/openAiVoiceSocket";
 import type { ModelRuntime } from "../pi/types";
 import { CALL_SETUP, TEST_CALL_RESULT, TEST_CALL_WORDS } from "../prompts/liveVoiceCall";
@@ -121,14 +127,21 @@ export type LiveVoiceModelsOptions = {
   /** This computer's Amazon Bedrock accounts, and the stream Nova Sonic talks on. */
   bedrock: {
     accounts(): VoiceAccount[];
-    /** Where the account's own AWS sign-in opens one, if anywhere. */
-    place(accountId: string): Promise<BedrockVoicePlace | undefined>;
+    /**
+     * Where the account's own AWS sign-in opens one, or why it opens none
+     * when its saved settings say (`bedrockVoiceMiss`).
+     */
+    place(accountId: string): Promise<BedrockVoicePlace | BedrockVoiceMiss | undefined>;
     connect(place: BedrockVoicePlace, model: string): ConnectNova;
   };
   /** The connections to OpenAI with a key, whose owner opens each voice so the key stays there. */
   openAi: {
     accounts(): string[];
     socket(accountId: string, voice: OpenAiVoice): Promise<Socket>;
+    /** Why a connection to OpenAI's own host reaches no voice, if one is saved (`openAiVoiceMiss`). */
+    miss?(): LiveVoiceLock | undefined;
+    /** This computer's Codex subscription sign-ins, which OpenAI's voices do not take. */
+    subscriptions?(): VoiceAccount[];
   };
   openRouter: {
     accounts(): VoiceAccount[];
@@ -161,25 +174,68 @@ export type OpenedVoice = {
   session: VoiceSession;
   model: { provider: string; id: string };
   accountId?: string;
+  /**
+   * The provider names each of the captain's turns as it takes them
+   * (`VoiceEvents.taken`), so a call can tell the captain's yes from late
+   * words of an earlier turn. A voice without it leaves buttons held for the
+   * click to the click (docs/live-voice.md, "Buttons held for the click").
+   */
+  namesTurns?: true;
 };
 
-/** Why no session opened. */
+/** Why no session opened; `cause` keeps the provider's own answer for the call's trace (`failureOf`). */
 export class NoVoice extends Error {
-  constructor(readonly why: "no-model" | "unavailable" | LiveVoiceCheck) {
-    super(typeof why === "string" ? why : why.outcome);
+  constructor(
+    readonly why: "no-model" | "unavailable" | LiveVoiceCheck,
+    options?: ErrorOptions,
+  ) {
+    super(
+      typeof why === "string"
+        ? why
+        : "reason" in why
+          ? `${why.outcome} ${why.reason}`
+          : why.outcome,
+      options,
+    );
   }
 }
+
+/** A voice that confirms held buttons is one whose provider names each turn. */
+const namesTurns = (pick: LiveVoicePick): Pick<OpenedVoice, "namesTurns"> =>
+  liveVoiceMoves(pick) === "full" ? { namesTurns: true } : {};
 
 const inUse = (account: VoiceAccount) => account.enabled && account.connected !== false;
 
 const refusalKey = (pick: LiveVoicePick) => `${pick.source}/${pick.model}`;
+
+/** Why accounts that exist offer nothing: none at all, one known signed out, or every one off. */
+function accountLock(accounts: readonly VoiceAccount[]): LiveVoiceLock {
+  if (accounts.length === 0) return "no-account";
+  return accounts.some((account) => account.enabled && account.connected === false)
+    ? "signed-out"
+    : "paused";
+}
+
+/** The voices a source offers whatever the person's sign-ins, from the app's own constants. */
+const NAMED_VOICES: Record<
+  Exclude<LiveVoiceSource, "gemini">,
+  readonly { model: string; name: string }[]
+> = {
+  xai: [{ model: GROK_VOICE_MODEL, name: GROK_VOICE_NAME }],
+  openai: OPENAI_VOICE_MODELS,
+  bedrock: NOVA_VOICE_MODELS,
+  openrouter: [{ model: OPENROUTER_GROK_VOICE_MODEL, name: GROK_VOICE_NAME }],
+};
 
 export class LiveVoiceModels {
   private geminiModels: GeminiLiveModel[] = [];
   private geminiKey: LiveVoiceKeyState = "none";
   /** The Bedrock account Nova Sonic talks on, as its saved settings last read. */
   private bedrock: { accountId: string; place: BedrockVoicePlace } | undefined;
-  private lastCheck: LiveVoiceCheck | undefined;
+  /** Why no Bedrock account in use opens a stream, as its saved settings last read. */
+  private bedrockMiss: BedrockVoiceMiss | undefined;
+  /** The newest pick's test call and the model it tried, kept together until the next write. */
+  private lastCheck: { check: LiveVoiceCheck; tried: LiveVoicePick } | undefined;
   private writes = 0;
 
   constructor(private readonly options: LiveVoiceModelsOptions) {}
@@ -203,13 +259,16 @@ export class LiveVoiceModels {
   /** The first Bedrock account in use whose AWS sign-in opens a stream. */
   private async refreshBedrock(): Promise<void> {
     let found: typeof this.bedrock;
+    let miss: BedrockVoiceMiss | undefined;
     for (const account of this.options.bedrock.accounts().filter(inUse)) {
       const place = await this.options.bedrock.place(account.id).catch(() => undefined);
-      if (!place) continue;
+      if (typeof place === "string") miss ??= place;
+      if (!place || typeof place === "string") continue;
       found = { accountId: account.id, place };
       break;
     }
     this.bedrock = found;
+    this.bedrockMiss = found ? undefined : miss;
   }
 
   /** Google's list of live models, read with the kept key. */
@@ -262,6 +321,68 @@ export class LiveVoiceModels {
     ];
   }
 
+  /**
+   * Every source, ready with the voices `models` lists or locked with the
+   * reason its sign-ins and keys give (docs/live-voice.md, "Settings").
+   */
+  catalog(): LiveVoiceCatalog[] {
+    const listed = this.models();
+    return LIVE_VOICE_SOURCES.map((source): LiveVoiceCatalog => {
+      const voices = listed
+        .filter((row) => row.source === source)
+        .map(({ model, name, refused }) => ({
+          model,
+          name,
+          moves: liveVoiceMoves({ source, model }),
+          ...(refused ? { refused } : {}),
+        }));
+      const reason =
+        voices.length || (source === "gemini" && this.geminiKey === "kept")
+          ? undefined
+          : this.lock(source);
+      if (!reason) return { source, state: "ready", voices };
+      const named: LiveVoiceCatalogVoice[] =
+        source === "gemini"
+          ? []
+          : NAMED_VOICES[source].map(({ model, name }) => ({
+              model,
+              name,
+              moves: liveVoiceMoves({ source, model }),
+            }));
+      return { source, state: "locked", reason, voices: named };
+    });
+  }
+
+  /** Why a source with no voice offers none. */
+  private lock(source: LiveVoiceSource): LiveVoiceLock {
+    switch (source) {
+      case "xai": {
+        const all = this.options.grokAccounts();
+        const subscriptions = all.filter((account) => account.kind === "subscription_oauth");
+        if (subscriptions.length) return accountLock(subscriptions);
+        return all.length ? "key-only" : "no-account";
+      }
+      case "gemini":
+        return this.geminiKey === "unavailable"
+          ? "no-storage"
+          : this.geminiKey === "rejected"
+            ? "key-rejected"
+            : "no-key";
+      case "openai": {
+        const miss = this.options.openAi.miss?.();
+        if (miss) return miss;
+        return this.options.openAi.subscriptions?.().length ? "other-plan" : "no-account";
+      }
+      case "bedrock": {
+        const all = this.options.bedrock.accounts();
+        if (all.some(inUse)) return this.bedrockMiss ?? "signed-out";
+        return accountLock(all);
+      }
+      case "openrouter":
+        return accountLock(this.options.openRouter.accounts());
+    }
+  }
+
   private reachable(pick: LiveVoicePick): boolean {
     return this.models().some((row) => row.source === pick.source && row.model === pick.model);
   }
@@ -280,7 +401,8 @@ export class LiveVoiceModels {
       geminiKey: this.geminiKey,
       approvals: settings.approvals,
       approvalVersion: LIVE_VOICE_APPROVAL_VERSION,
-      ...(this.lastCheck ? { check: this.lastCheck } : {}),
+      sources: this.catalog(),
+      ...(this.lastCheck ? { check: this.lastCheck.check, tried: this.lastCheck.tried } : {}),
     };
   }
 
@@ -310,7 +432,7 @@ export class LiveVoiceModels {
       if (!liveVoiceApproved(next, sent.pick.source)) throw new Error("approve this model first");
       const check = await this.testCall(sent.pick);
       if (write !== this.writes) return this.view();
-      this.lastCheck = check;
+      this.lastCheck = { check, tried: sent.pick };
       this.markRefusal(sent.pick, check.outcome === "refused");
       if (check.outcome !== "passed") return this.view();
     }
@@ -440,7 +562,12 @@ export class LiveVoiceModels {
             ...(carry ? { carry } : {}),
           }),
     );
-    return { session, model: { provider: "openai", id: model }, accountId };
+    return {
+      session,
+      model: { provider: "openai", id: model },
+      accountId,
+      ...namesTurns({ source: "openai", model }),
+    };
   }
 
   private async openOpenRouter(
@@ -470,6 +597,7 @@ export class LiveVoiceModels {
       session,
       model: { provider: OPENROUTER_PROVIDER_ID, id: model },
       accountId: account.id,
+      ...namesTurns({ source: "openrouter", model }),
     };
   }
 
@@ -511,6 +639,7 @@ export class LiveVoiceModels {
       session,
       model: { provider: LIVE_VOICE_GROK_PROVIDER, id: model },
       accountId: account.id,
+      ...namesTurns({ source: "xai", model }),
     };
   }
 
@@ -559,24 +688,27 @@ export class LiveVoiceModels {
       // A close during setup is also how a provider ends a session for quota
       // or an expired token, so it says nothing about the model.
       if (error instanceof VoiceRefused)
-        throw new NoVoice({ outcome: "unreachable", reason: "network" });
+        throw new NoVoice({ outcome: "unreachable", reason: "network" }, { cause: error });
       const words = error instanceof Error ? error.message : "";
       // A provider that does not know the model or its request says so before any call.
       if (
         (error instanceof VoiceUnreachable && words === REFUSED_SETUP) ||
         /\b(400|404)\b/.test(words)
       )
-        throw new NoVoice({ outcome: "refused" });
-      throw new NoVoice({
-        outcome: "unreachable",
-        reason: /\b(401|403)\b/.test(words)
-          ? "sign-in"
-          : /\b(402|429)\b/.test(words)
-            ? "limited"
-            : words === "timeout"
-              ? "timeout"
-              : "network",
-      });
+        throw new NoVoice({ outcome: "refused" }, { cause: error });
+      throw new NoVoice(
+        {
+          outcome: "unreachable",
+          reason: /\b(401|403)\b/.test(words)
+            ? "sign-in"
+            : /\b(402|429)\b/.test(words)
+              ? "limited"
+              : words === "timeout"
+                ? "timeout"
+                : "network",
+        },
+        { cause: error },
+      );
     }
   }
 
@@ -601,6 +733,7 @@ export class LiveVoiceModels {
   ): Promise<LiveVoiceCheck | "silent"> {
     let spoke = false;
     let worked = false;
+    let refused = false;
     let settle: () => void = () => {};
     const done = new Promise<void>((resolve) => {
       settle = resolve;
@@ -629,7 +762,10 @@ export class LiveVoiceModels {
             usage,
           });
       },
-      closed: () => settle(),
+      closed: (how) => {
+        refused = how === "provider-refused";
+        settle();
+      },
     };
     try {
       opened = await this.openOn(pick, { ...CALL_SETUP, typed: TEST_CALL_WORDS }, events);
@@ -655,6 +791,8 @@ export class LiveVoiceModels {
     clearTimeout(quiet);
     session.close();
     if (spoke && worked) return { outcome: "passed" };
+    // Unlike any other close, a refusal of what the call sent is about the model, so it marks it.
+    if (refused) return { outcome: "refused" };
     if (silent) return "silent";
     // A call that ended with neither speech nor work says nothing about the
     // model, so it marks nothing.

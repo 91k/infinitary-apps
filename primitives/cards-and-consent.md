@@ -21,6 +21,7 @@ The host raises four cards about work: the run card that lists the questions of 
 Every other host moment (a refused settle, a dead gate, a quiet crewmate) is a feed line plus one wake, not a card.
 Do not build a feature-specific button kind, card kind, stamp or runner: a new feature declares actions and, where the host must act, one of the existing effects.
 Do not build a second path for granting consent (a confirm dialog in a panel, a frame-side button that settles, an agent tool that merges): consent is a click on a card's host chrome.
+The one other door is the captain's own call: its voice presses a button held for the click only after reading it back and hearing their yes, through the same `CardActions.act` as source `voice`, which counts as the captain's choice through voice; what grants beyond the card (Always allow, Yes, make it standing, a row's From now on), a merge past the branch rules, a Run in Terminal step, Keep and Bring into Secrets, and an open other than a task's browser stay the click (`clickOnlyForVoice`; `docs/live-voice.md`, "Buttons held for the click").
 Screen approval requests uses a prior click, not a new grant.
 A deferral is an action the author offers; there is no automatic Later or park.
 An author's Not until choice names a task's close, a time, an Automation event or the captain's word in its `until` field, and the host keeps the card when the captain clicks it and an Automation rule raises the same card again then ([card-authoring.md](../docs/card-authoring.md), "Not until").
@@ -38,7 +39,7 @@ A question that needs a structured answer uses the questions in the body ([decis
 - A required action's words: the first mate's `update_task revise_required_action` and the crewmate's `revise_required_action`, through `CardService.reviseRequiredAction` to `TaskService.delivery.reviseRequiredAction` (`docs/required-actions.md`, "Correcting the words").
 - The shape lint at both emit boundaries: [`src/core/pi/cardLint.ts`](../src/core/pi/cardLint.ts).
 - Card pictures: `verifyCardImages` in [`src/core/pi/cardImages.ts`](../src/core/pi/cardImages.ts).
-- An open card's unsent draft - picks, the field's words and queued notes, kept for every window until the card closes - has its own writer, [`CardDrafts`](../src/core/orchestrator/cardDrafts.ts) (`card_drafts`), and is never read by an agent (`docs/card-authoring.md`, "Unsent picks follow you").
+- An open card's unsent draft - picks, the field's words and queued notes, kept for every window until the card closes - has its own writer, [`CardDrafts`](../src/core/orchestrator/cardDrafts.ts) (`card_drafts`), and is never read by an agent but the voice on the captain's own call, which answers the card in front through it (`docs/card-authoring.md`, "Unsent picks follow you"; `docs/live-voice.md`, "Answering the card in front").
 - A click: `CardActions.act` in [`src/core/orchestrator/cardActions.ts`](../src/core/orchestrator/cardActions.ts) dispatches on the action's `effect`, never on its id.
 - The card contract has one home per kind in [`src/core/prompts/cardContract.ts`](../src/core/prompts/cardContract.ts) (`CARD_AUTHORING`, `CARD_MECHANICS`, `CARD_REPLY`, and `HANDOFF` for what a choice authorizes); no persona prompt repeats it.
 
@@ -100,7 +101,8 @@ A question that needs a structured answer uses the questions in the body ([decis
 - A crewmate's consent ask marks its yes with `emit_card.allows` (`docs/delivery-rigor.md`, "What the captain already allowed"): only the captain's own click on that ordinary action keeps the yes, and the yes is served as already allowed to the task, its reviewer, a stronger-model retry and a takeover of its work until the captain's words take it back through the first mate.
 - Card bodies render verbatim with no sanitizer; never reintroduce a tag/attribute/CSS allowlist.
 - Containment is the frame's sandbox, its CSP and the host's bridge validation (`docs/live-prototype-security.md`).
-- A crewmate's card reads live app data only through the reads and views its `emit_card` declared (`reads`, `sql`), names a custom panel may use, checked when it is emitted; the window grants them only while the card is open, and the first mate's and the host's cards declare none ([live-reads.md](live-reads.md)).
+- A crewmate's or the first mate's card reads live app data only through the reads and views its `emit_card` declared (`reads`, `sql`), names a custom panel may use, checked when it is emitted; the window grants them only while the card is open, and the host's cards declare none ([live-reads.md](live-reads.md)).
+- A first mate card names a picture, demo, sound clip, font, data file or file for the captain only by absolute path inside the evidence folder of a task it names in `task_id` or `related` on this computer; the copy goes under that task's id (`docs/live-prototype-security.md`, "Files on the first mate's cards").
 - The card lint asks for shape, never a banned-phrase list: it refuses only a typed fact, consent for an effect, a physical limit or a product fact the captain ruled.
 
 ## What a yes covers

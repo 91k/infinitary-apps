@@ -1,3 +1,4 @@
+import { CREW_STOP_OWNERS } from "@shared/crewStopOwners";
 import { HOLD_KINDS, type HoldKind } from "@shared/holds";
 import {
   type LiveValidationInput,
@@ -21,6 +22,7 @@ import { keepHandoverFiles } from "../tasks/handoverFiles";
 import { DELIVERED_ASK_LIMIT } from "../tasks/reportEntry";
 import { cardPictureRoot } from "./cardImages";
 import { closeCardToolFor, emitCardToolFor } from "./cardTool";
+import { CONVERSATION_TOOL } from "./conversationTool";
 import {
   CHECK_CHANGE_TOOL,
   downloadArtifactToolFor,
@@ -32,7 +34,7 @@ import {
   showMergeCardToolFor,
 } from "./forgeTools";
 import { GENERATE_IMAGE_TOOL } from "./generateImageTool";
-import { READER_INTEGRATIONS_TOOL, READER_USE_INTEGRATION_TOOL } from "./integrationTools";
+import { READER_USE_INTEGRATION_TOOL, readerIntegrationsToolFor } from "./integrationTools";
 import { capturePanelToolFor, LINT_PANEL_TOOL, placePanelToolFor } from "./panelTools";
 import { SHORT_TITLE_DESCRIPTION, TASKS_QUERY_TOOL } from "./taskTools";
 import { keepValidationEvidence } from "./validationEvidence";
@@ -383,6 +385,10 @@ export function reportToolFor(mode?: AppToolWordsMode) {
                 "The project instruction, check or captain's words that say to pause or ask.",
             }),
             until: Type.String({ description: "What starts it again." }),
+            owner: stringEnum([...CREW_STOP_OWNERS], {
+              description:
+                "Who ends the wait: task (name it in waits_on), firstmate, outside (someone outside the captain and crew) or captain.",
+            }),
           },
           {
             description:
@@ -492,7 +498,15 @@ export function reportToolFor(mode?: AppToolWordsMode) {
                   }
                 : {}),
               ...(params.finished ? { finished: true } : {}),
-              ...(params.stop ? { stop: { why: params.stop.why, until: params.stop.until } } : {}),
+              ...(params.stop
+                ? {
+                    stop: {
+                      why: params.stop.why,
+                      until: params.stop.until,
+                      owner: params.stop.owner,
+                    },
+                  }
+                : {}),
               ...(params.waits_on && params.waits_on.length > 0
                 ? { waitsOn: params.waits_on }
                 : {}),
@@ -705,6 +719,7 @@ function buildCrewmateTools(mode: AppToolWordsMode) {
     REPLY_TOOL,
     reviseRequiredActionToolFor(mode),
     TASKS_QUERY_TOOL,
+    CONVERSATION_TOOL,
     KNOWLEDGE_TOOL,
     RECORD_KNOWLEDGE_TOOL,
     LINT_PANEL_TOOL,
@@ -718,7 +733,7 @@ function buildCrewmateTools(mode: AppToolWordsMode) {
     downloadArtifactToolFor(mode),
     GITHUB_READ_TOOL,
     githubWriteToolFor(mode),
-    READER_INTEGRATIONS_TOOL,
+    readerIntegrationsToolFor(mode),
     READER_USE_INTEGRATION_TOOL,
     WEB_READ_TOOL,
     WEB_SEARCH_TOOL,

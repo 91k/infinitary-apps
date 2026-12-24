@@ -19,7 +19,13 @@ import { useCommandKeys } from "../../app/keyHints";
 import { motionToken } from "../../design/motion";
 import { litTask, useLitTaskId } from "../../plugins/point/litTask";
 import { requestCharacterReceive, requestCharacterSendoff } from "../emoteSignal";
-import { figuresSeen, onFiguresSeenChange, useAnimationLoop } from "../motion";
+import {
+  figuresGiveBack,
+  figuresSeen,
+  onFiguresSeenChange,
+  releaseCanvas,
+  useAnimationLoop,
+} from "../motion";
 import { onPixelRatioChange } from "../pixelRatio";
 import { prefersReducedMotion } from "../reducedMotion";
 import { stageClock, stageRateTarget } from "../stageClock";
@@ -41,6 +47,13 @@ import {
   drawStarJoin,
   type Rgb,
 } from "./crewmate";
+import {
+  drawWebCrewmate,
+  drawWebLinks,
+  drawWebPulses,
+  drawWebSpokes,
+  publishWebHooks,
+} from "./crewWebPaint";
 import { type FocusLightInput, type FocusLightState, lightFrame, restedLight } from "./focusLight";
 import {
   type Box,
@@ -251,8 +264,13 @@ function paintFrame(
   if (frame.galaxy) drawGalaxyDust(far.ctx, frame.galaxy.dust, cx, cy, colors);
   const byId = new Map(frame.crew.map((cm) => [cm.id, cm]));
   // A constellation lies flat at its mark's depth, under the crew it seats.
-  for (const program of frame.programs)
-    drawConstellation(program.depth >= 0.5 ? near.ctx : far.ctx, program, cx, cy, colors);
+  for (const program of frame.programs) {
+    const ctx = program.depth >= 0.5 ? near.ctx : far.ctx;
+    drawConstellation(ctx, program, cx, cy, colors);
+    if (frame.web) drawWebSpokes(ctx, program, frame.web.blend, cx, cy, colors);
+  }
+  // The crew web's links lie under its lights (./crewWebPaint.ts).
+  if (frame.web) drawWebLinks(near.ctx, far.ctx, frame.web, byId, cx, cy, colors, inspected);
   // The hairline joining the fixed stars lies under them (INF-3634).
   for (const join of frame.starJoins ?? []) {
     const from = byId.get(join.fromId);
@@ -279,8 +297,10 @@ function paintFrame(
     // core (early travel) stays in front, where the eyes' light lives.
     const inFront = cm.depth >= 0.5 || cm.spark > 0.7;
     const ctx = inFront ? near.ctx : far.ctx;
-    drawCrewmate(ctx, cm, cx, cy, colors, now);
+    if (cm.web) drawWebCrewmate(ctx, cm, cx, cy, colors, now, inspected === cm.id);
+    else drawCrewmate(ctx, cm, cx, cy, colors, now);
   }
+  if (frame.web) drawWebPulses(near.ctx, frame.web, byId, cx, cy, colors);
   for (const p of frame.packets) drawPacket(near.ctx, p, cx, cy, colors);
   // The storm's nearest streaks fall in front of the crew and the first mate.
   if (meteors) drawMeteorSky(near.ctx, meteors, cx, cy, lightOf(meteors.heat), true);
@@ -641,7 +661,7 @@ export function CrewOrbit({
   const paintedRef = useRef(true);
   /** The stage time the model last stepped to, so a loop shown again knows how long it stood. */
   const steppedRef = useRef<number | null>(null);
-  /** Whether the layers hold a frame, so a ring that mounted while unseen draws once. */
+  /** Whether the layers hold a frame, so a ring that mounted or was given back while unseen draws once. */
   const pictureRef = useRef(false);
 
   // The summary, its brackets and its hairline follow the painted crewmate.
@@ -1069,9 +1089,10 @@ export function CrewOrbit({
       );
       light.at = real;
       // Stopped while nothing can be seen, a step keeps the model, its cues
-      // to the character and the label current, and draws nothing once the
-      // layers hold a frame.
-      if (!paint && pictureRef.current) {
+      // to the character and the label current, and draws nothing: it gives
+      // back both layers' pixels, or, while nobody is present with the page
+      // still drawn, keeps the frame they hold.
+      if (!paint && (pictureRef.current || figuresGiveBack(true))) {
         stageClock.target = stageRateTarget(null);
         for (const cue of model.takeCues()) {
           if (cue.kind === "sendoff") requestCharacterSendoff(cue.dx, cue.dy, cue.strength);
@@ -1084,6 +1105,10 @@ export function CrewOrbit({
         if (label !== ariaRef.current) {
           ariaRef.current = label;
           nearRef.current?.setAttribute("aria-label", label);
+        }
+        if (figuresGiveBack(true)) {
+          for (const canvas of [nearRef.current, farRef.current]) if (canvas) releaseCanvas(canvas);
+          pictureRef.current = false;
         }
         return;
       }
@@ -1310,6 +1335,8 @@ export function CrewOrbit({
         moving = [...gliding].sort().join(" ");
       if (near.canvas.dataset.largeFleet !== galaxies) near.canvas.dataset.largeFleet = galaxies;
       if (near.canvas.dataset.glidingFleets !== moving) near.canvas.dataset.glidingFleets = moving;
+      // The same for the crew web, each computer's formation by its own count.
+      publishWebHooks(near.canvas, frame.crew, HOME_COMPUTER);
       // Every crewmate on the stage counts on its plane; one names it only once
       // it has arrived and orbits there.
       const planeCounts = CROWDED_PLANES.map(() => 0);
@@ -1432,7 +1459,8 @@ export function CrewOrbit({
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         const view = viewRef.current;
-        if (!view) return;
+        // Given-back layers hold no picture; their first frame seen draws the still.
+        if (!view || figuresGiveBack(true)) return;
         const near = layerOf(nearRef.current, view.box);
         const far = layerOf(farRef.current, view.box);
         if (!near || !far) return;

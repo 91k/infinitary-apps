@@ -5,13 +5,13 @@ source:
   "#where-integrations-live":
     "911a6a012d9f42d2"
   "#github-gitlab-github-enterprise-and-bitbucket":
-    "236e8b2d97cc0ee8"
+    "6c1edd17fd9cdb12"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "aa0abbcc99135b0a"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
-    "250c340851467e32"
+    "b3affd772cd8322a"
   "#use-on":
     "36eb2dec03f1f83f"
   "#on-a-computer-your-organization-manages":
@@ -29,9 +29,9 @@ source:
   "#a-crewmate-that-reads-words-anyone-can-write":
     "0e9db82c221cf93e"
   "#what-an-integration-can-tell":
-    "bd61cabcca4cb06f"
+    "7e7f8e3dd18c5cf2"
   "#the-infinitary-command":
-    "0b08355cc6ce93f7"
+    "74fcf724a8802167"
   "#private-sites":
     "2b9ff9c62d57a5ba"
   "#next":
@@ -94,6 +94,11 @@ Infinitary 如何用它克隆项目和提交改动，请参阅[项目](/zh-hans/
 请参阅[你的其他电脑](/zh-hans/your-other-computers/)。
 
 退出 GitHub 登录后，私有仓库的克隆和拉取请求都会停止，直到你重新登录。
+
+要在同一个代码托管平台上添加另一个账户，再按一次“**GitHub**”或该平台的按钮，然后在它的页面上用另一个账户登录。
+每个账户都是单独的一行，以它的登录名命名，有自己的“**提交身份**”，也有自己的规则和批准。
+每个项目使用其中一个账户；请参阅[项目](/zh-hans/projects/#several-accounts-on-one-host)。
+移除有项目在用的账户时，会先列出这些项目：把它们移到另一个账户，或者让它们的任务一直等到那个账户重新登录。
 
 ## Google：Gmail、Calendar、云端硬盘、文档和表格 {#google-gmail-calendar-drive-docs-and-sheets}
 
@@ -216,7 +221,7 @@ Infinitary 会保留已保存的密钥，检查新程序的操作，并在新程
 当两行连到同一服务时，你的大副和船员会说明他们指的是哪一行，并说出用了哪个账户。
 只写了服务名的请求（例如 Notion）会被拒绝而不是猜测；当你的话没有说清用哪个账户时，他们会在发送或更改任何内容之前先问你。
 当服务说明是谁登录时，批准卡片会写明将由哪个账户执行。
-目前 GitHub 和 Google 各只接受一个账户。
+Google、GitHub、GitLab、GitHub Enterprise 和 Bitbucket 都可以用多个账户；代码托管平台见下文。
 
 ### 用于 {#use-on}
 
@@ -410,6 +415,7 @@ MCP 服务器标为“**破坏性**”的操作保留各自的规则；发送会
 - Gmail：“**收到邮件**”。
 - Calendar：“**日历日程有变化**”。
 - 提供此功能的 MCP 服务器：“**资源已更改**”。
+- GitHub、GitLab、Bitbucket、Google 以及 MCP 服务器的只读工具：你指定的一次读取（例如 GitHub 路径）“**其回答发生变化**”。
 - X：来自任何人或来自你指定的某个 X 用户名的“**有人提及你**”。
 - Slack：在你用链接指定的帖子中“**有人在帖子中回复**”，在你用 ID 或链接指定的对话中“**有消息发布到对话中**”，以及在任何地方或某个对话中“**有人提及你**”，发给你的私信也算作提及。
 
@@ -432,6 +438,8 @@ Gmail 自动化会在邮件到达后约六分钟内得知哪个会话收到了�
 “**Infinitary 命令**”框适用于你在大副所在的电脑上运行的程序，以及你自己的 AI 智能体。
 只需一条命令，它们就能以你的身份读取和处理你的卡片和任务，并与你的大副交谈。
 船员永远得不到它。
+它列出的每张卡片都会说明所在位置：在你面前、在某个自动化的卡片里、已放到一边、正在等待，或已结束但在你关闭前仍显示，这样程序就知道你能看到哪些卡片。
+它也可以把卡片放到一边、把一张卡片调到前面，或把所有卡片拿回来，就像你自己的减号一样。
 
 在你打开之前，它一直处于关闭状态。
 打开后，这个框会显示要运行的命令行，并附有“**复制**”按钮；在可行时，“**链接它**”会提供一个更短的名称。

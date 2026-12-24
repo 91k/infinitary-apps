@@ -5,13 +5,13 @@ source:
   "#the-sections":
     "08a7ecd211af637e"
   "#general":
-    "4d08e39a17869528"
+    "b0a1fffc37c8f8a3"
   "#appearance":
     "639faa02c09bcb75"
   "#fonts":
     "1aabbfb466bd221d"
   "#language":
-    "37425fed18206a47"
+    "f15e166776720f31"
   "#sound":
     "ce8c318fad843683"
   "#runbooks":
@@ -60,10 +60,14 @@ Veja [Seus outros computadores](/pt-br/your-other-computers/).
 
 ## Geral {#general}
 
-- **Abrir ao fazer login** abre o Infinitary quando você faz login no seu computador.
+- **Abrir ao fazer login** inicia seu imediato quando você faz login no computador onde ele mora.
 - **Mostrar no Dock**, no Mac, esconde o ícone do Dock quando está desligado, e a janela continua.
 - **Avisar quando meu imediato precisar de mim** manda um aviso discreto para decisões e relatórios enquanto a janela está em segundo plano.
   Vale só para seus computadores: celulares e tablets seguem os próprios ajustes de notificação.
+- **Mostrar dados pessoais** fica desligado desde o início, então e-mails, endereços de rede e chaves aparecem como barras cinza, e você pode compartilhar, gravar ou transmitir a tela sem mostrá-los.
+  Aponte para uma barra para ver o que ela oculta e clique nela, ou pressione Return sobre ela, para mostrá-la; Esc a oculta de novo.
+  ⌥⌘S (Ctrl+Alt+S no Linux e no Windows) liga ou desliga a chave.
+  As imagens ficam como foram desenhadas, e nada do que seu imediato e sua tripulação leem muda.
 - **Hooks** executa seus próprios hooks do Claude Code antes e depois de cada chamada de um tripulante, da mesma forma em modelos Claude, Pi e Antigravity.
   Ele começa desativado; ativado, lista cada hook das suas configurações de usuário do Claude Code, das configurações `.claude` dos seus projetos e os que você adiciona ali, com o comando exato e os arquivos que ele executa.
   Nenhum é executado até você pressionar o **Ativar** dele, e um hook pode parar uma chamada ou marcar o resultado dela como falha.
@@ -93,6 +97,8 @@ Veja [Seus outros computadores](/pt-br/your-other-computers/).
 - **Compartilhamento** contém o interruptor **Diagnóstico**, uma linha sobre o que a verificação de atualizações nos informa seja qual for a posição desse interruptor, e **O que sairia deste computador**.
   **Política de privacidade** abre nossa política de privacidade, que está em inglês, no seu navegador; os Ajustes do celular → **Este celular** → **Sobre** também a têm.
   Veja [O que sai do seu computador](/pt-br/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us).
+- **Links de cartões** lista cada cartão que você compartilhou como link, com **Copiar link** e **Encerrar link**; **Redefinir o Infinitary** encerra todos eles antes.
+  Veja [Compartilhar um cartão como link](/pt-br/share-a-card/).
 - **Versão** diz a versão que você usa e abre de novo cada nota de versão que já foi mostrada a você.
   Embaixo dela, o Infinitary diz se você está com a versão mais recente, com um botão como **Verificar atualizações**.
   Em um computador que controla o seu imediato, a área de atualização abre com o computador onde fica o seu imediato, e depois com cada computador que segue a versão dele.
@@ -100,9 +106,6 @@ Veja [Seus outros computadores](/pt-br/your-other-computers/).
 
 Em um computador que sua organização gerencia, Geral também mostra **Definido pela sua organização**: o que a política dela desativa e de onde vem cada ajuste.
 Nada ali pode ser alterado no app; veja [Gerenciar o Infinitary na sua organização](/pt-br/manage-in-your-organization/).
-
-Em um computador que controla seu imediato de outro lugar, Geral também lista **Logins em sites**: os sites em que você fez login no [navegador de uma tarefa](/pt-br/the-crews-browser/#signed-in-sites) ali.
-No computador em que seu imediato vive, eles ficam em **Sites com login** em **Segredos**.
 
 Você pode remover um painel seu ou adicionado pela lista sem reativar os painéis, mesmo no modo de segurança.
 Com **Seus painéis** desativado, a lista aparece abaixo do interruptor em **Ajustes → Geral**. Escolha **Remover** ao lado do painel e confirme.
@@ -142,7 +145,7 @@ Cada uma oferece a fonte própria do Infinitary, **Fonte deste computador** ou u
 
 **Idioma** define as palavras que o Infinitary mostra e o idioma em que seu imediato e sua tripulação escrevem para você.
 Inglês é o padrão.
-Os outros são chinês simplificado, chinês tradicional, japonês, coreano, espanhol, francês, alemão, português do Brasil, vietnamita, árabe, russo e polonês, cada um com o nome no próprio idioma.
+Os outros são chinês simplificado, chinês tradicional, japonês, coreano, espanhol, francês, alemão, português do Brasil, vietnamita, árabe, russo, polonês e tcheco, cada um com o nome no próprio idioma.
 Algumas partes do Infinitary ainda aparecem em inglês.
 
 ### Som {#sound}

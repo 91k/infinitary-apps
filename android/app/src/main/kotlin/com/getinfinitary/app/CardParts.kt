@@ -60,7 +60,12 @@ import kotlinx.serialization.json.JsonElement
  * that names a card opens that card on Home, as the iPhone's `onTask` and `openCard` do. Without a workspace, such as in a
  * part drawn alone, the key and line read as plain words.
  */
-internal class CardOpeners(val task: (String) -> Unit, val card: (String) -> Unit)
+internal class CardOpeners(
+    val task: (String) -> Unit,
+    val card: (String) -> Unit,
+    /** Words a past card's part hands the message box, as From the link's Use in my reply, which a past card has no reply for. */
+    val quote: ((String) -> Unit)? = null,
+)
 
 internal val LocalCardOpeners = compositionLocalOf<CardOpeners?> { null }
 
@@ -258,10 +263,11 @@ internal fun CardBrowserStrip(session: PhoneSession, card: PhoneCard, attachment
     // Home draws the strip from the first cards read, and a record's read is refused until contact is In reach and cut off
     // by a reconnect. The board can land before that reach, or come back unchanged, so neither it nor the reach words say
     // when to ask again.
-    val reachCount by session.reachCount.collectAsState()
-    LaunchedEffect(attachment, read, reachCount) {
-        if (attachment["kind"].text != "browser" || taskId == null) return@LaunchedEffect
-        runCatching { session.readDetail(taskId) }.getOrNull()?.let { line = PhoneRecord.browserLine(attachment, it) }
+    LaunchedEffect(session, attachment, read) {
+        session.follow {
+            if (attachment["kind"].text != "browser" || taskId == null) return@follow
+            runCatching { session.readDetail(taskId) }.getOrNull()?.let { line = PhoneRecord.browserLine(attachment, it) }
+        }
     }
     val (site, words) = when (val shown = line) {
         null -> null to ""

@@ -5,13 +5,13 @@ source:
   "#the-sections":
     "08a7ecd211af637e"
   "#general":
-    "4d08e39a17869528"
+    "b0a1fffc37c8f8a3"
   "#appearance":
     "639faa02c09bcb75"
   "#fonts":
     "1aabbfb466bd221d"
   "#language":
-    "37425fed18206a47"
+    "f15e166776720f31"
   "#sound":
     "ce8c318fad843683"
   "#runbooks":
@@ -60,10 +60,14 @@ Siehe [Deine anderen Computer](/de/your-other-computers/).
 
 ## Allgemein {#general}
 
-- **Bei Anmeldung starten** öffnet Infinitary, wenn du dich an deinem Computer anmeldest.
+- **Bei Anmeldung starten** startet deinen ersten Offizier, wenn du dich am Computer anmeldest, auf dem er lebt.
 - **Im Dock anzeigen** blendet auf einem Mac das Dock-Symbol aus, wenn es aus ist, während das Fenster bleibt.
 - **Benachrichtigen, wenn mein erster Offizier mich braucht** sendet eine leise Benachrichtigung bei Entscheidungen und Berichten, solange das Fenster im Hintergrund ist.
   Er gilt nur für deine Computer: Telefone und Tablets folgen ihren eigenen Mitteilungseinstellungen.
+- **Persönliche Angaben zeigen** ist von Anfang an aus, also erscheinen E-Mail-Adressen, Netzwerkadressen und Schlüssel als graue Balken, und du kannst deinen Bildschirm teilen, aufnehmen oder streamen, ohne sie zu zeigen.
+  Zeig auf einen Balken, um zu sehen, was er verbirgt, und klick darauf oder drück darauf Return, um ihn zu zeigen; Esc verbirgt ihn wieder.
+  ⌥⌘S (Ctrl+Alt+S unter Linux und Windows) schaltet den Schalter ein oder aus.
+  Bilder bleiben, wie sie gezeichnet sind, und nichts, was dein erster Offizier und deine Crew lesen, ändert sich.
 - **Hooks** führt deine eigenen Claude-Code-Hooks vor und nach jedem Aufruf eines Crewmitglieds aus, auf Claude-, Pi- und Antigravity-Modellen gleichermaßen.
   Anfangs ist es aus; eingeschaltet listet es jeden Hook aus deinen Claude-Code-Benutzereinstellungen, den `.claude`-Einstellungen deiner Projekte und denen, die du dort hinzufügst, mit seinem genauen Befehl und den Dateien, die er ausführt.
   Keiner läuft, bevor du sein **Einschalten** drückst, und ein Hook kann einen Aufruf stoppen oder sein Ergebnis als fehlgeschlagen werten.
@@ -93,6 +97,8 @@ Siehe [Deine anderen Computer](/de/your-other-computers/).
 - **Teilen** enthält den Schalter **Diagnose**, eine Zeile dazu, was die Update-Prüfung uns unabhängig von diesem Schalter mitteilt, und **Was diesen Computer verlassen würde**.
   **Datenschutzerklärung** öffnet unsere Datenschutzerklärung, die auf Englisch ist, in deinem Browser; die Einstellungen des Telefons → **Dieses Telefon** → **Über** haben sie auch.
   Siehe [Was deinen Computer verlässt](/de/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us).
+- **Kartenlinks** listet jede Karte auf, die du als Link geteilt hast, mit **Link kopieren** und **Link beenden**; **Infinitary zurücksetzen** beendet sie alle zuerst.
+  Siehe [Eine Karte als Link teilen](/de/share-a-card/).
 - **Version** nennt die Version, die du nutzt, und öffnet jede Release-Note, die dir gezeigt wurde, noch einmal.
   Darunter sagt Infinitary, ob du auf dem neuesten Stand bist, mit einer Schaltfläche wie **Nach Updates suchen**.
   Auf einem Computer, der deinen ersten Offizier steuert, beginnt der Update-Bereich stattdessen mit dem Computer, auf dem dein erster Offizier lebt, und zeigt danach jeden Computer, der seiner Version folgt.
@@ -100,9 +106,6 @@ Siehe [Deine anderen Computer](/de/your-other-computers/).
 
 Auf einem Computer, den deine Organisation verwaltet, zeigt Allgemein außerdem **Von deiner Organisation festgelegt**: was ihre Richtlinie ausschaltet und woher jede Einstellung kommt.
 Dort lässt sich in der App nichts ändern; siehe [Infinitary in deiner Organisation verwalten](/de/manage-in-your-organization/).
-
-Auf einem Computer, der deinen ersten Offizier von anderswo steuert, listet Allgemein außerdem **Website-Anmeldungen**: die Websites, bei denen du dich dort im [Browser einer Aufgabe](/de/the-crews-browser/#signed-in-sites) angemeldet hast.
-Auf dem Computer, auf dem dein erster Offizier lebt, stehen sie unter **Angemeldete Websites** in **Geheimnisse**.
 
 Du kannst ein eigenes oder hinzugefügtes Panel direkt aus der Liste entfernen, ohne die Panels wieder einzuschalten, auch im abgesicherten Modus.
 Wenn **Deine Panels** ausgeschaltet ist, steht die Liste unter dem Schalter in **Einstellungen → Allgemein**. Wähle neben dem Panel **Entfernen** und bestätige das Entfernen.
@@ -142,7 +145,7 @@ Jede bietet die eigene Schrift von Infinitary, **Schrift dieses Computers** oder
 
 **Sprache** legt fest, in welchen Worten Infinitary erscheint und in welcher Sprache dein erster Offizier und deine Crew dir schreiben.
 Englisch ist die Standardsprache.
-Die anderen sind Vereinfachtes Chinesisch, Traditionelles Chinesisch, Japanisch, Koreanisch, Spanisch, Französisch, Deutsch, Portugiesisch, wie es in Brasilien geschrieben wird, Vietnamesisch, Arabisch, Russisch und Polnisch, jeweils in der eigenen Sprache benannt.
+Die anderen sind Vereinfachtes Chinesisch, Traditionelles Chinesisch, Japanisch, Koreanisch, Spanisch, Französisch, Deutsch, Portugiesisch, wie es in Brasilien geschrieben wird, Vietnamesisch, Arabisch, Russisch, Polnisch und Tschechisch, jeweils in der eigenen Sprache benannt.
 Einige Teile von Infinitary zeigen noch Englisch.
 
 ### Ton {#sound}

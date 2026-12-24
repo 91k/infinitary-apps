@@ -69,6 +69,7 @@ export type RefusalState = Pick<
   | "thisMac"
   | "devicesShown"
   | "secretsShown"
+  | "secretsSitesOnly"
   | "secretsCrewOff"
   | "callsShown"
   | "pendingCardActions"
@@ -209,12 +210,6 @@ function tabRefusal(s: RefusalState, command: TabCommand): string | null {
   return handle.tabs.some((tab) => tab.kind === wanted)
     ? m.refuseThatTabIsAlreadyShown()
     : m.refuseThisCardHasNoSuchTab();
-}
-
-/** A tab that is the other computer's alone. */
-function refusedOnAView(tab: () => string): (s: RefusalState) => string | null {
-  return (s) =>
-    isView(s.thisMac) ? m.refuseTabIsOnComputer({ tab: tab(), computer: s.thisMac.name }) : null;
 }
 
 /** What a first mate on an older version cannot answer from here. */
@@ -577,22 +572,27 @@ const REFUSALS: Readonly<
         : m.refuseNoMessageToRevert(),
   "settings.runbooks": () => null,
   "runbooks.open-folder": (s) =>
-    isView(s.thisMac) ? m.refuseRunbooksFolderOn({ computer: s.thisMac.name }) : null,
+    isView(s.thisMac) && !s.thisMac.homeSettings
+      ? m.refuseRunbooksFolderOn({ computer: s.thisMac.name })
+      : null,
   // Usage is the record of the Mac Firstmate lives on (docs/usage.md).
   "settings.usage": () => null,
   // Automation is the home's, like Usage, and a view shows it (docs/automation.md).
   "settings.automation": () => null,
   // Integrations sign in as the person on the home, like Projects.
   "settings.integrations": () => null,
-  // Secrets stay the home's own (docs/secrets.md), and a build without
-  // protected storage has no Secrets at all.
+  // Wherever Settings offers Secrets, a window that controls the first mate
+  // included (docs/secrets.md, "From a window on another computer"); without
+  // protected storage the tab is there only for Signed-in sites (`secretsTabOf`).
   "settings.secrets": (s) =>
-    refusedOnAView(m.refuseSecretsTab)(s) ??
-    (s.secretsShown ? null : m.refuseSecretsIsNotInThisBuild()),
-  // Only where Secrets is, and only while the message box takes words.
+    s.secretsShown || s.secretsSitesOnly ? null : m.refuseSecretsIsNotInThisBuild(),
+  // Only where Secrets is and its page offers the button, and only while the
+  // message box takes words.
   "secrets.move": (s) =>
-    refusedOnAView(m.refuseSecretsTab)(s) ??
     (s.secretsShown ? null : m.refuseSecretsIsNotInThisBuild()) ??
+    (isView(s.thisMac) && s.thisMac.secretsNeedUpdateThere
+      ? m.viewSecretsUpdateThere({ mac: s.thisMac.name })
+      : null) ??
     secretsMoveRefusal(s) ??
     mainMessageRefusal(s),
   // Only while the message box takes words.
@@ -600,6 +600,7 @@ const REFUSALS: Readonly<
   "automation.pause-all": () => null,
   // This window's own music, wherever the first mate lives.
   "ambient.toggle": () => null,
+  "private.toggle": () => null,
   "ambient.style": () => null,
   "crew-grouping.computer": () => null,
   "crew-grouping.project": () => null,

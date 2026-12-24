@@ -51,6 +51,39 @@ export function cardConsents(
 }
 
 /**
+ * What a card's task holds on it for the captain's own click, beside its
+ * buttons' own fields: the buttons a marked yes rides on, a live validation
+ * question waiting on the whole card (every button on it answers that
+ * question), and whether the card is a step only the captain can do, whose
+ * Decline drops the step (docs/required-actions.md), and the merge reviews
+ * that skip the branch rules. A call's voice presses the first three only
+ * after its read-back and the captain's yes, and never a merge past the rules
+ * (docs/live-voice.md, "Buttons held for the click").
+ */
+export type CardClickHolds = {
+  allowanceActions: string[];
+  validationDecision: boolean;
+  stepCard: boolean;
+  skippingReviews: string[];
+};
+
+export function cardClickHolds(
+  delivery: TaskRecord["delivery"] | undefined,
+  card: { id: string; taskId?: string },
+): CardClickHolds {
+  return {
+    allowanceActions: (delivery?.allowanceOffers ?? [])
+      .filter((offer) => offer.card === card.id)
+      .map((offer) => offer.action),
+    validationDecision: cardConsents(delivery, card.id).validationDecision,
+    stepCard: Boolean(card.taskId && delivery?.captainAction),
+    skippingReviews: (delivery?.mergeReviews ?? []).flatMap((review) =>
+      review.skips ? [review.id] : [],
+    ),
+  };
+}
+
+/**
  * What the app takes on the captain's behalf: the card's default action and
  * its proposals, and the setting it chose under.
  */
@@ -81,7 +114,9 @@ function proposals(
   if (card.attachment?.kind === "browser" && card.attachment.handoff) return undefined;
   // Any effect on the card, chosen or not: a standing yes and a kept write
   // ride an action's effect, and a card offering one is a consent ask.
-  if (card.actions.some((action) => action.effect || action.care || action.passes))
+  if (
+    card.actions.some((action) => action.effect || action.care || action.passes || action.sendDraft)
+  )
     return undefined;
   const defaults = card.actions.filter((action) => action.default === true);
   const action = defaults.length === 1 ? defaults[0] : undefined;

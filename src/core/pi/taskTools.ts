@@ -7,12 +7,15 @@ import type { PlacementRequirements } from "@shared/placement";
 import { type PlanEvent, planEventSchema } from "@shared/planEvent";
 import type { PlanChange } from "@shared/planParts";
 import type { RequiredActionRevisionInput } from "@shared/requiredActions";
+import { type ReviewWindow, reviewWindowOf } from "@shared/reviewWindow";
 import { CLASSIFIABLE_KINDS, type WorkShapeAsk } from "@shared/routingPolicy";
 import type { TaskPolicyEdits } from "@shared/taskPolicies";
 import { SHORT_TITLE_MAX, SHORT_TITLE_WORDS } from "@shared/taskTitle";
 import { type Static, Type } from "typebox";
 import { seatTool } from "../axi/appToolWords";
 import { answerKindRefusal, parseSpawnIntent, type SpawnIntent } from "../orchestrator/intentBrief";
+import { CAPTAIN_WAIT_WORDS } from "../prompts/captainWait";
+import { START_DIRECTION_HOLDS } from "../prompts/startDirection";
 import { ANSWER_WHOLE_MAX_CHARACTERS } from "../session/answerFiles";
 import {
   bindTool,
@@ -34,6 +37,7 @@ import {
   type TaskQueryRow,
   taskListRow,
 } from "../tasks/taskQuery";
+import type { TaskWindowSummary } from "../tasks/taskWindow";
 import {
   CONSTRAINTS_PARAM,
   checkInto,
@@ -41,6 +45,7 @@ import {
   PLACEMENT_REQUIREMENTS_PARAM,
   RESULT_SCHEMA_PARAM,
 } from "./crewTools";
+import { packWindowPage, renderWindowTasks, windowRowThatFits } from "./windowPages";
 
 /**
  * The Firstmate agent's graph tools (task-system P2, design section 7):
@@ -79,6 +84,8 @@ export type TaskToolsDelegate = {
     from?: string;
     /** The standing direction's id behind the model, runs_on and policy edits. */
     direction?: string;
+    /** With autonomy on from `direction`: the numbered item of it that names this task's kind. */
+    directionItem?: string;
     title?: string;
     shortTitle?: string;
     goal?: string;
@@ -217,8 +224,7 @@ const PRIORITY = Type.Optional(
 const START_POLICY_VALUES = ["when-ready", "on-request"] as const;
 
 const START_POLICY = stringEnum(START_POLICY_VALUES, {
-  description:
-    "when-ready starts when blocks/holds clear. on-request (the default): no crewmate starts on it until update_task start_now. Leave a parent on request: its children do its work. For captain-requested waits (e.g. file for later), captain_stop true silences alarms until start; on a task with blocked_by, until those all close, when you hear it.",
+  description: `when-ready starts when blocks/holds clear. on-request (the default): no crewmate starts on it until update_task start_now. Leave a parent on request: its children do its work. For captain-requested waits (e.g. file for later), captain_stop true silences alarms until start; on a task with blocked_by, until those all close, when you hear it. ${CAPTAIN_WAIT_WORDS}`,
 });
 
 function undeclaredPrerequisites(verb: "filed" | "changed") {
@@ -294,7 +300,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       doer: Type.Optional(
         stringEnum(["firstmate"], {
           description:
-            "firstmate assigns it to you, for work only you can do with your own tools, such as a change in the app: its start (start_now, the captain's Start, or blocked_by closing for when-ready) hands it to you and no crewmate starts on it. Omit for crew work.",
+            "firstmate assigns it to you, for work only you can do with your own tools, such as a change in the app: its start hands it to you and no crewmate starts on it. Omit for crew work.",
         }),
       ),
       // Their rule is said once, in the served sequences guide (INF-799).
@@ -331,7 +337,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
           type: "object",
           additionalProperties: true,
           description:
-            "A side_effect task's outside event instead of a moment, such as a deploy run: {integration, event, filter?, why}, as a plan part's waits_for.",
+            "A side_effect task's outside event instead of a moment: {integration, event, filter?, why}.",
         }),
       ),
       moment_tag: Type.Optional(
@@ -431,7 +437,6 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       "Only captain-requested start_again replaces dropped work, keeping saved work/waits and returning a new key.",
       "Drop with drop true and reason; confirm true also supersedes open children. Use replaced_by for replacement, including a required action another task already does; settle_task for started work.",
       "start_now applies edits first, stops on refusals, and starts queued work on an available model despite allowance waits.",
-      "A rejected result is the escalation guide's.",
       "Explicit captain requests alone authorize delivery/autonomy/rigor/decision_cards edits; don't re-ask. Project resets overrides, omission keeps them. Policy edits never start/restart work.",
       "Local Careful = Default; keep request. No silent PR close or fallback without access. Ask only unclear task/scope/consent; refusals name blockers.",
     ].join(" "),
@@ -536,7 +541,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       unstick: Type.Optional(
         stringEnum(["restart", "move"], {
           description:
-            "Provider-stuck or crash-held tasks, or restart for one whose conversation is full: restart continues in a fresh conversation; move takes the app's pick on another provider.",
+            "Provider-stuck or crash-held tasks, or restart for one whose conversation is full: the way its wake names.",
         }),
       ),
       refusal: Type.Optional(
@@ -548,7 +553,8 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       ),
       reasoning: Type.Optional(
         Type.Union([stringEnum(reasoningChoiceSchema.options), Type.Null()], {
-          description: "Captain-named starting effort for open work; null inherits Models.",
+          description:
+            "Captain-named effort for open or started work; null inherits Models. On started work: the task-settings guide.",
         }),
       ),
       delivery: Type.Optional(
@@ -585,8 +591,13 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       ),
       direction: Type.Optional(
         Type.String({
-          description:
-            "Record the standing direction id (d:...) behind this edit. When the merge decision use is on, do not set autonomy from directions; the app applies them at the merge offer.",
+          description: `Record the standing direction id (d:...) behind this edit. While the merge decision use is on, autonomy on from a direction is taken only before the task starts, from a direction heard from the captain that lets this task's kind merge on its own, such as a held batch's fix. A kind only the finished change shows, such as tests only, is the merge offer's. ${START_DIRECTION_HOLDS}`,
+        }),
+      ),
+      direction_item: Type.Optional(
+        Type.String({
+          maxLength: 20,
+          description: "The number of direction's item naming this task's kind.",
         }),
       ),
       // What start_again and start_now do is said once, in the description above.
@@ -620,8 +631,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
             careful: Type.Optional(Type.Array(Type.String())),
           },
           {
-            description:
-              "On an approved plan's key: files every part and step its card declared, as the start-plan guide says.",
+            description: "On an approved plan's key, as the start-plan guide says.",
           },
         ),
       ),
@@ -671,7 +681,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
         Type.Unsafe<HoldParam | null>({
           anyOf: [{ type: "object", additionalProperties: true }, { type: "null" }],
           description:
-            "Hold started idle work for time, an outside event or an app update no message can speed. Fields, wake rules and when a wait is a link instead: the delivery guide. null lifts it.",
+            "Hold started idle work for time, an outside event or an app update no message can speed. Fields, wake rules and when a wait is a link instead: the delivery guide.",
         }),
       ),
       take_back_yes: Type.Optional(
@@ -911,6 +921,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
           : {}),
         ...(Object.keys(policies).length ? { policies } : {}),
         ...(params.direction?.trim() ? { direction: params.direction.trim() } : {}),
+        ...(params.direction_item?.trim() ? { directionItem: params.direction_item.trim() } : {}),
         ...(params.basis !== undefined ? { basis: params.basis } : {}),
         // An empty object clears the shape, as an empty branch_from clears it.
         ...(params.result_schema !== undefined
@@ -961,7 +972,9 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
         ...(params.blocked_by !== undefined ? { declaredBlockers: params.blocked_by } : {}),
         ...(params.verdict !== undefined ? { verdict: params.verdict } : {}),
       };
-      const hasEdits = Object.keys(edits).some((key) => key !== "task" && key !== "direction");
+      const hasEdits = Object.keys(edits).some(
+        (key) => key !== "task" && key !== "direction" && key !== "directionItem",
+      );
       const tagsAlone = params.tags !== undefined && !hasEdits && !params.start_now;
       const updated =
         !tagsAlone && (hasEdits || !params.start_now) ? await delegate.update(edits) : undefined;
@@ -1041,8 +1054,6 @@ export const TASKS_QUERY_TOOL_DESCRIPTION = [
   "Key reads: reports with their whole asks, cards, choices, brief, checks/reviews, sessions, earlier attempt. Timeline and exact sources only with field: timeline.",
   "Resolution is facts; HANDOFF governs authorization.",
   "A key read is an overview: long fields are named with their length, one field read away; card_words is the newest card's words, card its markup.",
-  "Identical card bodies appear once.",
-  "card alone reads one card.",
 ].join(" ");
 
 /**
@@ -1377,6 +1388,17 @@ const TASKS_QUERY_PARAMETERS = {
     }),
   ),
   card: Type.Optional(Type.String()),
+  since: Type.Optional(
+    Type.String({
+      description:
+        "A review window's start: days ago (7) or a time; lists tasks updated since, each with its decisions, closing, change, rule and token use there, the first page a token summary.",
+    }),
+  ),
+  until: Type.Optional(
+    Type.String({
+      description: "With since: the window's end, days ago or a time; now when absent.",
+    }),
+  ),
 };
 
 const TASKS_QUERY_OBJECT = Type.Object(TASKS_QUERY_PARAMETERS);
@@ -1411,6 +1433,63 @@ function listCursor(next: string): { cut: string; skip: number } | undefined {
       return at as { cut: string; skip: number };
   } catch {}
   return undefined;
+}
+
+/** The window `since` and `until` name, refused where they do not read a task list. */
+function windowParams(params: {
+  since?: string;
+  until?: string;
+  key?: string;
+  field?: string;
+  projects?: boolean;
+  skip?: number;
+}): ReviewWindow | { refused: string } | undefined {
+  if (params.since === undefined && params.until === undefined) return undefined;
+  if (params.since === undefined)
+    return { refused: "until ends a window that since starts; give since too." };
+  if (params.key || params.field || params.projects || params.skip !== undefined)
+    return {
+      refused:
+        "since and until read a list of tasks; give them without key, field, projects or skip, and continue with next.",
+    };
+  return reviewWindowOf(
+    { since: params.since, ...(params.until !== undefined ? { until: params.until } : {}) },
+    Date.now(),
+  );
+}
+
+/**
+ * One page of a review window's kept cut from `skip`: as many whole rows
+ * as fit (`packWindowPage`), and a More line naming the rest's `next`.
+ */
+function windowListPage(
+  cut: { id: string; order: string[] },
+  skip: number,
+  read: number,
+  rows: readonly TaskQueryRow[],
+  window: ReviewWindow,
+  summary?: TaskWindowSummary,
+): string {
+  // The next page starts past the cut ids this page consumed, not past as
+  // many ids as it shows: a task gone since the cut was taken shows no row,
+  // and counting rows would show the row after it twice.
+  const consumed = (count: number) => {
+    const last = rows[count - 1];
+    return count === rows.length || !last ? skip + read : cut.order.indexOf(last.task_id, skip) + 1;
+  };
+  const draw = (count: number, shown: readonly unknown[]) => {
+    const after = consumed(count);
+    return renderWindowTasks({
+      window,
+      total: cut.order.length,
+      from: skip,
+      rows: shown,
+      ...(summary ? { summary } : {}),
+      ...(cut.order.length > after ? { more: morePagesLine(listNext(cut.id, after)) } : {}),
+    });
+  };
+  const fitted = rows.map((row) => windowRowThatFits(row, (alone) => draw(1, [alone])));
+  return packWindowPage(fitted.length, (count) => draw(count, fitted.slice(0, count))).text;
 }
 
 function tasksQueryRun(
@@ -1463,6 +1542,8 @@ function tasksQueryRun(
     }
     if ((params.skip !== undefined || params.next !== undefined) && (params.key || params.field))
       return { text: "skip and next apply only to task lists." };
+    const window = params.next === undefined ? windowParams(params) : undefined;
+    if (window && "refused" in window) return { text: window.refused };
     if (params.next !== undefined && params.skip !== undefined)
       return { text: "next continues a list; give it without skip." };
     const listing = !params.key && !params.field && !params.projects;
@@ -1475,6 +1556,7 @@ function tasksQueryRun(
         ...(params.text ? { text: params.text } : {}),
         ...(params.parent ? { parent: params.parent } : {}),
         ...(params.side_effect !== undefined ? { side_effect: params.side_effect } : {}),
+        ...(window ? { since: window.since, until: window.until } : {}),
       };
       if (params.next !== undefined) {
         // Capture the cut before any await: a concurrent read may replace
@@ -1487,6 +1569,13 @@ function tasksQueryRun(
           ids.length > 0
             ? await callWithSignal(onQueryTasks, [{ ...cut.filters, ids }], signal)
             : { rows: [], total: 0 };
+        if (cut.filters.since !== undefined)
+          return {
+            text: windowListPage(cut, at.skip, ids.length, page.rows, {
+              since: cut.filters.since,
+              until: cut.filters.until ?? Date.now(),
+            }),
+          };
         const text = renderTasksList({ rows: page.rows, total: cut.order.length });
         const after = at.skip + ids.length;
         return {
@@ -1511,6 +1600,18 @@ function tasksQueryRun(
         ],
         signal,
       );
+      if (window) {
+        const cut = {
+          id: randomUUID(),
+          filters,
+          order: first.order ?? first.rows.map((row) => row.task_id),
+          size: Math.max(1, first.rows.length),
+        };
+        cuts.set(query, cut);
+        return {
+          text: windowListPage(cut, 0, first.rows.length, first.rows, window, first.summary),
+        };
+      }
       const text = renderTasksList(first);
       const after = skip + first.rows.length;
       if (!first.order || first.order.length <= after) {

@@ -5,13 +5,13 @@ source:
   "#where-integrations-live":
     "911a6a012d9f42d2"
   "#github-gitlab-github-enterprise-and-bitbucket":
-    "236e8b2d97cc0ee8"
+    "6c1edd17fd9cdb12"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "aa0abbcc99135b0a"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
-    "250c340851467e32"
+    "b3affd772cd8322a"
   "#use-on":
     "36eb2dec03f1f83f"
   "#on-a-computer-your-organization-manages":
@@ -29,9 +29,9 @@ source:
   "#a-crewmate-that-reads-words-anyone-can-write":
     "0e9db82c221cf93e"
   "#what-an-integration-can-tell":
-    "bd61cabcca4cb06f"
+    "7e7f8e3dd18c5cf2"
   "#the-infinitary-command":
-    "0b08355cc6ce93f7"
+    "74fcf724a8802167"
   "#private-sites":
     "2b9ff9c62d57a5ba"
   "#next":
@@ -94,6 +94,11 @@ Si otra computadora hace trabajo para ti, tiene aquí su propio grupo, con su pr
 Consulta [Tus otras computadoras](/es/your-other-computers/).
 
 Cerrar sesión en GitHub detiene los clones privados y las solicitudes de incorporación de cambios hasta que vuelvas a iniciar sesión.
+
+Para agregar otra cuenta en el mismo sitio que aloja el código, pulsa **GitHub** otra vez, o el botón de ese sitio, e inicia sesión en su página con la otra cuenta.
+Cada cuenta es una fila propia, con el nombre de su usuario, con su propio **Confirma como** y sus propias reglas y aprobaciones.
+Cada proyecto usa una de ellas; consulta [Proyectos](/es/projects/#several-accounts-on-one-host).
+Al quitar una cuenta que usan algunos proyectos, primero se enumeran: muévelos a otra cuenta o deja sus tareas esperando hasta que esa cuenta vuelva a iniciar sesión.
 
 ## Google: Gmail, Calendar, Drive, Documentos y Hojas de cálculo {#google-gmail-calendar-drive-docs-and-sheets}
 
@@ -216,7 +221,7 @@ Cada cuenta que conectas es una fila propia, con su nombre, sus reglas y sus apr
 Cuando dos filas llegan al mismo servicio, tu primer oficial y tu tripulación nombran la fila a la que se refieren y dicen qué cuenta usaron.
 Una solicitud que solo nombra el servicio, como Notion, se rechaza en lugar de adivinarse, y cuando tus palabras dejan la cuenta abierta, te preguntan antes de enviar o cambiar nada.
 La tarjeta de aprobación dice qué cuenta actuaría cuando el servicio dice quién inició sesión.
-Por ahora, GitHub y Google aceptan una cuenta cada uno.
+Google, GitHub, GitLab, GitHub Enterprise y Bitbucket admiten varias cuentas cada uno; para los servicios de código, consulta abajo.
 
 ### Usar en {#use-on}
 
@@ -410,6 +415,7 @@ Una fila abierta los enumera marcados como **avisa**.
 - Gmail: **Llega un mensaje**.
 - Calendar: **Cambia un evento del calendario**.
 - Un servidor MCP que lo ofrezca: **Cambió un recurso**.
+- GitHub, GitLab, Bitbucket, Google y las herramientas de solo lectura de un servidor MCP: **Su respuesta cambia**, para una lectura que nombres, como una ruta de GitHub.
 - X: **Alguien te menciona**, de cualquiera o de un usuario de X que nombres.
 - Slack: **Alguien responde en un hilo**, en un hilo que nombras por su enlace; **Se publica un mensaje en una conversación**, en una que nombras por su ID o enlace; y **Alguien te menciona**, en cualquier lugar o en una conversación, y un mensaje directo para ti cuenta como mención.
 
@@ -432,6 +438,8 @@ Consulta [Automatización](/es/automation/#when-it-runs).
 El recuadro **Comando Infinitary** es para los programas que ejecutas en la computadora donde vive tu primer oficial, y para tus propios agentes de IA.
 Con un comando, pueden leer tus tarjetas y tareas y actuar sobre ellas, y hablar con tu primer oficial como tú.
 Un tripulante nunca lo recibe.
+Cada tarjeta que lista dice dónde está: delante de ti, dentro de la tarjeta de una automatización, apartada, en espera, o terminada y aún visible hasta que la cierres, para que un programa sepa qué tarjetas ves.
+También puede apartar una tarjeta, traer una al frente o traer de vuelta todas, como hace tu propio signo menos.
 
 Está desactivado hasta que lo activas.
 Cuando está activado, el recuadro muestra la línea que hay que ejecutar, con **Copiar**, y **Enlazarlo** ofrece un nombre más corto donde puede.

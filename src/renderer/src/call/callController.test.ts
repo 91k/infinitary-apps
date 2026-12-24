@@ -1,8 +1,11 @@
 import { CALL_AUDIO_IN_RATE, CALL_AUDIO_OUT_RATE, type CallEnd } from "@shared/liveVoice";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { lendCardStage } from "../app/cardStage";
 import { followDictationKey } from "../app/dictationKey";
 import { callFirstMate } from "../app/shellCommands";
+import { shownEntry } from "../app/stack";
 import { useShellStore } from "../app/store";
+import { card, DECIDE } from "../app/storeTestKit";
 import { readCallLevels } from "../voice/callLevels";
 import { type CallProblem, endCall, startCall, toggleMute, useCallStore } from "./callController";
 import {
@@ -122,9 +125,12 @@ it("sends a second of silence after a mute, so the voice answers words said just
   expect(stage.computer.spoken).toEqual(Array(10).fill(btoa("\0".repeat(3_200))));
 });
 
-// The captain's pick on the INF-15074 answer: a steady 30 Hz hum at -40 dB
-// from call start to call end keeps USB speakers and adapters awake, so
-// each reply keeps its first word.
+// The captain's pick on the INF-15074 answer: a steady 30 Hz hum from call
+// start to call end keeps USB speakers and adapters awake, so each reply
+// keeps its first word. INF-15944 measured its level on a MacBook's built-in
+// microphone: at -40 dB peak the echo canceller dropped the person's first
+// words in the call's first seconds; at -60 dB the sentence stayed whole and
+// the USB speakers stayed awake.
 describe("the hum that keeps the sound device awake", () => {
   const speakers = (): StageContext | undefined =>
     stage.contexts.find((ctx) => ctx.sampleRate === CALL_AUDIO_OUT_RATE);
@@ -147,7 +153,7 @@ describe("the hum that keeps the sound device awake", () => {
     expect(hum).toHaveLength(1);
     expect(hum[0]).toMatchObject({ type: "sine", frequency: { value: 30 }, started: true });
     const level = hum[0]?.to[0];
-    expect(level).toMatchObject({ kind: "gain", gain: { value: 0.01 } });
+    expect(level).toMatchObject({ kind: "gain", gain: { value: 10 ** (-60 / 20) } });
     expect(level && reaches(level, ctx.destination)).toBe(true);
 
     endCall();
@@ -218,4 +224,118 @@ it("says no model is picked when the call's end arrives before the answer to its
   stage.computer.end("call-1", "no-model");
   expect(await refused).toBe("no-model");
   expect(useCallStore.getState()).toMatchObject({ state: "idle", problem: null });
+});
+
+// INF-15533's approved plan, part voice-card-moves: the voice says what moved, so its answer to
+// putting the card in front aside names the card in front once the home has saved it aside.
+it("answers a put-aside with the card in front once the home saved it aside, however long that takes", async () => {
+  vi.stubGlobal("document", {
+    activeElement: null,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+  });
+  vi.stubGlobal("HTMLElement", class {});
+  vi.stubGlobal("CSS", { escape: (text: string) => text });
+  vi.stubGlobal("requestAnimationFrame", (next: () => void) => setTimeout(next, 16));
+  const first = card({
+    id: "card-a",
+    title: "Pick the launch day",
+    status: "ready",
+    actions: DECIDE,
+  });
+  const second = card({
+    id: "card-b",
+    title: "Name the release",
+    status: "ready",
+    actions: DECIDE,
+  });
+  useShellStore.setState({
+    cards: [first, second],
+    cardIndex: 0,
+    readyCardId: "card-a",
+    view: "home",
+  });
+  const SAVED_AFTER_MS = 300;
+  const giveBack = lendCardStage(() => ({
+    shownId: shownEntry(useShellStore.getState())?.id ?? "",
+    visibleId: shownEntry(useShellStore.getState())?.id,
+    page: () => {},
+    showNew: () => {},
+    close: () => {},
+    maximized: false,
+    toggleSize: () => {},
+    // The minus's request: the window reads the card aside only once the home saved it.
+    minimize: () =>
+      void setTimeout(
+        () =>
+          useShellStore.setState({
+            cards: [{ ...first, minimized: true }, second],
+            readyCardId: "card-b",
+          }),
+        SAVED_AFTER_MS,
+      ),
+  }));
+  try {
+    await onACall();
+    stage.computer.push({
+      kind: "move",
+      callId: "call-1",
+      moveId: "move-1",
+      move: "cards.minimize",
+    });
+    await vi.waitFor(() => expect(stage.computer.moved).toHaveLength(1), { timeout: 2_000 });
+    expect(stage.computer.moved).toEqual([{ moveId: "move-1", ran: true, cardId: "card-b" }]);
+  } finally {
+    giveBack();
+  }
+});
+
+// The same plan rule for bringing back every card put aside: with every card aside, the answer
+// names the card that comes back to the front once the home saved it, never no card at all.
+it("answers a bring-back with the card in front once the home brought the cards back", async () => {
+  vi.stubGlobal("document", {
+    activeElement: null,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+  });
+  vi.stubGlobal("HTMLElement", class {});
+  vi.stubGlobal("CSS", { escape: (text: string) => text });
+  vi.stubGlobal("requestAnimationFrame", (next: () => void) => setTimeout(next, 16));
+  const first = card({
+    id: "card-a",
+    title: "Pick the launch day",
+    status: "ready",
+    actions: DECIDE,
+  });
+  const second = card({
+    id: "card-b",
+    title: "Name the release",
+    status: "ready",
+    actions: DECIDE,
+  });
+  useShellStore.setState({
+    cards: [
+      { ...first, minimized: true },
+      { ...second, minimized: true },
+    ],
+    cardIndex: 0,
+    view: "home",
+  });
+  const SAVED_AFTER_MS = 300;
+  // The minus's request on the home, which saves each card back a moment later.
+  Object.assign(window.infinitary, {
+    cards: {
+      minimize: () => new Promise((saved) => setTimeout(() => saved({ ok: true }), SAVED_AFTER_MS)),
+      list: async () => [first, second],
+    },
+  });
+  await onACall();
+  stage.computer.push({
+    kind: "move",
+    callId: "call-1",
+    moveId: "move-1",
+    move: "cards.minimize-all",
+  });
+  await vi.waitFor(() => expect(stage.computer.moved).toHaveLength(1), { timeout: 2_000 });
+  expect(stage.computer.moved).toEqual([{ moveId: "move-1", ran: true, cardId: "card-a" }]);
 });

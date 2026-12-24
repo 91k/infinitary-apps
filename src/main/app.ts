@@ -23,6 +23,7 @@ import { isAllowedOpenExternalUrl } from "@core/openExternal";
 import { appPathsFor } from "@core/paths";
 import { createManagedPolicy } from "@core/policy/managedPolicy";
 import { POLICY_ADDRESS_FOLDER, policyUserAgent } from "@core/policy/policyAddress";
+import { policyChangeRecordPath } from "@core/policy/policyChangeRecord";
 import { readStandIns } from "@core/standIns";
 import { dataFolderRefusal } from "@core/storage/dataFolderRefusal";
 import { clearPrivateTemp, keepDataFolderPrivate } from "@core/storage/ownerOnly";
@@ -81,6 +82,7 @@ import { frameFontFiles } from "./frames/fontFiles";
 import { frameLibPins } from "./frames/frameLibFiles";
 import { FrameMountRegistry } from "./frames/frameMounts";
 import { handleFrameProtocol } from "./frames/frameProtocol";
+import { armFreezeRecorder } from "./freezeArming";
 import { handOverProfileDir, runHandOver } from "./handOver";
 import { handOverNames, handOverReach } from "./handOverReach";
 import {
@@ -97,6 +99,7 @@ import {
   nativeStandbyLock,
 } from "./host/nativeSecrets";
 import { openWindowStandIn } from "./host/openWindowStandIn";
+import { chooseSecretRecoveryPaths } from "./host/secretRecoveryDialogs";
 import { sessionScreen } from "./host/sessionScreen";
 import { broadcast, registerIpc } from "./ipc";
 import { KeyReminderStore } from "./keyReminders";
@@ -143,6 +146,7 @@ import {
   folderSpellingFor,
   packagedFlavor,
   readPackageJsonAt,
+  windowStaysHidden,
 } from "./userDataDir";
 import { createVoiceHelper, speechPlace } from "./voice/voiceHelper";
 import { VoiceModelService } from "./voice/voiceModelService";
@@ -387,10 +391,11 @@ export async function startApp(
       },
     });
   };
-  // The e2e that launches from source without an isolated dir still keeps
-  // its window hidden (captain directive: e2e runs are windowless).
-  const hideWindow =
-    Boolean(isolatedUserDataDir) || (isDev && settingFrom(process.env, "HIDE_WINDOW") === "1");
+  const hideWindow = windowStaysHidden({
+    packaged: app.isPackaged,
+    env: process.env,
+    choice: userDataChoice,
+  });
 
   const desktopScreen = sessionScreen(process.env); // Before a run's own display, which no one sees.
   let ownDisplay = false;
@@ -828,6 +833,7 @@ export async function startApp(
       await computerTrustSettled();
       const policy = await createManagedPolicy({
         standIns: readStandIns(app.isPackaged, process.env),
+        changes: policyChangeRecordPath(dataDir),
         address: {
           folder: join(dataDir, POLICY_ADDRESS_FOLDER),
           userAgent: policyUserAgent(app.getVersion()),
@@ -1097,6 +1103,7 @@ export async function startApp(
                 ...(answerWaitMs === undefined ? {} : { answerWaitMs }),
                 presence: host.presence,
                 chooseFiles: async (choice) => (await host.browser?.chooseFiles?.(choice)) ?? [],
+                chooseRecoveryPaths: chooseSecretRecoveryPaths,
                 ...(host.capture ? { capturePanel: host.capture.capturePanel } : {}),
                 // Only a window installs an update on a Mac that updates itself.
                 installsUpdates: Boolean(host.macUpdates),
@@ -1171,8 +1178,15 @@ export async function startApp(
           await devHold("RUN_START_HOLD");
           // The core's first request trusts this computer's certificates (above).
           await computerTrustSettled();
+          // A run armed its watchdog at its entry (./index.ts); a window arms one only here, as it
+          // starts its own core.
+          if (!windowless) armFreezeRecorder();
           coreCode = await import("./coreCode");
-          const core = await coreCode.startCore(voiceHost, {
+          const commandLogin = windowless ? commandStarter(starterOptions)?.atLogin : undefined;
+          const coreHost = commandLogin
+            ? { ...voiceHost, presence: { ...voiceHost.presence, commandLogin } }
+            : voiceHost;
+          const core = await coreCode.startCore(coreHost, {
             policy,
             startedByCommand: windowless,
             // A run reads the stops asked of it once its saved data is accepted, before its first

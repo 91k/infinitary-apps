@@ -42,9 +42,13 @@ import { budgetSheetField, offersBudget, openBudgetSheet } from "../settings/Bud
 import { startFirstmateMove } from "../settings/firstmateMove";
 import { HOME_UPDATE_CHECK, HOME_UPDATE_ROW } from "../settings/HomeUpdateRow";
 import { homeNoticeParts } from "../settings/homeUpdateWords";
+import {
+  LIVE_VOICE_ITEM,
+  LIVE_VOICE_KEY_MENU,
+  LIVE_VOICE_LANDING,
+} from "../settings/liveVoiceLanding";
 import { checkModels, offersModelCheck } from "../settings/modelChecks";
 import { startSecretsMove } from "../settings/secretsMove";
-import { signInsInSecrets } from "../settings/WebsiteSignInsSection";
 import { askWrapped } from "../settings/wrappedAsk";
 import { cardReadyForCommands, cardStage } from "./cardStage";
 import { commandRefusal, FIND_A_TASK, type WindowFacts } from "./commandRefusals";
@@ -698,6 +702,10 @@ const SHELL_COMMANDS: Readonly<Record<ShellCommandId, (via: CommandVia) => void>
     s.setAmbientMusic(!s.ambientMusic);
   },
   "ambient.style": () => openStyleList(),
+  "private.toggle": () => {
+    const s = useShellStore.getState();
+    s.setPrivateDetailsShown(!s.privateDetailsShown);
+  },
   "crew-grouping.computer": () => useShellStore.getState().setCrewGrouping("computer"),
   "crew-grouping.project": () => useShellStore.getState().setCrewGrouping("project"),
   "crew-grouping.none": () => useShellStore.getState().setCrewGrouping("none"),
@@ -743,20 +751,15 @@ function openSettingsAt(
 }
 
 /**
- * A task browser's Manage: Website sign-ins in view, in Secrets where this
- * window offers that tab and in General otherwise (`signInsInSecrets`).
- * Focus rests on the section itself, so Tab goes on to its first row.
+ * A task browser's Manage: Signed-in sites in view, last in Settings ->
+ * Secrets, their one place on every window (`secretsTabOf`). Focus rests on
+ * the section itself, so Tab goes on to its first row.
  */
 export function openSavedSignIns(): void {
-  const { secretsShown, thisMac } = useShellStore.getState();
-  openSettingsAt(
-    signInsInSecrets(secretsShown, thisMac) ? "secrets" : "general",
-    "[data-website-sign-ins]",
-    (found) => {
-      found.scrollIntoView({ block: "start" });
-      found.focus({ preventScroll: true });
-    },
-  );
+  openSettingsAt("secrets", "[data-website-sign-ins]", (found) => {
+    found.scrollIntoView({ block: "start" });
+    found.focus({ preventScroll: true });
+  });
 }
 
 /** The Version row's Check for updates (UpdateCheck.tsx). */
@@ -790,9 +793,19 @@ export function openDecisionModels(): void {
   openSettingsAt("subscriptions", '[data-decision-row="answerer"] button');
 }
 
-/** Settings' Live voice group, its actions menu in focus (docs/live-voice.md). */
+/**
+ * Settings' Live voice list with the Models heading open, focus on the
+ * first voice to pick or else the first unlock step (docs/live-voice.md).
+ */
 export function openLiveVoiceModels(): void {
-  openSettingsAt("subscriptions", "[data-live-voice-row] button");
+  useShellStore.setState({ settingsItem: { section: "subscriptions", item: LIVE_VOICE_ITEM } });
+  openSettingsAt("subscriptions", LIVE_VOICE_LANDING);
+}
+
+/** The menu on Live voice's Google row, where a kept Gemini key is replaced or removed; Secrets' row opens it. */
+export function openLiveVoiceKey(): void {
+  useShellStore.setState({ settingsItem: { section: "subscriptions", item: LIVE_VOICE_ITEM } });
+  openSettingsAt("subscriptions", LIVE_VOICE_KEY_MENU);
 }
 
 /**

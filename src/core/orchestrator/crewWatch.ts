@@ -107,6 +107,7 @@ export class CrewWatch {
           tasks: options.tasks,
           inbox: options.inbox,
           read: readRunWatch,
+          ...(options.othersRunning ? { othersRunning: options.othersRunning } : {}),
           steer: (taskId, wake) => this.core.steer.steerInternal(taskId, wake, SUPERVISOR_STEER),
           ...(options.readRunBatch ? { batchOf: options.readRunBatch } : {}),
         })
@@ -117,6 +118,7 @@ export class CrewWatch {
           tasks: options.tasks,
           inbox: options.inbox,
           read: readCheckWatch,
+          ...(options.othersRunning ? { othersRunning: options.othersRunning } : {}),
           ...(options.readComments ? { readComments: options.readComments } : {}),
           ...(options.readPull
             ? {
@@ -455,9 +457,12 @@ export class CrewWatch {
       if (record.backlogSince != null) continue;
       // Nor does one held after the app stopped under its turn twice.
       if (this.core.options.inbox.stuck(recipient)?.crashes !== undefined) continue;
-      const cut = this.core.options.inbox
-        .allFor(recipient)
-        .some((row) => row.cuts > 0 || row.facts?.kind === "turn-resumed");
+      const cut = this.core.options.inbox.allFor(recipient).some(
+        (row) =>
+          row.cuts > 0 ||
+          // A provider's carry-on row waits on the provider, not on the restart.
+          (row.facts?.kind === "turn-resumed" && row.facts.stopped !== "provider"),
+      );
       if (cut || record.activity === "running") {
         carrying.push(record);
         if (!this.core.restarts.observing(record.id)) {
@@ -526,6 +531,8 @@ export class CrewWatch {
 
   private async sweepLaneInWords(taskId: string, now: number): Promise<void> {
     if (this.core.options.inbox.isServiceRecipient(taskId)) return;
+    // A steer's copies a quit cut off cross again before its lane is read, once its computer is back.
+    this.core.steer.resumeOwed(taskId);
     const spent = this.core.options.inbox.spent(taskId, INBOX_ATTEMPT_MAX);
     if (spent.length > 0) this.escalateTaskGuidance(taskId, spent);
     // A started task in the backlog keeps its lane until a Start (INF-2062), but for rows a send

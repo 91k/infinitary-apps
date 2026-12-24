@@ -61,6 +61,7 @@ A source on another task adds "· through 3 tasks" to the label, in its voice.
 A long message never fills the card: folded, its lines run together and are cut after two lines with an ellipsis.
 Only when the words are cut, the bubble itself is the control: click or tap it to open the whole message with its paragraphs as written, and again to fold it; no separate Show all or Show less link is drawn (INF-1963).
 On desktop it is a Tab stop with the focus ring, and Enter or Space activates it.
+On desktop its words select and copy like the card body, cut or not; a drag that selects them never opens or folds the bubble (issue #593).
 `QuestionBubble` on desktop and `PhoneQuestionBubble` in the native app own the same treatment for the asked line; callers provide the words and expansion state, keeping their own label and time.
 The line keeps clear of the risk chart as the title does, and a card about no message of the captain's draws none.
 
@@ -430,7 +431,7 @@ Hide only hides; the saved card, its thread and its record keep everything.
   The footer shows the actions the card offered, in their place, all `disabled` and dimmed to `--fg-3`; the one the captain chose is marked `✓` with the `--accent` hairline and stays at full contrast.
   A card that ended without a choice marks none.
   No button on a past card runs an effect or resolves the card; its file rows still Save or Open from the kept copy, and acting on the card itself means talking to the first mate while it is shown.
-  So a draft starter in the body (`data-inf-draft`) still puts its words in the message box, unsent, as on a live card, while every other body button is disabled and dimmed to `--fg-3` with a `--line-1` border, as the footer's are.
+  So a draft starter in the body (`data-inf-draft`) still puts its words in the message box, unsent, as on a live card, and a marked block's Copy (`data-inf-copy`) still copies, while every other body button is disabled and dimmed to `--fg-3` with a `--line-1` border, as the footer's are.
 - **The thread is read-only beside the card** when it has messages (the same pair placement as a live thread) and has no reply row; a card with no thread draws no column.
   Closing the thread column is not offered.
 - **Keyboard.**

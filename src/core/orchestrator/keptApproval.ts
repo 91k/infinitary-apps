@@ -6,6 +6,7 @@ import { englishOf, said, saidLine } from "@shared/i18n/said";
 import { deliveryForRecord, opensPullRequest, ownsBatches } from "@shared/repos";
 import { forgeLocationOf } from "../forge";
 import { currentChange } from "../storage/changeProjection";
+import { answerAsks } from "../storage/decisionStore";
 import type {
   MergeAuthorization,
   MergeWait,
@@ -16,6 +17,7 @@ import { TaskService } from "../tasks/taskService";
 import type { RepoRegistry } from "../workspace/repoRegistry";
 import { currentCarefulApproval, endCarefulApproval, recordCarefulApproval } from "./carefulRepair";
 import type { MergeGuard, PrOutcome } from "./changeMerge";
+import { mergeHandoff } from "./draftHandoff";
 import {
   approvableOffer,
   candidateHead,
@@ -78,6 +80,9 @@ function waitOf(result: SettleOutcome, undecided: boolean): MergeWait {
       return result.stop;
     default:
       if (result.refusal?.refused === "not-signed-in") return "sign-in";
+      // The task's own close rules hold it, never the project's host (#2082).
+      if (result.refusal?.refused === "waits-on" || result.refusal?.refused === "children-open")
+        return "open-work";
       if (result.notGreen) return "checks";
       return "refused";
   }
@@ -576,6 +581,19 @@ export class KeptApproval {
     const shown = record.delivery?.completionOffers?.find(
       (item) => item.cardId === approval.cardId && item.offerId === approval.offerId,
     );
+    const handoff =
+      !review && shown?.prNumber === record.delivery?.prNumber && mergeHandoff(record.delivery);
+    if (
+      !review &&
+      (shown?.sendRound ||
+        (handoff &&
+          (handoff.draft ||
+            declared.issuer !== undefined ||
+            declared.fromWords ||
+            shown?.headSha !== record.delivery?.headSha ||
+            shown?.afterDraft !== handoff.round)))
+    )
+      return undefined;
     const pull = shown ? taskPull(record, changes, shown.prNumber, shown.destination) : undefined;
     const targetRepo = shown?.destination
       ? this.host.repos.get(shown.destination.repoId)
@@ -619,6 +637,7 @@ export class KeptApproval {
       ...(declared.questionHead ? { questionHead: declared.questionHead } : {}),
       ...(declared.direction ? { direction: declared.direction } : {}),
       ...(declared.fromWords ? { fromWords: true } : {}),
+      ...(handoff && shown?.afterDraft ? { afterDraft: shown.afterDraft } : {}),
       at: now,
       card: {
         id: approval.cardId,
@@ -942,6 +961,7 @@ export class KeptApproval {
         const handed = now?.id === authorization.id ? now.handed : undefined;
         if (handed?.head !== head) return undefined;
         return {
+          removed: handed.removed !== undefined,
           answered:
             handed.removed !== undefined &&
             removalAnswer(delivery, head, handed.removed) !== undefined,
@@ -962,7 +982,7 @@ export class KeptApproval {
             : undefined;
         if (
           reading === "checking" ||
-          reading?.choice.startsWith("ask:") ||
+          (reading && answerAsks(reading)) ||
           (now.questionHead && now.questionHead !== dispatchHead)
         )
           return englishOf(said("mergeDirectionStale"));

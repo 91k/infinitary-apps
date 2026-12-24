@@ -3,7 +3,7 @@ source:
   start:
     "996347c04e756ac3"
   "#what-you-can-turn-off":
-    "4bb3c12c24754c83"
+    "8ee3f598bb8cade7"
   "#allow-only-some-kinds-of-remote-connection":
     "b459c032b5882e9b"
   "#ask-the-person-before-another-device-drives-a-computer":
@@ -13,7 +13,7 @@ source:
   "#the-reviewers-rules":
     "e5a1fb566fedc593"
   "#run-your-organizations-hooks":
-    "b8d462f8e5666041"
+    "74aa58461781c436"
   "#allow-only-some-mcp-servers":
     "43eda37d3572713d"
   "#the-addresses-of-infinitarys-own-mcp-connections":
@@ -47,7 +47,7 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "df6635a9fe5bc014"
+    "bcfe0124791f5e50"
   "#what-the-keys-leave-out":
     "cd605f70e0780c4b"
   "#send-usage-errors-and-an-audit-log-to-your-collector":
@@ -71,7 +71,7 @@ source:
   "#carry-over-a-claude-code-or-codex-policy":
     "574e2da20251fd52"
   "#what-claude-code-and-antigravity-still-enforce":
-    "906c4068edf75cdb"
+    "f7acfe4a30d37eb2"
 title: 在你的组织中管理 Infinitary
 description: 面向管理员。通过 Mac 配置描述文件、Windows 组策略或策略文件，在你管理的电脑上关闭船员的浏览器、远程访问、诊断以及个人自己的用量报告，限制船员的浏览器打开的网站和登录的账户，在其他设备操作某台电脑之前先征得许可，限制船员自行处理的范围，在船员的每项操作之前运行你自己的钩子，限制船员连接的 MCP 服务器、读取的技能以及操作手册和面板的来源，并把用量、错误和审计日志发送到你自己的收集器。
 ---
@@ -91,10 +91,12 @@ description: 面向管理员。通过 Mac 配置描述文件、Windows 组策略
 | `disableDiagnostics` | 诊断。Infinitary 不会保留或发送来自被管理的电脑或与它配对的手机的诊断，并会忘记它的安装 ID 和等待发送的事件。 |
 | `disableCardSharing` | 以链接分享卡片。没有卡片提供“**分享**”，已打开的链接仍列在设置中，可以复制或结束。 |
 | `disableUsageConnection` | 个人自己的用量报告。无法在设置中添加或编辑报告连接，已保存的连接不再发送任何内容，但仍提供“**移除**”。Claude Code 托管设置中的公司报告设置不属于这种连接，会继续报告。 |
+| `disableSecretsWithoutAsking` | 已保存机密的**始终允许**。设置 → **机密**中该选项显示为关闭，机密的卡片不提供**始终允许**，每个设为始终允许的机密在每次使用前都会再次询问。该设置仍会保存，策略解除后会再次生效。 |
 
 每台电脑读取自己的策略。
 任务在这个人的另一台电脑上运行时，会遵循两台电脑的策略中更严格的那一个，所以大副所在电脑上的策略，对它发往别处的工作同样有效。
 诊断、用量报告连接和分享的卡片只从大副所在的电脑发送，所以 `disableDiagnostics`、`disableUsageConnection` 和 `disableCardSharing` 在那台电脑上生效。
+机密也在那台电脑上决定每一次使用，所以 `disableSecretsWithoutAsking` 在那台电脑上生效。
 
 不认识某个键的 Infinitary 版本会在设置中列出它，但不会因它关闭任何内容。
 
@@ -207,6 +209,7 @@ description: 面向管理员。通过 Mac 配置描述文件、Windows 组策略
 ```
 
 每个事件包含若干钩子组，每组的 `matcher` 指明它在每个模型上涵盖的操作，例如 `Bash` 表示 shell 命令，`Edit|Write` 表示编辑和新文件。
+每位船员都会以 shell 命令（例如 `infinitary-task-axi report`）调用 Infinitary 自己的工具，比如汇报和卡片，所以 `Bash` 钩子也会看到这些调用；拒绝陌生命令的守卫必须放行它们，否则船员无法汇报。
 Infinitary 在操作之前的 `PreToolUse` 和操作之后的 `PostToolUse` 运行 `command` 钩子；其他事件或类型的钩子，设置会列为不运行。
 钩子的回答方式与 Claude Code 中相同：在操作之前，退出代码 2 或 `deny` 会停止操作，`ask` 会让它等待这个人的许可；在操作之后，退出代码 2 或 `block` 会把它的结果判为失败。
 无法启动的钩子，或运行时间超过其 `timeout` 秒数（省略时为 60）的钩子，会停止这项操作，或在操作之后把它的结果判为失败。
@@ -509,6 +512,8 @@ printf '{"policy":"%s","signature":"%s"}' "$(base64 < policy.json | tr -d '\n')"
 只有在你管理的电脑上，设置 → “**通用**”才会显示“**由你的组织设置**”，你设置的每个键各占一行，并标明它来自哪个位置。
 这里的任何内容都无法在应用中更改。
 无法读取的位置，以及这个版本不认识的键或值，都会各自占一行。
+无法读取的位置所在的行还会说明原因，例如 10 秒内没有回应，或某个键的值类型不对，以及从何时开始。
+已读取过一次的描述文件或注册表项若在 10 秒内没有回应，它上次读取的内容最多还会适用 60 秒，并有一行说明从何时起没有回应、该内容适用到何时；之后它算作无法读取的位置。
 
 <img class="picture-dark" src="/pictures/organization-policy-dark.webp" alt="设置的“通用”，“由你的组织设置”位于“重置 Infinitary”和“共享”之间：“任务浏览器”和“来自其他设备的连接”都显示“关闭”，来自配置描述文件。" width="984" height="492" />
 <img class="picture-light" src="/pictures/organization-policy-light.webp" alt="设置的“通用”，“由你的组织设置”位于“重置 Infinitary”和“共享”之间：“任务浏览器”和“来自其他设备的连接”都显示“关闭”，来自配置描述文件。" width="984" height="492" />
@@ -774,6 +779,11 @@ Infinitary 用来运行模型的程序中，有两个是完整的程序，带有
   Claude Code 留给人决定的操作，只有在这个人在卡片上同意后才会运行。
   当你的 Claude Code 策略强制使用自动模式时，由 Claude 自己的审查者决定每项操作，你的 `autoReview` 规则会作为它的 `autoMode` 设置传给它，Infinitary 的审查者不会再被询问，所以两次审查永远不会叠加。
   设置 → “**通用**”会指出关闭了权限绕过的 Claude Code 策略，并说明 Claude 船员以哪种模式工作。
+  当它的沙盒不让任何命令出去时（`allowUnsandboxedCommands` 为 `false`），船员的命令无法到达 Infinitary，所以 Claude 船员改用 Infinitary 的工具 `mcp__infinitary__app_command` 运行 Infinitary 自己的命令，其他命令仍留在沙盒中。
+  Infinitary 会像对每位船员一样，在沙盒之外的自身进程中执行这些命令，因此沙盒的网络和文件规则不约束它们：船员的浏览器在[它自己的限制](#limit-what-the-crews-browser-opens)内打开页面，集成会到达各自的服务，Infinitary 也会读取命令指定的文件，例如卡片的正文。
+  在那里，Infinitary 会拒绝每一条会让它在沙盒之外启动程序的命令。
+  钩子会以这个工具的名称看到这些调用；由于 Claude 的审查者把 Infinitary 自己的工具留给 Infinitary，Infinitary 会像检查其他任何模型上的操作一样检查每一次调用。
+  当你的策略还只接受它自己的权限规则时（`allowManagedPermissionRulesOnly`），这些调用也由 Claude 的审查者决定，Infinitary 的审查者不会被询问。
 - **Antigravity** 在这个人的 Google 账户和 Google 的条款下运行它自己的智能体循环。
   它在每项操作前都会询问 Infinitary，Infinitary 用与其他所有模型相同的检查来答复每一项，在“**自动审查**”下使用自己的审查者。
   Antigravity 自己拒绝的操作仍会被拒绝。

@@ -3,7 +3,7 @@ source:
   start:
     "996347c04e756ac3"
   "#what-you-can-turn-off":
-    "4bb3c12c24754c83"
+    "8ee3f598bb8cade7"
   "#allow-only-some-kinds-of-remote-connection":
     "b459c032b5882e9b"
   "#ask-the-person-before-another-device-drives-a-computer":
@@ -13,7 +13,7 @@ source:
   "#the-reviewers-rules":
     "e5a1fb566fedc593"
   "#run-your-organizations-hooks":
-    "b8d462f8e5666041"
+    "74aa58461781c436"
   "#allow-only-some-mcp-servers":
     "43eda37d3572713d"
   "#the-addresses-of-infinitarys-own-mcp-connections":
@@ -47,7 +47,7 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "df6635a9fe5bc014"
+    "bcfe0124791f5e50"
   "#what-the-keys-leave-out":
     "cd605f70e0780c4b"
   "#send-usage-errors-and-an-audit-log-to-your-collector":
@@ -71,7 +71,7 @@ source:
   "#carry-over-a-claude-code-or-codex-policy":
     "574e2da20251fd52"
   "#what-claude-code-and-antigravity-still-enforce":
-    "906c4068edf75cdb"
+    "f7acfe4a30d37eb2"
 title: Quản lý Infinitary trong tổ chức của bạn
 description: Dành cho quản trị viên. Tắt trình duyệt của thủy thủ đoàn, quyền truy cập từ xa, Chẩn đoán và báo cáo mức sử dụng của riêng một người, giới hạn các trang web mà trình duyệt của thủy thủ đoàn mở và các tài khoản nó đăng nhập vào, yêu cầu sự đồng ý trước khi thiết bị khác điều khiển một máy tính, giới hạn mức thủy thủ đoàn tự làm và chạy hook của riêng bạn trước mỗi thao tác của thủy thủ đoàn, giới hạn các máy chủ MCP mà thủy thủ đoàn kết nối tới, các kỹ năng mà nó đọc và nơi lấy quy trình và bảng của nó, trên các máy tính bạn quản lý, bằng hồ sơ cấu hình Mac, Chính sách Nhóm của Windows hoặc một tệp chính sách, và gửi mức sử dụng, lỗi và nhật ký kiểm tra tới bộ thu thập của riêng bạn.
 ---
@@ -91,10 +91,12 @@ Mỗi cài đặt là một công tắc: `true` tắt phần của nó, còn `fa
 | `disableDiagnostics` | Chẩn đoán. Infinitary không giữ và không gửi Chẩn đoán từ máy tính được quản lý hay từ các điện thoại đã ghép nối với nó, và quên ID cài đặt cùng các sự kiện đang chờ gửi. |
 | `disableCardSharing` | Chia sẻ thẻ dưới dạng liên kết. Không thẻ nào có **Chia sẻ**, và các liên kết đang mở vẫn được liệt kê trong Cài đặt để sao chép hoặc kết thúc. |
 | `disableUsageConnection` | Báo cáo mức sử dụng của riêng người dùng. Không thể thêm hay sửa kết nối báo cáo nào trong Cài đặt, và kết nối đã lưu không gửi gì, trong khi **Gỡ bỏ** vẫn còn. Thiết lập báo cáo của công ty trong cài đặt được quản lý của Claude Code không phải kết nối này và vẫn tiếp tục báo cáo. |
+| `disableSecretsWithoutAsking` | **Luôn cho phép** cho các bí mật được giữ. Cài đặt → **Bí mật** hiện lựa chọn này ở trạng thái tắt, thẻ của bí mật không có **Luôn cho phép**, và mọi bí mật ở Luôn cho phép lại hỏi trước mỗi lần dùng. Cài đặt vẫn được lưu và áp dụng lại khi chính sách được gỡ. |
 
 Mỗi máy tính đọc chính sách của riêng nó.
 Khi một tác vụ chạy trên một máy tính khác của cùng người đó, nó tuân theo chính sách nghiêm ngặt hơn trong hai máy, nên chính sách trên máy tính nơi thuyền phó ở cũng áp dụng cho công việc nó gửi đi nơi khác.
 Chẩn đoán, kết nối báo cáo mức sử dụng và các thẻ được chia sẻ chỉ gửi từ máy tính nơi thuyền phó ở, nên `disableDiagnostics`, `disableUsageConnection` và `disableCardSharing` áp dụng tại đó.
+Bí mật cũng quyết định mọi lần dùng trên máy tính đó, nên `disableSecretsWithoutAsking` áp dụng tại đó.
 
 Phiên bản Infinitary không biết một khóa sẽ liệt kê khóa đó trong Cài đặt và không tắt gì vì nó.
 
@@ -207,6 +209,7 @@ Chúng chạy trước hook riêng của mỗi người, ở mọi thao tác ch�
 ```
 
 Mỗi sự kiện chứa các nhóm hook, và `matcher` của mỗi nhóm nêu các thao tác nhóm đó bao quát trên mọi mô hình, chẳng hạn `Bash` cho lệnh shell hoặc `Edit|Write` cho chỉnh sửa và tệp mới.
+Mọi thủy thủ đều gọi các công cụ riêng của Infinitary, chẳng hạn báo cáo và thẻ, dưới dạng lệnh shell như `infinitary-task-axi report`, nên một hook `Bash` cũng thấy các lệnh gọi đó; một trình chặn từ chối lệnh lạ phải cho chúng đi qua, nếu không thủy thủ đoàn không thể báo cáo.
 Infinitary chạy hook `command` ở `PreToolUse`, trước một thao tác, và ở `PostToolUse`, sau thao tác đó; Cài đặt liệt kê hook của bất kỳ sự kiện hay loại nào khác là không chạy.
 Hook trả lời giống như trong Claude Code: trước một thao tác, mã thoát 2 hoặc `deny` dừng thao tác, và `ask` giữ thao tác chờ người đó đồng ý; sau một thao tác, mã thoát 2 hoặc `block` làm kết quả của nó thất bại.
 Hook không khởi động được, hoặc chạy quá `timeout` của nó tính bằng giây (60 khi bỏ trống), sẽ dừng thao tác, hoặc làm kết quả thất bại khi đã chạy xong.
@@ -509,6 +512,8 @@ Trước bản tốt đầu tiên, và khi câu trả lời bị ký sai, cũ h�
 Cài đặt → **Chung** hiển thị **Do tổ chức của bạn đặt**, chỉ trên máy tính bạn quản lý, với một hàng cho mỗi khóa bạn đặt và nơi nó đến từ đó.
 Không có gì ở đó có thể thay đổi trong ứng dụng.
 Một nơi không đọc được, và các khóa hay giá trị mà phiên bản này không biết, đều có một hàng riêng.
+Hàng của một nơi không đọc được cũng cho biết lý do, chẳng hạn không có phản hồi trong 10 giây hoặc một khóa có giá trị sai kiểu, và từ khi nào.
+Khi một hồ sơ hoặc khóa registry đã đọc được một lần không phản hồi trong 10 giây, lần đọc gần nhất của nó vẫn áp dụng tối đa 60 giây, và một hàng cho biết nó không phản hồi từ khi nào và lần đọc đó áp dụng đến khi nào; sau đó nó được tính là một nơi không đọc được.
 
 <img class="picture-dark" src="/pictures/organization-policy-dark.webp" alt="Cài đặt, Chung, với Do tổ chức của bạn đặt nằm giữa Đặt lại Infinitary và Chia sẻ: Trình duyệt tác vụ và Kết nối từ thiết bị khác đều hiển thị Tắt, từ hồ sơ cấu hình." width="984" height="492" />
 <img class="picture-light" src="/pictures/organization-policy-light.webp" alt="Cài đặt, Chung, với Do tổ chức của bạn đặt nằm giữa Đặt lại Infinitary và Chia sẻ: Trình duyệt tác vụ và Kết nối từ thiết bị khác đều hiển thị Tắt, từ hồ sơ cấu hình." width="984" height="492" />
@@ -774,6 +779,11 @@ Mô hình trên một trong hai chương trình đó chịu hai chính sách, c�
   Thao tác mà Claude Code giữ lại để chờ một người chỉ chạy sau khi người dùng đồng ý trên một thẻ.
   Khi chính sách Claude Code của bạn buộc dùng chế độ tự động, trình rà soát riêng của Claude quyết định từng thao tác, với các quy tắc `autoReview` của bạn được chuyển cho nó làm cài đặt `autoMode`, và trình rà soát của Infinitary không được hỏi thêm, nên hai lượt rà soát không bao giờ chồng lên nhau.
   Cài đặt → **Chung** nêu tên chính sách Claude Code tắt việc bỏ qua quyền, và cho biết các thủy thủ chạy Claude làm việc ở chế độ nào.
+  Khi sandbox của nó không cho lệnh nào ra ngoài (`allowUnsandboxedCommands` là `false`), các lệnh của thủy thủ không tới được Infinitary, nên thủy thủ chạy Claude chạy các lệnh riêng của Infinitary qua công cụ `mcp__infinitary__app_command` của Infinitary, còn mọi lệnh khác vẫn ở trong sandbox.
+  Infinitary chạy các lệnh đó trong tiến trình riêng của nó, bên ngoài sandbox, như với mọi thủy thủ, nên các quy tắc mạng và tệp của sandbox không ràng buộc chúng: trình duyệt của thủy thủ đoàn mở trang trong [giới hạn riêng của nó](#limit-what-the-crews-browser-opens), các tích hợp tới được dịch vụ của chúng, và Infinitary đọc các tệp mà một lệnh nêu tên, chẳng hạn nội dung của một thẻ.
+  Ở đó, Infinitary từ chối mọi lệnh khiến nó khởi chạy một chương trình bên ngoài sandbox.
+  Hook thấy các lệnh gọi này dưới tên của công cụ đó, và Infinitary kiểm tra từng lệnh gọi như kiểm tra một thao tác trên bất kỳ mô hình nào khác, vì trình rà soát của Claude để các công cụ riêng của Infinitary cho Infinitary.
+  Khi chính sách của bạn còn chỉ chấp nhận các quy tắc quyền của riêng nó (`allowManagedPermissionRulesOnly`), trình rà soát của Claude cũng quyết định các lệnh gọi đó, và trình rà soát của Infinitary không được hỏi.
 - **Antigravity** chạy vòng lặp tác nhân riêng dưới tài khoản Google của người dùng và theo điều khoản của Google.
   Nó hỏi Infinitary trước mọi thao tác, và Infinitary trả lời từng thao tác qua cùng lần kiểm tra như mọi mô hình khác, với trình rà soát riêng của mình khi ở **Rà soát tự động**.
   Thao tác mà Antigravity tự từ chối vẫn bị từ chối.

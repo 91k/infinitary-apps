@@ -13,6 +13,7 @@ import { answerKeyReminders, answerWindowAsk, type WindowKeyReminders } from "@s
 import { WINDOW_ASK_LIVE, WINDOW_ASK_WORDS, WINDOW_ONLY_CHANNELS } from "@shared/windowAsks";
 import { CallsOverLink } from "../callsHere";
 import { BrowserWatches, isBrowserWatchChannel } from "./browserWatches";
+import { taskUseReadArgsFor } from "./taskUseReadings";
 
 /**
  * The window on the first mate's own computer as a view of it
@@ -101,7 +102,10 @@ export class LocalWindow {
       this.welcome = resolve;
     });
     this.browsers = new BrowserWatches((channel, args) => this.link.invoke(channel, args));
-    this.calls = new CallsOverLink((live) => options.broadcast("inf:call:live", live, false));
+    this.calls = new CallsOverLink(
+      (live) => options.broadcast("inf:call:live", live, false),
+      (callId) => this.link.invoke("inf:call:end", [callId]),
+    );
     const open = options.link ?? ((linkOptions) => new HomeLink(linkOptions));
     this.link = open({
       grant: DOOR_GRANT,
@@ -205,7 +209,15 @@ export class LocalWindow {
     if (viewer && isBrowserWatchChannel(channel))
       return (await this.browsers.view(channel, rawArgs, viewer)) as InvokeResponse<C>;
     // The window's preload reads the answer against the contract, as before.
-    return (await this.link.invoke(channel, rawArgs)) as InvokeResponse<C>;
+    if (channel === "inf:call:start")
+      return (await this.calls.start(
+        () => this.link.invoke(channel, rawArgs),
+        viewer,
+      )) as InvokeResponse<C>;
+    return (await this.link.invoke(
+      channel,
+      taskUseReadArgsFor(channel, rawArgs, this.homeChanges()),
+    )) as InvokeResponse<C>;
   }
 
   close(): void {

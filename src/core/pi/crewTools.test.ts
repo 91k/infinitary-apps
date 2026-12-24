@@ -439,7 +439,7 @@ describe("crew tools", () => {
     // The ways out are structured data the Firstmate carries as the card's
     // actions (contract v3.6, captain lock 3), not a recipe in the prose.
     expect(result?.content[0]?.text).toContain('"held": "escalation-needs-captain"');
-    expect(result?.content[0]?.text).toContain('"label": "Try a premium model"');
+    expect(result?.content[0]?.text).toContain('"label": "Try an on demand model"');
     expect(result?.content[0]?.text).toContain('"premium_ask": true');
     expect(result?.content[0]?.text).not.toContain("one decision card whose default");
   });
@@ -457,7 +457,7 @@ describe("crew tools", () => {
       shape: { escalate_from: "FM3K-12" },
     });
     expect(result?.content[0]?.text).toContain('"label": "Try a stronger model"');
-    expect(result?.content[0]?.text).not.toContain('"label": "Try a premium model"');
+    expect(result?.content[0]?.text).not.toContain('"label": "Try an on demand model"');
     expect(result?.content[0]?.text).not.toContain('"premium_ask"');
   });
 
@@ -472,7 +472,7 @@ describe("crew tools", () => {
       user_words: "I am blocked",
       shape: { escalate_from: "FM3K-12" },
     });
-    expect(result?.content[0]?.text).not.toContain("Try a premium model");
+    expect(result?.content[0]?.text).not.toContain("Try an on demand model");
     expect(result?.content[0]?.text).toContain("Retry with the captain's guidance");
   });
 
@@ -946,11 +946,12 @@ describe("spawn_crewmate's groups (contract v4.12, primitives P7)", () => {
     return tools.find((tool) => tool.name === "spawn_crewmate")?.parameters as Schema;
   };
 
-  it("serves twenty-one top-level parameters, the two groups one level deep", () => {
+  it("serves twenty-three top-level parameters, the two groups one level deep", () => {
     const properties = spawnSchema().properties ?? {};
-    expect(Object.keys(properties)).toHaveLength(21);
+    expect(Object.keys(properties)).toHaveLength(23);
     expect(properties.short_title?.type).toBe("string");
     expect(properties.direction?.type).toBe("string");
+    expect(properties.leave_merging_to_project?.type).toBe("boolean");
     expect(Object.keys(properties.shape?.properties ?? {})).toEqual([
       "ongoing",
       "intelligence",

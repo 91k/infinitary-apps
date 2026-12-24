@@ -267,19 +267,41 @@ export function holdSentence(open: Open, hold: HoldState): string {
 
 /**
  * A checks reading's counts as the bar's caption says them, in order, each
- * with its kind: passed, then failed only when one failed, then running.
+ * with its kind: passed, then failed only when one failed, then running,
+ * then those its CI has not started. When every check left waits in its
+ * CI's queue, the last says for how long: `waiting in its CI's queue for 40m`.
  */
-export function checksCounts(checks: {
-  passed: number;
-  failed: number;
-  running: number;
-}): { kind: "passed" | "failed" | "running"; text: string }[] {
+export function checksCounts(
+  checks: {
+    passed: number;
+    failed: number;
+    running: number;
+    queued?: number;
+    queuedSince?: number;
+  },
+  now: number,
+): { kind: "passed" | "failed" | "running" | "queued"; text: string }[] {
+  const queued = Math.min(checks.queued ?? 0, checks.running);
+  const started = checks.running - queued;
   return [
     { kind: "passed" as const, text: m.batchesPanelCountPassed({ count: String(checks.passed) }) },
     ...(checks.failed > 0
       ? [{ kind: "failed" as const, text: m.batchesPanelCountFailed({ count: String(checks.failed) }) }]
       : []),
-    { kind: "running" as const, text: m.batchesPanelCountRunning({ count: String(checks.running) }) },
+    ...(started > 0 || queued === 0
+      ? [{ kind: "running" as const, text: m.batchesPanelCountRunning({ count: String(started) }) }]
+      : []),
+    ...(queued > 0
+      ? [
+          {
+            kind: "queued" as const,
+            text:
+              started === 0 && checks.queuedSince !== undefined
+                ? m.batchesPanelCountQueuedFor({ duration: took(now - checks.queuedSince) })
+                : m.batchesPanelCountQueued({ count: String(queued) }),
+          },
+        ]
+      : []),
   ];
 }
 
@@ -434,9 +456,10 @@ export function waitShort(repo: PanelBatchRepo): string | undefined {
  * with a held batch's declared fix named by its key, so every change in line
  * is counted once and the parts add up to the row's total. A declared fix
  * joins the held batch and is never practiced, so it is not counted as
- * unchecked. Empty when nothing waits.
+ * unchecked. Empty when nothing waits. The details card says which snapshot
+ * practice read in a note of its own, so it asks for no `snapshot` marker.
  */
-export function practiceSummary(repo: PanelBatchRepo): string[] {
+export function practiceSummary(repo: PanelBatchRepo, snapshot = true): string[] {
   let fits = 0;
   let rebuilding = 0;
   let waitingRepair = 0;
@@ -471,8 +494,9 @@ export function practiceSummary(repo: PanelBatchRepo): string[] {
     );
   if (unchecked > 0) parts.push(m.batchesPanelPracticeUnchecked({ count: unchecked }));
   if (fixes.length > 0) parts.push(m.batchesPanelFix({ keys: fixes.join(", ") }));
-  if (parts.length > 0 && repo.practiceOnTrial) parts.push(m.batchesPanelPracticeOnTrial());
-  else if (parts.length > 0 && repo.practiceOnHeld) parts.push(m.batchesPanelPracticeOnHeld());
+  if (!snapshot || parts.length === 0) return parts;
+  if (repo.practiceOnTrial) parts.push(m.batchesPanelPracticeOnTrial());
+  else if (repo.practiceOnHeld) parts.push(m.batchesPanelPracticeOnHeld());
   return parts;
 }
 
@@ -485,45 +509,89 @@ function waitedBatch(repo: PanelBatchRepo): { number: string; held: boolean } | 
   return open?.number != null ? { number: String(open.number), held: Boolean(open.hold) } : null;
 }
 
-/** Why one change in line waits, in full, for the details card. */
-export function waitFull(repo: PanelBatchRepo, change: PanelBatchRepo["line"][number]): string {
-  if (change.fix) return m.batchesPanelWaitsFix();
+/**
+ * One change in line as the details card's columns say it: how it stands for the next batch, with
+ * its dot (`kind` names it for the row's hook), and when it joins a batch. A stacked change joins
+ * right behind the change it is built on, which is all its column says, as the open batch's
+ * number, a pause or the gap's time says it for the rest; a change practice holds back for
+ * another change or the stale batch joins once checked, and a clash on an early run once rebuilt.
+ */
+export type WaitCells = {
+  kind:
+    | "fix"
+    | "fits"
+    | "rebuilding"
+    | "waiting-repair"
+    | "waits-for"
+    | "clashes"
+    | "waits-batch"
+    | "unchecked";
+  state: string;
+  tone: "ok" | "busy" | "warn" | "idle" | "ring";
+  joins: string;
+};
+
+export function waitCells(repo: PanelBatchRepo, change: PanelBatchRepo["line"][number]): WaitCells {
+  if (change.fix)
+    return { kind: "fix", state: m.batchesPanelChangeFix(), tone: "ok", joins: m.batchesPanelJoinsHeld() };
   if (!change.practice && change.practiceWaitsKey)
-    return m.batchesPanelWaitsBase({ key: change.practiceWaitsKey });
+    return {
+      kind: "waits-for",
+      state: m.batchesPanelChangeWaitsFor({ key: change.practiceWaitsKey }),
+      tone: "idle",
+      joins: m.batchesPanelJoinsChecked(),
+    };
   const batch = waitedBatch(repo);
   if (!change.practice && change.practiceClashes && batch)
-    return m.batchesPanelWaitsClashesTrial({ number: batch.number });
+    return {
+      kind: "clashes",
+      state: m.batchesPanelChangeClashesTrial({ number: batch.number }),
+      tone: "warn",
+      joins: m.batchesPanelJoinsRebuilt(),
+    };
   if (!change.practice && change.practiceWaitsBatch && batch)
-    return batch.held
-      ? m.batchesPanelWaitsBatchRepair({ number: batch.number })
-      : m.batchesPanelWaitsBatchCombine({ number: batch.number });
-  const base = change.afterKey
-    ? m.batchesPanelWaitsAfter({ key: change.afterKey })
+    return {
+      kind: "waits-batch",
+      state: batch.held
+        ? m.batchesPanelChangeWaitsBatchRepair({ number: batch.number })
+        : m.batchesPanelChangeWaitsBatchCombine({ number: batch.number }),
+      tone: "idle",
+      joins: m.batchesPanelJoinsChecked(),
+    };
+  const joins = change.afterKey
+    ? m.batchesPanelJoinsBehind({ key: change.afterKey })
     : repo.paused != null
-      ? m.batchesPanelWaitsPaused()
+      ? m.batchesPanelJoinsPaused()
       : repo.open?.number
-        ? m.batchesPanelWaitsBatch({ number: String(repo.open.number) })
+        ? m.batchesPanelJoinsAfterBatch({ number: String(repo.open.number) })
         : repo.nextBatchAt !== null
-          ? m.batchesPanelWaitsGap({ time: clock(repo.nextBatchAt) })
-          : m.batchesPanelWaitsNow();
-  if (!change.practice) return base;
-  const parentInOpen = Boolean(
-    change.afterKey && repo.open?.members.some((member) => member.key === change.afterKey),
-  );
-  if (change.practice === "fits" && change.afterKey && !parentInOpen) {
-    return m.batchesPanelWaitsFitsAfter({ key: change.afterKey });
+          ? clock(repo.nextBatchAt)
+          : m.batchesPanelJoinsNext();
+  const ahead = change.practiceAheadKey;
+  switch (change.practice) {
+    case "fits":
+      return { kind: "fits", state: m.batchesPanelChangeFits(), tone: "ok", joins };
+    case "rebuilding":
+      return {
+        kind: "rebuilding",
+        state: ahead
+          ? m.batchesPanelChangeRebuildingAhead({ key: ahead })
+          : m.batchesPanelChangeRebuilding(),
+        tone: "busy",
+        joins,
+      };
+    case "waiting-repair":
+      return {
+        kind: "waiting-repair",
+        state: ahead
+          ? m.batchesPanelChangeWaitsRepairAhead({ key: ahead })
+          : m.batchesPanelChangeWaitsRepair(),
+        tone: "idle",
+        joins,
+      };
+    default:
+      return { kind: "unchecked", state: m.batchesPanelChangeUnchecked(), tone: "ring", joins };
   }
-  const practiced =
-    change.practice === "rebuilding"
-      ? change.practiceAheadKey
-        ? m.batchesPanelWaitsRebuildingAhead({ key: change.practiceAheadKey })
-        : m.batchesPanelWaitsRebuilding()
-      : change.practice === "waiting-repair"
-        ? change.practiceAheadKey
-          ? m.batchesPanelWaitsRepairAhead({ key: change.practiceAheadKey })
-          : m.batchesPanelWaitsRepair()
-        : m.batchesPanelWaitsFits();
-  return m.batchesPanelWaitsPracticed({ practice: practiced, reason: base });
 }
 
 type LeftOut = PanelBatchRepo["leftOut"][number];

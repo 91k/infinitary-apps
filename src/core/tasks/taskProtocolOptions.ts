@@ -1,4 +1,4 @@
-import type { Card } from "@shared/cards";
+import type { Card, CardObservation } from "@shared/cards";
 import type { TaskCostView } from "@shared/costLimit";
 import type {
   CrewPicture,
@@ -47,8 +47,20 @@ export type TaskProtocolOptions = {
     /** The card the views draw in this one's place, a run card listing it (`CardService.shownAs`). */
     shownAs?(cardId: string): string;
     snapshot(): Card[];
-    /** Every card a task showed, newest first (the record's Cards row); `extraIds` are ones its timeline names. */
-    forTask?(taskId: string, extraIds: readonly string[]): TaskCardRow[];
+    /**
+     * Every card a task showed, newest first (the record's Cards row); `extraIds` are ones its timeline names,
+     * `evidence` the task's card observations the read already holds.
+     */
+    forTask?(
+      taskId: string,
+      extraIds: readonly string[],
+      evidence?: readonly CardObservation[],
+    ): TaskCardRow[];
+    /**
+     * The task's card observations, oldest first: a record's read takes them once and hands
+     * them to its time, timeline and Cards row, which would each read them again (#2092).
+     */
+    observationsForTask?(taskId: string): readonly CardObservation[];
   };
   /** Live host presentation, independent of the persisted turn activity. */
   workPosture?: (record: TaskRecord) => WorkPosture;
@@ -107,8 +119,15 @@ export type TaskProtocolOptions = {
   modelReason?: (record: TaskRecord) => ModelReason | undefined;
   /** How it got that model (`TaskDetail.modelChoice`); absent when the decision saved no comparison. */
   modelChoice?: (record: TaskRecord) => ModelChoice | undefined;
-  /** Where the task's time went, read from its kept records now (docs/task-record.md, "Where a task's time went"). */
-  time?: (record: TaskRecord, events: readonly TaskEvent[]) => TaskTime | undefined;
+  /**
+   * Where the task's time went, read from its kept records now (docs/task-record.md, "Where a task's time went");
+   * `evidence` is its card observations when the read already holds them.
+   */
+  time?: (
+    record: TaskRecord,
+    events: readonly TaskEvent[],
+    evidence?: readonly CardObservation[],
+  ) => TaskTime | undefined;
   /** Live family spend through the cost-limit owner. */
   cost?: (record: TaskRecord) => TaskCostView | undefined;
   /** Where a task runs (`TaskDetail.runsOn`); absent when no other computer could run it. */
@@ -122,12 +141,16 @@ export type TaskProtocolOptions = {
    * Whether started work may move to another computer, and the move that
    * stands (`TaskView.movable`, `TaskView.computerMove`; docs/helper.md,
    * "Moving a started task"), and a switch to another model that waits or
-   * runs (`TaskView.modelSwitch`), and whether the record's model menu may
-   * switch it (`TaskView.modelSwitchable`).
+   * runs (`TaskView.modelSwitch`), whether the record's model menu may
+   * switch it (`TaskView.modelSwitchable`), and a change of its effort that
+   * waits or runs (`TaskView.effortSwitch`).
    */
   computerMove?: (
     record: TaskRecord,
-  ) => Pick<TaskView, "movable" | "computerMove" | "modelSwitch" | "modelSwitchable">;
+  ) => Pick<
+    TaskView,
+    "movable" | "computerMove" | "modelSwitch" | "modelSwitchable" | "effortSwitch"
+  >;
   /** An accepted start the board should show before the row is claimed. */
   startAttempt?: (taskId: string) => { phase: "preparing" | "checking"; since: number } | undefined;
   /** The event seam every FmEvent crosses (feed persistence, Observe, clients). */

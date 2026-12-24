@@ -296,6 +296,12 @@ export type SessionSpec = {
    * and each search's output is handed to `onResult`.
    */
   clientSearch?: { onResult(output: unknown): void };
+  /**
+   * A one-shot question's own prompt cache lifetime (`DecisionQuestion.promptCache`):
+   * the Claude client writes five minutes for it instead of its own lifetime.
+   * Pi's sessions already write five minutes.
+   */
+  promptCache?: "5m";
   /** Opt-in to personal instructions and skills: this user's own, or `personalRoot`'s. */
   personalResources?: boolean;
   /**
@@ -331,6 +337,12 @@ export type SessionSpec = {
    * bridged ones among `tools`, which it is also served.
    */
   appCommands?: readonly BoundTool[];
+  /**
+   * `appCommands` run through the command tool among `tools`, never a shell,
+   * since no task channel carries them (docs/axi-commands.md, "With no task
+   * channel"): its shell, if any, is granted none of them.
+   */
+  appCommandTool?: true;
   shape: SessionShape;
   bounds?: SessionBounds;
   /**

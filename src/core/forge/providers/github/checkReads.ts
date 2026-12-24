@@ -68,6 +68,7 @@ type SuiteRunJson = {
   conclusion?: string | null;
   path?: string;
   status: string;
+  created_at?: string | null;
   run_started_at?: string | null;
   head_branch?: string | null;
   head_repository?: RunRepository | null;
@@ -202,7 +203,12 @@ export class GitHubChecks {
         ])),
       );
     for (const run of scoped) {
-      if (run.status !== "completed") {
+      // A later run that passed decides an unfinished one, as it sets aside a
+      // job that never started: GitHub can leave a run it created during an
+      // outage queued with no job for good, refusing to cancel or delete it
+      // (INF-16066). Only a pass stands behind the drop: a later run cancelled
+      // before any job holds no check that would hold the version in its place.
+      if (run.status !== "completed" && !laterRuns(run, scoped).some(passed)) {
         read.push({
           name: `${run.name ?? "workflow"} (run ${run.run_number})`,
           state: "pending",
@@ -211,7 +217,9 @@ export class GitHubChecks {
           workflow: run.workflow_id,
           ...(run.name ? { workflowName: run.name } : {}),
           event: run.event,
-          ...checkTimes(run.run_started_at, null),
+          ...(QUEUED_RUN.has(run.status)
+            ? queuedSince(run.run_started_at ?? run.created_at)
+            : checkTimes(run.run_started_at, null)),
         });
       }
     }
@@ -575,6 +583,8 @@ export class GitHubChecks {
   ): Promise<ForgeCheck[]> {
     const read = runs.map((run) => {
       const workflow = workflowRuns.find((item) => item.check_suite_id === run.check_suite?.id);
+      // GitHub sets a check run's `started_at` when it creates it, so a
+      // check its CI has not started keeps that time as when it was queued.
       return {
         run,
         check: {
@@ -582,7 +592,9 @@ export class GitHubChecks {
           state: (run.id === undefined ? undefined : recovered.get(run.id)) ?? runState(run),
           status: run.status,
           conclusion: run.conclusion,
-          ...checkTimes(run.started_at, run.completed_at),
+          ...(QUEUED_RUN.has(run.status)
+            ? queuedSince(run.started_at)
+            : checkTimes(run.started_at, run.completed_at)),
           ...(workflow
             ? {
                 run: workflow.id,
@@ -602,12 +614,7 @@ export class GitHubChecks {
       read.map(async ({ run, check }): Promise<ForgeCheck[]> => {
         const from = origin(run);
         if (!from) return [check];
-        const later = workflowRuns.filter(
-          (next) =>
-            next.workflow_id === from.workflow_id &&
-            next.event === from.event &&
-            next.run_number > from.run_number,
-        );
+        const later = laterRuns(from, workflowRuns);
         if (later.length === 0) return [check];
         const decided = runs.some((other) => {
           const next = origin(other);
@@ -618,13 +625,25 @@ export class GitHubChecks {
         // does, and as it read if the later run finished without one. A run
         // that passed must stand behind the drop: a later run cancelled before
         // any job holds no check that would read red in its place.
-        if (later.some((next) => next.status !== "completed"))
-          return [{ name: check.name, state: "pending" }];
+        const unfinished = later.filter((next) => next.status !== "completed");
+        if (unfinished.length > 0)
+          return [
+            unfinished.every((next) => QUEUED_RUN.has(next.status))
+              ? {
+                  name: check.name,
+                  state: "pending",
+                  ...queuedSince(
+                    unfinished[unfinished.length - 1]?.run_started_at ??
+                      unfinished[unfinished.length - 1]?.created_at,
+                  ),
+                }
+              : { name: check.name, state: "pending" },
+          ];
         if (
           check.state === "cancelled" &&
           run.id !== undefined &&
           from.id !== undefined &&
-          later.some((next) => next.conclusion === "success")
+          later.some(passed)
         ) {
           let jobs = unstarted.get(from.id);
           if (!jobs) {
@@ -684,13 +703,7 @@ function jobless(scoped: SuiteRunJson[], checks: CheckRunJson[]): ForgeCheck[] {
   return scoped.flatMap((run): ForgeCheck[] => {
     if (run.status !== "completed" || withJobs.has(run.check_suite_id)) return [];
     if (run.conclusion !== "startup_failure" && run.conclusion !== "action_required") return [];
-    const later = scoped.some(
-      (next) =>
-        next.workflow_id === run.workflow_id &&
-        next.event === run.event &&
-        next.run_number > run.run_number,
-    );
-    if (later) return [];
+    if (laterRuns(run, scoped).length > 0) return [];
     return [
       {
         name: `${run.name ?? "workflow"} (run ${run.run_number})`,
@@ -706,6 +719,39 @@ function jobless(scoped: SuiteRunJson[], checks: CheckRunJson[]): ForgeCheck[] {
       },
     ];
   });
+}
+
+/** The runs of `run`'s workflow that the same event started after it at this version. */
+function laterRuns(run: SuiteRunJson, runs: SuiteRunJson[]): SuiteRunJson[] {
+  return runs.filter(
+    (next) =>
+      next.workflow_id === run.workflow_id &&
+      next.event === run.event &&
+      next.run_number > run.run_number,
+  );
+}
+
+function passed(run: SuiteRunJson): boolean {
+  return run.status === "completed" && run.conclusion === "success";
+}
+
+/**
+ * The statuses of a check run or workflow run waiting for a machine: a run
+ * a concurrency group holds reads `pending`, its job and check run too, and
+ * one waiting for a runner reads `queued`. `waiting` (an environment's
+ * approval) and `requested` wait for a person or GitHub, not a machine, and
+ * read as running.
+ */
+const QUEUED_RUN = new Set(["queued", "pending"]);
+
+/**
+ * A check its CI has not started: queued since the host's time, where it
+ * gives one. A workflow run's `run_started_at` is that time: GitHub resets it
+ * on a re-run, while `created_at` stays at the first attempt.
+ */
+function queuedSince(at: string | null | undefined): { queued: true; queuedAt?: number } {
+  const { startedAt } = checkTimes(at, null);
+  return { queued: true, ...(startedAt !== undefined ? { queuedAt: startedAt } : {}) };
 }
 
 function runState(run: { status: string; conclusion: string | null }): ForgeCheckState {

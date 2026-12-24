@@ -3,6 +3,7 @@ import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { WorkShape } from "@shared/routingPolicy";
 import { describe, expect, it, vi } from "vitest";
+import { walkedHeld } from "../../../tests/helpers/heldWalk";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { type AppPaths, appPathsFor } from "../paths";
 import { openInMemoryDatabase } from "../storage/db";
@@ -75,39 +76,6 @@ const entries = (paths: AppPaths, id: string) => readdirSync(join(paths.crewmate
 
 const removalNotes = (tasks: TaskService, id: string) =>
   tasks.timeline(id).filter((event) => event.data?.removedFiles !== undefined);
-
-/**
- * The held set as the pass read it before INF-3641: outward from the live
- * set, one composed record and its links at a time. The one-statement read
- * must answer exactly as this walk does.
- */
-function walkedHeld(tasks: TaskService): Set<string> {
-  const held = new Set<string>();
-  const named = (ref: string) => (ref ? (tasks.get(ref) ?? tasks.byKey(ref)) : undefined);
-  const pending = tasks.listLive();
-  for (let record = pending.pop(); record; record = pending.pop()) {
-    if (held.has(record.id)) continue;
-    held.add(record.id);
-    const refs = [
-      ...tasks.graph
-        .linksFrom(record.id)
-        .filter((link) => link.type === "discovered-from")
-        .map((link) => link.toId),
-      ...tasks.graph
-        .linksTo(record.id)
-        .filter((link) => link.type === "blocks" || link.type === "replaced-by")
-        .map((link) => link.fromId),
-      ...tasks.graph.escalatedFrom(record.id),
-    ];
-    if (record.shape?.basis) refs.push(record.shape.basis);
-    if (record.shape?.escalate_from) refs.push(record.shape.escalate_from);
-    for (const ref of refs) {
-      const ancestor = named(ref.trim());
-      if (ancestor && !held.has(ancestor.id)) pending.push(ancestor);
-    }
-  }
-  return held;
-}
 
 describe("the tasks live work builds on", () => {
   // INF-3641: the pass read each held task's whole record, tens of
@@ -232,6 +200,52 @@ describe("the tasks live work builds on", () => {
 });
 
 describe("a closed task's leftover files", () => {
+  it("rechecks only lost hold paths on a close, including a new holder through a closed middle", async () => {
+    const { paths, tasks, workspace, files, pass, closed } = setup();
+    const base = closed("base");
+    const middle = closed("middle", ` ${base.key.toLowerCase()} `);
+    const other = closed("other");
+    const build = (id: string, basis: string) =>
+      tasks.create({
+        id,
+        title: id,
+        prompt: "Use the evidence",
+        repoId: null,
+        startPolicy: "on-request",
+        shape: { kind: "implement", basis },
+      });
+    build("first", middle.key);
+    build("independent", other.key);
+    const unwatch = files.watch();
+    const close = async (id: string) => {
+      tasks.close(id, { status: "dropped", reason: "cancelled", actor: "captain" });
+      await files.settled();
+    };
+    try {
+      pass(8 * DAY);
+      await files.sweep();
+      const holds = vi.spyOn(tasks, "retentionHolds");
+      build("second", middle.id);
+      await close("first");
+      expect(entries(paths, base.id)).toContain("evidence");
+      expect(entries(paths, middle.id)).toContain("evidence");
+      await close("second");
+      expect(entries(paths, base.id)).toEqual(KEPT);
+      expect(entries(paths, middle.id)).toEqual(KEPT);
+      expect(entries(paths, other.id)).toContain("evidence");
+      const checked = holds.mock.calls.map(([ids]) => [...ids].sort());
+      console.info(JSON.stringify({ checked, remaining: entries(paths, other.id) }));
+      expect(checked).toEqual([
+        ["base", "middle"],
+        ["base", "middle"],
+      ]);
+      holds.mockRestore();
+    } finally {
+      unwatch();
+      await workspace.deletionsSettled();
+    }
+  });
+
   // INF-2255 / INF-2213: every live basis separately resolved and composed
   // the same earlier task during the periodic retention pass.
   it("derives shared retention holds from one task snapshot without resolving every reference", async () => {

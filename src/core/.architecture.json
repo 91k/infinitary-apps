@@ -590,7 +590,7 @@
     {
       "from": "claude",
       "to": "axi",
-      "why": "names the program its client runs each shell command through"
+      "why": "names the program its client runs each shell command through, and serves a crewmate the app's command tool under a sandbox policy"
     },
     {
       "from": "claude",
@@ -700,7 +700,7 @@
     {
       "from": "devices",
       "to": "placed",
-      "why": "reads each computer's loads and resources"
+      "why": "reads each computer's loads and resources, and turns its resource scheduler"
     },
     {
       "from": "devices",
@@ -751,6 +751,11 @@
       "from": "folderMove",
       "to": "storage",
       "why": "locks and checks the data folder"
+    },
+    {
+      "from": "forge",
+      "to": "secrets",
+      "why": "keeps each sign-in's lasting value as a hidden entry, spent through its broker"
     },
     {
       "from": "forge",
@@ -1005,7 +1010,7 @@
     {
       "from": "orchestrator",
       "to": "integrations",
-      "why": "carries integration outcomes"
+      "why": "carries integration outcomes and watches a read's answer"
     },
     {
       "from": "orchestrator",
@@ -1724,8 +1729,13 @@
     },
     {
       "from": "runbooks",
+      "to": "runbook files",
+      "why": "lists a built-in runbook and reads its files for a controlling window"
+    },
+    {
+      "from": "runbooks",
       "to": "shared",
-      "why": "reads runbook manifests"
+      "why": "reads runbook manifests and the size of a file piece"
     },
     {
       "from": "runbooks",
@@ -1924,6 +1934,11 @@
     },
     {
       "from": "axi",
+      "to": "storage",
+      "why": "names the Claude seat's tool server for a crewmate's command tool"
+    },
+    {
+      "from": "axi",
       "to": "session",
       "why": "checks an app tool's arguments against its schema and pages the first mate's command answers"
     },
@@ -2015,7 +2030,7 @@
     {
       "from": "integrations",
       "to": "forge",
-      "why": "reads a host's API dialect and moved repositories"
+      "why": "reads a host's API dialect, moved repositories and an answer's fields"
     },
     {
       "from": "integrations",
@@ -2050,7 +2065,7 @@
     {
       "from": "pi",
       "to": "claude",
-      "why": "reads Claude Code's Amazon Bedrock setup"
+      "why": "reads Claude Code's Amazon Bedrock setup, and fingerprints a served prompt's conversation with the seat's prefix digest"
     },
     {
       "from": "pi",
@@ -2770,12 +2785,17 @@
     {
       "from": "homeMove",
       "to": "secrets",
-      "why": "carries the Secrets approvers' keys"
+      "why": "confirms the transfer locally or by a signed window reply and carries the approving devices"
     },
     {
       "from": "homeMove",
       "to": "shared",
       "why": "reads the move's orders, schemas and device words"
+    },
+    {
+      "from": "homeMove",
+      "to": "forge",
+      "why": "seals the code-host sign-ins Secrets keep before the record leaves"
     },
     {
       "from": "homeMove",

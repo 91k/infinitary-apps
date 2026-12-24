@@ -96,13 +96,16 @@ struct PhoneTaskRecord: View {
             // INF-589 item 12: a soft tap once the computer accepts a change from the record.
             .sensoryFeedback(.phone, trigger: sent)
             .onAppear { messageContext.taskID = initial.id }
-            .task(id: "\(session.contact)|\(shown)") {
-                guard session.contact == "in-reach" else { return }
-                // Only the open record polls; the board follows pushes. Transcript writes may follow their event.
-                while !Task.isCancelled {
-                    await refresh(crewmate: shown == "crewmate")
-                    do { try await Task.sleep(for: .seconds(1)) } catch { return }
-                }
+            // A call's voice opens a tab of the record in front, as the Mac's record tab keys do.
+            .onChange(of: messageContext.voiceTab, initial: true) { _, asked in
+                guard let asked, asked.task == task.id, asked.tab == "info" || tabs.contains(where: { $0.id == asked.tab }) else { return }
+                messageContext.voiceTab = nil; tab = asked.tab
+            }
+            .onChange(of: PhoneMessageContext.RecordShown(task: task.id, tabs: tabs.isEmpty ? ["info"] : tabs.map(\.id), tab: shown),
+                      initial: true) { _, record in messageContext.recordShown = record }
+            .onDisappear { if messageContext.recordShown?.task == task.id { messageContext.recordShown = nil } }
+            .task(id: shown) {
+                await session.follow(poll: .seconds(1)) { await refresh(crewmate: shown == "crewmate") }
             }
     }
 

@@ -21,18 +21,21 @@ A number placeholder sits directly against its counter with no space (「{count}
 | administrative template (Windows) | 管理用テンプレート | Windows's own Japanese name in the Group Policy editor. |
 | agent plugins | エージェントプラグイン | Only the plugins turned on in the person's coding agent; a panel stays パネル. |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | AI エージェント | Plain loanword, with a half-width space after AI. |
-| Allow for this task (secrets approval button) | このタスクで許可 | Lets the same program use the secret again within one task. |
+| Allow for this task (secrets approval button) | このタスクで許可 | Lets any program in one task use the secret until the task closes. |
 | allowance reader (a command that reads an allowance Infinitary cannot) | 利用枠リーダー | The row's menu item and its tag's short form follow it. |
 | allowance reading (one measurement of an allowance) | 読み取り | 「読み取りなし」 when no allowance was read. |
-| Always allow (secrets approval button) | 常に許可 | Saves one exact run for any task. |
+| Always allow (secrets approval button) | 常に許可 | Sets the secrets its run names to Always allowed. |
+| Always allowed (a secret's or an integration action's setting) | 「常に許可」 | Quoted mid-sentence; the status line writes it bare. |
 | Always use | 常に使う | The setting that sends all crew work to one model; quoted as 「常に使う」 in sentences. |
 | Appearance | 外観 | macOS Japanese. |
 | Approves secret uses (switch) | シークレットの使用を承認 | The computer's Settings → Devices should show the same words. |
 | Ask first | 先に確認 | a Crew actions mode |
 | Asks first | 先に確認 | Merge setting. |
+| Asks you (the other choice of that setting) | 「確認する」 | |
 | audit log / audit event | 監査ログ / 監査イベント | What Infinitary sends an organization's collector about what the crew did. |
 | Automatic review | 自動レビュー | a Crew actions mode |
 | Automation | 自動化 | Settings section name. |
+| AWS profile (what an Amazon Bedrock sign-in uses) | AWS プロファイル | As AWS's Japanese docs name it. |
 | backlog | バックログ | Common in Japanese project tools. |
 | batch (your approved changes, combined) | 一括プルリクエスト | The batch is named by its pull request; バッチ is avoided as jargon. |
 | batched pull request | 一括プルリクエスト | Delivery where approved changes merge together in a batch. |
@@ -51,8 +54,10 @@ A number placeholder sits directly against its counter with no space (「{count}
 | certificate | 証明書 | Only where the person chooses an organization's CA certificate. |
 | Chat (card button) | チャット | Plain loanword; pages name it as the button shows. |
 | check (of a finding) | 検証 | 「検証済み」「再検証が必要」; チェック stays for a pull request's checks. |
+| CI's queue (where a check run waits) | CI のキュー | As the app says it: 「CI のキューで待機中」. |
 | clipboard | クリップボード | Where Copy value puts a secret's value. |
 | clone | クローン | 「クローン済み」, never コピー. |
+| code host (where a project's repositories live, such as GitHub) | コードのホスト | Matches プロジェクトのホスト. |
 | collector (an organization's OpenTelemetry collector) | コレクター | Long-vowel mark; "OpenTelemetry Collector" stays as written when it names the product. |
 | command (run in Terminal) | コマンド | Run in 「ターミナル」, macOS's own Japanese name for Terminal. |
 | command search | コマンド検索 | Plain compound. |
@@ -69,6 +74,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | credits (X's pay-per-use credits, bought on its developer console) | クレジット | The same word as a provider's credits; 従量課金クレジット where the pay-per-use sense matters. |
 | crew | 乗組員 | The native ship word reads warmer than クルー and works for one or many. |
 | Crew actions | 乗組員の操作 | Settings → General's setting |
+| Crew use (a secret's label for Always allowed or Asks you) | 乗組員による使用 | |
 | crewmate | 乗組員 | Same word as crew; 担当の乗組員 when it means the crewmate assigned to a task. |
 | custom API (a connection the person adds) | カスタム API | A saved one is a 接続, and Disconnect is 接続を解除. |
 | decision (card kind) | 判断 | Short label for a card with choices. |
@@ -92,6 +98,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | Dynamic routing | 動的な振り分け | Plain words for sending work to a level and then to the model with the most allowance left; ルーティング would be jargon. |
 | early run (a held batch's checks run with its fix before the fix is approved) | 先行実行 | |
 | End access (on a secret's row) | アクセスを終了 | Ends what Allow for this task allowed. |
+| end-to-end encrypted (a phone's card notifications) | エンドツーエンドで暗号化 | The ask after joining says only that phone can read them; say what it means, never "sealed". |
 | estimate / estimated (cost) | 推定 | As in 推定値 and 推定（米ドル）; the command search keeps 見積もり as a search word. |
 | evidence / source | 根拠 / 出典 | A finding's support and what it cites. |
 | exclusive full screen (a game's display mode) | 排他的フルスクリーン | As games name it in their display settings. |
@@ -100,6 +107,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | feed / activity | アクティビティ | The pane's name. |
 | feedback (/feedback, to Infinitary's maker) | フィードバック | 「フィードバックを送信」. |
 | file (to the backlog) | バックログに登録 | 登録 for filing; a task that starts now is 開始, never 登録. |
+| file picker (the computer's own) | ファイル選択画面 | The system window for choosing a file, as Save encrypted backup and Restore from backup open it. |
 | finding | 知見 | A recorded claim with evidence, as on cards. |
 | fingerprint (a computer's key) | フィンガープリント | 指紋 would read as Touch ID. |
 | first mate | 一等航海士 | The ship's officer term, a common noun; the thread's short author label is 航海士. |
@@ -116,7 +124,9 @@ A number placeholder sits directly against its counter with no space (「{count}
 | harness (what the first mate and crew run in) | ハーネス | The administrator guide's word, as Claude Code and Codex docs say it in Japanese. |
 | header (an extra request header) | ヘッダー | Long-vowel mark. |
 | heartbeat (a computer's periodic report) | ハートビート | Plain loanword, as monitoring tools say. |
+| heavy run (a build, a test suite or another heavy command a crewmate declares) | 重い実行 | As in 重い実行の順番待ち, the heavy-run line. |
 | held (a batch that stopped) | 保留中 | The same word as a merge a rule holds (保留しています); 一時停止 stays for what a person pauses. |
+| held button (a card button held for the captain's click) | クリック待ちのボタン | A live voice confirms it by voice or leaves it to the click. |
 | hold (on a task) | 保留 | 「保留が解ける」 for a hold ending. |
 | holds an override passes (named on a task's Activity) | asking first: 先に確認; the open decisions: 未決の判断; the waits: ほかの作業の待ち; the open parts: 未完了のパート; the checks: チェック; the delivery proof: 完了の証明; the saved story: 保存したストーリー; the heavy-run line: 重い実行の順番待ち; the cost limit: コスト上限; a retired hold: 廃止された項目 | Joined as one list in the reader's language on the line. |
 | hook (Claude Code's, run before or after a call) | フック | As Claude Code's Japanese docs name it; the setting is「フック」. |
@@ -136,7 +146,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | Knowledge (the panel) | ナレッジ | The panel's name; 知識 reads as schooling. |
 | land / ship (avoided) | マージ | Never 反映 or 取り込み for a merge. |
 | Leave (a device) | 離脱 | At a computer that controls the first mate. |
-| level (a model's level; also "slot") | レベル | The Models board's Premium / High / Med / Low; "slot" and "slotted model" say the same thing. |
+| level (a model's level; also "slot") | レベル | The Models board's On demand / Hard / Normal / Simple; "slot" and "slotted model" say the same thing. |
 | link (to add a device) | リンク | The one-time link that adds a computer or phone. |
 | live validation | 実地検証 | Trying the change for real; kept apart from チェック. |
 | live voice / live voice model | ライブ音声 / ライブ音声モデル | Settings → Intelligence's section for speech-to-speech models such as Grok Voice and Gemini Live. |
@@ -165,6 +175,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | note (a comment pointed at part of a card) | メモ | The queued comment, 「2件のメモを送信」; a note card stays お知らせ. |
 | note (card kind) | お知らせ | A note card carries a fact for the person; メモ is kept for a crewmate's own notes and first mate's noted lines. |
 | Notifications (the phone's Settings row) | 通知 | Under This phone. |
+| On demand / Hard / Normal / Simple (a task's level), Difficulty | オンデマンド / 難しい / 普通 / 簡単, 難易度 | How hard the task is, never a reasoning word; On demand is the level the person asks for. |
 | Only this time (secrets approval button) | 今回のみ | Gives the secret to one run. |
 | out of reach | 連絡がつきません | Replaces offline; the short label is the same phrase. |
 | Overruled (the Wrapped number) | 推奨を変更 | |
@@ -181,7 +192,6 @@ A number placeholder sits directly against its counter with no space (「{count}
 | policy address | ポリシーのアドレス | The HTTPS address an administrator serves a signed policy from; the catalog's own label. |
 | polkit authentication agent (Linux, the desktop program that asks for the password) | polkit認証エージェント | The technical name Linux guides use; never an AI agent. |
 | PR #N | PR #N | Kept as the identifier, in mono. |
-| Premium / Hard / Normal / Simple (a task's level), Difficulty | プレミアム / 難しい / 普通 / 簡単, 難易度 | How hard the task is, never a reasoning word. |
 | priority: urgent / high / normal / low (a task's) | 緊急 / 高 / 通常 / 低 | The record's Priority cell, the priority mark's label and Tasks' By priority headers; normal shows only as a header. |
 | private network | プライベートネットワーク | A network that joins computers wherever they are. |
 | project | プロジェクト | Standard. |
@@ -217,6 +227,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | rigor (the level) | 慎重さ | 「慎重さ：{care}」 replaces "{care} rigor". |
 | rule set (the host's own) | ルールセット | GitHub Japanese docs. |
 | Runbooks | ランブック | Settings section name. |
+| runner (a CI's machine that runs checks) | ランナー | GitHub Japanese docs. |
 | Runs on | 実行先 | Record label. |
 | Save secret / Don't save (an ask for a secret) | シークレットを保存 / 保存しない | The ask card's buttons; never the word for keep. |
 | saved reset (a provider's, refills the allowance) | 保存済みのリセット | ChatGPT's saved resets for Codex, counted with 回分; Infinitary uses one only when the person chooses Use a saved reset, through Codex. |
@@ -236,6 +247,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | story (a change's) | ストーリー | |
 | subscription | サブスクリプション | The name on the bill. |
 | System Preferences (macOS 12) | システム環境設定 | macOS 12's own name for what later versions call System Settings. |
+| System resource scheduler (a computer's switch; heavy runs wait their turn) | システムリソーススケジューラー | The per-computer switch under 作業中, with the long-vowel mark like コンピューター. |
 | System Settings (macOS) | システム設定 | macOS's own name. |
 | tablet | タブレット | An iPad or an Android tablet. |
 | tag (a name a project gives one commit, such as v1.2.0) | タグ | Git's word, as Japanese developer tools say it; the sentence names commits or patterns, which keeps it apart from a task's tag. |
@@ -267,6 +279,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | version (for a SHA) | バージョン | Never ハッシュ or SHA in a sentence. |
 | vote (on a shared card's options) | 投票、票 | A count takes 票 with no space: 「{count}票」. |
 | waiting on others (sub-line under Working) | 他の人待ち | |
+| watch (on a crewmate's change while its checks run) | 見守り | 「見守りが終わる」. |
 | web search (Settings > Intelligence list) | ウェブ検索 | Exa Free keeps its own name. |
 | Where changes go | 変更の届け先 | Row title in Settings → Projects; pairs with 届け方 for Delivery. |
 | where the project lives | プロジェクトの保管先 | Plain phrase for the remote; never リモート or オリジン. |

@@ -35,7 +35,10 @@ import SwiftUI
     private var colorTheme: PhoneDrawnTheme?
     /// The device's Text Size as a factor of the Mac's sizes (`PhoneTextSize`), which the page draws the body at.
     private var textScale = 1.0
-    private(set) var revealed = false
+    private var revealed = false
+    var cardReady: Bool {
+        PhoneCardDraw.ready(revealed: revealed, stopped: failure != nil, hasChoices: !card.actions.isEmpty)
+    }
     /// INF-3110: the card sits beside the shown one in the row, so its body is one closed element with no name, which
     /// no search reaches; WebKit ignores the hidden-children flag, so this is the only way to keep its page out.
     var aside = false { didSet { if aside != oldValue { applyReach() } } }
@@ -197,12 +200,7 @@ import SwiftUI
         // Its own hash policy narrows this parent's inline permission. Neither realm can use the network.
         // INF-3460: a kept body that drew while it moved between places is revealed once it reaches the window again.
         view.onWindow = { [weak self] in self?.loadOnWindow(); self?.revealIfShown() }
-        page = """
-        <!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' app-frame://runtime; style-src 'unsafe-inline'; frame-src about:; img-src data: app-frame:; font-src app-frame:; base-uri 'none'; form-action 'none'">
-        <style>html,body{margin:0;padding:0;background:transparent}iframe{width:100%;border:0}</style>
-        <script src="app-frame://runtime/CardHost.generated.js"></script></head><body></body></html>
-        """
+        page = Self.pageHTML
         loadOnWindow()
         watch = CardWatchdog()
         watchdog = Task { [weak self] in
@@ -224,7 +222,37 @@ import SwiftUI
         return view
     }
 
+    /// The card host's own page; the card's words only ever reach its frame's srcdoc.
+    static let pageHTML = """
+    <!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' app-frame://runtime; style-src 'unsafe-inline'; frame-src about:; img-src data: app-frame:; font-src app-frame:; base-uri 'none'; form-action 'none'">
+    <style>html,body{margin:0;padding:0;background:transparent}iframe{width:100%;border:0}</style>
+    <script src="app-frame://runtime/CardHost.generated.js"></script></head><body></body></html>
+    """
     private var page: String?
+    /// The card is shared as a link (docs/card-links.md, "What came in from the link"): its body also runs the author's
+    /// vote drawing, which only a mount can add, so a body already mounted loads its page again.
+    @ObservationIgnored private(set) var votes = false
+    @ObservationIgnored private var voteInput: PhoneJSON?
+    func shareVotes(_ on: Bool) {
+        guard part == .body, on != votes else { return }
+        votes = on
+        if !on { voteInput = nil }
+        guard mounted, let view else { return }
+        mounted = false; bodyReady = false
+        page = Self.pageHTML
+        if view.window != nil { loadOnWindow() }
+    }
+    /// What came in from the card's links, drawn beside its options.
+    func showVotes(_ input: PhoneJSON) {
+        guard votes else { return }
+        voteInput = input
+        sendVotes()
+    }
+    private func sendVotes() {
+        guard mounted, let view, let voteInput, let argument = try? voteInput.foundation else { return }
+        view.callAsyncJavaScript("window.phoneCard?.votes(input)", arguments: ["input": argument], in: nil, in: .page, completionHandler: nil)
+    }
     /// A body built behind another tab loads only once it is on the screen. WebKit suspends a hidden view's process, and a
     /// page that began loading there drew about half a minute after its tab showed again, its choices unusable until then.
     private func loadOnWindow() {
@@ -387,7 +415,7 @@ import SwiftUI
     /// A step through the body's questions (docs/keyboard.md, "Moving between a card's questions"): `unpicked` goes to the
     /// next question with no answer; `keyboard` gives the body focus so its bridge moves it to the question.
     func question(step: Int, unpicked: Bool, keyboard: Bool) async -> QuestionStep {
-        guard drawn, failure == nil, let view else { return .none }
+        guard cardReady, failure == nil, let view else { return .none }
         if keyboard { _ = view.becomeFirstResponder() }
         let ask: [String: Any] = ["step": step < 0 ? -1 : 1, "unpicked": unpicked, "keyboard": keyboard]
         let result = try? await view.callAsyncJavaScript("return await window.phoneCard.question(ask)", arguments: ["ask": ask],
@@ -397,7 +425,7 @@ import SwiftUI
     /// A number key or Return that reached the body's view: WebKit gave it no keydown in the body, though the body's frame held
     /// the focus a question step put on a question, so the body's bridge presses it on that question's control itself.
     private func questionKey(_ key: String, shift: Bool) {
-        guard drawn, failure == nil, revealed, let view else { return }
+        guard cardReady, failure == nil, let view else { return }
         view.callAsyncJavaScript("window.phoneCard?.questionKey(key, shift)", arguments: ["key": key, "shift": shift],
                                  in: nil, in: .page, completionHandler: nil)
     }
@@ -425,6 +453,7 @@ import SwiftUI
             "fill": fill, "actions": .array(part != .body ? [] : actions), "width": card.value["width"] == .null ? .string("wide") : card.value["width"],
             "keys": .array(keys.map(PhoneJSON.string))])
         if part == .body, case .object(var fields) = input {
+            if votes { fields["votes"] = .bool(true) }
             var facts: [String: PhoneJSON] = ["actions": .array(card.actions)]
             for key in ["reviewTaskId", "risk"] where card.value[key] != .null { facts[key] = card.value[key] }
             fields["card"] = .object(facts)
@@ -443,7 +472,7 @@ import SwiftUI
         do {
             mounted = true
             webView.callAsyncJavaScript("await window.phoneCard.mount(input)", arguments: ["input": try input.foundation], in: nil, in: .page) { [weak self] result in
-                if case .failure = result { self?.fail() }
+                if case .failure = result { self?.fail() } else { self?.sendVotes() }
             }
         } catch { fail() }
     }
@@ -491,6 +520,9 @@ import SwiftUI
         case "draft":
             guard let text = payload["text"].text, !text.isEmpty else { replyHandler(nil, PhoneMessages.phoneCardWebCannotDo()); return }
             onDraft?(text); replyHandler(true, nil)
+        case "copy":
+            guard let text = payload["text"].text else { replyHandler(nil, PhoneMessages.phoneCardWebCannotDo()); return }
+            UIPasteboard.general.string = text; replyHandler(true, nil)
         case "task":
             guard let key = payload["key"].text, keys.contains(key) else { replyHandler(nil, PhoneMessages.phoneCardWebCannotDo()); return }
             onTask?(key); replyHandler(true, nil)

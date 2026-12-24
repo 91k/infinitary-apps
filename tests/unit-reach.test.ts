@@ -21,6 +21,9 @@ describe("local direct unit reach", () => {
     ];
     expect(directUnitReach(["src/shared/ipc.ts"], readers, root)).toEqual([
       "tests/generate-self-source.test.ts",
+    ]);
+    // The phone order test reads the contract's version from its own file, so an edit there selects it.
+    expect(directUnitReach(["src/shared/protocolVersion.ts"], readers, root)).toEqual([
       "tests/phone-order.test.ts",
     ]);
     // INF-9437: unit-repeats.test imports unit-repeats (under TWO_HOP_IMPORTER_CAP test importers), which imports unit-reach.
@@ -179,6 +182,15 @@ describe("local direct unit reach", () => {
     expect(
       directUnitReach(["src/shared/channels/settings.ts", ...inventories], readers, root),
     ).toEqual([]);
+  });
+
+  // The page's panel places table copies each channel's reach out of the contract, so a reach
+  // change in a channel file must run the test that holds the table to it.
+  it("selects the panel places test for a channel definition", () => {
+    const places = "src/shared/panelChangePlace.test.ts";
+    expect(directUnitReach(["src/shared/channels/settings.ts"], [places], root)).toEqual([places]);
+    expect(directUnitReach(["src/shared/panelChanges.ts"], [places], root)).toEqual([places]);
+    expect(directUnitReach(["src/shared/composer.ts"], [places], root)).toEqual([]);
   });
 
   // The accepted daily velocity audit asks inventory tests to name their
@@ -456,6 +468,66 @@ describe("local direct unit reach", () => {
       expect(selectLinuxReach([owner], root).run).toEqual(expect.arrayContaining(read));
       expect(directUnitReach(["src/shared/voice.ts"], read, root)).toEqual([]);
     }
+  });
+
+  // docs/testing.md, "What a task branch requests" and "The split tasks": an owner split out of a
+  // file selects every test an edit to that file selects, though only that file imports it.
+  it.each([
+    // It removes waits through `tasks.graph.unlink`, reaching the link writes only through the graph.
+    [
+      "src/core/tasks/taskGraph.ts",
+      "src/core/tasks/taskLinkWrites.ts",
+      "src/core/orchestrator/starts.queued.test.ts",
+    ],
+    // It drives a run's claims through `LoadLine.forTask`, reaching the claim owner only through the line.
+    [
+      "src/core/placed/loadLine.ts",
+      "src/core/placed/loadClaims.ts",
+      "src/core/placed/loadLineWsl.test.ts",
+    ],
+    // It makes a move's working copy through `PlacedCopies.moveIn`, reaching the move owner only through it.
+    [
+      "src/core/placed/placedCopies.ts",
+      "src/core/placed/placedMoves.ts",
+      "src/core/placed/placedRoster.test.ts",
+    ],
+    // It writes artifacts through `PlacedCopies.writeArtifact`, reaching the writer only through it.
+    [
+      "src/core/placed/placedCopies.ts",
+      "src/core/placed/placedArtifactWrites.ts",
+      "src/core/placed/placedOpens.test.ts",
+    ],
+    // The supervisor split keeps the restart recovery test, which drives it through the placed home.
+    [
+      "src/core/orchestrator/crewSupervisor.ts",
+      "src/core/orchestrator/crewSessionPlacement.ts",
+      "src/core/placed/placedRestartRecovery.test.ts",
+    ],
+    // The reply side of a card: tests drive it through the crew harness's card actions.
+    [
+      "src/core/orchestrator/cardActions.ts",
+      "src/core/orchestrator/cardReplies.ts",
+      "src/core/orchestrator/cardActions.settle.test.ts",
+    ],
+    // It finds a dispatch's run through the gateway's harness, reaching the sent-write owner only through it.
+    [
+      "src/core/orchestrator/githubGateway.ts",
+      "src/core/orchestrator/sentWrites.ts",
+      "src/core/forge/providers/github/gateway.test.ts",
+    ],
+    // It pins the tests a change selects, which the split owners' rows help decide.
+    [
+      "scripts/unit-reach-links.ts",
+      "scripts/unit-reach-split-links.ts",
+      "tests/unit-repeats.test.ts",
+    ],
+  ])("keeps the readers of %s selected for %s split out of it", (original, owner, reader) => {
+    const readers = directUnitReach([original], unitFiles(root), root);
+    expect(readers).toContain(reader);
+    expect(directUnitReach([owner], readers, root)).toEqual(readers);
+    const { run, elsewhere } = selectLinuxReach([owner], root);
+    expect([...run, ...elsewhere.map(({ file }) => file)]).toEqual(expect.arrayContaining(readers));
+    expect(directUnitReach(["src/shared/voice.ts"], [reader], root)).toEqual([]);
   });
 
   // docs/testing.md, "What a task branch requests": the owners split out of TaskDeliveries
@@ -959,6 +1031,25 @@ describe("local direct unit reach", () => {
     expect(directUnitReach(["src/shared/voice.ts"], readers, root)).toEqual([]);
   });
 
+  // The size-warning split must keep the composition root's existing tests in reach.
+  it.each(["src/core/homeAccountStartup.ts", "src/core/homeProjectGit.ts"])(
+    "keeps core-boot coverage when only %s changes",
+    (owner) => {
+      const root = process.cwd();
+      const files = unitFiles(root);
+      // This selector test names the paths directly, unlike the tests that drive boot.
+      const readers = directUnitReach(["src/core/services.ts"], files, root).filter(
+        (file) => file !== "tests/unit-reach.test.ts",
+      );
+      expect(readers).toContain("src/core/core.boot.test.ts");
+      expect(directUnitReach([owner], files, root)).toEqual(expect.arrayContaining(readers));
+      const { run, elsewhere } = selectLinuxReach([owner], root);
+      expect([...run, ...elsewhere.map(({ file }) => file)]).toEqual(
+        expect.arrayContaining(readers),
+      );
+    },
+  );
+
   // docs/testing.md, "What a task branch requests": the work-mode update owner split out of
   // src/core/helper/run.ts keeps its update, restart and package tests selected through run.ts.
   it("keeps the work-mode update tests selected for runUpdates.ts", () => {
@@ -998,7 +1089,12 @@ describe("local direct unit reach", () => {
   // method of CrewmateCards, a hub, so every test that reached the hub reaches the gate's file.
   it("selects the tests that reach CrewmateCards when the completion card's checks gate changes", () => {
     const owner = "src/core/orchestrator/crewmateCardChecks.ts";
-    const hub = directUnitReach(["src/core/orchestrator/crewmateCards.ts"], unitFiles(root), root);
+    // crewmateCards.test.ts is linked to the hub by name (INF-14947), not through the gate's file.
+    const hub = directUnitReach(
+      ["src/core/orchestrator/crewmateCards.ts"],
+      unitFiles(root),
+      root,
+    ).filter((file) => file !== "src/core/orchestrator/crewmateCards.test.ts");
     const reach = directUnitReach([owner], unitFiles(root), root);
     const readers = [
       "src/core/orchestrator/cardActions.merge.test.ts",
@@ -1199,6 +1295,19 @@ describe("local direct unit reach", () => {
     expect(directUnitReach([...changed, broke], [broke], root)).toEqual([]);
   });
 
+  // The Dec 21 audit (INF-16338, the captain's pick "1. Repo rule: six rows for faults the
+  // selectors miss"): each case is the source a late fault changed and the test the batch failed.
+  it.each([
+    // @shared/keyboard has 26 test importers; INF-14512 and INF-15064 broke these.
+    ["src/shared/keyboardCommands.ts", "src/renderer/src/app/commandRows.test.ts"],
+    ["src/shared/keyboardCommands.ts", "src/renderer/src/settings/keyboardLayers.test.ts"],
+    ["src/core/orchestrator/crewmateCards.ts", "src/core/orchestrator/crewmateCards.test.ts"],
+  ])("routes %s to %s, which a late fault broke", (file, broke) => {
+    expect(directUnitReach([file], [broke], root)).toEqual([broke]);
+    expect(selectLinuxReach([file], root).run).toContain(broke);
+    expect(directUnitReach(["src/renderer/src/design/index.ts"], [broke], root)).toEqual([]);
+  });
+
   // These paths are selector inputs, not files this test reads. Keeping the directory
   // separate avoids putting this whole suite in the reader round for each audit trigger.
   const inFolder = (folder: string, ...names: string[]) => names.map((name) => `${folder}/${name}`);
@@ -1373,6 +1482,27 @@ describe("local direct unit reach", () => {
     expect(selectLinuxReach(reads, root).run).toEqual(
       expect.arrayContaining(constantReads.map(([reader]) => reader)),
     );
+  });
+
+  // INF-16142's fix 3: the intake replay seat copies the intake scripts by name, and
+  // 8ff792c6d9 made owed-items.mjs import outside.mjs, which the seat left out, while its
+  // branch check never selected the replay test. The changed lists are that commit's own
+  // intake script, and the seat's deepest module: draft-check.mjs imports triage-mark.mjs,
+  // which imports intake-labels.mjs.
+  it.each([
+    ["scripts/intake/owed-items.mjs"],
+    ["scripts/intake-labels.mjs"],
+    ["scripts/intake/removed-by-this-change.mjs"],
+  ])("selects the intake replay test for %s, a module the replay seat copies", (changed) => {
+    expect(directUnitReach([changed], ["tests/intake-replay-set.test.ts"], root)).toEqual([
+      "tests/intake-replay-set.test.ts",
+    ]);
+  });
+
+  it("leaves the intake replay test for a script outside the replay seat", () => {
+    expect(
+      directUnitReach(["scripts/release-notes.ts"], ["tests/intake-replay-set.test.ts"], root),
+    ).toEqual([]);
   });
 
   it("leaves edited tests to their three rounds rather than adding a fourth", () => {

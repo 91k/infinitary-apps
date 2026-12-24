@@ -1,8 +1,10 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { refusedImports } from "../scripts/node-imports.ts";
 import {
+  appCommandsOfLine,
   formatReport,
   normalizeRefusal,
   scanSessionDirectories,
@@ -44,6 +46,26 @@ function claudeToolResult(
     message: {
       role: "user",
       content: [{ type: "tool_result", tool_use_id: toolUseId, is_error: isError, content: text }],
+    },
+  });
+}
+
+function claudeShellCall(id: string, command: string, timestamp: string, name = "Bash"): string {
+  return JSON.stringify({
+    timestamp,
+    message: {
+      role: "assistant",
+      content: [{ type: "tool_use", id, name, input: { command } }],
+    },
+  });
+}
+
+function piShellCall(id: string, command: string, timestamp: string): string {
+  return JSON.stringify({
+    timestamp,
+    message: {
+      role: "assistant",
+      content: [{ type: "toolCall", id, name: "bash", arguments: { command } }],
     },
   });
 }
@@ -259,5 +281,454 @@ describe("refusal-counts", () => {
     expect(report.appRefusals).toBe(0);
     expect(report.top).toEqual([]);
     expect(formatReport(report)).toContain("No refused app-tool calls found in this window.");
+  });
+});
+
+// Intent: INF-16067 - since crewmates call the app's tools as shell commands
+// (docs/axi-commands.md, "The switch"), a refused command, one answering code
+// REFUSED (exit 1) or VALIDATION_ERROR (exit 2), counts as a refusal of the tool
+// its verb calls, in both formats, paired with the next call of the same verb.
+// The command answers below are a real crewmate session's, copied from Claude's
+// transcript; Pi's shell heads the same launcher output with `exit <code>`
+// (src/core/pi/bashTool.ts) and marks no failed command as an error.
+const TASKS_LIMIT_ZERO = "infinitary-task-axi tasks --limit 0";
+const TASKS_LIMIT_ZERO_ANSWER = [
+  'error: "tasks refused: limit is 0, and at least 1 pass."',
+  "code: VALIDATION_ERROR",
+  'help[15]: "--project string","--status open|active|done|dropped|live|closed","--key string","--field string","--offset integer, at least 1","--text string","--tag string","--parent string","--side-effect boolean","--limit integer, 1 to 100","--card string","--projects boolean","--skip integer, at least 0","--next string","--input <json|@file> takes the whole call as one JSON object; a list flag repeats, a JSON flag also takes @file"',
+].join("\n");
+const CLOSE_UNKNOWN = "infinitary-card-axi close --card-id card-nonexistent-refusal-probe-1e68";
+const CLOSE_UNKNOWN_ANSWER = [
+  'error: "Unknown card \\"card-nonexistent-refusal-probe-1e68\\". You have no open cards."',
+  "code: REFUSED",
+].join("\n");
+const CLOSE_UNKNOWN_WORDS =
+  'Unknown card "card-nonexistent-refusal-probe-1e68". You have no open cards.';
+const TASK_TITLE = "infinitary-task-axi tasks --key INF-16067 --field title";
+const TASK_TITLE_ANSWER = [
+  "field: title",
+  "as: text",
+  "offset: 1",
+  "length: 60",
+  'value: "Repo rule: count refused app commands in the refusal counter"',
+  "help[1]: Run `infinitary-task-axi tasks --key INF-16067` for the task overview",
+].join("\n");
+const CLOSE_HELP_ANSWER = [
+  "command: close",
+  'usage: "infinitary-card-axi close --card-id <card_id> [options] [--input <json|@file>]"',
+  'description: "Withdraw a card of YOUR OWN that is no longer valid or necessary, by the id infinitary-card-axi emit returned."',
+  "help[1]: Run `infinitary-card-axi close --help --full` for every word",
+].join("\n");
+
+describe("refusal-counts on the app's commands", () => {
+  it("counts a refused command in a Claude shell call as its verb's tool, in its error line's words", () => {
+    const lines = [
+      claudeShellCall("t1", TASKS_LIMIT_ZERO, "2026-12-20T08:49:30Z"),
+      claudeToolResult(
+        "t1",
+        `Exit code 2\n${TASKS_LIMIT_ZERO_ANSWER}`,
+        true,
+        "2026-12-20T08:49:31Z",
+      ),
+      claudeShellCall("t2", CLOSE_UNKNOWN, "2026-12-20T08:49:33Z"),
+      claudeToolResult("t2", `Exit code 1\n${CLOSE_UNKNOWN_ANSWER}`, true, "2026-12-20T08:49:34Z"),
+      // An answered command and a failed command of another program are no refusals.
+      claudeShellCall("t3", TASK_TITLE, "2026-12-20T08:50:00Z"),
+      claudeToolResult("t3", TASK_TITLE_ANSWER, false, "2026-12-20T08:50:01Z"),
+      claudeShellCall("t4", "git push --dry-run origin HEAD", "2026-12-20T08:51:00Z"),
+      claudeToolResult(
+        "t4",
+        "Exit code 1\nerror: failed to push some refs",
+        true,
+        "2026-12-20T08:51:01Z",
+      ),
+    ].join("\n");
+
+    const events = scanSessionText(lines, { task: "task-c", file: "c.jsonl" });
+
+    expect(events.map(({ tool, via, response }) => ({ tool, via, response }))).toEqual([
+      {
+        tool: "tasks",
+        via: "command",
+        response: "tasks refused: limit is 0, and at least 1 pass.",
+      },
+      { tool: "close_card", via: "command", response: CLOSE_UNKNOWN_WORDS },
+    ]);
+    const report = summarizeRefusals(events);
+    expect(report.commandRefusals).toBe(2);
+    expect(report.top.map((group) => [group.tool, group.refusal])).toEqual([
+      ["close_card", 'Unknown card "<val>". You have no open cards.'],
+      ["tasks", "tasks refused: limit is <n>, and at least <n> pass."],
+    ]);
+  });
+
+  it("counts the same refusal in Pi's shell, whose failed command is no error", () => {
+    const lines = [
+      piShellCall("p1", CLOSE_UNKNOWN, "2026-12-20T09:00:00Z"),
+      piToolResult("p1", `exit 1\n${CLOSE_UNKNOWN_ANSWER}`, false, "2026-12-20T09:00:01Z"),
+      piShellCall("p2", TASKS_LIMIT_ZERO, "2026-12-20T09:00:05Z"),
+      piToolResult("p2", `exit 2\n${TASKS_LIMIT_ZERO_ANSWER}`, false, "2026-12-20T09:00:06Z"),
+      piShellCall("p3", TASK_TITLE, "2026-12-20T09:00:10Z"),
+      piToolResult("p3", `exit 0\n${TASK_TITLE_ANSWER}`, false, "2026-12-20T09:00:11Z"),
+    ].join("\n");
+
+    const events = scanSessionText(lines, { task: "task-p", file: "p.jsonl" });
+
+    expect(events.map(({ tool, response, retried }) => ({ tool, response, retried }))).toEqual([
+      { tool: "close_card", response: CLOSE_UNKNOWN_WORDS, retried: false },
+      {
+        tool: "tasks",
+        response: "tasks refused: limit is 0, and at least 1 pass.",
+        retried: true,
+      },
+    ]);
+  });
+
+  it("pairs a refused command with the next call of its verb, a help read being a read and never the retry", () => {
+    const lines = [
+      claudeShellCall("r1", CLOSE_UNKNOWN, "2026-12-20T08:49:33Z"),
+      claudeToolResult("r1", `Exit code 1\n${CLOSE_UNKNOWN_ANSWER}`, true, "2026-12-20T08:49:34Z"),
+      claudeShellCall("r2", "infinitary-card-axi close --help", "2026-12-20T08:59:14Z"),
+      claudeToolResult("r2", CLOSE_HELP_ANSWER, false, "2026-12-20T08:59:15Z"),
+      claudeShellCall("r3", CLOSE_UNKNOWN, "2026-12-20T08:59:20Z"),
+      claudeToolResult("r3", `Exit code 1\n${CLOSE_UNKNOWN_ANSWER}`, true, "2026-12-20T08:59:21Z"),
+    ].join("\n");
+
+    const [first, second] = scanSessionText(lines, { task: "task-r", file: "r.jsonl" });
+
+    expect(first).toMatchObject({
+      tool: "close_card",
+      retried: true,
+      refusedAgain: true,
+      readBeforeRetry: true,
+      between: ["infinitary-card-axi help"],
+    });
+    expect(second).toMatchObject({ tool: "close_card", retried: false });
+  });
+
+  it("gives a refusal on a line of several commands to the one that printed it, or to the line's tools", () => {
+    const lines = [
+      // `;` runs both, so the line's exit status is the last command's.
+      claudeShellCall("m1", `${TASK_TITLE}; ${CLOSE_UNKNOWN}`, "2026-12-20T08:59:13Z"),
+      claudeToolResult(
+        "m1",
+        `Exit code 1\n${TASK_TITLE_ANSWER}\n${CLOSE_UNKNOWN_ANSWER}`,
+        true,
+        "2026-12-20T08:59:14Z",
+      ),
+      // The refused command came first, and a shell's output does not say so.
+      claudeShellCall("m2", `${CLOSE_UNKNOWN}; ${TASK_TITLE}`, "2026-12-20T09:05:00Z"),
+      claudeToolResult(
+        "m2",
+        `${CLOSE_UNKNOWN_ANSWER}\n${TASK_TITLE_ANSWER}`,
+        false,
+        "2026-12-20T09:05:01Z",
+      ),
+      // The app's command tool heads each answer of a line of several (crewCommandTool.ts).
+      claudeShellCall(
+        "m3",
+        `${CLOSE_UNKNOWN}; ${TASK_TITLE}`,
+        "2026-12-20T09:06:00Z",
+        "mcp__infinitary__app_command",
+      ),
+      claudeToolResult(
+        "m3",
+        `[infinitary-card-axi close, exit 1]\n${CLOSE_UNKNOWN_ANSWER}\n\n[infinitary-task-axi tasks]\n${TASK_TITLE_ANSWER}\n`,
+        false,
+        "2026-12-20T09:06:01Z",
+      ),
+    ].join("\n");
+
+    const events = scanSessionText(lines, { task: "task-m", file: "m.jsonl" });
+
+    expect(events.map(({ tool, response }) => ({ tool, response }))).toEqual([
+      { tool: "close_card", response: CLOSE_UNKNOWN_WORDS },
+      { tool: "close_card or tasks", response: CLOSE_UNKNOWN_WORDS },
+      { tool: "close_card", response: CLOSE_UNKNOWN_WORDS },
+    ]);
+  });
+
+  // The audit runs the counter with plain Node (docs/agents-reach.md, "The weekly audit", step 4),
+  // which loads a relative import only by its exact file name (docs/testing.md, "Imports plain
+  // Node can load"), and the counter reads the verbs from the bridge's own command table.
+  it("reaches the bridge's command table through imports plain Node loads", () => {
+    expect(
+      refusedImports(resolve(import.meta.dirname, ".."), ["scripts/refusal-counts.ts"]),
+    ).toEqual([]);
+  });
+
+  it("finds the app's commands on the lines crewmates write, and none in a body they carry", () => {
+    expect(
+      appCommandsOfLine('cd "$WORK" && infinitary-change-axi check 2>&1 | tail -20').commands.map(
+        (command) => command.tool,
+      ),
+    ).toEqual(["check_change"]);
+    expect(
+      appCommandsOfLine(
+        [
+          `infinitary-task-axi report --summary "Done" --text "$(cat <<'EOF'`,
+          'I ran "infinitary-task-axi tasks"; then (once) it passed.',
+          "infinitary-card-axi close card-1",
+          "EOF",
+          ')"',
+        ].join("\n"),
+      ).commands.map((command) => command.tool),
+    ).toEqual(["report"]);
+    expect(
+      appCommandsOfLine(
+        [
+          `cat > "$TMP/notes.md" <<'EOF'`,
+          "infinitary-task-axi report --text notes",
+          "EOF",
+          `infinitary-card-axi emit --title "Notes" --id notes --body-file "$TMP/notes.md"`,
+        ].join("\n"),
+      ).commands.map((command) => command.tool),
+    ).toEqual(["emit_card"]);
+  });
+});
+
+// Intent: INF-16124 - a refusal that reaches a Pi session only in a background job's later exit
+// wake counts on the call whose line became the job, and an earlier verb's refusal that its
+// program kept and the next command printed counts as that verb's, on the call that printed
+// `running:` (docs/axi-commands.md, "A shell's limit"). The receipts, wakes and answers below are
+// real crewmates' Pi sessions' (src/core/pi/bashWords.ts, src/core/orchestrator/jobWakes.ts),
+// with their folders and branch names left out.
+function piUserText(text: string, timestamp: string): string {
+  return JSON.stringify({
+    timestamp,
+    message: { role: "user", content: [{ type: "text", text }] },
+  });
+}
+
+const receiptOf = (jobId: string): string =>
+  `Still running as background job ${jobId}; you will receive the result when it exits. To stop it early, run \`infinitary-load-axi cancel ${jobId}\`.`;
+const PREPARE_LINE = `set -e; git merge-base --is-ancestor origin/main HEAD; git diff --exit-code; git push -u origin HEAD; infinitary-change-axi prepare --story "@$T/story.json"`;
+const PUBLISHABLE_WORDS =
+  "prepare_change refused: story.publishable is required; only true passes.";
+const PUBLISHABLE_ANSWER = [
+  `error: "${PUBLISHABLE_WORDS}"`,
+  "code: VALIDATION_ERROR",
+  'help[2]: "--story JSON object (required)","--input <json|@file> takes the whole call as one JSON object; a list flag repeats, a JSON flag also takes @file"',
+].join("\n");
+const PREPARE_EXIT = [
+  `[job] background job 8f4a2d7c finished: "set -e; git merge-base --is-ancestor origin/main HEAD; git diff --exit-code; git..." exited 2 after 3s. Output tail:`,
+  "remote: ",
+  " * [new branch]            HEAD -> inf/split-services",
+  "branch 'inf/split-services' set up to track 'origin/inf/split-services'.",
+  PUBLISHABLE_ANSWER,
+].join("\n");
+const TEST_RUN_EXIT = [
+  `[job] background job 566faac1 finished: "E="$TMP/evidence"; pnpm test:repeats --base origin/main > \\"$E/unit-repeats..." exited 143 after 5m 46s. Output tail:`,
+  "The selector's own checks: one local round.",
+].join("\n");
+const KEPT_REPORT_ANSWER = [
+  "exit 0",
+  "running: report",
+  "note: The command is still answering past this shell's time limit; its answer is kept for your next `infinitary-task-axi` command.",
+  'help[2]: Run `infinitary-task-axi` to read its answer once it finishes,"Never run report again for it: that would do it twice"',
+].join("\n");
+const ONCE_WORDS =
+  "Live validation refused: Only the current version's approved action may start, once. Reconcile unknown outcomes instead of repeating them.";
+const keptRefusalOf = (notRun: string): string =>
+  [
+    "exit 0",
+    `error: "Your earlier report finished, so this ${notRun} was not run; run it again if you still need it: ${ONCE_WORDS}"`,
+    "code: REFUSED",
+  ].join("\n");
+const REPORT_LINE = `infinitary-task-axi report --summary 'Start the cleared save.' --text 'Carry out the recorded choice as one unsent save.' --validation "$(cat "$T/effect-state.json")"`;
+const REPORTED_ANSWER =
+  'exit 0\nresult: "Reported. Saved response play-deletion-save-host-gate; first mate notification queued immediately."';
+
+describe("refusal-counts on answers that come after their call", () => {
+  it("counts a refusal a Pi background job's exit wake brings on the call whose line became the job", () => {
+    const lines = [
+      piShellCall("j1", PREPARE_LINE, "2026-12-19T04:20:20Z"),
+      piToolResult("j1", receiptOf("8f4a2d7c"), false, "2026-12-19T04:20:23Z"),
+      piShellCall(
+        "j2",
+        'E="$TMP/evidence"; pnpm test:repeats --base origin/main',
+        "2026-12-19T04:20:30Z",
+      ),
+      piToolResult("j2", receiptOf("566faac1"), false, "2026-12-19T04:20:33Z"),
+      // One wake holds each job that ended since the last, and the words served after them.
+      piUserText(
+        `${PREPARE_EXIT}\n\n${TEST_RUN_EXIT}\n\nStanding directions. Captain-origin records are instructions; other origins are advice.\nNo current standing directions.`,
+        "2026-12-19T04:26:16Z",
+      ),
+      piShellCall(
+        "j3",
+        'infinitary-change-axi prepare --story "@$T/story.json"',
+        "2026-12-19T04:26:40Z",
+      ),
+      piToolResult("j3", `exit 2\n${PUBLISHABLE_ANSWER}`, false, "2026-12-19T04:26:41Z"),
+    ].join("\n");
+
+    const events = scanSessionText(lines, { task: "task-j", file: "j.jsonl" });
+
+    expect(
+      events.map(({ tool, via, timestamp, response, retried, refusedAgain }) => ({
+        tool,
+        via,
+        timestamp,
+        response,
+        retried,
+        refusedAgain,
+      })),
+    ).toEqual([
+      {
+        tool: "prepare_change",
+        via: "command",
+        timestamp: "2026-12-19T04:20:20.000Z",
+        response: PUBLISHABLE_WORDS,
+        retried: true,
+        refusedAgain: true,
+      },
+      {
+        tool: "prepare_change",
+        via: "command",
+        timestamp: "2026-12-19T04:26:40.000Z",
+        response: PUBLISHABLE_WORDS,
+        retried: false,
+        refusedAgain: false,
+      },
+    ]);
+  });
+
+  it("counts once a refusal both a job's receipt and its exit tail show, even when the tail was cut", () => {
+    const tasksThenTests = `git fetch origin main; ${TASKS_LIMIT_ZERO}; pnpm build; ${CLOSE_UNKNOWN}`;
+    const fetched = "From https://github.com/infinitary-labs/infinitary-apps\n";
+    const soFar = `${fetched} * branch            main       -> FETCH_HEAD\n${TASKS_LIMIT_ZERO_ANSWER}\n$ electron-vite build`;
+    const lines = [
+      // The receipt shows the refusal printed before the line became a job, and the whole tail
+      // holds it again.
+      piShellCall("w1", tasksThenTests, "2026-12-20T09:10:00Z"),
+      piToolResult(
+        "w1",
+        `${receiptOf("1a2b3c4d")} Output so far:\n${soFar}`,
+        false,
+        "2026-12-20T09:10:03Z",
+      ),
+      piUserText(
+        `[job] background job 1a2b3c4d finished: "${tasksThenTests.slice(0, 80)}..." exited 1 after 41s. Output tail:\n${soFar}\nbuilt in 38.2s\n${CLOSE_UNKNOWN_ANSWER}`,
+        "2026-12-20T09:10:44Z",
+      ),
+      // This tail was cut inside the receipt's own output, before the refusal it repeats.
+      piShellCall("w2", tasksThenTests, "2026-12-20T09:20:00Z"),
+      piToolResult(
+        "w2",
+        `${receiptOf("5e6f7a8b")} Output so far:\n${soFar}`,
+        false,
+        "2026-12-20T09:20:03Z",
+      ),
+      piUserText(
+        `[job] background job 5e6f7a8b finished: "${tasksThenTests.slice(0, 80)}..." exited 1 after 41s. Output tail:\n[truncated ${fetched.length} earlier characters; full text: $TMP/job-exit-tail-0c1d2e3f.txt]\n${soFar.slice(fetched.length)}\nbuilt in 38.2s\n${CLOSE_UNKNOWN_ANSWER}`,
+        "2026-12-20T09:20:44Z",
+      ),
+    ].join("\n");
+
+    const events = scanSessionText(lines, { task: "task-w", file: "w.jsonl" });
+
+    expect(events.map(({ tool, response }) => ({ tool, response }))).toEqual([
+      { tool: "tasks", response: "tasks refused: limit is 0, and at least 1 pass." },
+      { tool: "close_card", response: CLOSE_UNKNOWN_WORDS },
+      { tool: "tasks", response: "tasks refused: limit is 0, and at least 1 pass." },
+      { tool: "close_card", response: CLOSE_UNKNOWN_WORDS },
+    ]);
+  });
+
+  it("counts a kept refusal the next command printed as the earlier verb's, on the call that printed running:", () => {
+    const lines = [
+      piShellCall("k1", REPORT_LINE, "2026-12-18T10:02:32Z"),
+      piToolResult("k1", KEPT_REPORT_ANSWER, false, "2026-12-18T10:02:36Z"),
+      piShellCall("k2", "infinitary-task-axi | head -18", "2026-12-18T10:02:37Z"),
+      piToolResult("k2", keptRefusalOf("infinitary-task-axi"), false, "2026-12-18T10:02:38Z"),
+      piShellCall("k3", REPORT_LINE, "2026-12-18T10:03:10Z"),
+      piToolResult("k3", REPORTED_ANSWER, false, "2026-12-18T10:03:12Z"),
+    ].join("\n");
+
+    const events = scanSessionText(lines, { task: "task-k", file: "k.jsonl" });
+
+    expect(events).toEqual([
+      {
+        task: "task-k",
+        file: "k.jsonl",
+        tool: "report",
+        via: "command",
+        timestamp: "2026-12-18T10:02:32.000Z",
+        response: ONCE_WORDS,
+        retried: true,
+        refusedAgain: false,
+        readBeforeRetry: true,
+        between: ["infinitary-task-axi help"],
+      },
+    ]);
+  });
+
+  it("takes a command that printed a kept answer as a read that did not run, never as the retry", () => {
+    const lines = [
+      piShellCall("n1", REPORT_LINE, "2026-12-18T10:02:32Z"),
+      piToolResult("n1", KEPT_REPORT_ANSWER, false, "2026-12-18T10:02:36Z"),
+      // The same report again: its program printed the kept refusal instead of running it.
+      piShellCall("n2", REPORT_LINE, "2026-12-18T10:02:40Z"),
+      piToolResult("n2", keptRefusalOf("report"), false, "2026-12-18T10:02:41Z"),
+      piShellCall("n3", REPORT_LINE, "2026-12-18T10:03:10Z"),
+      // Run this time, it was refused in its own words.
+      piToolResult(
+        "n3",
+        `exit 1\nerror: "${ONCE_WORDS}"\ncode: REFUSED`,
+        false,
+        "2026-12-18T10:03:12Z",
+      ),
+    ].join("\n");
+
+    const events = scanSessionText(lines, { task: "task-n", file: "n.jsonl" });
+
+    expect(
+      events.map(({ tool, timestamp, response, retried, refusedAgain, between }) => ({
+        tool,
+        timestamp,
+        response,
+        retried,
+        refusedAgain,
+        between,
+      })),
+    ).toEqual([
+      {
+        tool: "report",
+        timestamp: "2026-12-18T10:02:32.000Z",
+        response: ONCE_WORDS,
+        retried: true,
+        refusedAgain: true,
+        between: ["report"],
+      },
+      {
+        tool: "report",
+        timestamp: "2026-12-18T10:03:10.000Z",
+        response: ONCE_WORDS,
+        retried: false,
+        refusedAgain: false,
+        between: [],
+      },
+    ]);
+  });
+
+  it("counts a kept refusal whose running: call the session does not show under the earlier verb's tool", () => {
+    const lines = [
+      // A script's own call of the command parked the report, so no line shows it.
+      piShellCall(
+        "s1",
+        `python3 - "$T" <<'PY'\nimport subprocess\nsubprocess.run(['infinitary-task-axi','report','--validation-file','ref.json'])\nPY`,
+        "2026-12-19T01:40:00Z",
+      ),
+      piToolResult("s1", "exit 0\nrunning: report", false, "2026-12-19T01:40:10Z"),
+      piShellCall("s2", "infinitary-task-axi | head -16", "2026-12-19T01:41:31Z"),
+      piToolResult("s2", keptRefusalOf("infinitary-task-axi"), false, "2026-12-19T01:41:32Z"),
+    ].join("\n");
+
+    const events = scanSessionText(lines, { task: "task-s", file: "s.jsonl" });
+
+    expect(events.map(({ tool, timestamp, response }) => ({ tool, timestamp, response }))).toEqual([
+      { tool: "report", timestamp: "2026-12-19T01:41:31.000Z", response: ONCE_WORDS },
+    ]);
   });
 });

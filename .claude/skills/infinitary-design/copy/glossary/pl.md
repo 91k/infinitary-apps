@@ -25,19 +25,22 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | agent oparty na AI | "Agenci AI" for AI agents in general; AI stays AI, never SI. |
 | alias (another name a knowledge entry is found by) | inna nazwa | "Inne nazwy: …" for "Also found as"; "alias" reads as a shell word. |
 | Allow (secrets approval button) | „Zezwól” | |
-| Allow for this task (secrets approval button) | Zezwól dla tego zadania | Lets the same program use the secret again within one task. |
+| Allow for this task (secrets approval button) | Zezwól dla tego zadania | Lets any program in one task use the secret until the task closes. |
 | allowance reader | odczyt limitu | The command that reads an account's allowance; the menu item and title are „Odczyt limitu”, its tag „Odczyt”. |
 | allowance reading, as of | stan sprzed | "Stan sprzed 5 min", "dane nieaktualne"; an allowance not read is "limit nieodczytany". |
-| Always allow (secrets approval button) | Zawsze zezwalaj | Saves one exact run for any task. |
+| Always allow (secrets approval button) | Zawsze zezwalaj | Sets the secrets its run names to Always allowed. |
+| Always allowed (a secret's or an integration action's setting) | „Zawsze dozwolone” | Quoted mid-sentence; the status line writes it bare. |
 | Always use | Zawsze używaj | Quoted „Zawsze używaj” mid-sentence. |
 | Appearance | Wygląd | As macOS Polish names it. |
 | approval mode (`allowedApprovalModes`) | tryb zatwierdzania | One of the Crew actions modes an organization's policy allows. |
 | Approves secret uses (switch) | Zatwierdza użycia sekretów | The computer's Settings → Devices should show the same words. |
 | Ask first | Najpierw pytaj | a Crew actions mode |
 | Asks first | Najpierw pyta | |
+| Asks you (the other choice of that setting) | „Pyta ciebie” | |
 | audit log, audit event (sent to an organization's collector) | dziennik audytu, zdarzenie audytu | What the crew did outside the person's projects, sent through Claude Code's managed settings. |
 | Automatic review | Automatyczna recenzja | a Crew actions mode |
 | Automation | Automatyzacja | The Settings section; one of them is "automatyzacja", feminine. |
+| AWS profile (what an Amazon Bedrock sign-in uses) | profil AWS | |
 | background job (a panel's) | proces w tle | |
 | backlog | backlog | Masculine, declined: "w backlogu", "do backlogu". |
 | batch (your approved changes, combined) | pakiet | Masculine, "pakiet zmian" where the sentence needs it. |
@@ -61,9 +64,11 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | card | karta | Feminine; "karty", "kart". |
 | certificate | certyfikat | "Certyfikat urzędu certyfikacji" for an organization certificate. |
 | Chat (card button) | Czat | Pages name it as the button shows. |
+| CI's queue (where a check run waits) | kolejka swojego CI | As the app says it: „czeka w kolejce swojego CI”; CI stays as written. |
 | claim (recorded claim) | twierdzenie | "Zapisane twierdzenie" |
 | clipboard | schowek | Where Copy value puts a secret's value. |
 | clone | sklonować | "Sklonowano", never "skopiowano". |
+| code host (where a project's repositories live, such as GitHub) | hosting kodu | Masculine; matches "hosting projektu". |
 | code owners | właściciele kodu | The project's own reviewers for a path, as GitHub names them. |
 | collection | kolekcja | |
 | collector (an organization's OpenTelemetry collector) | kolektor | "kolektor OpenTelemetry"; the product keeps its name, OpenTelemetry Collector. |
@@ -80,6 +85,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | crew | załoga | A ship's crew; kept apart from "zespół", a team of people. |
 | Crew actions | Działania załogi | Settings → General's setting |
 | crew labels (the words under each crewmate in the crew animation) | podpisy załogi | Kept apart from "etykieta", a tag; "Co pokazuje podpis każdego członka załogi". |
+| Crew use (a secret's label for Always allowed or Asks you) | Użycie przez załogę | |
 | crewmate | członek załogi | Masculine, plural "członkowie załogi"; "załogant" is sailing slang. |
 | custom API | własne API | A connection to a model server the person adds; "Dodaj własne API". |
 | decision / note (card kinds) | decyzja / notatka | |
@@ -100,6 +106,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | Dynamic routing | Dynamiczny przydział | |
 | early run (a held batch's checks run with its fix before the fix is approved) | wczesny przebieg | |
 | End access (on a secret's row) | Zakończ dostęp | Ends what Allow for this task allowed. |
+| end-to-end encrypted (a phone's card notifications) | szyfrowane end-to-end | The ask after joining says only that phone can read them; say what it means, never "sealed". |
 | estimated (Usage) | szacunek | "≈ szacunek" |
 | evidence | dowody | "Sprzeczne dowody" |
 | exclusive full screen (a game's display mode) | pełny ekran na wyłączność | As games name it in their display settings. |
@@ -109,6 +116,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | feedback (/feedback, to Infinitary's maker) | opinia | "Wyślij opinię". |
 | file (to the backlog) | dodać do backlogu | "Dlaczego trafiło do backlogu". |
 | file change service (fseventsd) | usługa zmian plików | |
+| file picker (the computer's own) | okno wyboru plików | The system window for choosing a file, as Save encrypted backup and Restore from backup open it. |
 | fingerprint (a computer's key) | odcisk klucza | |
 | first mate | pierwszy oficer | The captain's first officer, which every reader understands; "starszy oficer" is the merchant-navy title but reads as a rank. A common noun, lowercase mid-sentence ("twój pierwszy oficer"). |
 | first mate (thread author tag) | Pierwszy oficer | The short author label in a card's thread. |
@@ -125,7 +133,9 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | harness (the program the crew runs in, which enforces its rules) | środowisko uruchomieniowe | "Infinitary to własne środowisko uruchomieniowe". |
 | header (a request header) | nagłówek | In the custom API form, the usage reporting form and Settings → General's organization rows for the crew's browser. |
 | heartbeat (a computer's regular report to the collector) | puls | As Azure Monitor's Polish names it. |
+| heavy run (a build, a test suite or another heavy command a crewmate declares) | ciężkie uruchomienie | As in „kolejka ciężkich uruchomień”, the heavy-run line. |
 | held (a batch that stopped) | wstrzymany | "Pakiet wstrzymany", "Wstrzymany od {since}"; "pauza" stays for what a person pauses. |
+| held button (a card button held for the captain's click) | przycisk czekający na twoje kliknięcie | A live voice confirms it by voice or leaves it to the click. |
 | hold (on a task) | blokować, blokada | "gdy tylko nic nie będzie go blokować". |
 | holds an override passes (named on a task's Activity) | asking first: pytanie na początku; the open decisions: otwarte decyzje; the waits: oczekiwanie na inną pracę; the open parts: otwarte części; the checks: kontrole; the delivery proof: potwierdzenie dostarczenia; the saved story: zapisany opis zmiany; the heavy-run line: kolejka ciężkich uruchomień; the cost limit: limit kosztów; a retired hold: blokada, której już nie ma | Joined as one list in the reader's language on the line. |
 | hook (Claude Code's, run before or after a call) | hook | Masculine, plural "hooki", the word Polish developers use; the setting is „Hooki”. |
@@ -176,6 +186,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | Not now | Nie teraz | |
 | note (a comment pointed at part of a card) | uwaga | The queued comment, "Wyślij 2 uwagi"; a note card stays "notatka". |
 | Notifications (the phone's Settings row) | Powiadomienia | Under This phone. |
+| On demand / Hard / Normal / Simple (a task's level), Difficulty | Na żądanie / Trudne / Zwykłe / Proste, Trudność | How hard the task is, agreeing with "zadanie"; never a reasoning word; On demand is the level the person asks for. |
 | on pace / empty (allowance verdicts) | w normie / wyczerpany | "wyczerpany za 2 godz.", "wyczerpany teraz". |
 | Only this time (secrets approval button) | Tylko tym razem | Gives the secret to one run. |
 | out of reach | poza zasięgiem | Replaces offline and unreachable. |
@@ -197,7 +208,6 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | polkit authentication agent (Linux, the desktop program that asks for the password) | agent uwierzytelniania polkit | The technical name Linux guides use; never an AI agent ("agent AI"). |
 | port (a computer's SSH port) | port | "jego port, jeśli to nie 22". |
 | PR #N | PR #N | Stays as is, in mono. |
-| Premium / Hard / Normal / Simple (a task's level), Difficulty | Premium / Trudne / Zwykłe / Proste, Trudność | How hard the task is, agreeing with "zadanie"; never a reasoning word. |
 | preset (keyboard) | zestaw | "Zestaw skrótów klawiszowych" where the sentence needs it. |
 | priority: urgent / high / normal / low (a task's) | Pilny / Wysoki / Zwykły / Niski | Agrees with "priorytet"; the record's Priority cell, the priority mark's label and Tasks' By priority headers; normal shows only as a header. |
 | project | projekt | |
@@ -236,6 +246,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | rule set (the host's own) | zestaw reguł | Plural "zestawy reguł"; kept apart from "reguły gałęzi", a branch's rules. |
 | run (of an automation) | uruchomienie | "Następne uruchomienie", "Ostatnie uruchomienie", "Trwa". |
 | Runbooks | Procedury | A plain word for a settings section a non-developer reads. |
+| runner (a CI's machine that runs checks) | runner | Masculine, plural "runnery", as Polish developers say it. |
 | Runs on | Działa na | |
 | sandbox | piaskownica | Claude Code's and Codex's own; the key `sandbox` stays as written. |
 | Save secret / Don't save (an ask for a secret) | Zapisz sekret / Nie zapisuj | The ask card's buttons; never the word for keep. |
@@ -257,6 +268,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | stop (a batch) | przerwać | "Przerwij pakiet", "przerwany przez ciebie"; kept apart from "wstrzymany", a held batch; a task is still "zatrzymać". |
 | story (a change's) | opis zmiany | What a change says about itself; "historia" would read as a log of the past. |
 | subscription | subskrypcja | |
+| System resource scheduler (a computer's switch; heavy runs wait their turn) | Planista zasobów systemowych | The per-computer switch under „Gdy pracuje”; a name, so it keeps its capital mid-sentence and declines ("Planistę", "Planisty"). |
 | tab (a task's or a panel's) | zakładka | Never "karta", which is a card. |
 | tablet | tablet | Masculine ("tablety"); an iPad or an Android tablet. |
 | tag (a name a project gives one commit, such as v1.2.0) | tag | Git's own word, as Polish developer tools say it; "tag osiągnięty" for work a tag holds. |
@@ -288,6 +300,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | vote (on a shared card's options) | głos, głosowanie | "głosy", "głosów"; to vote is "zagłosować". |
 | waiting on others (sub-line under Working) | czeka na innych | |
 | Waiting on you (board lane) | Czeka na ciebie | |
+| watch (on a crewmate's change while its checks run) | obserwowanie, obserwować | "Obserwowanie kończy się". |
 | web search (Settings > Intelligence list) | wyszukiwanie w sieci | Exa Free keeps its own name. |
 | Website sign-ins | Logowania na stronach | |
 | where the project lives | gdzie znajduje się projekt | "tam, gdzie znajduje się projekt". |

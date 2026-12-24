@@ -39,8 +39,8 @@ export {
   dueRule,
   keptWrites,
   rewrite as rewriteOutsideData,
-  rewriteDue as rewriteDueOutsideData,
   textFilesUnder,
+  writeDue as writeDueOutsideData,
 } from "./outsideDataFiles";
 export { FIRSTMATE_READER, OutsideReads } from "./outsideReads";
 export { type PanelAskLine, PanelAsks } from "./panelAsks";
@@ -70,6 +70,7 @@ export {
 } from "./providers/inbox";
 export { type McpIntegrationOptions, mcpIntegration } from "./providers/mcp/mcpIntegration";
 export {
+  STAND_IN_COUNT,
   STAND_IN_EVENT,
   type StandInIntegrationOptions,
   standInIntegration,

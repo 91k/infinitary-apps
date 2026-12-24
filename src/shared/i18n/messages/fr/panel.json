@@ -17,6 +17,7 @@
   "panelChangeAutomationPauseAll": "Mettre en pause toutes les automatisations",
   "panelChangeAutomationState": "Mettre en pause ou reprendre une automatisation",
   "panelChangeCardSize": "Taille des cartes",
+  "panelChangeCardView": "Afficher les cartes en attente en pile ou en liste",
   "panelChangeCopyStop": "Arrêter de garder une copie sur un autre ordinateur",
   "panelChangeCostLimit": "Quand une tâche demande avant de dépenser plus",
   "panelChangeCrewGrouping": "Comment l’animation groupe l’équipage",
@@ -161,5 +162,10 @@
   "panelSettingsUsage": "Utilisation",
   "panelStillWorking": "Toujours en cours",
   "panelStoppedLine": "Ce panneau a cessé de s’afficher.",
+  "panelTitleActivity": "Activité",
+  "panelTitleAutomation": "Automatisation",
+  "panelTitleBatches": "Lots",
+  "panelTitleKnowledge": "Connaissances",
+  "panelTitleTasks": "Tâches",
   "panelUnresponsiveLine": "Ce panneau ne répond plus."
 }

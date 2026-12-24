@@ -5,13 +5,13 @@ source:
   "#the-sections":
     "08a7ecd211af637e"
   "#general":
-    "4d08e39a17869528"
+    "b0a1fffc37c8f8a3"
   "#appearance":
     "639faa02c09bcb75"
   "#fonts":
     "1aabbfb466bd221d"
   "#language":
-    "37425fed18206a47"
+    "f15e166776720f31"
   "#sound":
     "ce8c318fad843683"
   "#runbooks":
@@ -60,10 +60,14 @@ Consulta [Tus otras computadoras](/es/your-other-computers/).
 
 ## General {#general}
 
-- **Abrir al iniciar sesión** abre Infinitary cuando inicias sesión en tu computadora.
+- **Abrir al iniciar sesión** inicia a tu primer oficial cuando inicias sesión en la computadora donde vive.
 - **Mostrar en el Dock**, en una Mac, oculta el icono del Dock cuando está desactivado, mientras la ventana se queda.
 - **Avisarme cuando mi primer oficial me necesite** envía una notificación discreta para decisiones e informes mientras la ventana está en segundo plano.
   Solo cubre tus computadoras: los teléfonos y las tabletas siguen su propia configuración de notificaciones.
+- **Mostrar datos personales** está desactivado desde el principio, así que los correos, las direcciones de red y las claves se ven como barras grises, y puedes compartir, grabar o transmitir tu pantalla sin mostrarlos.
+  Apunta a una barra para ver qué oculta, y haz clic en ella, o pulsa Return sobre ella, para mostrarla; Esc la oculta de nuevo.
+  ⌥⌘S (Ctrl+Alt+S en Linux y Windows) activa o desactiva el interruptor.
+  Las imágenes se quedan como están, y nada de lo que leen tu primer oficial y tu tripulación cambia.
 - **Hooks** ejecuta tus propios hooks de Claude Code antes y después de cada llamada de un tripulante, igual con modelos de Claude, Pi y Antigravity.
   Al principio está desactivado; activado, muestra cada hook de tu configuración de usuario de Claude Code, de la configuración `.claude` de tus proyectos y los que agregas allí, con su comando exacto y los archivos que ejecuta.
   Ninguno se ejecuta hasta que presionas su **Activar**, y un hook puede detener una llamada o dar su resultado por fallido.
@@ -93,6 +97,8 @@ Consulta [Tus otras computadoras](/es/your-other-computers/).
 - **Compartir** contiene el interruptor **Diagnósticos**, una línea sobre lo que nos dice la búsqueda de actualizaciones diga lo que diga ese interruptor, y **Lo que saldría de esta computadora**.
   **Política de privacidad** abre nuestra política de privacidad, que está en inglés, en tu navegador; la Configuración del teléfono → **Este teléfono** → **Acerca de** también la tiene.
   Consulta [Lo que sale de tu computadora](/es/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us).
+- **Enlaces de tarjetas** lista cada tarjeta que compartiste como enlace, con **Copiar enlace** y **Terminar enlace**; **Restablecer Infinitary** los termina todos primero.
+  Consulta [Compartir una tarjeta como enlace](/es/share-a-card/).
 - **Versión** nombra la versión que usas, y vuelve a abrir cada nota de versión que se te mostró.
   Debajo, Infinitary dice si estás al día, con un botón como **Buscar actualizaciones**.
   En una computadora que controla a tu primer oficial, la zona de actualización empieza en cambio por la computadora donde vive tu primer oficial, y luego por cada computadora que sigue su versión.
@@ -100,9 +106,6 @@ Consulta [Tus otras computadoras](/es/your-other-computers/).
 
 En una computadora que administra tu organización, General también muestra **Establecido por tu organización**: lo que su directiva desactiva y de dónde viene cada ajuste.
 Nada ahí se puede cambiar en la app; consulta [Administrar Infinitary en tu organización](/es/manage-in-your-organization/).
-
-En una computadora que controla a tu primer oficial desde otro lugar, General también enumera **Inicios de sesión en sitios web**: los sitios en los que iniciaste sesión en el [navegador de una tarea](/es/the-crews-browser/#signed-in-sites) ahí.
-En la computadora donde vive tu primer oficial, están en **Sitios con sesión iniciada**, en **Secretos**.
 
 Puedes quitar un panel propio o añadido desde la lista sin volver a activar los paneles, incluso en modo seguro.
 Con **Tus paneles** desactivado, la lista aparece debajo del interruptor en **Ajustes → General**. Elige **Quitar** junto al panel y confirma.
@@ -142,7 +145,7 @@ Cada una ofrece la fuente propia de Infinitary, **Fuente de esta computadora**, 
 
 **Idioma** define las palabras que muestra Infinitary, y el idioma en el que te escriben tu primer oficial y tu tripulación.
 El inglés es el predeterminado.
-Los demás son chino simplificado, chino tradicional, japonés, coreano, español, francés, alemán, portugués como se escribe en Brasil, vietnamita, árabe, ruso y polaco, cada uno nombrado en su propio idioma.
+Los demás son chino simplificado, chino tradicional, japonés, coreano, español, francés, alemán, portugués como se escribe en Brasil, vietnamita, árabe, ruso, polaco y checo, cada uno nombrado en su propio idioma.
 Algunas partes de Infinitary todavía se muestran en inglés.
 
 ### Sonido {#sound}

@@ -12,8 +12,8 @@ source:
     "0b427edae1f8b233"
   "#your-other-computers-and-your-phone":
     "e58b76ef31690fec"
-  "#whether-card-links-are-open":
-    "103701228aecdfc3"
+  "#a-card-you-share-as-a-link":
+    "de098abec6976c7a"
   "#integrations-you-connect":
     "dd7b886dec3befd4"
   "#decision-models-you-turn-on":
@@ -29,9 +29,9 @@ source:
   "#dictation":
     "50cb335e9e7c664b"
   "#calls-with-your-first-mate":
-    "0006a0d4f69ac57c"
+    "7148202abd3cf1c4"
   "#diagnostics-the-one-switch-that-sends-to-us":
-    "485c88a310d6adaf"
+    "d43c69e1be589710"
   "#feedback-you-send":
     "76ea584a5bb6d80a"
   "#a-report-you-send-from-your-phone":
@@ -90,10 +90,17 @@ Infinitary 在你的電腦上執行，透過你已經有的訂閱方案運作。
 大副所在的電腦不會留下副本。
 請看 [你的其他電腦](/zh-hant/your-other-computers/)。
 
-## 卡片連結是否開放 {#whether-card-links-are-open}
+## 你以連結分享的卡片 {#a-card-you-share-as-a-link}
 
-卡片的 **⋯** 選單可能會詢問我們的分享服務是否接受卡片連結，不會帶上卡片的任何內容。
-管理員的 `disableCardSharing` 原則開啟時從不詢問。請看 [在你的組織中管理 Infinitary](/zh-hant/manage-in-your-organization/)。
+當你在卡片的分享面板中按下 **建立連結** 或 **更新連結** 時，這張卡片會送往我們的分享服務；它會在你的電腦上用一把屬於連結一部分的金鑰密封，所以我們無法讀取。
+它只帶上面板給你看的內容：你隱藏的內容維持隱藏，討論串、任務和附加的檔案都留在你的電腦上。
+頁面上的投票和筆記也用同樣的方式密封，你的電腦會把它們讀回來，顯示在卡片上。
+**結束連結** 會刪除這一切。
+請看 [以連結分享卡片](/zh-hant/share-a-card/)。
+
+卡片的 **⋯** 選單也可能會詢問我們的分享服務是否接受卡片連結，不會帶上卡片的任何內容。
+管理員的 `disableCardSharing` 原則開啟時從不詢問。
+請看 [在你的組織中管理 Infinitary](/zh-hant/manage-in-your-organization/)。
 
 ## 你連接的整合 {#integrations-you-connect}
 
@@ -177,12 +184,13 @@ Infinitary 每隔幾小時，會從發布版本的地方檢查有沒有更新的
 在你於設定 → **智慧** → **模型** → **即時語音** 中接受該供應商的核准畫面之前，什麼都不會傳送。
 從手機或平板電腦發起的通話，會透過與它其他工作相同的連線，把你的聲音傳到你的電腦（[你的其他電腦和手機](#your-other-computers-and-your-phone)），再由你的電腦轉送出去。
 Infinitary 會把通話中聽到和說出的話以文字保存在你的電腦上，絕不保存聲音。
+為了查明通話開頭為何被截斷，alpha 版還會把每次通話前 20 秒的紀錄保存一週：每 0.1 秒的音量、雙方各在何時說話以及字數，但絕不保存話語內容或聲音。
 Gemini 金鑰留在你電腦上的[機密](/zh-hant/secrets/)中，Infinitary 只把它傳送給 Google，用來列出其即時模型和開啟每次通話。
 
 ## 診斷，唯一一個會傳東西給我們的開關 {#diagnostics-the-one-switch-that-sends-to-us}
 
 設定 → **一般** → **分享** 裡有 **診斷** 開關。
-它是唯一一個會傳東西給我們的開關；沒有它也會傳到我們這裡的，只有上面提到的更新檢查每天第一次和每月第一次的說明（**分享** 裡也有描述）、卡片選單關於卡片連結是否開放的詢問（見上文），以及你從手機傳送的檢舉（見下文）。
+它是唯一一個會傳東西給我們的開關；沒有它也會傳到我們這裡的，只有上面提到的更新檢查每天第一次和每月第一次的說明（**分享** 裡也有描述）、卡片選單關於卡片連結是否開放的詢問和你以連結分享的卡片（見上文），以及你從手機傳送的檢舉（見下文）。
 除非你關閉它，否則它是開啟的，而程式裡沒有任何功能依賴它。
 
 第一次啟動時，訊息框下方的通知會說明它傳送什麼，並附上 **關閉** 和 **好**。

@@ -8,12 +8,14 @@ import com.getinfinitary.kit.AddressJoinSteps
 import com.getinfinitary.kit.AddressSignIn
 import com.getinfinitary.kit.ApprovalKeys
 import com.getinfinitary.kit.JoinLink
+import com.getinfinitary.kit.JoinText
 import com.getinfinitary.kit.JoinedMac
 import com.getinfinitary.kit.PhoneAddresses
 import com.getinfinitary.kit.PhoneError
 import com.getinfinitary.kit.PhoneGlance
 import com.getinfinitary.kit.PhoneGlanceLink
 import com.getinfinitary.kit.PhoneGoogle
+import com.getinfinitary.kit.PhoneJoinFailure
 import com.getinfinitary.kit.PhoneKeptMacs
 import com.getinfinitary.kit.PhoneMessages
 import com.getinfinitary.kit.PhoneOnScreen
@@ -62,6 +64,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -481,6 +484,11 @@ class PhoneHome(
         if (_screen.value is Screen.Joined) toFirstScreen()
         _problem.value = null
         _failedTailscaleJoin.value = null
+        // A pasted download address says where the joining link is; any other text keeps JoinLink's own words.
+        if (JoinText.read(text) == JoinText.Download) {
+            _problem.value = PhoneMessages.`phoneJoinPasteAppLink`()
+            return
+        }
         try {
             _offer.value = JoinLink.parse(text)
         } catch (error: PhoneError) {
@@ -543,10 +551,8 @@ class PhoneHome(
                 open(mac)
             } catch (error: CancellationException) {
                 throw error
-            } catch (error: PhoneError) {
-                _problem.value = error.message
             } catch (error: Exception) {
-                _problem.value = PhoneMessages.`phoneJoinUnavailable`()
+                _problem.value = PhoneJoinFailure.words(error)
             } finally {
                 _joining.value = false
             }
@@ -721,7 +727,9 @@ class PhoneHome(
 
     /**
      * Writes the widget's record of `session`, the computer shown, each time what Home shows of it changes: its board,
-     * its cards, its name or the app's colors. The sample writes nothing.
+     * its cards, its name or the app's colors. The sample writes nothing. The board changes at every push while the crew
+     * works, and the record is worked out over every task, so it is worked out and compared off the main thread, which
+     * `scope` runs on (docs/android.md, "The home screen widget").
      */
     private fun watchGlance(session: PhoneSession) {
         glancing?.cancel(); glancing = null
@@ -730,7 +738,7 @@ class PhoneHome(
         glancing = scope.launch {
             combine(session.taskBoard, session.cards, session.mac, glanceColors) { board, cards, mac, colors ->
                 board?.let { PhoneGlance.of(PhoneGlance.Computer(mac.pin, mac.name), it, cards, at = 0.0, colors = colors) }
-            }.distinctUntilChanged().collect { facts -> facts?.let { writer.shown(it, session.heardAt.value) } }
+            }.distinctUntilChanged().flowOn(Dispatchers.Default).collect { facts -> facts?.let { writer.shown(it, session.heardAt.value) } }
         }
     }
 

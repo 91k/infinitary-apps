@@ -1,7 +1,12 @@
 import { settingFrom } from "@shared/envSettings";
 import { isAlphaVersion } from "@shared/semver";
 import { estimateTokens } from "../routing/capability";
-import { firstSentence, type JsonSchema, verbCallTemplate } from "./appToolCommands";
+import {
+  firstSentence,
+  type JsonSchema,
+  type TemplateDrop,
+  verbCallTemplate,
+} from "./appToolCommands";
 import {
   APP_TOOL_COMMANDS,
   type AppToolVerbDef,
@@ -11,34 +16,62 @@ import {
 import type { AppToolWordsMode } from "./appToolWords";
 
 /**
- * Whether a crewmate's bridged app tools, and the first mate's tools, reach it
- * as commands instead of tools (docs/axi-commands.md, "The switch"). Each
- * runtime has its own switch with an alpha setting and a release setting: an
- * alpha build is one whose version `isAlphaVersion` reads as an alpha, the
- * test the freeze recorder uses, and every other build reads the release
- * setting. Every runtime goes on in alpha builds together, Antigravity too
- * though the evaluation gate measured only Claude and Pi (part 9,
- * `switch-on`); release builds stay off until a day of alpha work decides
- * them (part 10).
+ * Whether a crewmate's app tools, and the first mate's tools, reach it as
+ * commands instead of tools (docs/axi-commands.md, "The switch"): through its
+ * shell, or through its command tool for an unsafe data reader and a crewmate
+ * whose computer has no task channel. Each seat
+ * (crewmates, the first mate) has a row per runtime with an alpha setting and
+ * a release setting: an alpha build is one whose version `isAlphaVersion`
+ * reads as an alpha, the test the freeze recorder uses, and every other build
+ * reads the release setting. Every alpha setting is on (INF-9584 part 9,
+ * `switch-on`). Release builds serve commands to every crewmate: on the
+ * second alpha day Claude crewmates passed every bar the evaluation rules set
+ * against the tools week (INF-14533, `claude-release`); Antigravity crewmates
+ * passed 18 of 18 runs on commands, as on tools, at 31% fewer input tokens a
+ * request, and on tools a project with many skills overflows Antigravity's
+ * tool budget (INF-15568); Pi crewmates passed four of the six bars on a day
+ * of alpha work and missed refused reports and cards and input per build
+ * call, neither from the commands themselves, and the captain chose release
+ * (INF-15109, `release`). Release builds serve commands to a Claude first
+ * mate: it passed the first mate evaluation, which runs the same cases on
+ * tools and on commands, and the captain chose to switch it although 3.0% of
+ * its command lines on a day of alpha work were refused and retried
+ * (INF-15553, `switch-now`). A Pi first mate stays on tools in release
+ * builds: on commands it failed two sign-off cases of that evaluation, each
+ * opening with a card reply that named no title (INF-16278). Antigravity
+ * seats no first mate (docs/antigravity-client.md), so its first mate row is
+ * never read.
  */
 
 /** The runtimes a crewmate or the first mate runs on, each with its own switch. */
 export type AppToolRuntime = "claude" | "pi" | "antigravity";
 
+/** Who reads the switch: a crewmate or the first mate, each with its own row per runtime. */
+export type AppToolSeat = "crewmate" | "firstmate";
+
 export type AppToolSwitch = Readonly<
   Record<AppToolRuntime, { readonly alpha: boolean; readonly release: boolean }>
 >;
 
-export const APP_TOOL_COMMANDS_SWITCH: AppToolSwitch = {
-  claude: { alpha: true, release: false },
-  pi: { alpha: true, release: false },
-  antigravity: { alpha: true, release: false },
+export const APP_TOOL_COMMANDS_SWITCH: Readonly<Record<AppToolSeat, AppToolSwitch>> = {
+  crewmate: {
+    claude: { alpha: true, release: true },
+    pi: { alpha: true, release: true },
+    antigravity: { alpha: true, release: true },
+  },
+  firstmate: {
+    claude: { alpha: true, release: true },
+    pi: { alpha: true, release: false },
+    antigravity: { alpha: true, release: false },
+  },
 };
 
 /**
  * `INFINITARY_APP_TOOL_COMMANDS`: a test or evaluation run turns commands on
  * whatever the build, for `all` runtimes or a comma-separated list of them
- * (`claude,pi`). It only turns runtimes on; any other word changes nothing.
+ * (`claude,pi`); `none` serves every runtime tools, for an evaluation's tools
+ * arm and a journey's hermetic start, since a release build serves every
+ * crewmate commands. Any other word changes nothing.
  */
 export const APP_TOOL_COMMANDS_SETTING = "APP_TOOL_COMMANDS";
 
@@ -48,17 +81,19 @@ function runtimeOf(backend: string): AppToolRuntime | undefined {
     : undefined;
 }
 
-/** Whether `backend` serves its crewmates and the first mate commands on a build of `version`. */
+/** Whether `backend` serves `seat` commands on a build of `version`. */
 export function appToolCommandsOn(
+  seat: AppToolSeat,
   backend: string,
   build: { version: string; env: Readonly<Record<string, string | undefined>> },
-  table: AppToolSwitch = APP_TOOL_COMMANDS_SWITCH,
+  table: AppToolSwitch = APP_TOOL_COMMANDS_SWITCH[seat],
 ): boolean {
   const runtime = runtimeOf(backend);
   if (!runtime) return false;
   const asked = settingFrom(build.env, APP_TOOL_COMMANDS_SETTING)
     ?.split(",")
     .map((word) => word.trim().toLowerCase());
+  if (asked?.includes("none")) return false;
   if (asked?.includes("all") || asked?.includes(runtime)) return true;
   const setting = table[runtime];
   return isAlphaVersion(build.version) ? setting.alpha : setting.release;
@@ -70,9 +105,8 @@ export function appToolWordsFor(commands: boolean): AppToolWordsMode {
 }
 
 /**
- * The bridged tools a session served commands holds in its shell, and the
- * tools it is still served whole: an unsafe data reader's three are never
- * bridged, so they always stay.
+ * The bridged tools a session served commands holds in its shell or command
+ * tool, and the tools it is still served whole, such as web search.
  */
 export function splitAppCommands<T extends { name: string }>(
   tools: readonly T[],
@@ -122,7 +156,11 @@ export const CLAUDE_TASK_COMMAND_DESCRIPTION_LINE =
  * template, as a tools session reads it; every other verb's help carries the
  * rest, so the prompt carries none of it.
  */
-export function appCommandLines(held: readonly HeldAppTool[]): string[] {
+export function appCommandLines(
+  held: readonly HeldAppTool[],
+  files = true,
+  dropped?: TemplateDrop[],
+): string[] {
   const byName = new Map(held.map((tool) => [tool.name, tool]));
   return APP_TOOL_COMMANDS.flatMap((def) => {
     const entries: readonly AppToolVerbDef[] = def.verbs;
@@ -136,7 +174,7 @@ export function appCommandLines(held: readonly HeldAppTool[]): string[] {
       verbs.map(({ entry }) => entry.verb),
     );
     const templates = verbs.map(({ entry, tool }) => {
-      const template = `  - \`${verbCallTemplate(def.command, entry.verb, tool.parameters as JsonSchema, entry.shows, entry.showsWhenNeeded)}\``;
+      const template = `  - \`${verbCallTemplate(def.command, entry.verb, tool.parameters as JsonSchema, entry.shows, entry.showsWhenNeeded, files, dropped)}\``;
       const under = [
         ...(entry.describedWhole ? [tool.description] : []),
         ...(entry.rulesUnder ?? []).flatMap((rule) => ruleSentence(tool, rule) ?? []),
@@ -163,29 +201,44 @@ export function ruleSentence(
   return at < 0 ? undefined : firstSentence(text.slice(at));
 }
 
-/** The prompt's block for a session served commands, led by what they are. */
-export function appCommandsNote(held: readonly HeldAppTool[]): string | undefined {
-  const lines = appCommandLines(held);
+/**
+ * Where a session's commands run: its shell, through the task channel, or its
+ * command tool over the tools it holds (`heldCommandTool`), which reads no
+ * file where `files` is false.
+ */
+export type AppCommandsCarrier = { kind: "shell" } | { kind: "tool"; name: string; files: boolean };
+
+/** The prompt's block for a session served commands, led by what they are and where they run. */
+export function appCommandsNote(
+  held: readonly HeldAppTool[],
+  carrier: AppCommandsCarrier = { kind: "shell" },
+): string | undefined {
+  const lines = appCommandLines(held, carrier.kind === "shell" || carrier.files);
   if (lines.length === 0) return undefined;
   // i18n-exempt: served to the crew in English
-  return [
-    "The app's tools for this task are commands in your shell; each answers for this task alone:",
-    ...lines,
-    APP_COMMANDS_HELP_LINE,
-    "Several of these commands may share one shell line joined by `;`, and each answers in turn.",
-  ].join("\n");
+  return carrier.kind === "shell"
+    ? [
+        "The app's tools for this task are commands in your shell; each answers for this task alone:",
+        ...lines,
+        APP_COMMANDS_HELP_LINE,
+        "Several of these commands may share one shell line joined by `;`, and each answers in turn.",
+      ].join("\n")
+    : [
+        `The app's tools for this task are commands you run with your \`${carrier.name}\` tool, never a shell; each answers for this task alone:`,
+        ...lines,
+        APP_COMMANDS_HELP_LINE,
+        `Several of these commands may share one \`${carrier.name}\` line joined by \`;\`, and each answers in turn.`,
+      ].join("\n");
 }
 
 /**
- * The tokens a session served commands carries fewer than one served the same
- * tools as tools: each bridged tool's name, description and schema as a
- * provider is sent them, less the command lines served in their place. Counted
- * at the app's own four characters a token (`estimateTokens`), which counts a
- * schema's dense JSON as fewer tokens than a provider does, so the summary
- * point this lowers never falls below where a tools session would summarize.
+ * The tokens `held` tools take as a provider is sent them: each one's name,
+ * description and schema, at the app's own four characters a token
+ * (`estimateTokens`), which counts a schema's dense JSON as fewer tokens than
+ * a provider does.
  */
-export function unservedToolTokens(held: readonly HeldAppTool[], note: string | undefined): number {
-  const tools = held.reduce(
+export function appToolTextTokens(held: readonly HeldAppTool[]): number {
+  return held.reduce(
     (sum, tool) =>
       sum +
       estimateTokens(
@@ -197,5 +250,15 @@ export function unservedToolTokens(held: readonly HeldAppTool[], note: string | 
       ),
     0,
   );
-  return Math.max(0, tools - (note ? estimateTokens(note) : 0));
+}
+
+/**
+ * The tokens a session served commands carries fewer than one served the same
+ * tools as tools: each bridged tool's text (`appToolTextTokens`), less the
+ * command lines served in their place. Undercounting the schemas keeps the
+ * summary point this lowers from falling below where a tools session would
+ * summarize.
+ */
+export function unservedToolTokens(held: readonly HeldAppTool[], note: string | undefined): number {
+  return Math.max(0, appToolTextTokens(held) - (note ? estimateTokens(note) : 0));
 }

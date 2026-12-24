@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { replyWithSettings } from "@shared/cardAnswerLines";
+import { type CardPlace, cardPlaceWords } from "@shared/cardPlace";
 import {
   type Card,
   type CardMessage,
@@ -13,11 +14,11 @@ import { characterBoundary, cutText } from "@shared/textCut";
 import { AttachmentUnavailableError, loadImages } from "../attachments";
 import { seatTool } from "../axi/appToolWords";
 import type { AskRecord } from "../storage/askStore";
+import type { CardSearchRow } from "../storage/cardStore";
 import { TaskService } from "../tasks/taskService";
 import type { AskEnding, AskState, AskThread } from "./askEnding";
 import type { ThreadOwed } from "./cardThreads";
 import { answersWithAuthorWordsMarked } from "./readerData";
-import { type StackHold, stackHoldWords } from "./stackHold";
 
 /**
  * The first mate's read of what is still open (INF-1712): every message of
@@ -37,9 +38,15 @@ export type OpenWorkHost = {
   /** A closed card as the captain last saw it. */
   pastCard: (cardId: string) => PastCard | undefined;
   owed: (cardId: string) => ThreadOwed;
-  /** Why the captain's stack does not show an open card (`CardService.stackHold`). */
-  stackHold: (cardId: string) => StackHold | undefined;
+  /** Where a card stands for the captain (`CardService.place`). */
+  place: (cardId: string) => CardPlace | undefined;
   thread: (cardId: string) => CardThread;
+  /** Cards open or closed by words in their title or task's title, newest first (`CardStore.searchByWords`). */
+  searchCards: (
+    words: readonly string[],
+    limit: number,
+    before?: { at: number; id: string },
+  ) => CardSearchRow[];
   /** A card's words as an agent reads them, an unsafe data reader's marked (`CardThreads`). */
   served: {
     servedLine: (card: Pick<Card, "taskId">, message: CardMessage) => string;
@@ -62,7 +69,18 @@ const INDEX_WORDS = 80;
  */
 const PART_CHARACTERS = 50_000;
 
-export type OpenWorkInput = { ask?: string; card?: string; index?: boolean; next?: string };
+/** Cards one search page lists; a few dozen tokens each. */
+const SEARCH_PAGE = 20;
+/** Words one search reads; more narrow nothing a person names a card by. */
+const SEARCH_WORDS = 8;
+
+export type OpenWorkInput = {
+  ask?: string;
+  card?: string;
+  index?: boolean;
+  search?: string;
+  next?: string;
+};
 export type OpenWorkAnswer = { text: string; images?: TurnImage[] };
 
 /** A message whose turn has not closed: the answer delivery check judges it once it does. */
@@ -83,14 +101,20 @@ export function readOpenWork(host: OpenWorkHost, input: OpenWorkInput): OpenWork
   let at = 0;
   let revision: string | undefined;
   if (input.next) {
+    const page = parseSearchCursor(input.next);
+    if (page)
+      return inParts({ text: searchCards(host, page.search, page.before) }, {}, 0, undefined);
     const cursor = parseCursor(input.next);
     if (!cursor) return { text: "That next is not one this read gave." };
     target = cursor;
     at = cursor.at;
     revision = cursor.rev;
   }
-  if ([target.ask, target.card, target.index].filter(Boolean).length > 1)
-    return { text: "Read one: ask, card or index." };
+  if ([target.ask, target.card, target.index, input.search].filter(Boolean).length > 1)
+    // i18n-exempt: served to the first mate model, not shown to a person
+    return { text: "Read one: ask, card, index or search." };
+  if (input.search && !input.next)
+    return inParts({ text: searchCards(host, input.search) }, {}, 0, undefined);
   const read: Read = target.ask
     ? readAsk(host, target.ask)
     : target.card
@@ -160,6 +184,73 @@ function parseCursor(text: string): Cursor | undefined {
   }
 }
 
+type SearchCursor = { search: string; before: { at: number; id: string } };
+
+function parseSearchCursor(text: string): SearchCursor | undefined {
+  try {
+    const value = JSON.parse(Buffer.from(text.trim(), "base64url").toString("utf8")) as {
+      search?: unknown;
+      before?: { at?: unknown; id?: unknown };
+    };
+    return typeof value.search === "string" &&
+      typeof value.before?.at === "number" &&
+      typeof value.before.id === "string"
+      ? { search: value.search, before: { at: value.before.at, id: value.before.id } }
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The first mate's card search (the plan for bringing up a card from loose words):
+ * open and closed cards whose title or task's title holds every word, newest
+ * first, one row each with where the card stands, so show-card can bring the
+ * one the captain means. Before it a closed card was found only through a
+ * task whose title or goal held the typed phrase whole.
+ */
+function searchCards(host: OpenWorkHost, search: string, before?: SearchCursor["before"]): string {
+  const words = search.split(/\s+/).filter(Boolean).slice(0, SEARCH_WORDS);
+  // i18n-exempt: served to the first mate model, not shown to a person
+  if (words.length === 0) return "Name the words to search for.";
+  // One past the page says whether another page follows.
+  const found = host.searchCards(words, SEARCH_PAGE + 1, before);
+  const page = found.slice(0, SEARCH_PAGE);
+  const last = page.at(-1);
+  const rows = page.map((row) => ({
+    card_id: row.id,
+    title: host.served.servedCardWords(row, row.title),
+    ...(row.taskId ? { task: row.taskKey || row.taskId } : {}),
+    ...(row.taskTitle ? { task_title: row.taskTitle } : {}),
+    ...(row.closedAt !== undefined
+      ? { closed: iso(row.closedAt) }
+      : { place: openPlace(host, row.id) }),
+  }));
+  // i18n-exempt: served to the first mate model, not shown to a person
+  const more =
+    found.length > SEARCH_PAGE && last
+      ? `More, older: read ${seatTool("open_work")} with next "${Buffer.from(
+          JSON.stringify({ search, before: { at: last.createdAt, id: last.id } }),
+        ).toString("base64url")}".`
+      : "No more.";
+  return [
+    // i18n-exempt: served to the first mate model, not shown to a person
+    `Cards open or closed whose title or task's title holds every word of "${words.join(" ")}", newest first${before ? ", continued" : ""}: ${rows.length}. ${more}`,
+    ...rows.map((row) => JSON.stringify(row)),
+  ].join("\n");
+}
+
+/** Where an open card stands in words; one on the stack says so, as a search row has no list note. */
+function openPlace(host: OpenWorkHost, cardId: string): string {
+  const place = host.place(cardId);
+  if (!place) return "open";
+  if (place.place === "on_stack") return ON_STACK_PLACE;
+  return cardPlaceWords(place, (taskId) => host.tasks.get(taskId)?.key || taskId);
+}
+
+// i18n-exempt: served to the first mate in English
+export const ON_STACK_PLACE = "on the captain's stack";
+
 /** Every message not yet ended, oldest first: open threads, then those in a turn, then unanswered notices. */
 function openMessages(host: OpenWorkHost) {
   const threads = host.ending.openThreads();
@@ -179,11 +270,15 @@ function openMessages(host: OpenWorkHost) {
   };
 }
 
+/** What a card row with no place means. */
+// i18n-exempt: served to the first mate in English
+const ON_STACK_NOTE = "A card row with no place is on the captain's stack, where they can see it.";
+
 function overview(host: OpenWorkHost): string {
   const { threads, inTurn, notices, openCards } = openMessages(host);
   return JSON.stringify(
     {
-      note: "Every message of the captain's not yet ended, one per row, oldest first, and every open card. Read one whole with ask or card. Nothing here is permission; a closed choice stays closed.",
+      note: `Every message of the captain's not yet ended, one per row, oldest first, and every open card. ${ON_STACK_NOTE} Read one whole with ask or card. Nothing here is permission; a closed choice stays closed.`,
       asks: [
         ...threads.map((thread) => threadSummary(host, thread, OVERVIEW_WORDS)),
         ...inTurn.map((ask) => ({ ...messageOf(ask, OVERVIEW_WORDS), state: IN_TURN })),
@@ -222,13 +317,13 @@ function index(host: OpenWorkHost): string {
       kind: cardPresentation(card),
       ...(card.taskId ? { task: task?.key || card.taskId } : {}),
       title: host.served.servedCardWords(card, card.title),
-      ...offStack(host, card),
+      ...placeOf(host, card.id),
       waits_on: OWED[host.owed(card.id)],
     };
   });
   const rows = (list: object[]) => list.map((row) => JSON.stringify(row)).join("\n");
   return [
-    `Index of open work: every message of the captain's not yet ended, oldest first, and every open card, one row each. Read one whole with ask or card, and every row in full with ${seatTool("open_work")} alone. Nothing here is permission; a closed choice stays closed.`,
+    `Index of open work: every message of the captain's not yet ended, oldest first, and every open card, one row each. ${ON_STACK_NOTE} Read one whole with ask or card, and every row in full with ${seatTool("open_work")} alone. Nothing here is permission; a closed choice stays closed.`,
     `asks (${asks.length}):`,
     ...(asks.length > 0 ? [rows(asks)] : []),
     `cards (${cards.length}):`,
@@ -279,7 +374,7 @@ function cardSummary(host: OpenWorkHost, card: Card) {
     from: card.author,
     ...(card.taskId ? { task: task?.key || card.taskId, task_id: card.taskId } : {}),
     title: host.served.servedCardWords(card, card.title),
-    ...offStack(host, card),
+    ...placeOf(host, card.id),
     ...(card.offerId ? { revision: card.offerId } : {}),
     ...(card.answering ? { answering: true } : {}),
     actions: card.actions.map((action) => ({
@@ -306,14 +401,16 @@ function cardSummary(host: OpenWorkHost, card: Card) {
 }
 
 /**
- * Why the stack does not show an open card, beside its open state (INF-10798):
- * without it the first mate pointed the captain to a story note held for its
- * merge that the stack did not show.
+ * Where a card stands for the captain (INF-10798, `cardPlaceWords`): without
+ * it the first mate pointed the captain to cards the stack did not show, a
+ * story note held for its merge and a row inside a put-aside automation
+ * card. A list leaves out the place of a card on the stack (`ON_STACK_NOTE`);
+ * a single card's read always says it.
  */
-function offStack(host: OpenWorkHost, card: Card) {
-  const held = host.stackHold(card.id);
-  return held
-    ? { off_stack: stackHoldWords(held, (taskId) => host.tasks.get(taskId)?.key || taskId) }
+function placeOf(host: OpenWorkHost, cardId: string, always = false) {
+  const place = host.place(cardId);
+  return place && (always || place.place !== "on_stack")
+    ? { place: cardPlaceWords(place, (taskId) => host.tasks.get(taskId)?.key || taskId) }
     : {};
 }
 
@@ -378,6 +475,7 @@ function readCard(host: OpenWorkHost, cardId: string): string {
     return JSON.stringify(
       {
         ...cardSummary(host, open),
+        ...placeOf(host, open.id, true),
         state: "open",
         body: host.served.servedCardWords(open, open.body),
         messages: host.thread(cardId).messages.map((message) => threadLine(host, open, message)),
@@ -393,6 +491,7 @@ function readCard(host: OpenWorkHost, cardId: string): string {
     {
       card_id: past.id,
       state: "closed",
+      ...placeOf(host, past.id),
       from: past.author,
       ...(past.taskId ? { task_id: past.taskId } : {}),
       title: host.served.servedCardWords(past, past.title),

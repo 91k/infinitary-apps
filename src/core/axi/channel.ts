@@ -34,7 +34,7 @@ import {
 import { JOB_ID } from "../jobs/jobManager";
 import { windowsBash } from "../pi/windowsBash";
 import type { LoadClaim, LoadReceipt, TaskLoad } from "../placed/loadLine";
-import { loadLargeWords, loadWaitWords } from "../placed/loadWords";
+import { loadDiskWords, loadLargeWords, loadWaitWords } from "../placed/loadWords";
 import { claimShellGroup, type ShellGroups } from "../placed/shellGroups";
 import { hostPlatform } from "../platform";
 import type { SecretAskInput } from "../secrets/asks";
@@ -67,7 +67,14 @@ import { answerTaskAxiCommand } from "./cli";
 import type { FeedbackOpInput } from "./feedbackCommands";
 import type { FilesOpInput } from "./fileCommands";
 import { type LoadConnection, loadAxi } from "./loadCommands";
-import { CREW_SHELL_PROGRAM, ownTaskCommand } from "./names";
+import {
+  AXI_ADDRESS_ENV,
+  AXI_BASH_ENV,
+  AXI_KEY_ENV,
+  AXI_VERSION_ENV,
+  CREW_SHELL_PROGRAM,
+  ownTaskCommand,
+} from "./names";
 import { ownPlaceCommands } from "./ownPlace";
 import {
   AXI_KEY_HEADER,
@@ -228,12 +235,8 @@ export type AxiChannelOptions = {
   platform?: NodeJS.Platform;
 };
 
-/** The variables a task's shell carries (`resources/axi-bin/infinitary-axi` and its Windows `.cmd` launchers read them). */
-export const AXI_ADDRESS_ENV = "INFINITARY_AXI_ADDRESS";
-export const AXI_KEY_ENV = "INFINITARY_AXI_KEY";
-export const AXI_VERSION_ENV = "INFINITARY_AXI_VERSION";
-export const AXI_BASH_ENV = "INFINITARY_AXI_BASH";
 export { SHELL_CAP_ENV, SHELL_ID_ENV, SHELL_STARTED_ENV } from "../hostEnv";
+export { AXI_ADDRESS_ENV, AXI_BASH_ENV, AXI_KEY_ENV, AXI_VERSION_ENV } from "./names";
 
 /** The header a request carries its key in; the key file is that one header line. */
 const KEY_HEADER = AXI_KEY_HEADER;
@@ -370,6 +373,27 @@ function stoppedOutcome(command: { tool: string; argv: string[] }): Outcome {
 function receiptAnswer(receipt: InjectAnswer): SecretsAnswer {
   const help = receiptWords(receipt);
   return { receipt, ...(help ? { help } : {}) };
+}
+
+/**
+ * A refused use's --id answers its refusal again and asks no one (#505). The
+ * same run's check, from the same folder, says whether a new --id would raise
+ * the captain's card; only then do the words say so, since under a saved
+ * Never, an allow or a failed check a new --id raises none.
+ */
+async function refusalAnswer(
+  secrets: SecretsCommand,
+  receipt: InjectAnswer,
+  message: AxiCallMessage,
+  cwd: string,
+): Promise<SecretsAnswer> {
+  const { argv, env } = message.input as Injection;
+  // A check that cannot answer leaves the receipt as it is, without words,
+  // rather than the bare unavailable a thrown error would answer.
+  const check = await secrets.check({ argv, env, ...(cwd ? { cwd } : {}) }).catch(() => undefined);
+  return check && "decision" in check && check.decision === "ask"
+    ? { receipt, help: SECRETS_CHECK_WORDS.refused }
+    : receiptAnswer(receipt);
 }
 
 function failed(message: string, code: string, exitCode = 1): Outcome {
@@ -948,6 +972,14 @@ export class AxiChannel {
               }
             : {}),
           ...(run.reason ? { reason: run.reason, note: loadWaitWords() } : {}),
+          // Held for disk space: the free space in GiB to one place, which the wrapper
+          // leaves out of what decides whether it prints the answer again.
+          ...("diskFreeBytes" in run && run.diskFreeBytes !== undefined
+            ? {
+                disk: loadDiskWords(),
+                diskFreeGiB: Math.floor((run.diskFreeBytes / 1024 ** 3) * 10) / 10,
+              }
+            : {}),
           ...("free" in run && run.free
             ? {
                 free: {
@@ -1256,6 +1288,7 @@ export class AxiChannel {
             ...(message.input as Injection),
             ...(cwd ? { cwd } : {}),
           });
+          if (receipt.state === "denied") return refusalAnswer(secrets, receipt, message, cwd);
           if (receipt.state !== "unavailable") return receiptAnswer(receipt);
           if (receipt.reason === "confirmation")
             return { receipt, help: SECRETS_CHECK_WORDS.cannotConfirm };

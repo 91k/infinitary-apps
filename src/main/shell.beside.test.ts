@@ -263,6 +263,24 @@ describe("the window beside a command's first mate", () => {
     await expect
       .poll(() => command.there.answers.at(-1))
       .toEqual(["ask-2", { kind: "choose-files", paths: ["/home/kai/report.pdf"] }]);
+    // Outside issue #2132: a Secrets backup's pickers are this window's, and only their paths go back.
+    command.run.core.events.emit("inf:own-window:ask", {
+      id: "ask-3",
+      ask: { kind: "secrets-recovery", step: "save" },
+    });
+    await expect
+      .poll(() => command.there.answers.at(-1))
+      .toEqual([
+        "ask-3",
+        {
+          kind: "secrets-recovery",
+          paths: {
+            archive: "/home/kai/Secrets.infinitary-recovery",
+            key: "/media/kai/USB/Secrets.infinitary-recovery-key",
+          },
+        },
+      ]);
+    expect(at.program.recoverySteps).toEqual(["save"]);
     expect(
       at.pushes.filter(
         (push) => push.channel === "inf:own-window:ask" || push.channel === "inf:presence:dock",
@@ -974,6 +992,23 @@ describe("the window beside a command's first mate", () => {
     // The review of INF-5409: it stops the run its agent started, by that run's process.
     expect(at.starter.stop.mock.calls).toEqual([[{ forget: true, run: OWNED }]]);
     expect(at.starter.stopped).toEqual([OWNED]);
+    expect(at.startCore).not.toHaveBeenCalled();
+  });
+
+  // Outside report #1721: Leave after that join started a first mate in this program, whose
+  // browser profile is not the data folder, so the window showed a first launch until the app
+  // was opened again. The first mate here is the command's, which a new launch starts again.
+  it("starts the app again on Leave after that join, never a first mate of its own", async () => {
+    const pro = await otherMac();
+    const command = commandRun();
+    await command.open().settled();
+    const at = besideShell(command.doorDir, { starts: true });
+    await at.start();
+    await expect(at.shell.join(await pro.link())).resolves.toEqual({ ok: true });
+    await expect.poll(() => at.shell.thisMac().role).toBe("view");
+    await expect(at.shell.leave()).resolves.toBe(true);
+    expect(pro.pairing.list()).toEqual([]);
+    expect(at.relaunch).toHaveBeenCalledTimes(1);
     expect(at.startCore).not.toHaveBeenCalled();
   });
 

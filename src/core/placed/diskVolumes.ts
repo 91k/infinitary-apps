@@ -12,7 +12,16 @@ export type VolumeSpace = {
   totalBytes: number;
   location: DiskLocation;
 };
-export type VolumeRead = { volumes: VolumeSpace[]; incomplete: boolean };
+export type VolumeRead = {
+  volumes: VolumeSpace[];
+  incomplete: boolean;
+  /**
+   * Where each listed folder that answered this round sits, by its volume's mount, so a
+   * reader can find the volume holding one task's working copy (`lineDiskOf`); a volume
+   * keeps only its first folder's location.
+   */
+  placed?: { location: DiskLocation; mountIdentity: string }[];
+};
 export type DiskPath = { path: string; location: DiskLocation };
 const DISK_READ_BUDGET_MS = 150;
 
@@ -54,10 +63,14 @@ export function pathAnswer(message: unknown): [string, PathReading] | undefined 
 function readPath(path: string): Promise<PathReading> {
   return new Promise((resolve) => {
     const worker = new Worker(READ_VOLUME, { eval: true, workerData: path, env: hostEnv() });
-    worker.unref();
     worker.once("message", resolve);
     worker.once("error", () => resolve(undefined));
     worker.once("exit", () => resolve(undefined));
+    // The caller's budget timer holds the process while it waits; the thread holds none, so a
+    // read on a slow mount ends with the process once its call under way returns, which Node's
+    // exit waits for. After the listener: adding a worker's first "message" listener refs it
+    // again in Node.
+    worker.unref();
   });
 }
 
@@ -127,9 +140,11 @@ export class DiscoveryProbes {
 export function threadDiscovery(): DiskDiscovery {
   return new DiscoveryProbes((paths, message, exited) => {
     const worker = new Worker(READ_VOLUME, { eval: true, workerData: paths, env: hostEnv() });
-    worker.unref();
     worker.on("message", message);
     worker.once("exit", exited);
+    // A probe holds no process, as its time limit's timer holds none. After the listener: adding
+    // a worker's first "message" listener refs it again in Node.
+    worker.unref();
     return () => void worker.terminate();
   }).discover;
 }
@@ -180,7 +195,6 @@ class VolumeThread {
       thread: new Worker(READ_VOLUMES, { eval: true, env: hostEnv() }),
       held: null,
     };
-    slot.thread.unref();
     const answer = (reading: PathReading) => {
       const held = slot.held;
       slot.held = null;
@@ -198,6 +212,10 @@ class VolumeThread {
     };
     slot.thread.once("error", gone);
     slot.thread.once("exit", gone);
+    // No read keeps the process alive, as its budget's timer keeps none: a
+    // read held on a mount that stopped answering never ends. After the
+    // listeners: adding a worker's first "message" listener refs it again in Node.
+    slot.thread.unref();
     this.slot = slot;
     return slot;
   }
@@ -396,6 +414,7 @@ export class DiskVolumeReader {
     }
 
     const volumes = new Map<string, VolumeSpace>();
+    const placed: { location: DiskLocation; mountIdentity: string }[] = [];
     let incomplete = false;
     for (const { path, location } of ordered) {
       let result = this.completed.get(path)?.result;
@@ -406,10 +425,13 @@ export class DiskVolumeReader {
         else if (this.missing.has(path)) result = null;
       }
       if (result === undefined) incomplete = true;
-      else if (result && !volumes.has(result.mountIdentity))
-        volumes.set(result.mountIdentity, { ...result, location });
+      else if (result) {
+        placed.push({ location, mountIdentity: result.mountIdentity });
+        if (!volumes.has(result.mountIdentity))
+          volumes.set(result.mountIdentity, { ...result, location });
+      }
     }
     for (const { path } of ordered) this.completed.delete(path);
-    return { incomplete: incomplete || !volumes.size, volumes: [...volumes.values()] };
+    return { incomplete: incomplete || !volumes.size, volumes: [...volumes.values()], placed };
   }
 }

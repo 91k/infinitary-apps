@@ -14,6 +14,7 @@ import {
   type SharePreviewResult,
 } from "@shared/cardLinks";
 import type { Card } from "@shared/cards";
+import { PrivateDetailFinder } from "@shared/privateDetails";
 import {
   base64url,
   fromBase64url,
@@ -23,10 +24,11 @@ import {
   shareKeys,
 } from "@shared/share/sealing";
 import { SHARED_CARD_MAX_BYTES, type SharedCard, sharedCardSchema } from "@shared/share/sharedCard";
+import type { UpdateChannel } from "@shared/updateChannel";
 import { type CardFileReader, cardCopy, cardDigest } from "./cardCopy";
 import type { CardLinkRow, CardLinkStore } from "./cardLinkStore";
 import { shareFingerprint } from "./fingerprint";
-import { hideIn, PrivateDetailFinder } from "./privateDetails";
+import { hideIn } from "./privateDetails";
 import type { ShareServiceClient } from "./shareService";
 
 /**
@@ -42,6 +44,8 @@ const STATUS_HOLDS_MS = 10 * 60_000;
 export type CardLinksDeps = {
   store: CardLinkStore;
   client: ShareServiceClient;
+  /** The running build's channel: an alpha build shows Share once the service opens; a stable build waits for its own open. */
+  channel: UpdateChannel;
   /** A card, open or answered, by its id. */
   card: (cardId: string) => Card | undefined;
   /** How an answered card was answered: the chosen label when the answer was one; undefined while it is open. */
@@ -134,7 +138,7 @@ export class CardLinks {
   private async open(): Promise<boolean> {
     const now = this.deps.now();
     if (this.status && now - this.status.at < STATUS_HOLDS_MS) return this.status.open;
-    const answer = await this.deps.client.open();
+    const answer = await this.deps.client.open(this.deps.channel);
     if (!answer.ok) return this.status?.open ?? false;
     this.status = { open: answer.value, at: now };
     return answer.value;

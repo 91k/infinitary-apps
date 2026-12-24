@@ -86,7 +86,7 @@ function labelOf(id: AnyCommandId, panels: readonly PanelCommand[]): string {
  */
 function whereOf(id: AnyCommandId, panels: readonly PanelCommand[]): string {
   const panel = panels.find((command) => command.id === id);
-  if (panel && !panel.own) return `${panel.panel} · ${SCOPE_WORDS.window.toLowerCase()}`;
+  if (panel && !panel.own) return m.settingsKeyboardPlacePanel({ panel: panel.panel });
   return SCOPE_WORDS[commandEntry(id, panels)?.scope ?? "window"];
 }
 
@@ -110,6 +110,7 @@ export function KeyboardTab() {
   const sections = {
     devices: useShellStore((s) => s.devicesShown),
     secrets: useShellStore((s) => s.secretsShown),
+    secretsTab: useShellStore((s) => s.secretsShown || s.secretsSitesOnly),
     calls: useShellStore((s) => s.callsShown),
     browserDisabled: useShellStore((s) => s.browserDisabled),
   };
@@ -679,8 +680,13 @@ function BindingCaps({ binding }: { binding: KeyBinding }) {
       data-keyboard-key={bindingLabel(binding, keys)}
       style={{ display: "inline-flex", alignItems: "center", gap: "var(--space-1)" }}
     >
-      <KeyCap>{chordLabel(binding, keys)}</KeyCap>
-      {binding.second && <KeyCap>{chordLabel(binding.second, keys)}</KeyCap>}
+      {/* Key names stay English (docs/i18n.md, "What stays English"); the message
+          only carries them, so the long pseudo-language brackets a new command's
+          keys as catalog text instead of each one becoming a language finding. */}
+      <KeyCap>{m.settingsKeyboardKeyCap({ keys: chordLabel(binding, keys) })}</KeyCap>
+      {binding.second && (
+        <KeyCap>{m.settingsKeyboardKeyCap({ keys: chordLabel(binding.second, keys) })}</KeyCap>
+      )}
       {binding.when === "not-typing" && (
         <span style={{ fontSize: "var(--text-xs)", color: "var(--fg-3)" }}>
           {m.settingsKeyboardNotTyping()}

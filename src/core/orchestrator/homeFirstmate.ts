@@ -172,7 +172,7 @@ export function startHomeFirstmate({
   recordUsage: HomeUsage["recordUsage"];
   ledger: Pick<DecisionStore, "recent" | "flagMissedEscalation">;
   preferences: ShellPreferencesService;
-  personal: Pick<PersonalExtensions, "snapshot" | "remove">;
+  personal: Pick<PersonalExtensions, "snapshot" | "remove" | "forgetPressed">;
   pluginInstaller: Pick<PluginInstaller, "uninstallPanel" | "install">;
   panelMounts: HomePersonal["panelMounts"];
   projectSetups: Pick<ProjectSetups, "propose">;
@@ -197,9 +197,11 @@ export function startHomeFirstmate({
       }),
     runbooks,
     paths,
+    ...(host.mediaProbe ? { mediaProbe: host.mediaProbe } : {}),
+    ...(host.typefaceProbe ? { typefaceProbe: host.typefaceProbe } : {}),
     platform: host.app.platform,
     appToolCommands: (backend) =>
-      appToolCommandsOn(backend, { version: host.app.version, env: process.env }),
+      appToolCommandsOn("firstmate", backend, { version: host.app.version, env: process.env }),
     ...(host.installedKeys ? { installedKeys: host.installedKeys } : {}),
     inbox,
     now: ticker.now,
@@ -302,6 +304,7 @@ export function startHomeFirstmate({
       personal: () => personal.snapshot(),
       removePersonal: (id) => personal.remove(id),
       uninstallPlugin: (id) => pluginInstaller.uninstallPanel(id),
+      forgetPress: (source, id) => personal.forgetPressed(source, id),
       runbookOwnsLayout: (id) => runbooks.ownsPanelLayout(id),
       personalWorkspaceDir: paths.personalWorkspaceDir,
       gates: () => appPanelGates({ knowledge, scheduler, keptJobs, runbooks }),

@@ -50,23 +50,53 @@ function cancelled(data: LoadCancel): string {
   return `${encode({ cancelled: data.id, was: data.state, signal: data.signal })}\n${encode({ result: `${how}; ${was}. It left this computer's line and keeps no place in it.` })}\n`;
 }
 
-/** The words a background job's stop answers with: what took the signal, and how its end arrives. */
+/**
+ * The words a background job's stop answers with, once it is done: what took
+ * the signal, which of the processes it found still run, and how its end arrives.
+ */
 function jobStopped(stop: JobStop): string {
   if (stop.already)
     // i18n-exempt: a command answer served to a model in English
     return `${encode({ stopped: stop.jobId, already: true })}\n${encode({ result: "You already stopped this job; its end reaches you once, when it exits." })}\n`;
-  const groups =
-    stop.groups === 1
+  const groups = stop.windows
+    ? // i18n-exempt: a command answer served to a model in English
+      "Windows has no termination signal, so its processes were ended at once by force"
+    : stop.groups === 1
       ? // i18n-exempt: a command answer served to a model in English
         "Its process group took a termination signal"
       : // i18n-exempt: a command answer served to a model in English
         `Its process group and ${stop.groups - 1} more that programs it started lead, such as a heavy run in its own place, took a termination signal`;
   // i18n-exempt: a command answer served to a model in English
-  const unread = stop.unread
-    ? " This computer's process list could not be read, so a group a program it started leads may still run."
-    : "";
+  const killed =
+    !stop.windows && stop.signal === "KILL" ? "; what was left 5 seconds later was killed" : "";
+  const left = stop.left;
+  const processes = (count: number) =>
+    // i18n-exempt: a command answer served to a model in English
+    count === 1 ? "1 process" : `${count} processes`;
   // i18n-exempt: a command answer served to a model in English
-  return `${encode({ stopped: stop.jobId, signal: "TERM", groups: stop.groups })}\n${encode({ result: `${groups}; whatever is left of them 5 seconds later is killed.${unread} Its end reaches you once, as a job you stopped.` })}\n`;
+  const unknown = "whether any of its processes still runs is unknown";
+  const after = stop.unread
+    ? // i18n-exempt: a command answer served to a model in English
+      ` This computer's process list could not be read, so a group a program it started leads may not have taken the signal, and ${unknown}.`
+    : !left
+      ? // i18n-exempt: a command answer served to a model in English
+        ` This computer's process list could not be read${stop.found === undefined ? "" : " after the stop"}, so ${unknown}.`
+      : left.length === 0
+        ? // i18n-exempt: a command answer served to a model in English
+          ` None of the ${processes(stop.found ?? 0)} it found still runs.`
+        : // i18n-exempt: a command answer served to a model in English
+          ` ${left.length} of the ${processes(stop.found ?? left.length)} it found still ${left.length === 1 ? "runs, process" : "run, processes"} ${left.join(", ")}.`;
+  // i18n-exempt: a command answer served to a model in English
+  const end = left?.length
+    ? " Its end reaches you once, as a job you stopped, which may wait until they end."
+    : " Its end reaches you once, as a job you stopped.";
+  const table = {
+    stopped: stop.jobId,
+    signal: stop.signal,
+    groups: stop.groups,
+    ...(left?.length ? { left } : {}),
+  };
+  return `${encode(table)}\n${encode({ result: `${groups}${killed}.${after}${end}` })}\n`;
 }
 
 /**
@@ -108,6 +138,14 @@ export function peakLine(peak: LoadPeak): string {
     : `${measured}; processes its program left still run in its group, so its peak may still rise and the run stays in this computer's line until they end; ${LOAD_COMMAND} cancel ${peak.id} stops them`;
 }
 
+/**
+ * The help line a task reads while its computer's line is off (docs/heavy-runs.md,
+ * "When the scheduler is off"), since the command stays in every shell for cancel.
+ */
+// i18n-exempt: command help served to a model in English
+export const SCHEDULER_OFF_HELP =
+  "This computer's System resource scheduler is off, so a run started here begins at once without waiting its turn, and keeps its id, cancel and peak line.";
+
 export function loadAxi(
   version: string,
   connect: () => Promise<LoadConnection>,
@@ -127,14 +165,14 @@ export function loadAxi(
         await connection.call("load", "load.read", {}),
       ) as Partial<LoadSnapshot>;
       // i18n-exempt: command help served to a model in English
-      return `${encode(read)}\n${encode({ help: [...(read.runs ?? []).flatMap(programEnded), `Use ${LOAD_COMMAND} run --processors <number> --memory-mib <number> -- <program> [arguments]`, "The caller declares the whole run's needs, including processes it starts outside its tree.", `Use ${LOAD_COMMAND} cancel <id> to stop one of this task's runs, waiting or running, or one of its background jobs whose start named this command, by that id; never stop a run by its command text or a process number.`] })}\n`;
+      return `${encode(read)}\n${encode({ help: [...(read.runs ?? []).flatMap(programEnded), ...(read.scheduler === "off" ? [SCHEDULER_OFF_HELP] : []), `Use ${LOAD_COMMAND} run --processors <number> --memory-mib <number> -- <program> [arguments]`, "The caller declares the whole run's needs, including processes it starts outside its tree.", `Use ${LOAD_COMMAND} cancel <id> to stop one of this task's runs, waiting or running, or one of its background jobs whose start named this command, by that id; never stop a run by its command text or a process number.`] })}\n`;
     },
     commands: {
       // i18n-exempt: command help served to a model in English
       cancel: {
         usage: "cancel <id>",
         description:
-          "Stop one of this task's own runs, waiting or running, by the id the bare command lists, or one of this task's own background jobs whose start named this command, by the id it gave: its whole process group takes a termination signal, and a kill if it is still there 5 seconds later. A job's stop reaches the groups of the programs it started too, and its end reaches you once, as a job you stopped. A run or job of another task reads as none at all.",
+          "Stop one of this task's own runs, waiting or running, by the id the bare command lists, or one of this task's own background jobs whose start named this command, by the id it gave: its whole process group takes a termination signal, and a kill if it is still there 5 seconds later. A job's stop reaches the groups of the programs it started too, answers once they have ended, naming any process it found still running, and its end reaches you once, as a job you stopped. A run or job of another task reads as none at all.",
         flags: {},
         run: async (args, connection) => {
           const [hold, ...rest] = args.positional;
@@ -153,7 +191,7 @@ export function loadAxi(
       peak: {
         usage: "peak --caller <pid>",
         description:
-          "The run wrapper's request, once its program ends, for the run's measured peak memory beside its declaration, which it prints as its last line.",
+          "The run wrapper's request, once its program ends, for the run's measured peak memory beside its declaration, which it prints as its last line. A first line `cancelled: true` tells the wrapper its task's cancel ended the run while its program ran; the wrapper does not print it.",
         flags: { "--caller": "value" },
         run: async (args, connection) => {
           const caller = Number(args.flags["--caller"]);
@@ -162,9 +200,11 @@ export function loadAxi(
               "Name the run's caller by its positive process number.",
               "VALIDATION_ERROR",
             );
-          return `${peakLine(
-            answered(await connection.call(`peak:${caller}`, "load.peak", { caller })) as LoadPeak,
-          )}\n`;
+          const peak = answered(
+            await connection.call(`peak:${caller}`, "load.peak", { caller }),
+          ) as LoadPeak;
+          // i18n-exempt: a marker line the run wrapper reads and never prints
+          return `${peak.cancelled ? "cancelled: true\n" : ""}${peakLine(peak)}\n`;
         },
       },
       // i18n-exempt: command help served to a model in English

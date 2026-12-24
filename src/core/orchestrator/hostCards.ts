@@ -649,6 +649,14 @@ export function authDecisionCard(
 }
 
 /**
+ * The action of the sign-in card a task waiting behind `forge-sign-in:<host>`
+ * raised, as against the one the host's refusal raised under the same id:
+ * the typed mark `ForgeSignInWaits` reads to take only that card down once
+ * no task waits (docs/forge.md, "Dispatch-time sign-in refusal").
+ */
+export const FORGE_SIGN_IN_WAITING_ACTION = "sign-in-waiting";
+
+/**
  * The one host card for a sign-in where projects live (git integration PR
  * 1.2): "Sign in to GitHub again" for one the host refused, whose one action
  * lands on Settings -> Integrations with the sign-in already started (its
@@ -670,6 +678,8 @@ export function forgeSignInCard(
     reauth?: boolean;
     cli?: boolean;
     there?: { deviceId: string; project: string; place: PlaceWords };
+    /** The title names this computer, as a card for one of several accounts does. */
+    here?: boolean;
   } = {},
 ): HostCard {
   const there = options.there;
@@ -705,7 +715,7 @@ export function forgeSignInCard(
         : ` ${waitingChanges} pull requests are waiting on it.`;
   return hostCard({
     id,
-    title: forgeSignInTitle(name, reauth),
+    title: forgeSignInTitle(name, reauth, options.here ? `on ${HERE.this}` : undefined),
     meta: name,
     body: reauth
       ? `<p>${cli ? forgeCliRefusedText(name) : forgeRefusedText(name)}${waiting}</p><p>${LOCAL_PROJECTS_UNAFFECTED}</p>`
@@ -713,7 +723,7 @@ export function forgeSignInCard(
 
     actions: [
       {
-        id: "sign-in",
+        id: reauth ? "sign-in" : FORGE_SIGN_IN_WAITING_ACTION,
         label: cli ? INTEGRATIONS_WORDS.open : reauth ? "Sign in again" : `Sign in to ${name}`,
         variant: "primary",
         effect: { kind: "open", target: "projects", signIn: host },

@@ -34,7 +34,7 @@ import { SETTLE_FACTS_OPEN } from "./settleFacts.ts";
 
 export { CARD_WIDTHS, type CardWidth, cardWidthSchema, widerCardWidth } from "./cardWidth.ts";
 
-import { throughSchema } from "./through.ts";
+import { markedThroughSchema } from "./through.ts";
 
 export {
   SETTLE_FACT_VALUE_CLASS,
@@ -153,6 +153,8 @@ export const cardActionSchema = z.object({
    * card it words; no agent declares it, and a body's script cannot press it.
    */
   care: rigorSchema.optional(),
+  /** Only the host marks its merge card’s Discard for inline confirmation. */
+  confirmDiscard: z.literal(true).optional(),
   /**
    * The soft hold the captain's click passes at the card's version before
    * its merge runs (INF-1137 friction 6, docs/delivery-rigor.md "Its
@@ -168,6 +170,8 @@ export const cardActionSchema = z.object({
    * it, and a body's script cannot press it.
    */
   critique: z.literal(true).optional(),
+  /** Only the host binds this send to a draft observation; it carries no merge effect. */
+  sendDraft: z.string().optional(),
   /** The choice says no to every other one (INF-3108); a decision with none gets `withAppDecline`'s. */
   declines: z.literal(true).optional(),
   /** A put-off ("Not until…", INF-3846 piece 3): the host keeps the card and raises it again (`./putOff`). */
@@ -337,7 +341,12 @@ export const MERGE_HELD_MARK = "data-inf-merge-held";
  */
 type FactsCard = Pick<Card, "actions" | "reviewTaskId" | "risk"> & { body?: string };
 export function takesTaskFacts(card: FactsCard): boolean {
-  if (card.reviewTaskId || card.body?.includes(MERGE_HELD_MARK)) return true;
+  if (
+    card.reviewTaskId ||
+    card.body?.includes(MERGE_HELD_MARK) ||
+    card.actions.some((a) => a.sendDraft)
+  )
+    return true;
   if (card.actions.some((action) => settleEffectOf(action) || mergeEffectOf(action))) return true;
   return card.risk !== undefined && card.actions.length === 0;
 }
@@ -980,8 +989,8 @@ export const cardMessageSchema = z.strictObject({
    * together (`replyWithSettings`).
    */
   answers: cardAnswersSchema.optional(),
-  /** On a captain's line: sent from his own command, `infinitary-axi`, not the window. */
-  through: throughSchema.optional(),
+  /** On a captain's line: sent from his own command, `infinitary-axi`, or by a call's voice, not the window. */
+  through: markedThroughSchema.optional(),
   /** On a captain's line: the pictures it sent, each read with `inf:pictures:sent`. */
   sent: sentPicturesSchema.optional(),
   ...sentLineFields,
@@ -1151,6 +1160,23 @@ export function requestWriteEffectOf(
 }
 
 /**
+ * The task's browser view to open, as the card's attachment named it, with
+ * the card it came from (docs/task-browser.md, "Asking for help").
+ */
+export const shellBrowserSchema = z.object({
+  taskId: z.string(),
+  session: z.string(),
+  generation: z.number().int().positive(),
+  cardId: z.string(),
+  /**
+   * The card stays up unanswered, docked beside the page, so what the
+   * press carried from its field goes back there (`choice-attachments`).
+   */
+  docked: z.literal(true).optional(),
+});
+export type ShellBrowser = z.infer<typeof shellBrowserSchema>;
+
+/**
  * What the shell does after a click, when the core asks it to: open
  * Settings, on a section, and - for the host's restore-account op - with
  * the account whose sign-in the Subscriptions tab re-runs on arrival, or -
@@ -1161,24 +1187,8 @@ export function requestWriteEffectOf(
 export const shellEffectSchema = z.object({
   kind: z.literal("open"),
   target: z.enum(["settings", "subscriptions", "projects", "devices", "browser", "wrapped"]),
-  /**
-   * `browser`: the task's browser view to open, as the card's attachment
-   * named it, with the card it came from (docs/task-browser.md, "Asking
-   * for help").
-   */
-  browser: z
-    .object({
-      taskId: z.string(),
-      session: z.string(),
-      generation: z.number().int().positive(),
-      cardId: z.string(),
-      /**
-       * The card stays up unanswered, docked beside the page, so what the
-       * press carried from its field goes back there (`choice-attachments`).
-       */
-      docked: z.literal(true).optional(),
-    })
-    .optional(),
+  /** `browser`: the task's browser view to open. */
+  browser: shellBrowserSchema.optional(),
   restoreAccountId: z.string().optional(),
   /**
    * Settings -> Intelligence uses one saved Codex reset of this account on

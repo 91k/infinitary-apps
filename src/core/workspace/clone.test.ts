@@ -1,6 +1,7 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { formats, repositoryTrip } from "../../../tests/helpers/repositoryTrip";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { cloneProject } from "./clone";
 import { APP_GIT_IDENTITY, git } from "./git";
@@ -18,54 +19,92 @@ vi.mock("../utilityQos", async (importOriginal) =>
 
 const TIMEOUT_MS = 60_000;
 
-/** A project where it lives: `main` and `docs` branches and a `v1` tag. */
-async function origin() {
+type ObjectFormat = "sha1" | "sha256";
+
+/**
+ * A project where it lives: `main` and `docs` branches and a `v1` tag, its
+ * objects in `format` whatever this computer's git makes by default.
+ */
+async function origin(format: ObjectFormat = "sha1") {
   const root = scratchDir("infinitary-clone-");
   const bare = join(root, "origin.git");
-  await git(root, ["init", "--quiet", "--bare", "--initial-branch=main", bare]);
+  const made = ["--quiet", `--object-format=${format}`, "--initial-branch=main"];
+  await git(root, ["init", ...made, "--bare", bare]);
   const seed = join(root, "seed");
-  await git(root, ["clone", "--quiet", bare, seed]);
+  await git(root, ["init", ...made, seed]);
+  await git(seed, ["remote", "add", "origin", bare]);
   writeFileSync(join(seed, "README.md"), "# website\n");
   await git(seed, ["add", "-A"]);
   await git(seed, [...APP_GIT_IDENTITY, "commit", "-q", "-m", "chore: start the website"]);
-  await git(seed, ["tag", "v1"]);
-  await git(seed, ["push", "--quiet", "origin", "HEAD:main", "HEAD:docs", "v1"]);
-  return { root, bare, main: await git(seed, ["rev-parse", "HEAD"]) };
+  const trip = await repositoryTrip(seed);
+  await git(seed, ["push", "--quiet", "--mirror", "origin"]);
+  return { root, bare, ...trip };
 }
 
 describe("the one clone of a project", () => {
-  it("gives the home every branch and tag, with the default branch checked out tracking origin", async () => {
-    const { root, bare, main } = await origin();
-    const dir = join(root, "home");
-    expect(await cloneProject(bare, dir, { bare: false, timeoutMs: TIMEOUT_MS })).toEqual({
-      empty: false,
-    });
-    expect(await git(dir, ["symbolic-ref", "--short", "HEAD"])).toBe("main");
-    expect(await git(dir, ["rev-parse", "HEAD"])).toBe(main);
-    expect(await git(dir, ["rev-parse", "--abbrev-ref", "main@{upstream}"])).toBe("origin/main");
-    expect(await git(dir, ["rev-parse", "origin/docs"])).toBe(main);
-    expect(await git(dir, ["rev-parse", "v1^{commit}"])).toBe(main);
-    expect(await git(dir, ["symbolic-ref", "refs/remotes/origin/HEAD"])).toBe(
-      "refs/remotes/origin/main",
-    );
-    expect(await git(dir, ["status", "--short"])).toBe("");
-  });
+  it.each(formats)(
+    "gives the home every %s branch and tag, with the default branch checked out tracking origin",
+    async (format) => {
+      const { root, bare, main } = await origin(format);
+      const dir = join(root, "home");
+      expect(await cloneProject(bare, dir, { bare: false, timeoutMs: TIMEOUT_MS })).toEqual({
+        empty: false,
+      });
+      expect(await git(dir, ["symbolic-ref", "--short", "HEAD"])).toBe("main");
+      expect(await git(dir, ["rev-parse", "HEAD"])).toBe(main);
+      expect(await git(dir, ["rev-parse", "--abbrev-ref", "main@{upstream}"])).toBe("origin/main");
+      expect(await git(dir, ["rev-parse", "origin/docs"])).toBe(main);
+      expect(await git(dir, ["rev-parse", "v1^{commit}"])).toBe(main);
+      expect(await git(dir, ["symbolic-ref", "refs/remotes/origin/HEAD"])).toBe(
+        "refs/remotes/origin/main",
+      );
+      expect(await git(dir, ["status", "--short"])).toBe("");
+    },
+  );
 
-  it("gives a computer that runs work a bare repository holding the default branch alone", async () => {
-    const { root, bare, main } = await origin();
+  it.each(formats)(
+    "gives a computer that runs work a bare %s repository holding the default branch alone",
+    async (format) => {
+      const { root, bare, main } = await origin(format);
+      const dir = join(root, "there.git");
+      expect(await cloneProject(bare, dir, { bare: true, timeoutMs: TIMEOUT_MS })).toEqual({
+        empty: false,
+      });
+      expect(await git(dir, ["rev-parse", "--is-bare-repository"])).toBe("true");
+      expect(await git(dir, ["rev-parse", "--show-object-format"])).toBe(format);
+      expect(await git(dir, ["symbolic-ref", "HEAD"])).toBe("refs/heads/main");
+      expect(await git(dir, ["for-each-ref", "--format=%(refname) %(objectname)"])).toBe(
+        [
+          `refs/heads/main ${main}`,
+          `refs/remotes/origin/HEAD ${main}`,
+          `refs/remotes/origin/main ${main}`,
+        ].join("\n"),
+      );
+    },
+  );
+
+  // Outside issue #2119: a computer that runs work could not start a task in a
+  // project whose repository uses SHA-256, as git fetches only between
+  // repositories of one object format. A git that makes SHA-256 repositories
+  // by default must not fail every SHA-1 project the same way.
+  it("keeps a SHA-1 project's clone in SHA-1 on a computer whose git makes SHA-256 repositories", async () => {
+    const { root, bare, main } = await origin("sha1");
     const dir = join(root, "there.git");
-    expect(await cloneProject(bare, dir, { bare: true, timeoutMs: TIMEOUT_MS })).toEqual({
-      empty: false,
-    });
-    expect(await git(dir, ["rev-parse", "--is-bare-repository"])).toBe("true");
-    expect(await git(dir, ["symbolic-ref", "HEAD"])).toBe("refs/heads/main");
-    expect(await git(dir, ["for-each-ref", "--format=%(refname) %(objectname)"])).toBe(
-      [
-        `refs/heads/main ${main}`,
-        `refs/remotes/origin/HEAD ${main}`,
-        `refs/remotes/origin/main ${main}`,
-      ].join("\n"),
-    );
+    const before = process.env.GIT_DEFAULT_HASH;
+    process.env.GIT_DEFAULT_HASH = "sha256";
+    try {
+      const plain = join(scratchDir("infinitary-clone-default-"), "plain.git");
+      await git(root, ["init", "--quiet", "--bare", plain]);
+      expect(await git(plain, ["rev-parse", "--show-object-format"])).toBe("sha256");
+      expect(await cloneProject(bare, dir, { bare: true, timeoutMs: TIMEOUT_MS })).toEqual({
+        empty: false,
+      });
+    } finally {
+      if (before === undefined) delete process.env.GIT_DEFAULT_HASH;
+      else process.env.GIT_DEFAULT_HASH = before;
+    }
+    expect(await git(dir, ["rev-parse", "--show-object-format"])).toBe("sha1");
+    expect(await git(dir, ["rev-parse", "refs/heads/main"])).toBe(main);
   });
 
   it.each([false, true])(

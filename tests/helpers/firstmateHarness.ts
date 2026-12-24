@@ -63,7 +63,13 @@ type ContextObject = Record<string, unknown> & {
   quota: string;
   self_source: string;
   crew: Array<Record<string, unknown> & { task_id: string; title: string }>;
-  open_cards?: Array<{ card_id: string; task?: string; task_id?: string; line: string }>;
+  open_cards?: Array<{
+    card_id: string;
+    task?: string;
+    task_id?: string;
+    line: string;
+    place?: string;
+  }>;
   backlog?: { note: string; projects: Array<Record<string, unknown>> };
   surfaces: {
     panels: Array<{ id: string }>;
@@ -415,7 +421,7 @@ export function setup(
   const repos = new RepoRegistry(db, paths.fleetDir);
   const events: FmEvent[] = [];
   let cards: Card[] = [];
-  const tasks = new TaskService({ db, strict: true });
+  const tasks = new TaskService({ db, repos, strict: true });
   options.beforeBoot?.({ db, tasks });
   for (const seed of options.seedTasks ?? []) seedTask(tasks, seed);
   const seededCards = new CardStore(db);

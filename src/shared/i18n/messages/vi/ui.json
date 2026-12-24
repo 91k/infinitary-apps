@@ -1,5 +1,6 @@
 {
   "uiButtonPending": "Đang xử lý…",
+  "uiCallArmed": "Đang chờ sự đồng ý của bạn",
   "uiCallConnecting": "Đang kết nối…",
   "uiCallControls": "Cuộc gọi với thuyền phó",
   "uiCallEnd": "Kết thúc cuộc gọi",
@@ -106,7 +107,7 @@
   "uiSlotHigh": "Khó",
   "uiSlotLow": "Đơn giản",
   "uiSlotMedium": "Thường",
-  "uiSlotPremium": "Cao cấp",
+  "uiSlotPremium": "Theo yêu cầu",
   "uiSubscriptionPinModel": "Ghim mô hình",
   "uiSubscriptionUnpinModel": "Bỏ ghim mô hình",
   "uiTaskFactsAllDone": "Đã xong hết",
@@ -150,6 +151,7 @@
   "uiTaskPriorityNormal": "Bình thường",
   "uiTaskPriorityUrgent": "Khẩn cấp",
   "uiTaskResourceRun": "Lượt chạy",
+  "uiTaskResourceRunDisk": "đang chờ dung lượng đĩa · còn trống {space} GB",
   "uiTaskResourceRunFree": {
     "plural": "processors",
     "other": "đứng đầu hàng chờ · còn trống {processors} bộ xử lý và {memory} GB"

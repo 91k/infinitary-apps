@@ -9,13 +9,14 @@ import { shortTaskTitle } from "../../src/shared/taskTitle";
 import { MERGE_WORDS } from "../../src/shared/vocabulary";
 import { readFreezes, readPasses } from "../helpers/freezeRecord";
 import { scratchDir } from "../helpers/scratchDirs";
-import { seedCaptainSizedRecord } from "./captainSizedRecord";
+import { type SeedPhases, seedCaptainSizedRecord } from "./captainSizedRecord";
 import { waitForFirstmateIdle } from "./crew";
 import { launchApp, SHORT_TICK } from "./launch";
 import { REACT_PROMPT_MARKER, SPAWN_PROMPT_MARKER } from "./mockProvider";
 import { seedProject } from "./projectSeed";
 import { promptInput } from "./prompt";
 import { reportLine, startedLine, taskKey, taskKeys } from "./rails";
+import { timeRecordPlaces } from "./recordPlaces";
 import { readSavedData } from "./savedData";
 import {
   FREEZE_BURST_TITLES,
@@ -116,10 +117,10 @@ const passStep = (line: FreezeLine) => {
 };
 
 test("the main thread never spends 250 ms of its own processor time at once on a record the captain's size", async () => {
-  // Seeding 287,538 events through the one writer takes about two minutes
-  // on a shared runner; the passes, turns, starts and the merge take about
-  // two more.
-  test.setTimeout(420_000);
+  // Seeding 909,810 events and 21,205 tasks through the one writer takes
+  // about three minutes on a Mac and longer on a shared runner; the places
+  // at rest, passes, turns, starts and the merge take about two more.
+  test.setTimeout(600_000);
   const userDataDir = scratchDir("infinitary-freeze-journey-");
   // The seed hands this worker's event loop a turn between its transactions,
   // which is when the statements it prepared are freed (WRITES_PER_TURN).
@@ -133,14 +134,27 @@ test("the main thread never spends 250 ms of its own processor time at once on a
     turns += 1;
     largestRss = Math.max(largestRss, process.memoryUsage().rss);
   }, 0);
+  let phases: SeedPhases;
   try {
-    await seedCaptainSizedRecord(userDataDir);
+    ({ phases } = await seedCaptainSizedRecord(userDataDir));
   } finally {
     clearInterval(ticker);
   }
   console.log(
-    `[freeze journey] the seed ran over ${turns} turns; the worker grew from ${Math.round(startRss / 2 ** 20)} MiB to at most ${Math.round(largestRss / 2 ** 20)} MiB`,
+    `[freeze journey] the seed ran over ${turns} turns; the worker grew from ${Math.round(startRss / 2 ** 20)} MiB to at most ${Math.round(largestRss / 2 ** 20)} MiB; its parts took ${Object.entries(
+      phases,
+    )
+      .map(([part, ms]) => `${part} ${ms} ms`)
+      .join(", ")}`,
   );
+  // The places the app repeats at rest, timed on the record before the app
+  // opens it (recordPlaces.ts), printed on every run so a place that grows
+  // shows before it reaches the line.
+  const places = await timeRecordPlaces(userDataDir);
+  for (const reading of places)
+    console.log(
+      `[freeze journey] at rest, ${reading.place}: ${reading.cpuMs} ms of processor time at the middle of ${reading.runs} runs, ${reading.longestCpuMs} ms at the longest; ${reading.did}`,
+    );
   // The project whose change merges with a required action: local-only, so
   // the captain's merge click puts it on its own main with no forge.
   const gaugeDir = join(userDataDir, GAUGE_PROJECT);
@@ -293,18 +307,33 @@ test("the main thread never spends 250 ms of its own processor time at once on a
     const mergeCard = shownCard(page, FREEZE_MERGE_TITLE);
     step("while a change with a required action merged");
     await mergeCard.getByRole("button", { name: MERGE_WORDS.land, exact: true }).click();
-    const board = () => page.evaluate(() => window.infinitary.tasks.board());
-    const gaugeId = (await board()).tasks.find((row) => row.key === gaugeKey)?.id;
+    // Each read hands the journey only what it checks. Chromium's DevTools
+    // layer parses whatever an evaluate returns as JSON on the main thread
+    // this journey grades, and a whole board of a long-running record held
+    // it about 270 ms on Linux, work the app never does for the window.
+    const gaugeId = await page.evaluate(
+      async (key) =>
+        (await window.infinitary.tasks.board()).tasks.find((row) => row.key === key)?.id ?? null,
+      gaugeKey,
+    );
     if (!gaugeId) throw new Error("The gauge task never reached the board.");
     await expect
-      .poll(() => page.evaluate((id) => window.infinitary.tasks.detail(id), gaugeId), {
-        timeout: 30_000,
-      })
-      .toMatchObject({ status: "done" });
+      .poll(
+        () =>
+          page.evaluate(async (id) => (await window.infinitary.tasks.detail(id)).status, gaugeId),
+        { timeout: 30_000 },
+      )
+      .toBe("done");
     // The close filed the captain's action as a task of its own.
     const filed = shortTaskTitle(FREEZE_MERGE_ACTION.title);
     await expect
-      .poll(async () => (await board()).tasks.some((row) => row.title === filed))
+      .poll(() =>
+        page.evaluate(
+          async (title) =>
+            (await window.infinitary.tasks.board()).tasks.some((row) => row.title === title),
+          filed,
+        ),
+      )
       .toBe(true);
     step("while the task board opened");
     await openBoardButton(page).click();
@@ -386,7 +415,12 @@ test("the main thread never spends 250 ms of its own processor time at once on a
       );
     }
     const frozen = record.filter((line) => line.cpuMs >= FREEZE_LINE_CPU_MS);
-    expect(frozen.map((line) => described(line, steps))).toEqual([]);
+    expect({
+      stalls: frozen.map((line) => described(line, steps)),
+      atRest: places
+        .filter((reading) => reading.cpuMs >= FREEZE_LINE_CPU_MS)
+        .map((reading) => `${reading.place}: ${reading.cpuMs} ms; ${reading.did}`),
+    }).toEqual({ stalls: [], atRest: [] });
   } finally {
     await app.close();
   }

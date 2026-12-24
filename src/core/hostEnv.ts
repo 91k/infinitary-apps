@@ -4,6 +4,7 @@ import { hostPlatform } from "./platform";
 import { DEV_STARTER_SETTING } from "./update/devStarter";
 import { installerDirs, type LoginShellMiss, readLoginShellPath } from "./userBin";
 import { windowsGit } from "./windowsGit";
+import { readWindowsSavedPath } from "./windowsSavedPath";
 
 /**
  * The environment every child the core starts runs with.
@@ -26,6 +27,15 @@ import { windowsGit } from "./windowsGit";
  * A run started with a settings file (`<app> run --settings`, docs/run.md)
  * names its folders instead (`configureSettingsPath`): then no shell is
  * asked at all, since nobody may be logged in to answer.
+ *
+ * Windows has no such shell to ask. There a program sees the folders that
+ * were saved in its `Path` when it started, and an installer that adds one
+ * later (WinGet, Scoop, Chocolatey, the Path editor) reaches only programs
+ * started after it, while closing the window leaves the app running. So on
+ * Windows each child's search path reads the saved `Path` again
+ * (`windowsSavedPath.ts`), at most once every `SAVED_PATH_REREAD_MS`, and
+ * merges it where a Mac merges the shell's answer: a program installed
+ * while the app runs is found by the next spawn or locator read.
  */
 
 export type LoginPathSource = "interactive" | "login" | "process" | "settings";
@@ -99,6 +109,46 @@ export function loginPathCapture(): LoginPathCapture | undefined {
 export function resetLoginPathForTests(): void {
   captured = undefined;
   capturing = undefined;
+  savedPath = undefined;
+}
+
+/**
+ * How long one reading of Windows' saved search path serves the spawns and
+ * locator reads after it. A reading costs no program start
+ * (`windowsSavedPath.ts`), and Settings' Intelligence tab reads the
+ * locators every ten seconds while it is open, so an install shows there
+ * within one of its reads.
+ */
+export const SAVED_PATH_REREAD_MS = 2_000;
+
+let savedPath: { readAt: number; entries: readonly string[] } | undefined;
+let savedPathMissLogged = false;
+
+/**
+ * Windows' saved `Path`, split into folders, from the newest reading. A
+ * reading Windows refused counts as no folders, so the search path is the
+ * process path as before, and is tried again after the same wait.
+ */
+function windowsSavedEntries(): readonly string[] {
+  const now = Date.now();
+  if (savedPath && now - savedPath.readAt < SAVED_PATH_REREAD_MS) return savedPath.entries;
+  const value = readWindowsSavedPath();
+  if (value === undefined && !savedPathMissLogged) {
+    savedPathMissLogged = true;
+    console.info(
+      "[host-env] Windows' saved search path could not be read; children search the process path",
+    );
+  }
+  savedPath = {
+    readAt: now,
+    entries: (value ?? "").split(win32.delimiter).filter((entry) => entry.length > 0),
+  };
+  return savedPath.entries;
+}
+
+/** One folder on a Windows search path, as Windows compares it: any case, no trailing backslash. */
+function windowsFolderKey(entry: string): string {
+  return win32.normalize(entry).replace(/\\+$/, "").toLowerCase();
 }
 
 async function runCapture(env: NodeJS.ProcessEnv): Promise<LoginPathCapture> {
@@ -140,23 +190,26 @@ export function describeCapture(result: LoginPathCapture): string {
  * precedence - then the shell's path in its own order, then the installer
  * directories it lacks, then anything left. A Dock launch's process path
  * is only system folders the shell's path already holds, so there the
- * child sees exactly what the person's terminal would.
+ * child sees exactly what the person's terminal would. `key` says when two
+ * entries name one folder: the same text by default, any case on Windows.
  */
 export function mergeSearchPath(
   loginEntries: readonly string[],
   processPath: string | undefined,
   installers: readonly string[],
+  key: (entry: string) => string = (entry) => entry,
 ): string {
   const processEntries = (processPath ?? "").split(delimiter).filter((entry) => entry.length > 0);
-  const login = new Set(loginEntries);
+  const login = new Set(loginEntries.map(key));
   const merged: string[] = [];
   const seen = new Set<string>();
   const add = (entry: string) => {
-    if (seen.has(entry)) return;
-    seen.add(entry);
+    const folder = key(entry);
+    if (seen.has(folder)) return;
+    seen.add(folder);
     merged.push(entry);
   };
-  for (const entry of processEntries) if (!login.has(entry)) add(entry);
+  for (const entry of processEntries) if (!login.has(key(entry))) add(entry);
   for (const entry of loginEntries) add(entry);
   for (const entry of installers) add(entry);
   for (const entry of processEntries) add(entry);
@@ -218,8 +271,12 @@ export type GitRoute = {
   endpoint: string;
   /** The shipped credential helper's path. */
   helper: string;
-  /** The hosts git reaches through the endpoint: those with a sign-in here. */
-  hosts: () => readonly string[];
+  /**
+   * Of the hosts `resetHosts` read, those git reaches through the endpoint:
+   * each with a sign-in here. Given that reading, so one spawn reads the
+   * hosts once.
+   */
+  hosts: (resetHosts: readonly string[]) => readonly string[];
   /** The hosts whose own credential helpers are set aside (`ForgeSignIns.gitHosts`). */
   resetHosts: () => readonly string[];
   /** A task's key file, kept while the task runs here. */
@@ -265,10 +322,11 @@ function helperCommand(path: string): string {
 export function gitRouteParameters(): string[] {
   if (!gitRoute) return [];
   const { endpoint, helper } = gitRoute;
+  const resetHosts = gitRoute.resetHosts();
   return [
-    ...gitRoute.resetHosts().map((host) => configEntry(`credential.https://${host}.helper`, "")),
+    ...resetHosts.map((host) => configEntry(`credential.https://${host}.helper`, "")),
     ...gitRoute
-      .hosts()
+      .hosts(resetHosts)
       .map((host) => configEntry(`url.${endpoint}/forge/${host}/.insteadOf`, `https://${host}/`)),
     configEntry(`http.${endpoint}/.proxy`, ""),
     configEntry(`credential.${endpoint}.helper`, ""),
@@ -339,14 +397,35 @@ export function personEnv(extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
   return env;
 }
 
+/**
+ * `hostEnv` for a developer script a task's shell runs, such as the
+ * evaluation runner, whose git reaches the code host. Such a script opens
+ * no route of its own, so `hostEnv` hands on the shell's route settings but
+ * drops the task's key, as it must for an app started from that shell, and
+ * git through the route then fails for want of a user name. This hands the
+ * shell's key on beside the settings, so the script's git answers as the
+ * shell's own does. Once this process opens a route, it is `hostEnv`, whose
+ * route and key replace the shell's together.
+ */
+export function shellScriptEnv(extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
+  const key = process.env[GIT_KEY_ENV];
+  if (gitRoute || !key) return hostEnv(extra);
+  return hostEnv({ [GIT_KEY_ENV]: key, ...extra });
+}
+
 /** The git half of every child's environment (see `configureGitRoute`). */
 export function gitRouteEnv(): NodeJS.ProcessEnv {
   if (!gitRoute) return {};
   const parameters = [...inheritedParameters(), ...gitRouteParameters()];
+  return { ...gitRouteVariables(), GIT_CONFIG_PARAMETERS: parameters.join(" ") };
+}
+
+/** `gitRouteEnv` less `GIT_CONFIG_PARAMETERS`, for a child that names its own. */
+function gitRouteVariables(): NodeJS.ProcessEnv {
+  if (!gitRoute) return {};
   return {
     GIT_TERMINAL_PROMPT: "0",
     CARGO_NET_GIT_FETCH_WITH_CLI: "true",
-    GIT_CONFIG_PARAMETERS: parameters.join(" "),
     // Git started by any child - a hook, a Git LFS download in a checkout, a
     // package manager's git dependency - fetches; a task's shell and a
     // pushing operation of the app's git name their own key over this one.
@@ -385,15 +464,23 @@ export function bundledGit(): BundledGit | undefined {
  * `settingsSearchPath` when a settings file named the folders), with the
  * app's git directory ahead of everything when there is one: `git` in a
  * crewmate's shell is the app's, and every other program the Mac has stays
- * visible behind it. On Windows the Git for Windows the app chose
- * (`windowsGit.ts`) adds its `cmd` folder after the rest when the path
+ * visible behind it. On Windows, Windows' saved `Path` stands where a Mac's
+ * shell answer does (`windowsSavedEntries`), and the Git for Windows the app
+ * chose (`windowsGit.ts`) adds its `cmd` folder after the rest when the path
  * lacks it, as an install made since the app started does.
  */
 export function hostPath(): string {
   const merged = withWindowsGit(
     captured?.source === "settings"
       ? settingsSearchPath(captured.entries, process.env.PATH)
-      : mergeSearchPath(captured?.entries ?? [], process.env.PATH, installerDirs(process.env)),
+      : hostPlatform() === "win32"
+        ? mergeSearchPath(
+            windowsSavedEntries(),
+            process.env.PATH,
+            installerDirs(process.env),
+            windowsFolderKey,
+          )
+        : mergeSearchPath(captured?.entries ?? [], process.env.PATH, installerDirs(process.env)),
   );
   if (!bundled) return merged;
   const rest = merged.split(delimiter).filter((entry) => entry !== bundled?.shimDir);
@@ -508,7 +595,10 @@ export function hostEnv(extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
   if (/git-askpass$/.test(inherited.GIT_ASKPASS ?? "")) delete inherited.GIT_ASKPASS;
   return {
     ...inherited,
-    ...gitRouteEnv(),
+    // The route's settings read its host lists from the sign-ins folder and
+    // the projects table at each call; `extra` naming its own replaces them,
+    // so they are not read for nothing (the app's own git, `workspace/git.ts`).
+    ...("GIT_CONFIG_PARAMETERS" in extra ? gitRouteVariables() : gitRouteEnv()),
     ...(bundled ? { INFINITARY_GIT_DIR: bundled.dir } : {}),
     ...extra,
     PATH: hostPath(),

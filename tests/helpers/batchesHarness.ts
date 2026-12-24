@@ -16,10 +16,10 @@ import type {
 } from "../../src/core/forge";
 import {
   ForgeError,
-  ForgeMergeUnconfirmed,
   ForgeWriteError,
   presentationBodyLimit,
   presentationCommentLimit,
+  unconfirmedMerge,
 } from "../../src/core/forge";
 import { openInMemoryDatabase } from "../../src/core/storage/db";
 import type { MergeWait } from "../../src/core/storage/taskRecordTypes";
@@ -176,6 +176,11 @@ function standInHost(ways: MergeWays) {
     unconfirmNext: undefined as { task?: string } | undefined,
     /** The merge references whose merge the host says failed. */
     refusedTasks: new Set<string>(),
+    /**
+     * The host's own words for the merges it took and then failed, by its reference to each;
+     * null for one whose result the host no longer keeps.
+     */
+    failedTasks: new Map<string, string | null>(),
     /** Each cancel of a closed pull request's running checks the host took, by number and version. */
     cancels: [] as { number: number; head: string; state: "open" | "closed" }[],
     /** The host's words for refusing to cancel a pull request's running checks. */
@@ -374,7 +379,7 @@ function standInHost(ways: MergeWays) {
       const unconfirmed = host.unconfirmNext;
       if (unconfirmed) {
         host.unconfirmNext = undefined;
-        throw new ForgeMergeUnconfirmed(
+        return unconfirmedMerge(
           `GitHub was asked to merge #${number} and has not finished it.`,
           unconfirmed.task,
         );
@@ -388,6 +393,7 @@ function standInHost(ways: MergeWays) {
       };
     },
     mergeTaskRefused: async (_number: number, task: string) => host.refusedTasks.has(task),
+    mergeTaskFailed: async (_number: number, task: string) => host.failedTasks.get(task),
     inHostQueue: async (number: number) => {
       host.queueReads += 1;
       return host.queued.has(number);

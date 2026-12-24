@@ -39,6 +39,12 @@ export const loadRunSchema = z.object({
     })
     .optional(),
   /**
+   * A waiting run its line holds because the disk holding its task's work reads
+   * under the disk floor: that disk's free bytes. It starts once the disk reads
+   * above the floor. Absent otherwise, and from an older computer (`load-disk-hold.md`).
+   */
+  diskFreeBytes: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
+  /**
    * Milliseconds since the run joined the line, read on the computer that owns
    * the line from its own saved join time, so no two computers' clocks are compared.
    */
@@ -98,17 +104,33 @@ export const loadSnapshotSchema = z.object({
   crew: z
     .object({ ceilingBytes: crewBytesSchema, events: z.array(crewMemoryEventSchema).max(200) })
     .optional(),
+  /**
+   * The computer's System resource scheduler is off, so its line admits every
+   * run at its claim (`load-scheduler.md`). Absent while it is on, and from an
+   * older computer, whose line is always on.
+   */
+  scheduler: z.literal("off").optional(),
 });
 export type LoadSnapshot = z.infer<typeof loadSnapshotSchema>;
 /**
  * What tells one snapshot's runs from another's, leaving out each run's age,
- * quiet stretch and the room its line last compared: they move on every reading, so a
- * change here means the runs moved. The room still reaches the task record
- * through the two-second resource feed, which sends every reading.
+ * quiet stretch, the room its line last compared and how much its held disk has free,
+ * keeping only that the disk holds it: they move on every reading, so a change here
+ * means the runs moved. The room and free disk still reach the task record through
+ * the two-second resource feed, which sends every reading.
  */
 export function loadRunsKey(runs: readonly LoadRun[]): string {
   return JSON.stringify(
-    runs.map(({ ageMs: _age, runningMs: _running, quietMs: _quiet, free: _free, ...run }) => run),
+    runs.map(
+      ({
+        ageMs: _age,
+        runningMs: _running,
+        quietMs: _quiet,
+        free: _free,
+        diskFreeBytes,
+        ...run
+      }) => (diskFreeBytes === undefined ? run : { ...run, diskHeld: true }),
+    ),
   );
 }
 /** Unknown retains last-known runs, explicitly stale, rather than implying they ended. */
@@ -220,6 +242,11 @@ export const loadOrders = {
          * empty or not, only to a computer that lists the change.
          */
         places: z.array(loadPlaceSchema).optional(),
+        /**
+         * Whether that computer's System resource scheduler is on
+         * (`load-scheduler.md`); absent keeps its line on, as an older home sends.
+         */
+        scheduler: z.boolean().optional(),
       }),
     ]),
     response: loadSnapshotSchema.extend({
@@ -233,6 +260,12 @@ export const loadOrders = {
        * claim, so the home stops sending them; absent to an order without `places`.
        */
       placed: z.array(z.string().uuid()).optional(),
+      /**
+       * The line holds a run or a place an app restart ended, which the home's
+       * update rule reads in a computer's first answer (`load-scheduler.md`);
+       * absent otherwise, and from an older computer, whose runs alone then decide.
+       */
+      holds: z.literal(true).optional(),
     }),
   },
 } as const;
@@ -245,22 +278,25 @@ export function loadRunWords(run: LoadRun, computer: string): string {
       ? `${m.uiTaskResourceRunProgramEnded({ computer, processes: run.processesLeft })} · ${demand}`
       : `Running on ${computer} · ${demand}`;
   const reason =
-    run.reason === "pressure"
-      ? "memory pressure"
-      : run.reason === "unavailable"
-        ? "readings unavailable"
-        : run.reason === "capacity" && run.free
-          ? m.uiTaskResourceRunFree({
-              processors: run.free.cpu,
-              memory: formatNumber(run.free.memoryBytes / 1024 ** 3, {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              }),
-            })
-          : `${run.ahead} ahead`;
+    run.diskFreeBytes !== undefined
+      ? m.uiTaskResourceRunDisk({ space: gigabytes(run.diskFreeBytes) })
+      : run.reason === "pressure"
+        ? "memory pressure"
+        : run.reason === "unavailable"
+          ? "readings unavailable"
+          : run.reason === "capacity" && run.free
+            ? m.uiTaskResourceRunFree({
+                processors: run.free.cpu,
+                memory: gigabytes(run.free.memoryBytes),
+              })
+            : `${run.ahead} ahead`;
   const waited = run.ageMs === undefined ? undefined : loadWaitedWords(run.ageMs);
   const priority = loadPriorityWords(run.priority);
   return `Waiting in line to run on ${computer} · ${priority ? `${priority} · ` : ""}${waited ? `${waited} · ` : ""}${reason} · ${demand}`;
+}
+
+function gigabytes(bytes: number): string {
+  return formatNumber(bytes / 1024 ** 3, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 /** A waiting run's task priority, which ranks it in its line, in words; none for normal (2). */

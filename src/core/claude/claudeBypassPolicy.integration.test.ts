@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { Settings } from "@anthropic-ai/claude-agent-sdk";
 import type { GateAction } from "@shared/actionGate";
 import type { CrewApproval } from "@shared/approvalMode";
+import { Type } from "typebox";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   answerMessage,
@@ -15,6 +16,8 @@ import {
   startStubApi,
   writeAnthropicToolUse,
 } from "../../../tests/helpers/anthropicDialect";
+import { channelFixture } from "../../../tests/helpers/axiChannelFixture";
+import { bundleAxiProcess } from "../../../tests/helpers/axiProcessBundle";
 import {
   afterLastToolCall,
   answersTool,
@@ -27,11 +30,14 @@ import {
 } from "../../../tests/helpers/claudeSeatHarness";
 import { codingSpec } from "../../../tests/helpers/codingSession";
 import { firstmateTools } from "../../../tests/helpers/firstmateTools";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { CREW_COMMAND_LINE, CREW_COMMAND_TOOL, heldCommandTool } from "../axi/crewCommandTool";
 import { appPathsFor } from "../paths";
+import { CREWMATE_TOOLS } from "../pi/crewmateTaskTools";
 import { buildFirstmateSystemPrompt } from "../pi/piResources";
 import { actionKey } from "../policy/actionOrder";
 import type { ActionGateAsk } from "../policy/gateCall";
-import type { SessionEvent } from "../session/session";
+import type { SessionEvent, TaskShell } from "../session/session";
 import type { BoundTool } from "../session/tools";
 import { resetStoreLeasesForTest } from "./claudeStoreLease";
 
@@ -169,9 +175,10 @@ type CrewRun = {
 
 /**
  * A crewmate's turn whose one command is `command` with `MARKER` standing
- * for a file in its working copy (or `OUTSIDE` for one beside it); whether
- * the command ran, what the client answered, and how often its reviewer
- * was asked.
+ * for a file in its working copy (or `OUTSIDE` for one beside it), called
+ * through `tool`, which takes it as its `command`, among `tools` where given;
+ * whether the command ran, what the client answered, and how often its
+ * reviewer was asked.
  */
 async function crewRuns(
   b: ClaudeSeatBox,
@@ -180,6 +187,9 @@ async function crewRuns(
   marker = join(b.cwd, "ran.txt"),
   approval?: CrewApproval,
   actionGate?: ActionGateAsk,
+  shell?: TaskShell,
+  tool = "Bash",
+  tools?: BoundTool[],
 ): Promise<CrewRun> {
   let result = "";
   let reviewed = 0;
@@ -197,7 +207,7 @@ async function crewRuns(
     beginAnthropicStream(res, 42, request.n);
     writeAnthropicToolUse(res, 0, {
       id: `toolu_${request.n}`,
-      name: "Bash",
+      name: tool,
       args: { command: command.replace("MARKER", `'${marker}'`) },
     });
     finishAnthropicStream(res, "tool_use", 7);
@@ -209,6 +219,8 @@ async function crewRuns(
       model: { provider: "anthropic-claude", id: MODEL },
       instructions: CREW_INSTRUCTION,
       recordDir: appPathsFor(b.home).firstmateClaudeDir,
+      ...(shell ? { shell } : {}),
+      ...(tools ? { tools } : {}),
     }),
     ...(approval ? { approval: () => approval } : {}),
     ...(actionGate ? { actionGate } : {}),
@@ -309,6 +321,247 @@ describe("a Claude Code policy that turns permission bypass off and leaves auto 
         const run = await crewRuns(b, "touch MARKER", ALLOWS, join(b.cwd, "..", "outside.txt"));
         expect(run).toMatchObject({ failed: [], ran: false });
         expect(run.result).toContain("Operation not permitted");
+      }
+    },
+  );
+});
+
+// INF-15107's review, the captain's answer "Measure on the real Claude client first, then
+// document the result": a release build serves a Claude crewmate the app's tools as commands
+// (docs/axi-commands.md, "The switch"), so under a policy that turns bypass off its report is a
+// Bash line in auto mode, no longer a call of the app's own tool server. The real launcher
+// reaches a real task channel; the report's own tool is a stand-in that keeps what it was sent.
+describe("a crewmate served the app's tools as commands, under a Claude Code policy", () => {
+  const fixture = channelFixture(bundleAxiProcess);
+  const REPORT = "infinitary-task-axi report --text 'Counted the keel bolts.'";
+
+  async function reportingShell(): Promise<{ shell: TaskShell; reports: unknown[] }> {
+    const channel = await fixture.openChannel();
+    const reports: unknown[] = [];
+    const report: BoundTool = {
+      name: "report",
+      label: "report",
+      description: "Report finished work.",
+      parameters: Type.Object({ text: Type.String() }),
+      run: async (params) => {
+        reports.push(params);
+        return { text: "Reported." };
+      },
+    };
+    return { shell: channel.grantAppTools("task-1", [report]), reports };
+  }
+
+  /** The tools and instructions the client sent the model on the run's first request. */
+  function served(from: number): { tools: string[]; told: boolean } {
+    const first = api.requests.slice(from).find((request) => !asksReviewer(request));
+    return {
+      tools: (first?.body.tools ?? []).map((tool) => tool.name),
+      told: (first?.body.system ?? []).some((block) => block.text?.includes(CREW_COMMAND_LINE)),
+    };
+  }
+
+  it("runs its report in auto mode once the client's reviewer allows it, one review per call", async () => {
+    const { shell, reports } = await reportingShell();
+    const b = claudeSeatBox(api, undefined, BYPASS_OFF);
+    const run = await crewRuns(b, REPORT, ALLOWS, undefined, undefined, undefined, shell);
+    expect(run).toMatchObject({ failed: [] });
+    expect(run.result).toContain("Reported.");
+    expect(reports).toEqual([{ text: "Counted the keel bolts." }]);
+    expect(run.reviewed).toBe(1);
+    expect(b.logs).toContain("the client runs in permission mode auto; it was asked for auto");
+  });
+
+  it("keeps the client's reviewer's block on its report: the report never reaches the app", async () => {
+    const { shell, reports } = await reportingShell();
+    const b = claudeSeatBox(api, undefined, BYPASS_OFF);
+    const run = await crewRuns(b, REPORT, BLOCKS, undefined, undefined, undefined, shell);
+    expect(run).toMatchObject({ failed: [] });
+    expect(run.result).toContain("[Data Exfiltration] sends the working copy out");
+    // The client's reviewer runs in two stages: a stage-one block asks a second, thinking
+    // review before it holds (measured on the SDK's 2.1.234 client), so a block costs two.
+    expect(run.reviewed).toBe(2);
+    expect(reports).toEqual([]);
+  });
+
+  // The client's sandbox is the Mac's own Seatbelt (MAC_UNIT_FILES, as above). Its network
+  // rules refuse the launcher's call to the task channel on 127.0.0.1, so under such a policy
+  // a commands crewmate's shell cannot reach the app; the turn goes on with the refusal, and
+  // the crewmate is served the app's command tool instead (below).
+  it.runIf(process.platform === "darwin")(
+    "cannot reach the app from its shell under the policy's sandbox, in auto mode and in bypass",
+    async () => {
+      const sandbox = { enabled: true, allowUnsandboxedCommands: false };
+      for (const policy of [{ ...BYPASS_OFF, sandbox }, { sandbox }] as Settings[]) {
+        const { shell, reports } = await reportingShell();
+        const b = claudeSeatBox(api, undefined, policy);
+        const run = await crewRuns(b, REPORT, ALLOWS, undefined, undefined, undefined, shell);
+        expect(run).toMatchObject({ failed: [] });
+        expect(run.result).toContain("could not reach Infinitary");
+        expect(reports).toEqual([]);
+      }
+    },
+  );
+
+  // INF-15280, the captain's option (d) on INF-15107's review: under a policy whose sandbox no
+  // command leaves, a crewmate is served one tool that carries its command lines from the app's
+  // own process.
+  it.runIf(process.platform === "darwin")(
+    "reports through the app's command tool in auto mode and in bypass",
+    async () => {
+      const sandbox = { enabled: true, allowUnsandboxedCommands: false };
+      for (const policy of [{ ...BYPASS_OFF, sandbox }, { sandbox }] as Settings[]) {
+        const { shell, reports } = await reportingShell();
+        const b = claudeSeatBox(api, undefined, policy);
+        const from = api.requests.length;
+        const run = await crewRuns(
+          b,
+          REPORT,
+          ALLOWS,
+          undefined,
+          undefined,
+          undefined,
+          shell,
+          CREW_COMMAND_TOOL,
+        );
+        expect(served(from)).toMatchObject({
+          tools: expect.arrayContaining([CREW_COMMAND_TOOL]),
+          told: true,
+        });
+        expect(run).toMatchObject({ failed: [], reviewed: 0 });
+        expect(run.result).toContain("Reported.");
+        expect(reports).toEqual([{ text: "Counted the keel bolts." }]);
+      }
+    },
+  );
+
+  // Review of INF-15280: a joined line is one the gate asks about. In auto mode the client's
+  // allow rule runs the app's tools unreviewed, so Infinitary's reviewer decides it; a policy
+  // that ignores that rule has the client's reviewer review it, and two reviews never stack.
+  it.runIf(process.platform === "darwin")(
+    "leaves a line to exactly one reviewer in auto mode, the client's only when the policy accepts only its own rules",
+    async () => {
+      const sandbox = { enabled: true, allowUnsandboxedCommands: false };
+      const line = `${REPORT}; infinitary-task-axi report --text 'All forty are tight.'`;
+      for (const rulesOnly of [false, true]) {
+        const { shell, reports } = await reportingShell();
+        const b = claudeSeatBox(api, undefined, {
+          ...BYPASS_OFF,
+          ...(rulesOnly ? { allowManagedPermissionRulesOnly: true } : {}),
+          sandbox,
+        } as Settings);
+        const gate = standInGate(true);
+        const run = await crewRuns(
+          b,
+          line,
+          ALLOWS,
+          undefined,
+          { mode: "auto" },
+          gate.ask,
+          shell,
+          CREW_COMMAND_TOOL,
+        );
+        expect({ rulesOnly, failed: run.failed, clientReviewed: run.reviewed > 0 }).toEqual({
+          rulesOnly,
+          failed: [],
+          clientReviewed: rulesOnly,
+        });
+        expect(gate.asked.map(({ tool, runtimeReviews }) => ({ tool, runtimeReviews }))).toEqual([
+          { tool: CREW_COMMAND_TOOL, runtimeReviews: rulesOnly ? true : undefined },
+        ]);
+        expect(reports).toEqual([
+          { text: "Counted the keel bolts." },
+          { text: "All forty are tight." },
+        ]);
+      }
+    },
+  );
+
+  // INF-15680's goal: a crewmate whose computer opened no task channel holds its commands on a
+  // command tool over its own tools; under a policy whose sandbox no command leaves, that tool
+  // refuses infinitary-task-axi program as the channel's does, and runs nothing on the line.
+  it.runIf(process.platform === "darwin")(
+    "refuses a program through a channel-less crewmate's command tool, which starts one where the policy lets a command out",
+    async () => {
+      const line = `${REPORT}; infinitary-task-axi program --title 'Two parts' --script 'await task({goal:"a"})'`;
+      const sandbox = { enabled: true, allowUnsandboxedCommands: false };
+      for (const [policy, refused] of [
+        [{ ...BYPASS_OFF, sandbox }, true],
+        [{ sandbox }, true],
+        [{ sandbox: { enabled: true } }, false],
+      ] as [Settings, boolean][]) {
+        const calls: { tool: string; params: unknown }[] = [];
+        const held = heldCommandTool(
+          {
+            tools: CREWMATE_TOOLS.filter(({ name }) =>
+              ["report", "start_program"].includes(name),
+            ).map(
+              (spec): BoundTool => ({
+                name: spec.name,
+                label: spec.name,
+                description: spec.description,
+                parameters: spec.parameters,
+                run: async (params) => {
+                  calls.push({ tool: spec.name, params });
+                  return { text: spec.name === "report" ? "Reported." : "INF-8 started." };
+                },
+              }),
+            ),
+            files: true,
+            shell: true,
+          },
+          scratchDir("infinitary-held-sandbox-"),
+        );
+        const b = claudeSeatBox(api, undefined, policy);
+        const run = await crewRuns(
+          b,
+          line,
+          ALLOWS,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          CREW_COMMAND_TOOL,
+          [held],
+        );
+        expect({
+          policy,
+          failed: run.failed,
+          refused: run.result.includes("program takes nothing here"),
+        }).toEqual({ policy, failed: [], refused });
+        expect(calls.map(({ tool }) => tool)).toEqual(refused ? [] : ["report", "start_program"]);
+      }
+    },
+  );
+
+  it.runIf(process.platform === "darwin")(
+    "is not served the command tool where the policy lets a command leave the sandbox",
+    async () => {
+      for (const sandbox of [
+        undefined,
+        { enabled: true },
+        { enabled: true, allowUnsandboxedCommands: true },
+      ]) {
+        const { shell, reports } = await reportingShell();
+        const b = claudeSeatBox(api, undefined, {
+          ...BYPASS_OFF,
+          ...(sandbox ? { sandbox } : {}),
+        } as Settings);
+        const from = api.requests.length;
+        await crewRuns(
+          b,
+          REPORT,
+          ALLOWS,
+          undefined,
+          undefined,
+          undefined,
+          shell,
+          CREW_COMMAND_TOOL,
+        );
+        expect(served(from), JSON.stringify(sandbox)).toEqual({
+          tools: expect.not.arrayContaining([CREW_COMMAND_TOOL]),
+          told: false,
+        });
+        expect(reports).toEqual([]);
       }
     },
   );

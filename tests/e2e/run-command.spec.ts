@@ -1,7 +1,8 @@
-import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { RUN_FORCE_DIR } from "../../src/core/helper/runForce";
+import { OWN_DISPLAY_SWITCH } from "../../src/core/helper/serviceLifecycle";
 import { RUN_STOP_FILE, RUN_STOP_FOR_FILE } from "../../src/core/helper/windowsTask";
 import { describeCapture } from "../../src/core/hostEnv";
 import { writeLoginShellStub } from "../../src/core/loginShellStub";
@@ -26,6 +27,7 @@ import { scratchDir } from "../helpers/scratchDirs";
 import { endCommands, run, runEnv } from "./commandRun";
 import { readSavedData } from "./savedData";
 import { serviceManagerStandIn } from "./serviceManagerStandIn";
+import { MAC_ONLY_TAG } from "./tags";
 
 /**
  * Infinitary started by a command (docs/run.md; INF-1228's approved plan,
@@ -86,6 +88,41 @@ test("a second command while one runs says Infinitary is already open and exits 
   expect(first.child.exitCode).toBeNull();
   first.child.kill("SIGTERM");
   expect(await first.exited, first.error()).toBe(0);
+});
+
+/**
+ * INF-15895: a run whose start throws before the app is ready ends with its reason and a non-zero
+ * exit, so the service manager that started it starts it again, rather than running on with
+ * nothing said. Data: a run started as the Linux user service starts one inside a desktop session,
+ * with the desktop's DISPLAY still set and `--ozone-platform=x11` (run-desktop-display.spec.ts),
+ * on a data folder it may not write, as one an earlier command run as another user made is; the
+ * journeys' own X screen stands in for the desktop's. With no display at all, Chromium's own start
+ * ends such a run, so only a desktop's display shows the run staying up. Completion: the run
+ * exits. Linux only: there the start writes the data folder, its own display's key, before the app
+ * is ready (src/main/ownDisplay.ts); a Mac's start writes nothing there before then.
+ */
+test("on Linux, a run started in a desktop session on a data folder it may not write ends with that error and exit code 1", async () => {
+  test.skip(process.platform !== "linux", "only Linux's start writes the data folder before ready");
+  const desktop = process.env.DISPLAY;
+  if (!desktop)
+    throw new Error("Linux journeys run on an X screen that DISPLAY names; none is set.");
+  const userDataDir = scratchDir("infinitary-run-command-");
+  const env = { ...(await runEnv(userDataDir)), DISPLAY: desktop };
+  // e2e-fixture: mutation -- the run's data folder is one it may not write.
+  chmodSync(userDataDir, 0o555);
+  try {
+    const ran = run(env, [], [OWN_DISPLAY_SWITCH]);
+    expect(await ran.exited, ran.error()).toBe(1);
+    expect(said(ran.error())).toEqual(
+      RUN_WORDS.couldNotStart(`EACCES: permission denied, open '${userDataDir}/`).map((line) =>
+        expect.stringContaining(line),
+      ),
+    );
+    expect(ran.lines()).toEqual([]);
+  } finally {
+    // e2e-fixture: mutation -- writable again, so the test's scratch folder can be removed.
+    chmodSync(userDataDir, 0o755);
+  }
 });
 
 /**
@@ -167,12 +204,42 @@ test("a settings file a run cannot use ends it with 78 and why, kept as its last
   expect(existsSync(join(userDataDir, RUN_MARKER))).toBe(false);
 });
 
+// INF-13276: a settings file to fix ends a run a Mac's own agent started with 0, which launchd does
+// not start again ten seconds later as it would 78; the Linux unit spares 78 itself.
+test("a settings file a run its own agent started cannot use ends it with why, and with 0 on a Mac", {
+  tag: MAC_ONLY_TAG,
+}, async () => {
+  const userDataDir = scratchDir("infinitary-run-command-");
+  const settings = join(scratchDir("infinitary-run-command-settings-"), "infinitary.json");
+  writeFileSync(settings, JSON.stringify({ paths: ["/usr/bin", "/bin"] }));
+  const manager = serviceManagerStandIn(scratchDir("infinitary-run-command-home-"));
+  const ran = run(await runEnv(userDataDir, manager.env), [
+    "--settings",
+    settings,
+    "--agent",
+    runLabelOf("dev"),
+  ]);
+  const code = process.platform === "darwin" ? 0 : RUN_SETTINGS_EXIT;
+  expect(await ran.exited, ran.error()).toBe(code);
+  const reading = readRunSettings(settings);
+  if (reading.ok) throw new Error("The misspelled file was read as settings.");
+  const words = RUN_WORDS.settings(reading.file, reading.reason);
+  expect(said(ran.error())).toEqual(words);
+  expect(
+    JSON.parse(readFileSync(join(userDataDir, RUN_LAST_STOP), "utf8")) as RunStop,
+  ).toMatchObject({ reason: "start-failed", exitCode: code, lines: words });
+  expect(manager.asks()).toEqual([]);
+});
+
 // The review of INF-5409: a run its own agent started reads a stop or force stop asked of it only
 // once its folder and saved data are accepted. On saved data from a newer version it ends with
 // the refusal, leaving the stops left in the folder unread - the one for any run Windows reads and
 // the one naming a run every system reads - making no folder of force stops, and asking this
-// account's service manager nothing, so the agent's job stays as it was.
-test("a run on saved data from a newer version ends with its refusal and recovers nothing on the folder", async () => {
+// account's service manager nothing, so the agent's job stays as it was. INF-13276: on a Mac it
+// ends with 0, which launchd does not start again ten seconds later as it would 65.
+test("a run on saved data from a newer version ends with its refusal and recovers nothing on the folder", {
+  tag: MAC_ONLY_TAG,
+}, async () => {
   const userDataDir = scratchDir("infinitary-run-command-");
   const db = openDatabase(userDataDir);
   recordNewerMigration(db);
@@ -189,11 +256,17 @@ test("a run on saved data from a newer version ends with its refusal and recover
   for (const [file, asked] of stops) writeFileSync(file, asked);
   const manager = serviceManagerStandIn(scratchDir("infinitary-run-command-home-"));
   const ran = run(await runEnv(userDataDir, manager.env), ["--agent", runLabelOf("dev")]);
-  // #775: with the code a starter that restarts failures can spare.
-  expect(await ran.exited, ran.error()).toBe(RUN_REFUSED_EXIT);
-  expect(said(ran.error())).toEqual(
-    RUN_WORDS.refusal({ title: SAVED_DATA_REFUSAL_TITLE, message: SAVED_DATA_REFUSAL_MESSAGE }),
-  );
+  // #775: with the code a starter that restarts failures can spare, which launchd cannot.
+  const code = process.platform === "darwin" ? 0 : RUN_REFUSED_EXIT;
+  expect(await ran.exited, ran.error()).toBe(code);
+  const words = RUN_WORDS.refusal({
+    title: SAVED_DATA_REFUSAL_TITLE,
+    message: SAVED_DATA_REFUSAL_MESSAGE,
+  });
+  expect(said(ran.error())).toEqual(words);
+  expect(
+    JSON.parse(readFileSync(join(userDataDir, RUN_LAST_STOP), "utf8")) as RunStop,
+  ).toMatchObject({ reason: "start-failed", exitCode: code, lines: words });
   for (const [file, asked] of stops) expect(readFileSync(file, "utf8")).toBe(asked);
   expect(existsSync(join(userDataDir, RUN_FORCE_DIR))).toBe(false);
   expect(manager.asks()).toEqual([]);

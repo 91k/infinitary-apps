@@ -11,6 +11,7 @@ import type { IntegrationsService } from "../integrations";
 import type { KnowledgeService } from "../knowledge/knowledgeService";
 import type { AppPaths } from "../paths";
 import type { AppToolsDelegate } from "../pi/appTools";
+import type { MediaProbe, TypefaceProbe } from "../pi/cardImages";
 import type { PersonalizeDelegate } from "../pi/personalizeTool";
 import type { SecretAskReach } from "../pi/secretTools";
 import type { ModelRuntime } from "../pi/types";
@@ -169,6 +170,8 @@ export type FirstmateAgentOptions = {
      */
     signInOn: (
       host: string,
+      /** The host's number for the account the project records; absent while its host held one. */
+      account?: string,
     ) => { name: string; login: string | null; state: ForgeSignInState } | null | undefined;
   };
   /**
@@ -192,6 +195,14 @@ export type FirstmateAgentOptions = {
    * calls are built after the first mate.
    */
   sayOnCall?: (askId: string, words: string) => boolean;
+  /**
+   * The host's decoder and font loader a first mate card's demo, sound clip
+   * or font from a task's evidence folder is checked through, as a
+   * crewmate's (docs/card-authoring.md "Demo recordings"); absent, a card
+   * naming one is refused.
+   */
+  mediaProbe?: MediaProbe;
+  typefaceProbe?: TypefaceProbe;
   /** The Firstmate agent's packaged source tree, named for delegated source tasks. */
   selfSourceDir: string;
   selfSourceFacts?: () => import("../selfSource/resolve").SelfSourceFacts;
@@ -300,6 +311,7 @@ type PersonalizeOptions = Pick<
   | "personal"
   | "removePersonal"
   | "uninstallPlugin"
+  | "forgetPress"
   | "personalWorkspaceDir"
   | "runbookOwnsLayout"
   | "gates"

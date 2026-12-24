@@ -7,33 +7,35 @@ source:
   "#add-a-computer":
     "718566354b368004"
   "#control-your-first-mate-from-another-computer":
-    "a13a3db7be571d91"
+    "acfc0f8b5d81ea1e"
   "#keep-several-first-mates":
     "017bd29577dda77d"
   "#rename-a-computer":
     "b1feef273d5da84f"
   "#choose-what-a-computer-can-do":
-    "43c4df03c159b3ad"
+    "d74e9ce99a500953"
   "#add-a-computer-that-only-takes-work":
     "5984b9c3f468ad3f"
   "#a-computer-that-runs-work":
-    "c918b32c4789e214"
+    "2c18959d14c9e39d"
   "#keep-a-computer-awake-while-it-works":
     "b15bd2620c0aef19"
+  "#let-heavy-runs-wait-their-turn":
+    "9871f47ad8555010"
   "#disk-space-on-a-computer-that-runs-work":
-    "3f75e051c41b4c21"
+    "375441578b5028e3"
   "#move-a-task-to-another-computer":
     "459a5044ad06307a"
   "#files-on-another-computer":
     "d6e1536f63b7c2d1"
   "#move-your-first-mate":
-    "b4262d55b97ef36c"
+    "188a85733ee5ef57"
   "#keep-a-copy-on-another-computer":
-    "99f32f246ccf2f87"
+    "87e63937a6f9bfe4"
   "#take-over":
     "aa03ed3a1d83433d"
   "#if-the-lost-computer-comes-back":
-    "9fb9c31ba707d999"
+    "04a3bbb183ecce2e"
   "#how-computers-find-each-other":
     "ad34814b06cb5570"
   "#reach-your-first-mate-at-another-address":
@@ -112,7 +114,7 @@ Tus propios temas y estilos de música son la excepción: todas las computadoras
 Cuando le pides a tu primer oficial que cambie uno de esos ajustes desde una computadora, lo lee y lo cambia en esa computadora a menos que nombres otra.
 Las demás secciones de Configuración se leen y se cambian en la computadora donde vive tu primer oficial.
 Un panel que cambia ajustes, como **Lotes**, también funciona allí: los ajustes de tu primer oficial cambian en la computadora donde vive, y el aspecto de la computadora que estás usando cambia en ella.
-Los ajustes que solo tiene la computadora donde vive tu primer oficial, como abrirse al iniciar sesión, no aparecen allí.
+En Configuración → **General**, puedes cambiar **Abrir al iniciar sesión** o volver a activar **Tus paneles** después de un cierre inesperado aunque no haya ninguna ventana abierta en esa computadora.
 
 Para dejar de hacerlo, abre Configuración → **Dispositivos** en esa computadora y presiona **Salir**.
 Para desconectar una computadora de la computadora donde vive tu primer oficial, abre su menú, los tres puntos de su fila, y elige **Quitar**.
@@ -151,7 +153,7 @@ Si lo desactivas, las tareas que ya están allí terminan allí, ninguna tarea n
 Desactivar un interruptor pregunta primero, y desactivar el último que quede de **Puede controlar a tu primer oficial**, **Puede aceptar trabajo** y **Puede ejecutar a tu primer oficial** (abajo) pregunta si quieres quitar la computadora.
 Un interruptor que una computadora no puede usar queda desactivado y dice por qué: un teléfono solo controla, por ejemplo.
 
-En la computadora donde vive tu primer oficial, una computadora que hace trabajo tiene dos interruptores más:
+En cualquier ventana que controle a tu primer oficial, una computadora que hace trabajo tiene dos interruptores más:
 
 - **Puede ejecutar a tu primer oficial**: guarda una copia en vivo de tu primer oficial, para poder [tomar el relevo](#take-over).
 - **Ejecuta a tu primer oficial**: tu primer oficial se ejecuta ahí.
@@ -178,7 +180,7 @@ También puedes pedirle a tu primer oficial una computadora que solo acepte trab
 
 Cualquier computadora que agregues puede hacer el trabajo de un proyecto, sin ninguna ventana abierta ahí.
 Inicia sesión en sus propias suscripciones, y una tarea que se ejecuta ahí solo usa esas.
-Inicia su sesión en una suscripción en Configuración → **Inteligencia**, donde los inicios de sesión de cada computadora aparecen bajo su nombre.
+Inicia su sesión en una suscripción en Configuración → **Inteligencia**, donde los inicios de sesión de cada computadora están en una pestaña con su nombre.
 Luego dale un proyecto.
 
 En Configuración → **Proyectos**, abre un proyecto y define **Se ejecuta en**: **Automático**, **Esta computadora**, que es la computadora donde vive tu primer oficial, o una de **Tus computadoras**.
@@ -223,11 +225,22 @@ La fila de cada computadora en Configuración → **Dispositivos** dice qué hac
 Para cambiarlo, díselo a tu primer oficial, por ejemplo "Deja dormir mi MacBook después de las 10 PM" o "Mantén el Mac mini despierto incluso con batería", y guárdalo como directriz.
 Una computadora Linux cuyo escritorio no ofrece una forma de evitar la suspensión, y que no tiene `systemd-inhibit`, no se puede mantener despierta, y su fila lo dice.
 
+## Deja que las ejecuciones pesadas esperen su turno {#let-heavy-runs-wait-their-turn}
+
+Las ejecuciones pesadas de tu tripulación, como instalaciones, compilaciones y conjuntos de pruebas, empiezan de inmediato en cada computadora salvo que actives el **Programador de recursos del sistema** de esa computadora.
+Actívalo en Configuración → **Dispositivos**, en **Mientras trabaja** de la fila de esa computadora, y sus ejecuciones pesadas esperan su turno para que conserve suficientes procesadores y memoria.
+El registro de la tarea muestra entonces una ejecución que espera su turno, y empieza sola en cuanto hay lugar.
+Desactivarlo mientras hay ejecuciones en espera pregunta primero y dice cuántas empiezan de inmediato.
+Las ejecuciones que ya están en marcha siguen en marcha en ambos casos.
+Tras la actualización que lo añadió, una computadora cuya tripulación tenía ejecuciones en espera o en marcha lo mantuvo activado; las demás empiezan con él desactivado.
+
 ## Espacio en disco en un equipo que ejecuta tareas {#disk-space-on-a-computer-that-runs-work}
 
 Actividad avisa una vez si un disco se va a llenar en dos horas o tiene menos de 20 GiB libres, incluso cuando la tripulación no está trabajando.
 Tu primer oficial avisa al tripulante cuya tarea escribe el archivo o te pregunta si la tripulación no puede intervenir.
 Una advertencia no impide que se inicien tareas nuevas.
+Mientras el disco que guarda el trabajo de una tarea tenga menos de 10 GiB libres, su computadora, si tiene activado el Programador de recursos del sistema, ejecuta una sola ejecución pesada a la vez en ese disco, como una instalación, una compilación o una comprobación, para que un disco pequeño también termine su trabajo; las que ya están en marcha siguen.
+El registro de la tarea muestra una ejecución que espera su turno como en espera de espacio en disco, con el espacio libre, y empieza sola en cuanto termina la ejecución anterior o el disco tiene más.
 Si quedan menos de 10 GiB libres en una Mac, Infinitary puede pausar un programa de una tarea si su archivo sigue creciendo y llenaría el disco en 30 minutos.
 Actividad y el registro de la tarea indican qué programa se pausó. Las demás tareas siguen funcionando, y si el poco espacio libre se mantiene estable, nada se pausa.
 El tripulante puede terminar o reanudar el programa. Infinitary nunca lo reanuda automáticamente.
@@ -247,6 +260,8 @@ Cada copia agrega una línea a la Actividad de la tarea, que nombra el archivo y
 
 ## Mudar a tu primer oficial {#move-your-first-mate}
 
+Puedes mudar a tu primer oficial, guardar una copia o elegir entre dos primeros oficiales sin abrir una ventana en la computadora donde vive tu primer oficial.
+Puedes mudarlo a la computadora que usas si hace trabajo. Tu ventana sigue a tu primer oficial después de la mudanza.
 Activa **Ejecuta a tu primer oficial** en la fila de una computadora que hace trabajo para mudar a tu primer oficial ahí.
 Primero una lista muestra cualquier cosa que lo impida, y solo **Mudar ahora** empieza la mudanza.
 La lista también comprueba que tus otros dispositivos podrían llegar a tu primer oficial allí: esa computadora escucha un momento en cada dirección que les daría, y la computadora donde vive tu primer oficial la llama ahí.
@@ -257,11 +272,11 @@ Si la nueva computadora responde en esa dirección, tus dispositivos la prueban 
 En un Mac donde macOS no ha dejado que Infinitary use tu red local, la lista lo dice y nombra dónde permitirlo: Configuración del Sistema › Privacidad y seguridad › Red local.
 Tus otras computadoras, ventanas y teléfonos conectados también la llaman, cada uno a través de su propio Tailscale integrado cuando está activado, y la lista nombra los que llegaron; uno que no pudo aparece como aviso con cada dirección que probó, y **Mudar ahora** sigue disponible, ya que quizá llegues a tu primer oficial de otra forma después de la mudanza.
 La lista también ofrece **Iniciar el primer oficial al iniciar sesión en Mac mini**, con el nombre de esa computadora, y está activado a menos que lo desmarques.
-Cuando tu primer oficial llega, Actividad dice si se inicia ahí al iniciar sesión; puedes cambiarlo después con **Abrir al iniciar sesión** en Configuración → **General** en esa computadora.
+Cuando tu primer oficial llega, Actividad dice si se inicia ahí al iniciar sesión; puedes cambiarlo después con **Abrir al iniciar sesión** en Configuración → **General** en cualquier ventana desde la que controles a tu primer oficial.
 Una vez que se ejecuta ahí, esa computadora puede controlar y ejecutar a tu primer oficial.
 La computadora que dejó sigue aceptando trabajo, y mantiene **Puede controlar a tu primer oficial** y **Puede ejecutar a tu primer oficial** activados, a menos que hayas desactivado uno de ellos para empezar la mudanza.
 Conserva las suscripciones y los demás inicios de sesión que tu primer oficial tenía allí, así que acepta trabajo sin pedirte que vuelvas a iniciar sesión.
-Tus [Secretos](/es/secrets/#when-your-first-mate-moves) se van con él una vez que confirmas en la computadora que deja, y ahí vuelves a iniciar sesión solo en las suscripciones que le faltan.
+Para llevar tus [Secretos](/es/secrets/#when-your-first-mate-moves), confirma en la computadora que deja tu primer oficial o en la Mac o PC con Windows que usas si puede aprobar. En la nueva computadora, inicia sesión solo en las suscripciones que le faltan.
 Lo que esa computadora ya ejecutaba para ti pasa a ser de tu primer oficial: sus suscripciones, sus otros inicios de sesión y sus tareas, así que sigue siendo una sola computadora en tu lista.
 Si tu primer oficial se mudó ahí con una versión anterior, hace lo mismo la primera vez que se inicia después de una actualización, y Actividad lo dice una vez; si no puede, la fila de esa computadora en Configuración → **Dispositivos** lo dice, su trabajo sigue funcionando como antes y tu primer oficial lo vuelve a intentar después de su próxima actualización.
 Cuando a una computadora le falta el espacio en disco que necesita la mudanza, **Buscar espacio para liberar** bajo esa línea le pide a tu primer oficial que revise ahí; su tarjeta lista lo que se puede quitar, y no se borra nada que no elijas.
@@ -271,7 +286,7 @@ Cuando a una computadora le falta el espacio en disco que necesita la mudanza, *
 Una computadora que hace trabajo puede guardar una copia en vivo del registro de tu primer oficial.
 Si luego se pierde la computadora donde vive tu primer oficial, o queda fuera de alcance mucho tiempo, esa computadora puede [tomar el relevo](#take-over).
 
-1. En la computadora donde vive tu primer oficial, abre Configuración → **Dispositivos** y elige la otra computadora.
+1. En cualquier ventana que controle a tu primer oficial, abre Configuración → **Dispositivos** y elige la computadora que guardará la copia.
 2. Activa **Puede ejecutar a tu primer oficial** en su fila.
 
 Hace una copia completa, y luego cada cambio que guarda tu primer oficial.
@@ -325,6 +340,7 @@ En **Relevado**, su Configuración → **Dispositivos** enumera lo que guardó d
 Guarda ese registro aparte, y nada vuelve a abrirlo.
 
 Si dos computadoras dicen que ejecutan a tu primer oficial, Configuración → **Dispositivos** pregunta en **Dos primeros oficiales**: **Conservar este**, o conservar el otro.
+En otra ventana, cada botón indica el nombre de la computadora que conservarás.
 Las fusiones, las inserciones y los usos de un secreto esperan hasta que elijas, y el que no conservas deja de ejecutar a tu primer oficial y guarda una copia del otro.
 
 ## Cómo se encuentran las computadoras {#how-computers-find-each-other}

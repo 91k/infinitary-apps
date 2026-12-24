@@ -12,15 +12,8 @@ import {
 import type { Said } from "@shared/i18n/said";
 import type { RepoView } from "@shared/repos";
 import { resolvedWorkBranch } from "@shared/workingBranch";
-import {
-  type Forge,
-  ForgeAllowanceSpent,
-  type ForgeChange,
-  ForgeError,
-  ForgeMergeUnconfirmed,
-  ForgeWriteError,
-  isTransientForgeFailure,
-} from "../forge";
+import { type Forge, type ForgeChange, ForgeError, isTransientForgeFailure } from "../forge";
+import { sendMerge } from "../forge/sendMerge";
 import type { BatchesOptions } from "./batches";
 import { landedCommits, missingCredit } from "./combine";
 import { batchList } from "./description";
@@ -65,7 +58,9 @@ export class BatchMerges {
    * A merge sent at this version whose outcome the host did not confirm,
    * the pull request still open: never sent again. The host's merge queue
    * holding it reads as queued; the host's own word that the merge failed,
-   * or no word at all, holds the batch with nothing sent until Try again;
+   * in its words where it gives them (`Forge.mergeTaskFailed`), or no word
+   * at all, a result it no longer keeps included, holds the batch with
+   * nothing sent until Try again;
    * a merge the host still reports as running waits, shown from the first
    * such reading with Try again (`mergeWait`). A batch whose changes left,
    * or whose words changed, while that merge runs moves to a new pull
@@ -87,9 +82,14 @@ export class BatchMerges {
       );
       return next;
     }
-    const task = unconfirmed?.mergeTask;
+    const failed = unconfirmed?.mergeTask
+      ? await forge.mergeTaskFailed?.(number, unconfirmed.mergeTask)
+      : undefined;
+    // A result the host no longer keeps says nothing at all, as if it had given no reference.
+    const task = failed === null ? undefined : unconfirmed?.mergeTask;
     const refused =
-      task && forge.mergeTaskRefused ? await forge.mergeTaskRefused(number, task) : !task;
+      typeof failed === "string" ||
+      (task && forge.mergeTaskRefused ? await forge.mergeTaskRefused(number, task) : !task);
     // The host's own merge is still running: the next pass reads it again. From the first
     // such reading Settings shows the wait with Try again, and the feed says it once, since a
     // host can read a merge that never ends as running too.
@@ -113,7 +113,7 @@ export class BatchMerges {
       return waiting;
     }
     const place = forge.place ?? BATCH_WORDS.host;
-    const detail = task ? BATCH_WORDS.notMerged(place) : BATCH_WORDS.unconfirmed(place);
+    const detail = failed ?? (task ? BATCH_WORDS.notMerged(place) : BATCH_WORDS.unconfirmed(place));
     const held = hold(
       { ...record, open: rest },
       {
@@ -293,76 +293,60 @@ export class BatchMerges {
     if (held.length) return this.waitForWords(repo, record, held);
     if (waits) record = this.host.save(repo.id, { ...record, open });
     const only = open.members.length === 1 ? (open.members[0] as BatchMember) : undefined;
-    let sha: string | undefined;
-    let mergedHead: string | undefined;
-    try {
-      if (!this.host.atBatchAddress(repo, open)) return record;
-      const answer = await forge.putIn(
-        {
-          ...change,
-          title: only ? only.title : this.host.title(open.members),
-          ...(only?.squashSubject ? { squashSubject: only.squashSubject } : {}),
-          // A squash lets the host pick the author, so its words credit every person.
-          squashMessage: only
-            ? withCredit(only.body, creditTrailer(only.credit, true))
-            : batchList(open.members),
-        },
-        open.head,
-        way,
+    if (!this.host.atBatchAddress(repo, open)) return record;
+    const result = await sendMerge(
+      forge,
+      {
+        ...change,
+        title: only ? only.title : this.host.title(open.members),
+        ...(only?.squashSubject ? { squashSubject: only.squashSubject } : {}),
+        // A squash lets the host pick the author, so its words credit every person.
+        squashMessage: only
+          ? withCredit(only.body, creditTrailer(only.credit, true))
+          : batchList(open.members),
+      },
+      open.head,
+      way,
+    );
+    if (result.kind === "queued") {
+      // The branch's own merge queue took it: the host merges or removes it, and the passes read which.
+      const { hold: _hold, ...waiting } = open;
+      const next = this.host.save(repo.id, {
+        ...record,
+        open: { ...waiting, queued: open.head },
+      });
+      this.host.options.note(
+        BATCH_WORDS.queued(repo.name, this.host.label(repo, open), forge.place),
       );
-      if (answer?.queued) {
-        // The branch's own merge queue took it: the host merges or removes it, and the passes read which.
-        const { hold: _hold, ...waiting } = open;
-        const next = this.host.save(repo.id, {
-          ...record,
-          open: { ...waiting, queued: open.head },
-        });
-        this.host.options.note(
-          BATCH_WORDS.queued(repo.name, this.host.label(repo, open), forge.place),
-        );
-        return next;
-      }
-      sha = answer?.sha;
-      mergedHead = answer?.mergedHead;
-    } catch (caught) {
-      // An unbound post-write response is not a refusal, even on a version-holding host.
-      const unbound = caught instanceof ForgeWriteError && caught.outcome === "uncertain";
-      // A merge the host took and could not report on is never sent again at this version:
-      // the next pass reads how it ended (#1941).
-      if (
-        unbound ||
-        (caught instanceof ForgeMergeUnconfirmed && !caught.beforeSend) ||
-        (forge.mergeNamesNoVersion &&
-          caught instanceof ForgeError &&
-          !caught.beforeSend &&
-          !(caught instanceof ForgeAllowanceSpent) &&
-          isTransientForgeFailure(caught))
-      ) {
-        console.warn(
-          `[batches] ${repo.name}: the merge of ${this.host.label(repo, open)} was sent and not confirmed, so it is not sent again at this version: ${caught.message}`,
-        );
-        const { hold: _hold, ...waiting } = open;
-        return this.host.save(repo.id, {
-          ...record,
-          open: {
-            ...waiting,
-            unconfirmed: {
-              head: open.head,
-              ...(unbound
-                ? {
-                    result: {
-                      members: open.members,
-                      ...(way === "squash" ? { squash: true as const } : {}),
-                    },
-                  }
-                : {}),
-              ...(caught instanceof ForgeMergeUnconfirmed && caught.mergeTask
-                ? { mergeTask: caught.mergeTask }
-                : {}),
-            },
+      return next;
+    }
+    if (result.kind === "unconfirmed") {
+      const { message, unbound, mergeTask } = result;
+      console.warn(
+        `[batches] ${repo.name}: the merge of ${this.host.label(repo, open)} was sent and not confirmed, so it is not sent again at this version: ${message}`,
+      );
+      const { hold: _hold, ...waiting } = open;
+      return this.host.save(repo.id, {
+        ...record,
+        open: {
+          ...waiting,
+          unconfirmed: {
+            head: open.head,
+            ...(unbound
+              ? {
+                  result: {
+                    members: open.members,
+                    ...(way === "squash" ? { squash: true as const } : {}),
+                  },
+                }
+              : {}),
+            ...(mergeTask ? { mergeTask } : {}),
           },
-        });
-      }
+        },
+      });
+    }
+    if (result.kind === "refused") {
+      const caught = result.cause;
       if (caught instanceof ForgeError && isTransientForgeFailure(caught))
         return this.failedTry(repo, record, open, caught);
       if (!(caught instanceof ForgeError) || caught.failure !== "refused") throw caught;
@@ -382,6 +366,7 @@ export class BatchMerges {
       }
       return held.record;
     }
+    const { sha, mergedHead } = result.answer;
     // Persist the successful answer before either confirmation or receipt preparation can fail.
     const waiting = this.host.save(repo.id, {
       ...record,

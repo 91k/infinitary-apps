@@ -8,8 +8,9 @@ import {
   type TaskLinkView,
   type TaskView,
 } from "@shared/tasks";
-import type { TaskLink } from "../storage/taskLinkStore";
+import type { ClosedBlocker, TaskLink } from "../storage/taskLinkStore";
 import type { PartCounts, TaskRecord } from "../storage/taskRecords";
+import { boardRecordOf } from "./boardRecords";
 import { settlePartsStatus } from "./partsStatus";
 import type { TaskProtocolOptions } from "./taskProtocolOptions";
 import { TaskService } from "./taskService";
@@ -68,11 +69,15 @@ export type CachedView = { view: TaskView; facts: string; cards: string };
  * rebuilds only the rows it reached (INF-2078, the row cache).
  */
 export type BoardCache = {
-  /** Every record the board reads: the shown rows and the rows at the other ends of their edges. */
+  /**
+   * The shown rows and any other endpoints that need a record. Closed
+   * blockers kept in `closed` never enter the record projection.
+   */
   records: Map<string, TaskRecord>;
   shown: Set<string>;
   /** The edges touching a shown row, by `edgeKey`. */
   links: Map<string, TaskLink>;
+  closed: Map<string, ClosedBlocker>;
   /** Each shown parent's child counts (`TaskService.childCounts`). */
   childCounts: Map<string, PartCounts>;
   /** What replaced each shown dropped or superseded row (`TaskService.graph.replacementsOf`). */
@@ -121,7 +126,8 @@ export const BOARD_PAGE_ROWS = 200;
  * a time, what joins them (their edges, counts, replacements and graph),
  * and the rows' views in order, a page at a time. Each pause answers the
  * records in hand, so a part run on a later turn reads them as the parts
- * before it did.
+ * before it did. `views` fills as the rows are viewed, so the caller can
+ * tell which rows the parts so far have viewed.
  */
 export function* rebuildParts(
   reads: BoardReads,
@@ -129,6 +135,7 @@ export function* rebuildParts(
   minimized: ReadonlySet<string>,
   cards: readonly Card[],
   page = BOARD_PAGE_ROWS,
+  views = new Map<string, CachedView>(),
 ): Generator<ReadonlyMap<string, TaskRecord>, BoardCache, void> {
   const { tasks } = reads.options;
   const records = new Map<string, TaskRecord>();
@@ -137,19 +144,20 @@ export function* rebuildParts(
   const live = tasks.liveOrClosedSinceIds(cutoff);
   for (let at = 0; at < live.length; at += page) {
     if (at > 0) yield records;
-    for (const record of tasks.getMany(live.slice(at, at + page))) records.set(record.id, record);
+    for (const record of tasks.getMany(live.slice(at, at + page))) keep(reads, records, record);
   }
   for (const record of tasks.getMany([...minimized].filter((id) => !records.has(id))))
-    records.set(record.id, record);
+    keep(reads, records, record);
   // A pinned task lists whatever its state or age (INF-3127).
   for (const record of tasks.listPinned())
-    if (!records.has(record.id)) records.set(record.id, record);
+    if (!records.has(record.id)) keep(reads, records, record);
   yield records;
   const shown = shownOf(reads, records, cutoff, minimized);
   const ids = [...shown];
   const links = new Map<string, TaskLink>();
-  for (const link of tasks.graph.linksTouching(ids)) links.set(edgeKey(link), link);
-  readEnds(reads, records, shown, links);
+  const closed = new Map<string, ClosedBlocker>();
+  for (const link of tasks.graph.linksTouching(ids, closed)) links.set(edgeKey(link), link);
+  readEnds(reads, records, shown, links, closed);
   const childCounts = partCountsOf(tasks, ids);
   const rows = ids.map((id) => records.get(id) as TaskRecord);
   // What replaced each dropped row, read for all of them at once; one at
@@ -162,10 +170,10 @@ export function* rebuildParts(
     replacedBy,
     childCounts,
     cards,
+    closed,
   );
   const tiers = tiersOf(reads.options, rows);
   yield records;
-  const views = new Map<string, CachedView>();
   for (let at = 0; at < rows.length; at += page) {
     if (at > 0) yield records;
     for (const record of rows.slice(at, at + page))
@@ -176,6 +184,7 @@ export function* rebuildParts(
     records,
     shown,
     links,
+    closed,
     childCounts,
     replacedBy,
     graph,
@@ -210,7 +219,7 @@ export function refresh(
   cards: readonly Card[],
 ): BoardCache {
   const { tasks } = reads.options;
-  const { records, links } = cache;
+  const { records, links, closed } = cache;
   // The touched rows the board can reach: those in hand (shown, or at the
   // other end of a shown row's edge) and those their last write left
   // live, closed within the window or minimized. A row closed before the
@@ -224,19 +233,28 @@ export function refresh(
     minimized.has(record.id) ||
     record.pinnedAt != null;
   const touched = [...reads.touched]
-    .filter(([id, written]) => records.has(id) || (written !== undefined && reaches(written)))
+    .filter(
+      ([id, written]) =>
+        records.has(id) || closed.has(id) || (written !== undefined && reaches(written)),
+    )
     .map(([id]) => id);
   // The touched rows as they stand now; a row the writer deleted leaves.
-  const before = new Map<string, TaskRecord | undefined>();
-  const fresh = new Map(tasks.getMany(touched).map((record) => [record.id, record]));
+  const before = new Map<string, Pick<TaskRecord, "parentId"> | undefined>();
+  // An off-board blocker still outside the window comes back with its edge.
+  const needed = touched.filter((id) => {
+    const written = reads.touched.get(id);
+    return !closed.has(id) || (written !== undefined && reaches(written));
+  });
+  const fresh = new Map(tasks.getMany(needed).map((record) => [record.id, record]));
   for (const id of touched) {
-    before.set(id, records.get(id));
+    before.set(id, records.get(id) ?? closed.get(id));
+    closed.delete(id);
     const record = fresh.get(id);
-    if (record) records.set(id, record);
+    if (record) keep(reads, records, record);
     else records.delete(id);
   }
   for (const record of tasks.getMany([...minimized].filter((id) => !records.has(id))))
-    records.set(record.id, record);
+    keep(reads, records, record);
   const shown = shownOf(reads, records, cutoff, minimized);
   const entered = [...shown].filter((id) => !cache.shown.has(id));
   const left = [...cache.shown].filter((id) => !shown.has(id));
@@ -269,13 +287,13 @@ export function refresh(
     links.delete(key);
     around(link);
   }
-  for (const link of tasks.graph.linksTouching([...reread])) {
+  for (const link of tasks.graph.linksTouching([...reread], closed)) {
     links.set(edgeKey(link), link);
     around(link);
   }
   for (const [key, link] of links)
     if (!shown.has(link.fromId) && !shown.has(link.toId)) links.delete(key);
-  readEnds(reads, records, shown, links);
+  readEnds(reads, records, shown, links, closed);
   // A parent's tree counts every task under it, so each parent's own
   // parents count again; a shown row's parents are always in hand (`shownOf`).
   for (const id of [...parents]) {
@@ -299,8 +317,11 @@ export function refresh(
   if (touched.length > 0) {
     for (const id of shown) {
       const record = records.get(id);
-      const diagnoses = record?.delivery?.ciRepair?.diagnoses;
-      if (record?.status !== "active" || !diagnoses) continue;
+      // Status first: a closed row is lean and reads its check repair record
+      // back from the saved record (`boardRecords.ts`).
+      if (record?.status !== "active") continue;
+      const diagnoses = record.delivery?.ciRepair?.diagnoses;
+      if (!diagnoses) continue;
       if (diagnoses.some((d) => d.dependencyTask && reads.touched.has(d.dependencyTask)))
         rebuild.add(id);
     }
@@ -320,6 +341,7 @@ export function refresh(
     cache.replacedBy,
     cache.childCounts,
     cards,
+    closed,
   );
   // The kept rows whose card facts moved, whose wait now stops elsewhere (a
   // hold or a wait several links away, INF-5578), or whose live facts moved
@@ -337,7 +359,7 @@ export function refresh(
         (reads.recheckMoves() &&
           TaskService.isClosed(record) &&
           record.shape?.computer_move != null)) &&
-        cached.facts !== factsKey(reads.liveFacts(record)))
+        cached.facts !== factsKey(boardFacts(reads, record, graph)))
     )
       rebuild.add(id);
   }
@@ -403,9 +425,9 @@ function shownOf(
     while (parentId && !reached.has(parentId) && depth < 64) {
       let parent = records.get(parentId);
       if (!parent) {
-        parent = reads.options.tasks.get(parentId);
-        if (!parent) break;
-        records.set(parent.id, parent);
+        const read = reads.options.tasks.get(parentId);
+        if (!read) break;
+        parent = keep(reads, records, read);
       }
       shown.add(parent.id);
       reached.add(parent.id);
@@ -426,15 +448,34 @@ function readEnds(
   records: Map<string, TaskRecord>,
   shown: ReadonlySet<string>,
   links: ReadonlyMap<string, TaskLink>,
+  closed: Map<string, ClosedBlocker>,
 ): void {
   const ends = new Set<string>();
   for (const link of links.values()) {
     if (!shown.has(link.fromId)) ends.add(link.fromId);
-    if (!shown.has(link.toId)) ends.add(link.toId);
+    if (!shown.has(link.toId)) {
+      ends.add(link.toId);
+      // The same blocker may also be a filing origin or a blocked task.
+      closed.delete(link.toId);
+    }
   }
-  for (const record of reads.options.tasks.getMany([...ends].filter((id) => !records.has(id))))
-    records.set(record.id, record);
+  for (const id of closed.keys()) if (!ends.has(id) || records.has(id)) closed.delete(id);
+  for (const record of reads.options.tasks.getMany(
+    [...ends].filter((id) => !records.has(id) && !closed.has(id)),
+  ))
+    keep(reads, records, record);
   for (const id of [...records.keys()]) if (!shown.has(id) && !ends.has(id)) records.delete(id);
+}
+
+/**
+ * Keeps a row read for the board, a closed one lean (`boardRecords.ts`):
+ * the board's records hold the week's closed work, and its saved words are
+ * most of what they would hold.
+ */
+function keep(reads: BoardReads, records: Map<string, TaskRecord>, record: TaskRecord): TaskRecord {
+  const kept = boardRecordOf(record, (id) => reads.options.tasks.get(id));
+  records.set(kept.id, kept);
+  return kept;
 }
 
 function sameWaitChain(a: TaskView["waitChain"], b: TaskView["waitChain"]): boolean {
@@ -457,13 +498,19 @@ function settleParents(views: Map<string, CachedView>): boolean {
   return moved.size > 0;
 }
 
+// Each page can run in a new synchronous projection after the graph was built.
+function boardFacts(reads: BoardReads, record: TaskRecord, graph: Graph): LiveFacts {
+  reads.options.tasks.graph.shareIncoming(record.id, graph.linksInto.get(record.id) ?? []);
+  return reads.liveFacts(record);
+}
+
 function cachedView(
   reads: BoardReads,
   record: TaskRecord,
   graph: Graph,
   tiers: ReadonlyMap<string, Slot>,
 ): CachedView {
-  const facts = reads.liveFacts(record);
+  const facts = boardFacts(reads, record, graph);
   return {
     view: viewOf(reads.options, record, graph, tiers, facts),
     facts: factsKey(facts),

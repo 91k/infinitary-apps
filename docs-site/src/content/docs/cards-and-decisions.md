@@ -16,8 +16,10 @@ Among cards of the same kind, those about more urgent tasks come first, then the
 - **Show the next card**: ⇧⌘] (Ctrl+Shift+] on Linux and Windows).
 - **Show the previous card**: ⇧⌘[ (Ctrl+Shift+[ on Linux and Windows).
 
-To find a card directly, open command search with ⌘K (Ctrl+K on Linux and Windows) and type part of its title, project or task key.
+To find a card directly, open command search with ⌘K (Ctrl+K on Linux and Windows) and type a few words from its title, its task's title, its project or its task key; they need not match exactly, so disconnecting finds a card about disconnect.
+Cards holding the most of your words come first, then those holding fewer.
 Select the card under **Cards** and press Enter to bring it forward, even if you put it aside or your project focus holds it back.
+A question inside an automation's card brings that card forward, and a card waiting off the stack says when it comes back.
 Choose **Go to a card** in command search to list all open cards without typing a filter.
 
 A task with a card waiting for you is listed under Waiting on you in Tasks.
@@ -37,6 +39,7 @@ Point at a project, or move to it with Tab, to see its summary; clicking it open
 ## The list
 
 To see every waiting card at once, press **List** in the switch to the left of the card numbers, or ⇧⌘U (Ctrl+Shift+U on Linux and Windows).
+You can also ask your first mate to switch between the list and the stack.
 The switch has three parts, **List**, **Stack** and **Conversation**, and lights the view you see; ⌥⌘← and ⌥⌘→ show the view on its left or right.
 At rest it shows only the view you are on; the other two appear when the pointer or the keyboard reaches it.
 Each card becomes one row, in the same order as the stack, with its kind, its task key, its title and when it arrived; a blue dot marks a card you have not read, and an orange dot marks one whose crewmate is working now (replacing the blue dot while its title stays bright and bold).
@@ -174,6 +177,9 @@ On a decision, the work waiting on that decision stays held until you answer or 
 - **Put every card aside or bring them back**: ⌥⇧⌘M (Ctrl+Alt+Shift+M on Linux and Windows).
 
 To bring a card back, click its task in Tasks.
+Your first mate puts a card aside only when you ask it to, and can bring one card or every card back.
+You can name the card in your own words, even a closed one, which comes back read-only; when your words fit more than one card, it asks which you mean.
+A card shown inside an automation's card moves with that card.
 
 ## Maximizing a card
 
@@ -219,6 +225,20 @@ A long address wraps inside the card.
 An address the app cannot open stays as words, in the card and in its thread, so it never looks like a link that does nothing.
 An address in a card's thread, in your replies and in the crew's, opens the same way.
 
+## Copying text from a card
+
+When a card holds text for you to take out of the app as written, such as a drafted email, a reply to paste or a command, that text sits in its own box with **Copy** in the top-right corner.
+Click or tap **Copy**, or press Tab to reach it and press Enter, and the whole box goes to your clipboard as plain text, every line, blank line and indent included.
+The button reads **Copied** for a moment.
+Nothing is sent: you paste the text where you want it.
+**Copy** works the same on your computer, in a window on another computer, on your iPhone, iPad and Android phone, and on a past card.
+
+## Sharing a card
+
+Pick **Share…** in the card's **⋯** menu, or press ⇧⌘S (Ctrl+Shift+S on Linux and Windows), to send the card as a web page that anyone with the link can read, vote on and leave notes on.
+A shared card shows how many votes and notes came in, just before its **⋯** menu.
+See [Share a card as a link](/share-a-card/).
+
 ## Merge cards
 
 When a change is ready, its crewmate brings a merge card.
@@ -246,11 +266,16 @@ A PDF, a recording, a picture or a sound also has **View**, which opens it in th
 A file in the change comes from the version on offer, and the row says when a file was made from an earlier version.
 
 **The buttons.**
-**Merge the pull request** merges it, **Review carefully** asks for an independent review first, and **Discard** drops the work.
+**Merge the pull request** merges it, **Review carefully** asks for an independent review first, and **Discard** asks for confirmation before ending the task without merging.
+Your work stays saved.
 **Review carefully** also shows on a project that merges on its own when the crewmate, following one of your directions, leaves this merge to you.
 When the project's host still needs a person's review, the button reads **Merge once approved**: your click is kept, the task waits on the reviewers it names, and the change merges once they approve. If GitHub lets your sign-in merge without the review, the button keeps **Merge the pull request**, the Approval line says your sign-in may merge without it, and your click merges at once.
 When a project's merges need a review, its pull request opens as a draft, and the button reads **Send for review**: your click marks it ready for the reviewers the card names, or says who may approve where the host asks no one, and the change merges once approved.
 See [Your first task](/your-first-task/) for what each button does while the checks run or after they fail.
+
+If the task’s pull request already exists as a draft, **Send for review only** marks it ready without approving a merge, even when checks skip drafts.
+Even after another push, this pull request waits for you to click Merge on its current version.
+A reply naming a reviewer asks that person for review; it does not mark the draft ready.
 
 ## Critique a plan
 

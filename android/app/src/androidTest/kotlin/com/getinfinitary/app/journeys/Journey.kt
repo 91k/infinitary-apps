@@ -36,7 +36,8 @@ import android.view.MotionEvent
  * the journey joins, the waits and the helpers the iPhone's `PhoneJourney` gives its parts. Each journey class is one
  * part of `scripts/android-test-plan.ts` and runs from its own fresh test home through `scripts/android-journeys.ts`,
  * which names the home to the test through two instrumentation arguments: `joinLink`, an `infinitary://join` link that
- * joins once, and `control`, the home's control address. Both reach the emulator through `adb reverse`.
+ * joins once, and `control`, the home's control address. Both name the emulator's 127.0.0.1, which the runner's bridge
+ * (`EmulatorLoopbackBridge` in the kit's test fixtures) carries to the computer over the emulator's network.
  *
  * The app is driven through UiAutomator, since a card's body lives in a WebView that Compose's own test rule cannot
  * read, and the app's tags are the resource names its Compose tree publishes (`testTagsAsResourceId`).
@@ -384,6 +385,26 @@ abstract class Journey {
         fail("The Settings row $tag opened no page\n${dump()}")
     }
 
+    /**
+     * A long press as a person makes one: the finger goes down on `target` and lifts once `shows` has appeared, or once
+     * `timeout` is spent with nothing shown. Compose counts a long press from when the app's main thread reads the down,
+     * and an up it reads before then makes the press a tap. UiAutomator's `longClick` lifts one and a half long press
+     * timeouts after the down it sent, whatever the app is doing, so a main thread busy as the press went down and until
+     * past that lift read the down and the lift together and took the press for a tap (INF-16624: frames of over 700 ms on
+     * the tablet's stage).
+     */
+    protected fun longPressUntil(target: BySelector, why: String, shows: BySelector, showsWhy: String, timeout: Long = WAIT_MS) {
+        val place = requireVisible(target, why).visibleBounds
+        val down = SystemClock.uptimeMillis()
+        touch(MotionEvent.ACTION_DOWN, place, down)
+        val shown = try {
+            waitFor(shows, timeout) != null
+        } finally {
+            touch(MotionEvent.ACTION_UP, place, down)
+        }
+        if (!shown) fail("Never showed: $showsWhy\n${dump()}")
+    }
+
     /** Where what matches stands on the screen, or null while it is not shown or is drawn again. */
     private fun placeOf(selector: BySelector): Rect? = try {
         device.findObject(selector)?.visibleBounds
@@ -521,6 +542,23 @@ abstract class Journey {
             activity = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).firstOrNull()
         }
         return activity
+    }
+
+    /**
+     * The emulator in dark or light, as the iPhone's `appearance-dark` and `appearance-light` set the simulator's. A change
+     * makes the activity again, and a key pressed before the new one is resumed goes to the old window, which drops it, so a
+     * change waits for a new resumed activity. The resumed activity is compared, not the focused window: an open sheet is a
+     * window of its own and holds the focus.
+     */
+    protected fun night(dark: Boolean) {
+        val asked = if (dark) "yes" else "no"
+        val before = resumedActivity()
+        val changes = !device.executeShellCommand("cmd uimode night").trim().endsWith(asked)
+        device.executeShellCommand("cmd uimode night $asked")
+        if (before != null && changes) {
+            if (!CardNodes.waitUntil(WAIT_MS) { resumedActivity().let { it != null && it !== before } }) fail("The activity was never made again after night mode turned $asked\n${dump()}")
+        }
+        device.waitForIdle()
     }
 
     protected fun settingsWindows(): Int = instrumentation.uiAutomation.windows.count { findSettings(it.root) != null }

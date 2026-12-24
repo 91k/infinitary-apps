@@ -298,6 +298,12 @@
   },
   "cardConsentUsesLine": "Utilise {integration} : {names}",
   "cardConsentUsesWhy": "Pourquoi, selon lui : « {why} »",
+  "cardContributionUncredited": {
+    "plural": "count",
+    "one": "{count} commit ne crédite personne : son adresse d'auteur ou de committer n'appartient à aucune personne",
+    "many": "{count} commits ne créditent personne : leur adresse d'auteur ou de committer n'appartient à aucune personne",
+    "other": "{count} commits ne créditent personne : leur adresse d'auteur ou de committer n'appartient à aucune personne"
+  },
   "cardCreditsKeepWaiting": "Continuer d'attendre",
   "cardCrewRefusedHeld": "Aucun nouveau travail de l’équipage ne démarre sur ce compte, et celui qui y tourne déjà attend, tant que vous ne le reprenez pas. Mettre en pause ou retirer le compte reste dans les Réglages.",
   "cardCrewRefusedKeep": "Le garder en attente",
@@ -433,6 +439,8 @@
     "many": "{count} de votes depuis le lien",
     "other": "{count} votes depuis le lien"
   },
+  "cardMergeDiscard": "Abandonner",
+  "cardMergeDiscardConfirm": "La tâche se termine sans fusion, mais votre travail reste enregistré.",
   "cardModelAndEffort": "{model} · Raisonnement : {level}",
   "cardModelCreditsMove": "Passer votre second à {model} d’ici là ?",
   "cardModelCreditsOthers": "Ses autres modèles ont encore de l’allocation, et vos messages sont conservés.",
@@ -577,6 +585,7 @@
   "cardRecordYouSaid": "Vous avez dit",
   "cardReplyHint": "quelque chose à ajouter ?",
   "cardRequiredActionCrewBrowser": "Le faire dans le navigateur de l’équipage",
+  "cardRequiredActionMergedApart": "{task} a été fusionnée dans {project} et le reste du travail dans {rest}, donc aucun tag ne contiendra tout.",
   "cardRequiredActionNothingMerged": "{task} s'est fermée sans fusion, donc aucun tag ne contiendra son travail.",
   "cardRequiredActionTagFound": "Le tag {tag} contient le travail qu'attendait cette étape.",
   "cardRequiredActionTerminalClosed": "Rien ne s’est exécuté : le terminal s’est fermé avant que vous appuyiez sur Retour.",
@@ -684,6 +693,18 @@
     "one": "{count} jour",
     "many": "{count} jours",
     "other": "{count} jours"
+  },
+  "cardShareDayCountAfterFirstWeek": {
+    "plural": "count",
+    "one": "{count} jour, après votre première semaine",
+    "many": "{count} jours, après votre première semaine",
+    "other": "{count} jours, après votre première semaine"
+  },
+  "cardShareDayCountFrom": {
+    "plural": "count",
+    "one": "{count} jour, à partir du {date}",
+    "many": "{count} jours, à partir du {date}",
+    "other": "{count} jours, à partir du {date}"
   },
   "cardShareDays": "Durée du lien",
   "cardShareDetailCount": {

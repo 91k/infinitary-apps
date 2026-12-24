@@ -1,5 +1,5 @@
 import { HERE } from "@shared/deviceNames";
-import { memo, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { callOn, useCallStore } from "../call/callController";
 import { setCharacterBehindCards } from "../character/behindCards";
 import { CrewOrbit } from "../character/crew/CrewOrbit";
@@ -174,6 +174,13 @@ export const HomeMate = memo(function HomeMate() {
     [crewGrouping, projects, facts, focus],
   );
   useEffect(() => orbit.setGrouping(grouping), [orbit, grouping]);
+  // The crew web places a massive fleet by project (docs/crew-orbits.md, "The massive fleet").
+  useEffect(() => {
+    const projectOf = new Map<string, string>();
+    for (const [taskId, fact] of Object.entries(facts))
+      if (fact?.task.projectId) projectOf.set(taskId, fact.task.projectId);
+    orbit.setProjectOf(projectOf);
+  }, [orbit, facts]);
   const openRecord = useShellStore((s) => s.openRecord);
   const theme = useShellStore((s) => s.theme);
   // Naming the colors for someone new (docs/first-launch.md): only once the
@@ -193,7 +200,10 @@ export const HomeMate = memo(function HomeMate() {
     [recordRead, workingTaught, idleTaught, noteCrewWord],
   );
   const frameRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  // Before paint: the figures' first frame seen draws their pictures again
+  // (character/motion.ts, releaseCanvas), so it runs ahead of the frame the
+  // fade back in starts on.
+  useLayoutEffect(() => {
     if (!showCards) {
       setCharacterBehindCards(false);
       return;

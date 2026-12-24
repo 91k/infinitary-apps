@@ -81,6 +81,10 @@ const CHANGES = {
   axis: "fix(chart): label the time axis in local time",
 } as const;
 type Change = keyof typeof CHANGES;
+/** A pull request stacked on another branch (`launchChecking`'s `stacked`). */
+const STACKED_TITLE = "feat(parser): read the units beside each date";
+/** The change of an open task with no approval yet, whose branch a pull request is stacked on. */
+const DATES_TITLE = "feat(parser): read dates written with month names";
 /** Each change's approved version. */
 const HEADS: Record<Change, string> = {
   parser: "1111111111111111111111111111111111111111",
@@ -93,6 +97,13 @@ const HEADS: Record<Change, string> = {
 const FIX_HEAD = "5555555555555555555555555555555555555555";
 const TRIAL_HEAD = "6666666666666666666666666666666666666666";
 const RUNNING = [{ name: "unit-tests", status: "in_progress", conclusion: null }];
+/** A check run a concurrency group holds, as a test repository's run read (docs/forge.md, "The check watch"). */
+const QUEUED = (createdAt: number) => ({
+  name: "unit-tests",
+  status: "pending",
+  conclusion: null,
+  started_at: new Date(createdAt).toISOString(),
+});
 
 /** The latest report line of the held batch's repair, as the board keeps it. */
 const REPAIR_REPORT = "The parser change breaks the date tests; a fix is on its branch.";
@@ -442,7 +453,8 @@ test("the Batches panel shows a held batch, its line and its last day, and point
 
     await test.step("Enter on Open in Settings opens the held batch in Settings → Projects", async () => {
       const answer = body.locator('[data-batches-stop="answer:repo-meterlab"]');
-      await pressKeyTakingFrame(answer, "Enter");
+      // The panel's frame stays, folded away behind Settings (outside request #2080).
+      await pressKey(answer, "Enter");
       const projects = settingsSection(page, "projects");
       const held = projects.locator(`[data-batch-hold="${REPO}"]`);
       await expect(held).toBeVisible();
@@ -629,7 +641,8 @@ test("a held batch that nothing moves reads stuck and leads with Try again", asy
 
     await test.step("Settings shows it stuck, in danger, with Try again and Send back unfolded", async () => {
       const answer = body.locator('[data-batches-stop="answer:repo-meterlab"]');
-      await pressKeyTakingFrame(answer, "Enter");
+      // The panel's frame stays, folded away behind Settings (outside request #2080).
+      await pressKey(answer, "Enter");
       const held = settingsSection(page, "projects").locator(`[data-batch-hold="${REPO}"]`);
       await expect(held).toBeVisible();
       await expect(held).toHaveAttribute("data-batch-hold-state", "stalled");
@@ -1013,14 +1026,22 @@ test("each left-out row says its next step and who has it, and one that needs yo
  * app's own combine and push can form the next batch. `paused` instead has no batch open and all
  * three changes waiting with new batches paused, with Chromium's routed pointer for real presses.
  * With `part`, a fourth change waits too, built on another approved change whose task is still
- * open but out of line, as one sent back from its batch is while it is rebuilt.
+ * open but out of line, as one sent back from its batch is while it is rebuilt. With `stacked`,
+ * a fourth change waits ahead of the others: a pull request stacked on the parser change's branch
+ * (`"parser"`), or on the branch of a dates task that is open and not approved yet, so no change in
+ * line has that branch (`"dates"`).
  */
 async function launchChecking({
   paused = false,
   part = false,
+  stacked,
+  queued = false,
 }: {
   paused?: boolean;
   part?: boolean;
+  stacked?: "parser" | "dates";
+  /** The batch's unit tests have waited 40 minutes in its CI's queue and not started. */
+  queued?: boolean;
 } = {}) {
   const userDataDir = scratchDir("infinitary-batch-controls-");
   const { repoDir, branchHead } = seedRepo(userDataDir);
@@ -1040,7 +1061,12 @@ async function launchChecking({
   // #31's branch was pushed before this copy was made; every later branch is the app's own push.
   github.headOf((branch) => (branch === BRANCH ? HEAD : branchHead(branch)));
   // The batch's unit tests run as workflow run 7, which its pull request started on its branch.
-  github.setChecks(RUNNING.map((check) => ({ ...check, run: 7, branch: BRANCH })));
+  github.setChecks(
+    queued
+      ? // GitHub sets a check run's started_at when it is created, even while it waits.
+        [QUEUED(Date.now() - 40 * 60_000)].map((check) => ({ ...check, run: 7, branch: BRANCH }))
+      : RUNNING.map((check) => ({ ...check, run: 7, branch: BRANCH })),
+  );
   seedGitHubSignIn(userDataDir);
   const db = openDatabase(userDataDir);
   seedProject(db, {
@@ -1058,7 +1084,12 @@ async function launchChecking({
   const tasks = new TaskService({ db, strict: true });
   const now = Date.now();
   const ids = ["parser", "export", "legend"] as const;
-  const keys = {} as Record<(typeof ids)[number], string> & { base?: string; axis?: string };
+  const keys = {} as Record<(typeof ids)[number], string> & {
+    base?: string;
+    axis?: string;
+    units?: string;
+    dates?: string;
+  };
   for (const id of ids) {
     keys[id] = seedTask(tasks, {
       id: `t-${id}`,
@@ -1103,6 +1134,7 @@ async function launchChecking({
     at: now - 3 * 60 * 60_000,
   });
   const parts = [];
+  const ahead = [];
   if (part) {
     git("checkout", "--quiet", "-b", "inf/axis", "main");
     writeFileSync(join(repoDir, "axis.txt"), `${CHANGES.axis}\n`);
@@ -1162,11 +1194,80 @@ async function launchChecking({
       base: "inf/base",
     });
   }
+  if (stacked === "dates") {
+    git("checkout", "--quiet", "-b", "inf/dates", "main");
+    writeFileSync(join(repoDir, "dates.txt"), `${DATES_TITLE}\n`);
+    git("add", "dates.txt");
+    git("commit", "--quiet", "-m", DATES_TITLE);
+    git("checkout", "--quiet", "main");
+    keys.dates = seedTask(tasks, {
+      id: "t-dates",
+      title: DATES_TITLE,
+      repoId: REPO,
+      repoDir,
+      branch: "inf/dates",
+      status: "idle",
+      startPolicy: "on-request",
+    }).key;
+  }
+  if (stacked) {
+    // A pull request of its own whose base is that branch, built on its commit, and approved an
+    // hour before the parser change, so it stands ahead of it in line.
+    git("checkout", "--quiet", "-b", "inf/units", `inf/${stacked}`);
+    writeFileSync(join(repoDir, "units.txt"), `${STACKED_TITLE}\n`);
+    git("add", "units.txt");
+    git("commit", "--quiet", "-m", STACKED_TITLE);
+    git("checkout", "--quiet", "main");
+    const head = branchHead("inf/units");
+    const at = now - 4 * 60 * 60_000;
+    keys.units = seedTask(tasks, {
+      id: "t-units",
+      title: STACKED_TITLE,
+      repoId: REPO,
+      repoDir,
+      branch: "inf/units",
+      status: "idle",
+      startPolicy: "on-request",
+    }).key;
+    seedDelivery(tasks, "t-units", {
+      mergeAuthorization: {
+        version: 1,
+        id: "approval-units",
+        generation: 1,
+        issuer: "captain",
+        at,
+        card: { id: "card-units", offerId: "offer-units", actionId: "merge" },
+        target: {
+          repoId: REPO,
+          host: "github.com",
+          owner: "o",
+          name: "meterlab",
+          branch: "inf/units",
+          delivery: "direct-pr",
+          method: "squash",
+        },
+        approvedHead: head,
+        lineage: [],
+        proceedWithOpen: false,
+        status: "standing",
+      },
+    });
+    // The line keeps approval order, so the earlier approval stands first.
+    ahead.push({
+      taskId: "t-units",
+      branch: "inf/units",
+      head,
+      title: STACKED_TITLE,
+      body: "",
+      at,
+      base: `inf/${stacked}`,
+    });
+  }
   new RepoRegistry(db, userDataDir).recordBatch(
     REPO,
     paused
       ? {
-          line: [...ids.map(change), ...parts],
+          line: [...ahead, ...ids.map(change), ...parts],
           formed: now - 41 * 60_000,
           paused: { at: now - 105 * 60_000 },
           receipts: [],
@@ -1200,6 +1301,42 @@ async function launchChecking({
   });
   return { launched, github, keys };
 }
+
+// The approved plan for a CI that takes few runs at once: the Batches panel says a batch whose run
+// has not started waits in its CI's queue, with how long, never that its checks run.
+test("a batch whose checks wait in its CI's queue reads as waiting there", async () => {
+  test.setTimeout(3 * 60_000);
+  const evidence = process.env.INFINITARY_TASK_EVIDENCE_DIR;
+  const { launched, github } = await launchChecking({ queued: true });
+  const { page } = launched;
+  try {
+    const panel = batchesPanel(page);
+    await expect(panel).toBeAttached({ timeout: 30_000 });
+    if ((await panel.getAttribute("data-side-panel-collapsed")) !== null)
+      await panel.getByRole("button", { name: `Expand ${batchesManifest.title}` }).click();
+    const body = panelBody(page, PANEL);
+    const count = body.locator('[data-batches-count="queued"]');
+    // Read 40 minutes after the run was created, or 41 once the launch crossed a minute.
+    await expect(count).toHaveText(
+      new RegExp(
+        // The count after the first follows its " · " separator.
+        `^( · )?(${["40m", "41m"].map((duration) => words.batchesPanelCountQueuedFor({ duration })).join("|")})$`,
+      ),
+    );
+    await expect(body.locator('[data-batches-count="running"]')).toHaveCount(0);
+    if (evidence) await regionShot(panel, join(evidence, "batches-panel-queued-after.png"));
+    await heroShot(launched.app, page, { region: panel, name: "ci-queue-waiting" });
+    await runFromSearch(launched.app, page, panelCommandId(PANEL, "open"));
+    const card = shownPanelCardBody(page, PANEL, "details");
+    // Run 7 reads as two checks: the workflow run's own row and its one check run, both held.
+    await expect(card.locator("[data-batches-details-queued]")).toHaveText(
+      words.batchesPanelCountQueued({ count: "2" }),
+    );
+  } finally {
+    await launched.close();
+    await github.close();
+  }
+});
 
 // The captain's ask for manual control of their batches - "stop current batch, start the waiting
 // batch, hold the waiting batch (past the scheduled gap)" - on the Batches panel, and their answer
@@ -1377,13 +1514,118 @@ test("a waiting part whose base is out of line reads as waiting for that change"
     const details = shownPanelCardBody(page, PANEL, "details");
     await expect(
       details
-        .locator("[data-batches-details-line] li")
-        .filter({ hasText: words.batchesPanelWaitsBase({ key: base }) }),
+        .locator('[data-batches-details-line] tr[data-batches-details-state="waits-for"]')
+        .filter({ hasText: words.batchesPanelChangeWaitsFor({ key: base }) }),
     ).toHaveCount(1, { timeout: 30_000 });
     if (evidence)
       await regionShot(
         details.locator("[data-batches-details-line]"),
         join(evidence, "batches-details-waits-for-after.png"),
+      );
+  } finally {
+    await launched.close();
+    await github.close();
+  }
+});
+
+// The captain's ask "what is this guy that's not checked?" (INF-15989's answer): a pull request
+// stacked on another approved change's branch, approved before that change, stood ahead of it
+// in line, so practice left it out untried and the panel counted it as not checked yet. It now
+// goes right behind the change it is stacked on, practice reads it as fitting there, and its
+// details say so by that change's key.
+test("a stacked change approved before the change it is stacked on fits right behind it", async () => {
+  test.setTimeout(3 * 60_000);
+  const { launched, github, keys } = await launchChecking({ paused: true, stacked: "parser" });
+  const { page } = launched;
+  const evidence =
+    test.info().repeatEachIndex === 0 ? process.env.INFINITARY_TASK_EVIDENCE_DIR : undefined;
+  try {
+    const panel = batchesPanel(page);
+    await expect(panel).toBeAttached({ timeout: 30_000 });
+    if ((await panel.getAttribute("data-side-panel-collapsed")) !== null)
+      await panel.getByRole("button", { name: `Expand ${batchesManifest.title}` }).click();
+    const body = panelBody(page, PANEL);
+    await expect(body.locator("[data-batches-line]")).toContainText(
+      words.batchesPanelWaiting({ count: 4 }),
+      { timeout: 30_000 },
+    );
+    await expect(body.locator("[data-batches-line-practice]")).toHaveText(
+      words.batchesPanelPracticeFits({ count: 4 }),
+      { timeout: 30_000 },
+    );
+    if (evidence) {
+      await regionShot(panel, join(evidence, "batches-panel-stacked-after.png"));
+      await heroShot(launched.app, page, {
+        region: panel,
+        name: "stacked-change-checked-behind-its-base",
+      });
+    }
+    await panelHeaderButton(page, PANEL, "open").click();
+    const details = shownPanelCardBody(page, PANEL, "details");
+    await expect(
+      details
+        .locator('[data-batches-details-line] tr[data-batches-details-state="fits"]')
+        .filter({ hasText: keys.units ?? "" }),
+    ).toContainText(words.batchesPanelJoinsBehind({ key: keys.parser }), { timeout: 30_000 });
+    if (evidence)
+      await regionShot(
+        details.locator("[data-batches-details-line]"),
+        join(evidence, "batches-details-stacked-after.png"),
+      );
+  } finally {
+    await launched.close();
+    await github.close();
+  }
+});
+
+// The same ask's follow-up (INF-15998): a pull request stacked on the branch of a task that is not
+// approved yet has no change in line or in a batch to go behind, so practice left it out untried
+// and the panel counted it as not checked yet. It now reads as waiting for that task by its key,
+// in the counts line and in the details card.
+test("a stacked change whose base task is out of line reads as waiting for that task", async () => {
+  test.setTimeout(3 * 60_000);
+  const { launched, github, keys } = await launchChecking({ paused: true, stacked: "dates" });
+  const { page } = launched;
+  const evidence =
+    test.info().repeatEachIndex === 0 ? process.env.INFINITARY_TASK_EVIDENCE_DIR : undefined;
+  try {
+    const panel = batchesPanel(page);
+    await expect(panel).toBeAttached({ timeout: 30_000 });
+    if ((await panel.getAttribute("data-side-panel-collapsed")) !== null)
+      await panel.getByRole("button", { name: `Expand ${batchesManifest.title}` }).click();
+    const body = panelBody(page, PANEL);
+    const dates = keys.dates ?? "";
+    await expect(body.locator("[data-batches-line]")).toContainText(
+      words.batchesPanelWaiting({ count: 4 }),
+      { timeout: 30_000 },
+    );
+    await expect(body.locator("[data-batches-line-practice]")).toHaveText(
+      [
+        words.batchesPanelPracticeFits({ count: 3 }),
+        words.batchesPanelPracticeWaitsFor({ count: 1, key: dates }),
+      ].join(" · "),
+      { timeout: 30_000 },
+    );
+    if (evidence) {
+      await regionShot(panel, join(evidence, "batches-panel-stacked-out-after.png"));
+      await heroShot(launched.app, page, {
+        region: panel,
+        name: "stacked-change-waits-for-its-base-task",
+      });
+    }
+    await panelHeaderButton(page, PANEL, "open").click();
+    const details = shownPanelCardBody(page, PANEL, "details");
+    const units = details
+      .locator('[data-batches-details-line] tr[data-batches-details-state="waits-for"]')
+      .filter({ hasText: keys.units ?? "" });
+    await expect(units).toContainText(words.batchesPanelChangeWaitsFor({ key: dates }), {
+      timeout: 30_000,
+    });
+    await expect(units).toContainText(words.batchesPanelJoinsChecked());
+    if (evidence)
+      await regionShot(
+        details.locator("[data-batches-details-line]"),
+        join(evidence, "batches-details-stacked-out-after.png"),
       );
   } finally {
     await launched.close();
@@ -1424,8 +1666,8 @@ test("a mouse press on Resume or Start now counts after command search closes ba
     // nothing. Every press waits for it.
     await expect(
       details
-        .locator("[data-batches-details-line] li")
-        .filter({ hasText: words.batchesPanelWaitsFits() }),
+        .locator('[data-batches-details-line] tr[data-batches-details-state="fits"]')
+        .filter({ hasText: words.batchesPanelChangeFits() }),
     ).toHaveCount(3, { timeout: 30_000 });
     // A heading in the details card: a press there focuses the card and runs nothing.
     const card = details.locator("[data-batches-details] h3").first();

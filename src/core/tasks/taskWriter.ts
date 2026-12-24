@@ -2,10 +2,11 @@ import { isForkReview } from "@shared/mergeReview";
 import { deliveryForRecord } from "@shared/repos";
 import type { WorkShape } from "@shared/routingPolicy";
 import type { TaskTime } from "@shared/taskTime";
-import { askedFromTheCommand, THROUGH_THE_COMMAND } from "../askedFromTheCommand";
+import { throughNow } from "../askedFromTheCommand";
 import { AskStore } from "../storage/askStore";
 import { currentChange, placeStories, storyLedgers } from "../storage/changeProjection";
 import type { AppDatabase } from "../storage/db";
+import { changeOutcome, mergeEvents } from "../storage/mergeReceipt";
 import { ProjectStore } from "../storage/projectStore";
 import {
   type AskAttribution,
@@ -175,6 +176,19 @@ export class TaskWriter {
         attributions: Map<string, AskAttribution[]>;
         /** Each task's origin events, read ahead for the thread walk. */
         originEvents: Map<string, TaskEvent[]>;
+        /** Each task's latest stop line, or none (`latestStopLine`). */
+        stopLines: Map<string, TaskEvent | undefined>;
+        /** When each task's first start go was written, or none (`startGoAt`). */
+        startGoes: Map<string, number | undefined>;
+        /** The task each card was raised on (`cardRaisedOn`). */
+        raisedOn: Map<string, string | undefined>;
+        /** Each task's last report time (`lastReportAt`), undefined for none. */
+        lastReports: Map<string, number | undefined>;
+        /** Each task's latest restart note (`restartObservation`), undefined for none. */
+        restarts: Map<string, Pick<TaskEvent, "at" | "text"> | undefined>;
+        /** Each side's escalation refs by task (`escalationRefs`). */
+        escalatedTo: Map<string, string[]>;
+        escalatedFrom: Map<string, string[]>;
       }
     | undefined;
   readonly events: TaskEventStore;
@@ -199,7 +213,7 @@ export class TaskWriter {
     this.db = options.db;
     this.store = new TaskStore(options.db, { keep: true, freeze: options.strict ?? false });
     this.events = new TaskEventStore(options.db);
-    this.links = new TaskLinkStore(options.db);
+    this.links = new TaskLinkStore(options.db, () => this.projection);
     this.references = this.store.references;
     this.asks = new AskStore(options.db);
     this.conversations = new TaskSessionStore(options.db);
@@ -207,11 +221,107 @@ export class TaskWriter {
     this.now = options.now ?? (() => Date.now());
   }
 
+  /** A task's latest stop line (`TaskEventStore.latestStopLine`), read once a projection. */
+  latestStopLine(id: string): TaskEvent | undefined {
+    const lines = this.projection?.stopLines;
+    if (lines?.has(id)) return lines.get(id);
+    const line = this.events.latestStopLine(id);
+    lines?.set(id, line);
+    return line;
+  }
+
+  /**
+   * When the task's first start go was written (`TaskStarts.recordGo`), if
+   * one was, read once a projection.
+   */
+  startGoAt(id: string): number | undefined {
+    const goes = this.projection?.startGoes;
+    if (goes?.has(id)) return goes.get(id);
+    const at = this.events.startGoAtEach([id]).get(id);
+    goes?.set(id, at);
+    return at;
+  }
+
+  /** The task a card was raised on, if any, read once per synchronous projection. */
+  cardRaisedOn(cardId: string): string | undefined {
+    const known = this.projection?.raisedOn;
+    if (known?.has(cardId)) return known.get(cardId);
+    const taskId = this.events.latestTaskForRef("card_raised", cardId);
+    known?.set(cardId, taskId);
+    return taskId;
+  }
+
+  /** `TaskEventStore.escalationRefs`, read once per synchronous projection. */
+  escalationRefs(taskId: string, side: "escalated_to" | "escalated_from"): string[] {
+    const known =
+      side === "escalated_to" ? this.projection?.escalatedTo : this.projection?.escalatedFrom;
+    const held = known?.get(taskId);
+    if (held) return [...held];
+    const refs = this.events.escalationRefs(taskId, side);
+    known?.set(taskId, refs);
+    return [...refs];
+  }
+
+  /**
+   * Reads ahead into the current projection the per-task facts the crew
+   * roster reads of each of these tasks - its last report, its latest
+   * restart note, its stronger-model moves both ways, its references, its
+   * links and its live parts - one statement per kind for the lot, where
+   * each reader would read one task at a time. Each reader takes what it
+   * finds here and reads the rest itself, so its answer is the same.
+   */
+  readAheadTaskFacts(taskIds: readonly string[]): void {
+    const projection = this.projection;
+    if (!projection || taskIds.length === 0) return;
+    const unreported = taskIds.filter((id) => !projection.lastReports.has(id));
+    const reported = this.events.latestAtEach(unreported, "report");
+    for (const id of unreported) projection.lastReports.set(id, reported.get(id));
+    const unrestarted = taskIds.filter((id) => !projection.restarts.has(id));
+    const restarts = this.events.latestRestartObservations(unrestarted);
+    for (const id of unrestarted) projection.restarts.set(id, restarts.get(id));
+    for (const [side, held] of [
+      ["escalated_to", projection.escalatedTo],
+      ["escalated_from", projection.escalatedFrom],
+    ] as const) {
+      const unread = taskIds.filter((id) => !held.has(id));
+      for (const [id, refs] of this.events.escalationRefsOf(unread, side)) held.set(id, refs);
+    }
+    this.references.prime(taskIds);
+    this.links.prime(taskIds);
+    this.store.primeLiveChildren(taskIds);
+  }
+
   /** A task by id or by key (`FM3K-12`, any case); tools accept either. */
   resolve(ref: string): TaskRecord | undefined {
     const trimmed = ref.trim();
     if (!trimmed) return undefined;
     return this.store.get(trimmed) ?? this.store.byKey(trimmed);
+  }
+
+  mergeWrites(
+    record: TaskRecord,
+    delivery: TaskDelivery | null,
+    patch: Partial<TaskDelivery>,
+    close?: { reason: string; at: number },
+  ) {
+    const merges = mergeEvents(record, delivery, patch, close);
+    if (delivery && merges.length) {
+      delete delivery.mergeResult;
+      if (!this.store.changes.hasOwnChange(record.id)) {
+        for (const event of merges)
+          if (event.own)
+            delivery.standaloneReceipt =
+              changeOutcome(delivery.standaloneReceipt ?? null, null, event) ?? undefined;
+      }
+      // Commit queries on tasks without a managed project have no change to read.
+      if (delivery.standaloneReceipt) delivery.mergedSha = delivery.standaloneReceipt.sha;
+      else {
+        delete delivery.mergedSha;
+        delete delivery.landedFrom;
+        delete delivery.landedBy;
+      }
+    }
+    return merges;
   }
 
   writeDeliveryRecords(
@@ -223,11 +333,12 @@ export class TaskWriter {
     const run = this.write(() => {
       const record = this.mustGet(id);
       const delivery = this.mergeDelivery(record, patch);
+      const merges = this.mergeWrites(record, delivery, patch);
       // A write that would save every record as it stands is an exact no-op:
       // the task keeps its updated time and the board does not move
       // (INF-2220). An observation's timeline line is always written.
-      if (!event && !this.store.deliveryMoves(id, delivery)) return;
-      this.patch(id, { delivery, updatedAt: at });
+      if (!event && !merges.length && !this.store.deliveryMoves(id, delivery)) return;
+      this.patch(id, { delivery, merges, updatedAt: at });
       if (event) {
         const { liveValidation: _validationState, ...eventPatch } = patch;
         this.addEvent({
@@ -407,10 +518,11 @@ export class TaskWriter {
    * transaction; those tasks are touched so their readers read it.
    */
   addEvent(written: InsertTaskEvent, about: readonly string[] = []): number {
-    // The captain's own command acts as the captain; what it causes says so (INF-1895).
+    // The captain's own command and a call's voice act as the captain; what they cause says so (INF-1895).
+    const through = throughNow();
     const event: InsertTaskEvent =
-      written.actor === "captain" && askedFromTheCommand()
-        ? { ...written, data: { ...written.data, through: THROUGH_THE_COMMAND } }
+      written.actor === "captain" && through
+        ? { ...written, data: { ...written.data, through } }
         : written;
     const id = this.events.insert(event);
     this.touch(event.taskId);

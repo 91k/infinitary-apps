@@ -1,5 +1,6 @@
 {
   "uiButtonPending": "Trabalhando...",
+  "uiCallArmed": "Aguardando sua permissão",
   "uiCallConnecting": "Conectando…",
   "uiCallControls": "Ligação com seu imediato",
   "uiCallEnd": "Encerrar ligação",
@@ -112,7 +113,7 @@
   "uiSlotHigh": "Difícil",
   "uiSlotLow": "Simples",
   "uiSlotMedium": "Normal",
-  "uiSlotPremium": "Premium",
+  "uiSlotPremium": "Sob demanda",
   "uiSubscriptionPinModel": "Fixar modelo",
   "uiSubscriptionUnpinModel": "Desafixar modelo",
   "uiTaskFactsAllDone": "Tudo concluído",
@@ -162,6 +163,7 @@
   "uiTaskPriorityNormal": "Normal",
   "uiTaskPriorityUrgent": "Urgente",
   "uiTaskResourceRun": "Execução",
+  "uiTaskResourceRunDisk": "aguardando espaço em disco · {space} GB livres",
   "uiTaskResourceRunFree": {
     "plural": "processors",
     "one": "primeiro da fila · {processors} processador e {memory} GB livres",

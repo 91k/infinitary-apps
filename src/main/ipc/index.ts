@@ -2,6 +2,7 @@ import { writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { importChosenFile, inspectPath } from "@core/attachments";
 import type { BrowserViewer } from "@core/browser/browserViews";
+import { CONTRACT_CHANGES } from "@core/connection/contractChanges";
 import { setUpHere, setUpStandIns } from "@core/devices/setUpHere";
 import {
   saveAllIntoDownloads,
@@ -143,6 +144,9 @@ export function registerIpc(options: IpcOptions): void {
     };
     sender.once("destroyed", gone);
     sender.on("did-navigate", gone);
+    // A page that died is gone as well, even one the app never loads again
+    // (../rendererRecovery.ts): it watches no browser and holds no call.
+    sender.on("render-process-gone", gone);
     const viewer: BrowserViewer = {
       show: (frame) => {
         if (!sender.isDestroyed()) sender.send("inf:browser:frame", frame);
@@ -152,6 +156,8 @@ export function registerIpc(options: IpcOptions): void {
         if (!sender.isDestroyed()) sender.send("inf:call:live", live);
       },
       onGone: (listener) => listeners.push(listener),
+      // A window of this program is built with every change its first mate has.
+      changes: CONTRACT_CHANGES.names,
     };
     viewers.set(sender, viewer);
     return viewer;
@@ -271,6 +277,11 @@ export function registerIpc(options: IpcOptions): void {
   handleInvoke("inf:composer:take-kept", rendererSource, (event) =>
     cardOverlay.panelOf(event.sender) ? null : cardOverlay.drafts.takeKept(),
   );
+  // A window's words go back to be kept (`DraftRelay.keep`); the overlay's own page hands back instead.
+  handleInvoke("inf:composer:keep", rendererSource, (event, draft) => {
+    if (!cardOverlay.panelOf(event.sender)) cardOverlay.drafts.keep(draft);
+    return { ok: true as const };
+  });
   // Taken only from the window the overlay asked (`DraftRelay.lent`).
   handleInvoke("inf:composer:lent", rendererSource, (event, lent) => {
     cardOverlay.drafts.lent(event.sender, lent);

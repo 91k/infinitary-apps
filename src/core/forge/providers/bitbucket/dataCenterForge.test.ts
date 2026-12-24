@@ -419,6 +419,19 @@ describe("Bitbucket Data Center pull requests", () => {
     expect((refused as Error).message).toContain("Nothing was merged");
   });
 
+  it("preserves the validation hold when the last readiness check refuses before the PUT", async () => {
+    const { fetcher, calls } = server({
+      [`GET ${REPO}/pull-requests/7`]: () => Response.json(pullRequest({ draft: true })),
+    });
+    const hold = "Validation changed; the prerequisite draft stays held until review.";
+    await expect(
+      forgeWith(fetcher).markReady(change, () => {
+        throw new ForgeError("refused", hold);
+      }),
+    ).rejects.toMatchObject({ outcome: "failed", failure: "refused", message: hold });
+    expect(calls.filter(({ method }) => method === "PUT")).toEqual([]);
+  });
+
   it("reads a veto as blocked, a conflict as a conflict and a draft as a draft", async () => {
     for (const [merge, draft, expected] of [
       [
@@ -499,6 +512,18 @@ describe("Bitbucket Data Center pull requests", () => {
     };
     const noDefaults = () => Response.json([]);
 
+    it("reads requested Data Center users by slug after a review-only send", async () => {
+      const { fetcher } = server({
+        [`GET ${REPO}/pull-requests/7`]: () =>
+          Response.json(
+            pullRequest({ reviewers: [{ user: { slug: "alice", name: "Alice Smith" } }] }),
+          ),
+        [`GET ${REPO}/pull-requests/7/merge`]: () => Response.json({ canMerge: true, vetoes: [] }),
+      });
+      expect((await forgeWith(fetcher).pull(7, { recipients: true })).requestedReviewers).toEqual([
+        { name: "alice" },
+      ]);
+    });
     it("names the reviewers the draft lists, leaving out its author", async () => {
       const pull = await read([{ user: person("alice") }, { user: person("kun") }], noDefaults);
       expect(pull.readiness).toBe("draft");

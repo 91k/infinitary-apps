@@ -26,6 +26,8 @@ import { type JournalEntry, pushFrameIn } from "./journal";
 import { type ActionReads, frameWithoutUnreadActions } from "./taskAllow";
 
 export const FORGE_COMMIT_IDENTITY = contractChange("forge-commit-identity");
+/** Several sign-ins on one code host, each by its key (`forge-accounts.md`). */
+export const FORGE_ACCOUNTS = contractChange("forge-accounts");
 /** The ambient music's switch and volume in the look (`ambient-music.md`). */
 export const AMBIENT_MUSIC = contractChange("ambient-music");
 export const AMBIENT_PAUSE = contractChange("ambient-pause");
@@ -46,6 +48,8 @@ export const CREW_LABELS = contractChange("crew-labels");
 export const CARD_VIEW = contractChange("card-view");
 /** Side-by-side views on wide windows in the look (`side-by-side-views.md`). */
 export const SIDE_BY_SIDE_VIEWS = contractChange("side-by-side-views");
+/** Personal details drawn in the open, in the look (`private-details-shown.md`). */
+export const PRIVATE_DETAILS_SHOWN = contractChange("private-details-shown");
 /** Sizes below 100 in the look (`smaller-sizes.md`). */
 export const SMALLER_SIZES = contractChange("smaller-sizes");
 /**
@@ -84,6 +88,9 @@ export const COMPUTER_RESTARTING = contractChange("computer-restarting");
 
 /** A computer's line about staying awake while it works, on its row and the home's own names (`computer-awake.md`). */
 export const COMPUTER_AWAKE = contractChange("computer-awake");
+
+/** A computer's System resource scheduler switch (`load-scheduler.md`). */
+export const LOAD_SCHEDULER = contractChange("load-scheduler");
 /** Only views listing this change can read `joinFailed` on the strict device list (`work-joins-home.md`). */
 export const WORK_JOINS_HOME = contractChange("work-joins-home");
 /** A device's own name beside the name the person chose for it (`device-saved-names.md`). */
@@ -161,6 +168,7 @@ const POLICY_FIXED_UNREAD = "abilityFixedPolicy";
 
 const DEVICE_FIELDS = [
   "awake",
+  "scheduler",
   "keepsOwnCopy",
   "updateWork",
   "updating",
@@ -287,6 +295,9 @@ export const CARD_ANSWERED_BY_CREWMATE = contractChange("card-answered-by-crewma
 /** A card's origin line naming a reply's source card and carrying `cardId` (`card-asked-replied.md`). */
 export const CARD_ASKED_REPLIED = contractChange("card-asked-replied");
 
+/** A call's voice answering the card in front: a captain's line marked `voice` (`card-voice-presses.md`). */
+export const CARD_VOICE_PRESSES = contractChange("card-voice-presses");
+
 /** Strict older desktops need fields removed; readers without annotations keep a readable note. */
 export function threadLinesFor(
   value: unknown,
@@ -294,6 +305,8 @@ export function threadLinesFor(
     sharing: boolean;
     annotations: boolean;
     through?: boolean;
+    /** Whether the view reads a line marked as a call's voice's, not only the command's (`CARD_VOICE_PRESSES`). */
+    throughVoice?: boolean;
     skipped?: boolean;
     places?: boolean;
     sent?: boolean;
@@ -341,7 +354,9 @@ export function threadLinesFor(
       return {
         ...line,
         ...("answers" in line ? { answers: answers(line.answers) } : {}),
-        ...(reads.through && through ? { through } : {}),
+        ...(reads.through && through && (through !== "voice" || reads.throughVoice)
+          ? { through }
+          : {}),
         ...(reads.sent && sent ? { sent } : {}),
         ...(reads.sentFiles && files ? { files } : {}),
         ...(reads.sentFiles && words !== undefined ? { words } : {}),
@@ -380,18 +395,24 @@ export function threadLinesFor(
  */
 export function lookFor(channel: string, value: unknown, unread: readonly string[]): unknown {
   if (unread.length === 0 || !value || typeof value !== "object") return value;
-  if (
-    unread.includes("commitIdentity") &&
+  const forgeRows =
     ["inf:forges", "inf:forges:list", "inf:forges:cancel", "inf:forges:sign-out"].includes(
       channel,
     ) &&
     "signIns" in value &&
-    Array.isArray(value.signIns)
-  )
+    Array.isArray(value.signIns);
+  if (forgeRows && (unread.includes("commitIdentity") || unread.includes(FORGE_ACCOUNTS_UNREAD))) {
+    // A view from before several accounts reads one row per host: each host's first account.
+    const rows = unread.includes(FORGE_ACCOUNTS_UNREAD)
+      ? firstAccountRows(value.signIns as unknown[]).map((row) => without(row, ["key", "user"]))
+      : (value.signIns as unknown[]);
     return {
       ...value,
-      signIns: value.signIns.map((row) => without(row, ["commitIdentity", "identityRevision"])),
+      signIns: unread.includes("commitIdentity")
+        ? rows.map((row) => without(row, ["commitIdentity", "identityRevision"]))
+        : rows,
     };
+  }
   if (channel === "inf:settings:appearance:get") return appearanceFor(value, unread);
   if (
     unread.includes(CREW_GROUPING_NONE_UNREAD) &&
@@ -612,6 +633,8 @@ export type CardReads = {
   /** Whether the view reads what a card file's bytes said it is (`CARD_FILE_KIND`). */
   fileKinds?: boolean;
   through: boolean;
+  /** Whether the view reads a captain's line marked `voice` (`CARD_VOICE_PRESSES`). */
+  throughVoice?: boolean;
   skipped: boolean;
   /** Whether the view reads a note's place and page (`card-note-places.md`). */
   places: boolean;
@@ -729,6 +752,7 @@ function readsEveryLineField(reads: CardReads, sharedCards: boolean): boolean {
     sharedCards &&
     reads.annotations &&
     reads.through &&
+    reads.throughVoice === true &&
     reads.skipped &&
     reads.places &&
     reads.sent &&
@@ -748,6 +772,7 @@ export function threadAnswerFor(
     sharing: sharedCards,
     annotations: reads.annotations,
     through: reads.through,
+    throughVoice: reads.throughVoice === true,
     skipped: reads.skipped,
     places: reads.places,
     sent: reads.sent,
@@ -825,6 +850,27 @@ export function withoutFileKinds(value: unknown): unknown {
     return [field, read] as const;
   });
   return changed ? Object.fromEntries(entries) : value;
+}
+
+/** What `unreadLook` names for a view that reads one code-host sign-in per host. */
+export const FORGE_ACCOUNTS_UNREAD = "forgeAccounts";
+
+/**
+ * Each host's first account's row alone, the one a view from before several
+ * accounts would have read: the row whose key is its host, else the oldest.
+ */
+function firstAccountRows(rows: readonly unknown[]): unknown[] {
+  const first = new Map<string, { row: unknown; first: boolean; since: number }>();
+  for (const row of rows) {
+    const read = row as { host?: unknown; key?: unknown; since?: unknown };
+    if (typeof read.host !== "string") continue;
+    const isFirst = read.key === undefined || read.key === read.host;
+    const since = typeof read.since === "number" ? read.since : 0;
+    const held = first.get(read.host);
+    if (!held || (isFirst && !held.first) || (isFirst === held.first && since < held.since))
+      first.set(read.host, { row, first: isFirst, since });
+  }
+  return rows.filter((row) => [...first.values()].some((held) => held.row === row));
 }
 
 /** A look pushed to a view, without the choices it cannot read (`lookFor`). */

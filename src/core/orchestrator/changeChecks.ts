@@ -11,6 +11,7 @@ import {
   currentCheckStatus,
   type MainCheckEvidence,
   noCheckRan,
+  waitsInQueue,
   waitsToStart,
 } from "@shared/checkSnapshot";
 import { checksTimes } from "@shared/checksSpan";
@@ -38,7 +39,7 @@ import {
 } from "../forge";
 import { unstepped } from "../freeze/passSteps";
 import { noteStep } from "../session/requestLimit";
-import { currentChange, MERGE_RESET } from "../storage/changeProjection";
+import { appMergedAt, currentChange } from "../storage/changeProjection";
 import type { CiWatch, TaskDelivery, TaskRecord } from "../storage/taskRecords";
 import type { TaskService } from "../tasks/taskService";
 import {
@@ -53,13 +54,20 @@ import {
   type SignInFact,
 } from "./changeContext";
 import { observeCheckRepair } from "./checkRepair";
-import { armWatch, type WatchedCheck, type WatchedReading } from "./checkWatch";
+import {
+  armWatch,
+  CHECK_WATCH_FAST_READS,
+  type WatchedCheck,
+  type WatchedReading,
+} from "./checkWatch";
 import { manualHoldWords } from "./deliveryWakes";
+import { atPublishedHead, observeHandoff } from "./draftHandoff";
 import type { DraftReadiness } from "./draftReadiness";
 import type { MainBranchReading } from "./mainCheckWake";
 import { closingApprovalOn } from "./mergeAuthorization";
 import { type MergedStory, mergedStoryOf } from "./mergedStory";
 import { approvalOwner, type MergeIssuer } from "./mergeIssuerWords";
+import { ProjectRuns } from "./projectRuns";
 import { told as toldOfComments } from "./pullComments";
 import { observePullReview } from "./pullReviews";
 
@@ -114,6 +122,12 @@ export function hostChecks<T extends { items: ForgeCheck[] }>(reading: T): T {
 
 export class ChangeChecks {
   private readonly options: ChangeDeliveryOptions;
+  /** Whether another run of a task's project runs, for watches whose run waits in its CI's queue. */
+  private readonly projectRuns = new ProjectRuns((taskId) => {
+    const located = this.context.locate(taskId);
+    if ("said" in located) return undefined;
+    return { project: located.repo?.id ?? located.dir, forge: located.forge };
+  });
 
   constructor(
     private readonly context: ChangeContext,
@@ -162,13 +176,22 @@ export class ChangeChecks {
     };
   }
 
+  /** `CheckWatcherHost.othersRunning`, shared by the check watch and the run watch. */
+  othersRunning(
+    taskId: string,
+    own: { head?: string; run?: number },
+    now: number,
+  ): Promise<boolean> {
+    return this.projectRuns.othersRunning(taskId, own, now);
+  }
+
   /**
    * The check watch's read (`./checkWatch.ts`): the forge calls a reading
    * makes, answered as a typed fact rather than tool text. A reading
    * records pending as well as settled checks, so every surface follows a
    * new head immediately. Pending readings spend no repair round.
    */
-  async readWatched(taskId: string): Promise<WatchedReading> {
+  async readWatched(taskId: string, afterTurn = false): Promise<WatchedReading> {
     const located = this.context.locate(taskId);
     if ("said" in located) return { kind: "failed", transient: false, problem: located.said };
     const { record, forge } = located;
@@ -212,11 +235,30 @@ export class ChangeChecks {
       // Finished checks are when the merge card goes up: the review that may
       // still hold the merge is read with them (docs/forge.md, "A review the
       // host requires"). A failed read keeps the last review reading.
+      // Do not read the full draft on each fast tick. Refresh recipients on slow reads
+      // and after a crew turn, which may have requested a reviewer on this draft.
+      const origin = this.context.approvedOrigin(taskId);
+      const handoff = record.delivery?.draftHandoff;
+      const watch = record.delivery?.ciWatch;
+      const refresh = afterTurn || !watch || watch.tries >= CHECK_WATCH_FAST_READS;
+      const readDraft =
+        change.draft &&
+        change.number !== undefined &&
+        !record.delivery?.checkTarget &&
+        change.branch === record.branch &&
+        !batched &&
+        !contributesUpstream(record.delivery?.contribution) &&
+        record.delivery?.reviewDraft?.number !== change.number &&
+        record.delivery?.validationReadiness?.number !== change.number &&
+        (!(handoff?.draft && handoff.head === change.headSha && handoff.number === change.number) ||
+          (refresh && !handoff.attempt)) &&
+        !!origin &&
+        atPublishedHead(this.context, record, change, origin);
       const reviewed =
         !checks.problem &&
         change.number !== undefined &&
         forge.pull &&
-        !this.checksPending(record, { change, forge, ...project }, checks)
+        (readDraft || !this.checksPending(record, { change, forge, ...project }, checks))
           ? await forge.pull(change.number).catch(() => undefined)
           : undefined;
       this.assertCheckTarget(record, change);
@@ -261,6 +303,12 @@ export class ChangeChecks {
           change: words,
           pending: named(checks.items.filter((check) => check.state === "pending")),
           ...(noneStarted(checks) ? { noneStarted: true } : {}),
+          ...(checks.items.some(
+            (check) =>
+              check.name !== BATCH_CHECK && check.state !== "pending" && check.state !== "skipped",
+          )
+            ? { someFinished: true as const }
+            : {}),
           ...(change.number === undefined ? { branch: true as const } : {}),
           ...(failing.length > 0 ? { failing } : {}),
           ...(batch ? { batch } : {}),
@@ -497,6 +545,7 @@ export class ChangeChecks {
             words: status.words,
             ...(status.link ? { link: status.link } : {}),
             ...(status.leftOut ? { leftOut: true as const } : {}),
+            ...(status.startsAt !== undefined ? { startsAt: status.startsAt } : {}),
           }
         : {}),
       ...(sentBack.length ? { sentBack } : {}),
@@ -550,17 +599,25 @@ export class ChangeChecks {
         if (pull?.merged) {
           this.record(record.id, "merged");
           this.options.tasks.delivery.recordChangeEvidence(record.id, { headSha: pull.headSha });
+          const latest = this.options.tasks.get(record.id);
           return {
             text: contributesUpstream(record.delivery?.contribution)
               ? `The maintainers merged ${numberLabel(forge, pull.number)}. Update the contribution note without a merge action and report the confirmed outcome; continue any remaining work.`
-              : mergedWords(
-                  forge,
-                  pull,
-                  audience,
-                  closingApprovalOn(this.options.tasks.get(record.id)?.delivery, pull.number)
-                    ?.issuer,
-                  mergedStoryOf(this.options.tasks, record.id, forge, branch, pull),
-                ),
+              : latest &&
+                  appMergedAt(
+                    latest,
+                    this.options.tasks.changesFor(record.id),
+                    pull.number,
+                    pull.headSha,
+                  )
+                ? appMergedWords(forge, pull, audience)
+                : mergedWords(
+                    forge,
+                    pull,
+                    audience,
+                    closingApprovalOn(latest?.delivery, pull.number)?.issuer,
+                    mergedStoryOf(this.options.tasks, record.id, forge, branch, pull),
+                  ),
             recorded: true,
             merged: { pull, forge },
           };
@@ -687,6 +744,7 @@ export class ChangeChecks {
 
   /** Keep the review a reading of a pull request carries (`observePullReview`). */
   observeReview(taskId: string, pull: ForgePull): void {
+    observeHandoff(this.context, taskId, pull);
     observePullReview(
       this.options.tasks,
       taskId,
@@ -901,13 +959,17 @@ export class ChangeChecks {
       ? {
           headSha: checked.change.headSha,
           ...(checked.change.number !== undefined ? { prNumber: checked.change.number } : {}),
-          items: checks.map(({ name, state, manual, expected, failureAllowed }) => ({
-            name,
-            state,
-            ...(manual ? { manual } : {}),
-            ...(expected ? { expected } : {}),
-            ...(failureAllowed ? { failureAllowed } : {}),
-          })),
+          items: checks.map(
+            ({ name, state, manual, expected, failureAllowed, queued, queuedAt }) => ({
+              name,
+              state,
+              ...(manual ? { manual } : {}),
+              ...(expected ? { expected } : {}),
+              ...(failureAllowed ? { failureAllowed } : {}),
+              ...(queued && state === "pending" ? { queued } : {}),
+              ...(queued && state === "pending" && queuedAt !== undefined ? { queuedAt } : {}),
+            }),
+          ),
           absenceDeclared: this.absenceDeclared(task, checked),
           ...(complete !== undefined ? { complete } : {}),
           ...(problem ? { problem } : {}),
@@ -984,7 +1046,7 @@ export class ChangeChecks {
       ciStartedAt: undefined,
       ciFinishedAt: undefined,
       mainChecks: undefined,
-      ...MERGE_RESET,
+      handedToQueue: undefined,
     };
     if (known === label && !replaced) {
       const headMoved = task.delivery?.headSha !== change.headSha;
@@ -1147,6 +1209,8 @@ function named(
     manual?: boolean;
     expected?: boolean;
     failureAllowed?: boolean;
+    queued?: true;
+    queuedAt?: number;
   }[],
 ): WatchedCheck[] {
   return items.map((item) =>
@@ -1156,7 +1220,14 @@ function named(
         ? { name: item.name, state: CHECK_WAITING_TO_START_WORDS, manual: true }
         : item.failureAllowed
           ? { name: item.name, state: CHECK_FAILURE_ALLOWED_WORDS }
-          : { name: item.name, state: item.state },
+          : waitsInQueue(item)
+            ? {
+                name: item.name,
+                state: item.state,
+                queued: true,
+                ...(item.queuedAt !== undefined ? { queuedAt: item.queuedAt } : {}),
+              }
+            : { name: item.name, state: item.state },
   );
 }
 
@@ -1244,6 +1315,9 @@ function watchWords(
       ];
 }
 
+const MERGED_FOR_FIRSTMATE =
+  "Nothing is left to merge. Read the task's remaining work before closing it; a merged PR alone does not mean its work is complete.";
+
 /**
  * A reading that found the task's pull request merged outside the app, in
  * its reader's words (INF-3799). `closes`: the captain's kept approval
@@ -1260,7 +1334,7 @@ function mergedWords(
 ): string {
   const next =
     audience !== "crewmate"
-      ? "Nothing is left to merge. Read the task's remaining work before closing it; a merged PR alone does not mean its work is complete."
+      ? MERGED_FOR_FIRSTMATE
       : closes
         ? `Nothing is left to merge, and ${approvalOwner(closes)} kept merge approval already says this merge closes the task: put up no merge card. Finish any remaining work; once your turn ends with nothing else open on the task, the app closes it as merged.`
         : story && "refused" in story
@@ -1271,5 +1345,23 @@ function mergedWords(
     `${numberLabel(forge, pull.number)} was merged ${placeWords(forge)} outside the app${pull.mergedSha ? ` as ${pull.mergedSha}` : ""}.`,
     `head: ${pull.headSha}`,
     next,
+  ].join("\n");
+}
+
+/**
+ * A reading that found the task's pull request merged by the app itself at
+ * the version it read (outside issue #2127). That merge already woke the
+ * crewmate once, so the answer asks for no merge card, only the finished
+ * report that lets the first mate close the task.
+ */
+function appMergedWords(forge: Forge, pull: ForgePull, audience: Audience): string {
+  // i18n-exempt: the check_change answer served to the crewmate and the first mate
+  return [
+    "overall: merged",
+    `${numberLabel(forge, pull.number)} was merged ${placeWords(forge)} by the app${pull.mergedSha ? ` as ${pull.mergedSha}` : ""}.`,
+    `head: ${pull.headSha}`,
+    audience !== "crewmate"
+      ? MERGED_FOR_FIRSTMATE
+      : `Nothing is left to merge, and the app already merged this version: put up no merge card for it. Continue any remaining work; when all of it is done, ${appTool("report")} finished, and the first mate closes the task.`,
   ].join("\n");
 }

@@ -51,8 +51,14 @@ export function allowanceOfferOf(
   return { offer, action: allows.action, covers: allows.covers.trim(), ...(gate ? { gate } : {}) };
 }
 
-/** A recorded yes as a later reader is served it, with the task it was given on when that is another. */
-export type ServedAllowance = CaptainAllowance & { from?: { key: string; title: string } };
+/**
+ * A recorded yes as a later reader is served it, with the task it was given
+ * on when that is another: `plan` when that task is the approved plan that
+ * filed the reader's task as a part, or that plan's own earlier work.
+ */
+export type ServedAllowance = CaptainAllowance & {
+  from?: { key: string; title: string; plan?: true };
+};
 
 /** What a crewmate's turn is served as already allowed: the override standing on its own task and each recorded yes it carries. */
 export type AlreadyAllowed = {
@@ -77,7 +83,10 @@ export function alreadyAllowedOpening(reader: AllowedReader): string {
 
 /** One yes, with its card, which a check request names to take its approval from it (INF-4446). */
 function allowanceLine(entry: ServedAllowance): string {
-  const where = entry.from ? ` on ${entry.from.key} "${entry.from.title}", whose work this is` : "";
+  // i18n-exempt: served to the model, never shown.
+  const where = entry.from
+    ? ` on ${entry.from.key} "${entry.from.title}", ${entry.from.plan ? "whose approved plan filed this task" : "whose work this is"}`
+    : "";
   // i18n-exempt: served to the model, never shown.
   const gate = entry.gate
     ? ` It lets the stopped call ${entry.gate} run once${entry.gateUsed ? ", and that call already ran on it" : ""}.`
@@ -92,13 +101,19 @@ function allowanceLine(entry: ServedAllowance): string {
  * covers is not asked again; the reader judges what falls inside it. A
  * write `github_write` would keep for the captain's click goes on the yes
  * it names as its allowance (`kept-write`); a browser handoff and anything
- * no entry names still ask. Empty when nothing is recorded.
+ * no entry names still ask. Empty when nothing is recorded. `write` is the
+ * reader's name for that write (`standingOverrideWords`); only a crewmate's
+ * list names it.
  */
-export function alreadyAllowedWords(allowed: AlreadyAllowed, reader: AllowedReader): string {
+export function alreadyAllowedWords(
+  allowed: AlreadyAllowed,
+  reader: AllowedReader,
+  write: string,
+): string {
   const lines = [
     ...(allowed.override
       ? [
-          `- ${reader === "reviewer" ? reviewerOverrideWords(allowed.override) : standingOverrideWords(allowed.override)}`,
+          `- ${reader === "reviewer" ? reviewerOverrideWords(allowed.override) : standingOverrideWords(allowed.override, write)}`,
         ]
       : []),
     ...allowed.allowances.map(allowanceLine),
@@ -107,7 +122,7 @@ export function alreadyAllowedWords(allowed: AlreadyAllowed, reader: AllowedRead
   const close =
     reader === "reviewer"
       ? "Access or a step an entry covers is not a finding; access or a step none covers still needs the captain's consent on a card."
-      : "Where an ask of yours falls inside an entry, it is that consent: do not ask again; for a write github_write would keep, name the entry's card as its allowance, except a yes the action gate kept, which lets only its own call run, once. A browser handoff and anything no entry names still ask. Only the captain's words take an entry back.";
+      : `Where an ask of yours falls inside an entry, it is that consent: do not ask again; for a write ${write} would keep, name the entry's card as its allowance, except a yes the action gate kept, which lets only its own call run, once. A browser handoff and anything no entry names still ask. Only the captain's words take an entry back.`;
   return [alreadyAllowedOpening(reader), ...lines, close].join("\n");
 }
 

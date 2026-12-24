@@ -309,7 +309,7 @@ describe("models by intelligence bucket (only shown on change)", () => {
     await agent.converse("what can you route to?");
     const first = decodeContext(session.prompts[0] as string);
     expect(first.models_by_intelligence_bucket).toContain(
-      "premium (crew: never picked automatically):",
+      "premium (On demand) (crew: never picked automatically):",
     );
     expect(first.models_by_intelligence_bucket).toContain(
       '  - openai-codex/gpt-6-astra "GPT 6 Astra" (Codex)',
@@ -783,7 +783,7 @@ describe("INF-1712: a context carries what changed, and a fold reads open work b
     expect(indexRows).toHaveLength(count + 1 + 2);
     expect(indexText.length * 3).toBeLessThan(textOf(await read?.execute("o1b", {})).length);
     expect(textOf(await read?.execute("i2", { index: true, card: "card-t1-1" }))).toBe(
-      "Read one: ask, card or index.",
+      "Read one: ask, card, index or search.",
     );
 
     const whole = jsonOf(textOf(await read?.execute("o2", { ask: "ask-3" })));

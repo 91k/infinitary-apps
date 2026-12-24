@@ -8,6 +8,8 @@ import {
   automationRunSchema,
   automationSaveSchema,
   automationSpecSchema,
+  automationWatchPreviewOptionsSchema,
+  automationWatchPreviewSchema,
 } from "../automation";
 import { keptJobsViewSchema, keptJobViewSchema, keptRemoveResultSchema } from "../keptJobs";
 import {
@@ -25,6 +27,7 @@ import {
   usageTasksSchema,
 } from "../usage";
 import { usageWrappedQuerySchema, usageWrappedSchema } from "../usageWrapped";
+import { commitSchema } from "../workIdentity";
 import type { ChannelDeclaration } from "./common";
 
 export const activityChannels = {
@@ -81,6 +84,14 @@ export const activityChannels = {
     request: z.tuple([automationSpecSchema, automationPreviewOptionsSchema.optional()]),
     response: automationPreviewSchema,
   },
+  // A watch's read made once from Setup's Preview, its first lines; it changes nothing.
+  "inf:automation:watch-preview": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([automationSpecSchema, automationWatchPreviewOptionsSchema.optional()]),
+    response: automationWatchPreviewSchema,
+  },
   "inf:automation:save": {
     effect: "change",
     surface: "core",
@@ -94,7 +105,7 @@ export const activityChannels = {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([z.string().min(1), z.string().regex(/^[0-9a-f]{40}$/)]),
+    request: z.tuple([z.string().min(1), commitSchema]),
     response: automationRuleSchema.nullable(),
   },
   "inf:automation:state": {

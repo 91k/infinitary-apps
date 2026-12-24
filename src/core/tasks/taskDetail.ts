@@ -19,9 +19,11 @@ import { askReceipt } from "../storage/askStore";
 import { currentChange, taskPullRequestsOf } from "../storage/changeProjection";
 import type { TaskEvent } from "../storage/taskEventStore";
 import type { TaskRecord } from "../storage/taskRecords";
+import { deliveryViewOf } from "./deliveryView";
 import { standingDependencyWaits } from "./dependencyWaits";
 import { openWorkUnderFinished, settlePartsStatus } from "./partsStatus";
 import { type ConcernedEventView, condenseActivity } from "./recordActivity";
+import { gateFacts, liveGate, liveGates } from "./taskHolds";
 import type { TaskProtocolOptions } from "./taskProtocolOptions";
 import { TaskService } from "./taskService";
 import { crewFilingOrigin, graphFor, type LiveFacts, tiersOf, viewOf } from "./taskView";
@@ -54,7 +56,7 @@ export function taskDetailOf(
     if (event.via) named.add(event.via);
   }
   for (const wait of standingDependencyWaits(tasks, record.delivery)) named.add(wait.task.id);
-  const gateRef = record.gate?.kind === "captain" ? record.gate.ref : undefined;
+  const gateRef = liveGates(record).decision?.ref;
   const gateTask = gateRef
     ? options.cards.snapshot().find((card) => card.id === gateRef)?.taskId
     : undefined;
@@ -139,9 +141,11 @@ export function taskDetailOf(
   const reasoning = reasoningOf(record, timeline);
   const browser = options.browser?.(id);
   const cost = options.cost?.(record);
-  const time = options.time?.(record, timeline);
+  // One read of the task's card evidence serves its time, timeline and Cards row (#2092).
+  const evidence = options.cards.observationsForTask?.(id);
+  const time = options.time?.(record, timeline, evidence);
   const hold = holdOf(record);
-  const cards = options.cards.forTask?.(id, cardIdsOf(timeline)) ?? [];
+  const cards = options.cards.forTask?.(id, cardIdsOf(timeline), evidence) ?? [];
   const cardTitle = (cardId: string) => cards.find((card) => card.id === cardId)?.title;
   // Other tasks' events that concern this one, each naming the task that
   // wrote it (docs/task-record.md, "Whom an event concerns").
@@ -201,11 +205,12 @@ export function taskDetailOf(
   // listed only on the record's read (INF-2490).
   const pullRequests = taskPullRequestsOf(tasks.changesFor(id), finishingChange(options, record));
   // The record keeps a reader's words marked for the agents that read it; the person reads them bare.
+  // The row leaves the goal and most of the delivery to this read (`board-rows-slim`).
+  const delivery = deliveryViewOf(record.delivery);
   return withoutReaderMarksIn({
     ...view,
-    ...(view.delivery && pullRequests.length > 0
-      ? { delivery: { ...view.delivery, pullRequests } }
-      : {}),
+    goal: record.goal,
+    delivery: delivery && pullRequests.length > 0 ? { ...delivery, pullRequests } : delivery,
     ...(origin
       ? {
           filing: {
@@ -246,7 +251,9 @@ export function taskDetailOf(
     ...(reasoning ? { reasoning } : {}),
     cards,
     events,
-    ...(options.timeline ? { timeline: options.timeline.history(id) } : {}),
+    ...(options.timeline
+      ? { timeline: options.timeline.history(id, evidence, { own: timeline, concerning }) }
+      : {}),
     ...(time ? { time } : {}),
     activityLog: condenseActivity(events, modelLabel, {
       cardTitle,
@@ -338,15 +345,23 @@ function cardIdsOf(timeline: readonly TaskEvent[]): string[] {
 
 /**
  * The reasoning the crewmate's session opened at (`TaskDetail.reasoning`,
- * FI3-439): what its newest dispatch recorded beside the model, while the
- * record still names that model. A resume keeps its opening level and
- * records no dispatch, so the newest one still holds.
+ * FI3-439): what its newest dispatch recorded beside the model, or the
+ * newest reopen that carried out a change of effort
+ * (`TaskPlacement.setEffortSwitch`), while the record still names that
+ * model.
  */
 function reasoningOf(record: TaskRecord, timeline: readonly TaskEvent[]): Reasoning | undefined {
-  const dispatched = timeline.findLast((event) => event.kind === "dispatched");
-  if (!dispatched?.data || !record.model || dispatched.data.model !== record.model)
-    return undefined;
-  const reasoning = reasoningSchema.safeParse(dispatched.data.reasoning);
+  const opened = timeline.findLast(
+    (event) =>
+      event.kind === "dispatched" ||
+      (event.kind === "note" && typeof event.data?.effortOpened === "object"),
+  );
+  const fact =
+    opened?.kind === "dispatched"
+      ? opened.data
+      : (opened?.data?.effortOpened as Record<string, unknown> | undefined);
+  if (!fact || !record.model || fact.model !== record.model) return undefined;
+  const reasoning = reasoningSchema.safeParse(fact.reasoning);
   return reasoning.success ? reasoning.data : undefined;
 }
 
@@ -416,11 +431,11 @@ export function carriedOnWords(
  * Firstmate set with start_after. The captain's own gate says nothing here.
  */
 function holdOf(record: TaskRecord): TaskHold | undefined {
-  const gate = record.gate;
+  const gate = liveGate(record);
   if (record.status !== "open" || !gate) return undefined;
-  if (gate.kind === "at-time")
+  if (gateFacts(gate).continuation !== null)
     return gate.until !== undefined ? { kind: "time", until: gate.until } : undefined;
-  if (gate.kind !== "quota-reset" || !gate.ref) return undefined;
+  if (!gateFacts(gate).allowance || !gate.ref) return undefined;
   if (!gate.ref.startsWith("bucket:")) {
     return isAllowanceProvider(gate.ref)
       ? { kind: "plan", provider: providerLabel(servedProviderOf(gate.ref)) }

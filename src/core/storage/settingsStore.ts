@@ -42,6 +42,8 @@ import {
 import { readSavedKeymap, type SavedKeymap, type SavedKeymapRead } from "@shared/keymap";
 import {
   DEFAULT_LIVE_VOICE,
+  EARLIER_GPT_LIVE_MODEL,
+  GPT_LIVE_MODEL,
   type LiveVoiceSettings,
   liveVoiceSettingsSchema,
 } from "@shared/liveVoice";
@@ -106,11 +108,13 @@ import {
   type WebSearchChoice,
   type WebSearchRow,
 } from "@shared/webSearch";
+import { placedTaskIdSchema } from "@shared/workIdentity";
 import { usageWrappedSavedSchema } from "@shared/wrappedPicture";
 import { z } from "zod";
 import { runbookStateSchema } from "../../shared/runbooks";
 import { type SeatDigestEntry, seatDigestEntrySchema } from "../orchestrator/seatDigest";
 import type { AppDatabase } from "./db";
+import { prepared } from "./statements";
 
 const personalSeenSchema = z.object({ version: z.string(), since: z.number() });
 
@@ -161,6 +165,9 @@ const panelArrangementRowSchema = z.strictObject({
 
 /** The `panel-projects` row: the projects each panel shows in (`src/shared/panelProjects.ts`). */
 const panelProjectsRowSchema = z.strictObject({ panels: panelProjectsSchema });
+
+/** The `pressed-panels` row: the panels the captain has pressed in, by their keys (`PanelPresses`). */
+const pressedPanelsRowSchema = z.strictObject({ panels: z.array(z.string().min(1)) });
 
 /** The `card-maximize` row: whether Keep cards maximized is on, and whether cards are maximized now. */
 const cardMaximizeRowSchema = z.strictObject({
@@ -320,11 +327,11 @@ export class SettingsStore {
   ) {}
 
   private has(key: string): boolean {
-    return this.db.prepare("SELECT 1 FROM settings WHERE key = ?").get(key) !== undefined;
+    return prepared(this.db, "SELECT 1 FROM settings WHERE key = ?").get(key) !== undefined;
   }
 
   private get(key: string): unknown {
-    const row = this.db.prepare("SELECT value FROM settings WHERE key = ?").get(key) as
+    const row = prepared(this.db, "SELECT value FROM settings WHERE key = ?").get(key) as
       | { value: string }
       | undefined;
     if (!row) return undefined;
@@ -548,11 +555,18 @@ export class SettingsStore {
   /**
    * The Live voice row (docs/live-voice.md): the picked live voice model and
    * each source's approval, never a key. Absent, or a row this build cannot
-   * read, is no pick, so no call opens.
+   * read, is no pick, so no call opens. A pick an earlier build saved on the
+   * GPT-Live it offered reads as this build's GPT-Live, and the row keeps it
+   * as saved, so that earlier build still finds its own pick
+   * (docs/saved-data-compatibility.md, "A GPT-Live pick saved as 1.1").
    */
   getLiveVoice(): LiveVoiceSettings {
     const parsed = liveVoiceSettingsSchema.safeParse(this.get("live-voice"));
-    return parsed.success ? parsed.data : DEFAULT_LIVE_VOICE;
+    if (!parsed.success) return DEFAULT_LIVE_VOICE;
+    const { pick } = parsed.data;
+    return pick?.source === "openai" && pick.model === EARLIER_GPT_LIVE_MODEL
+      ? { ...parsed.data, pick: { source: "openai", model: GPT_LIVE_MODEL } }
+      : parsed.data;
   }
 
   setLiveVoice(settings: LiveVoiceSettings): void {
@@ -684,6 +698,7 @@ export class SettingsStore {
       ...labels,
       ...(this.get("card-view") === "list" ? { cardView: "list" as const } : {}),
       ...(this.get("side-by-side-views") === false ? { sideBySideViews: false } : {}),
+      ...(this.get("private-details-shown") === true ? { privateDetailsShown: true } : {}),
       ...(ambient.success
         ? { ambientMusic: ambient.data.on, ambientVolume: ambient.data.volume }
         : {}),
@@ -719,8 +734,9 @@ export class SettingsStore {
    * a task's key or short title are `crew-labels`, kept only while chosen,
    * and the look keeps `showCrewModelNames` false for Off and true for every
    * other choice, which an older build reads (`crewLabelsOf`), as the list view is
-   * `card-view`, and side-by-side views are `side-by-side-views`, kept only
-   * while off. A look saved paused, by this
+   * `card-view`, side-by-side views are `side-by-side-views`, kept only
+   * while off, and personal details drawn in the open are
+   * `private-details-shown`, kept only while on. A look saved paused, by this
    * build's read of the old `ambient-paused` row or by an older view, is
    * saved off and the row removed (`foldAmbientPause`). The person's own
    * styles and color themes are never saved here: they are the one list every
@@ -758,6 +774,7 @@ export class SettingsStore {
       crewLabels: _crewLabels,
       cardView,
       sideBySideViews,
+      privateDetailsShown,
       usageWrapped,
       usageWrappedOpened,
       size: chosenSize,
@@ -794,6 +811,8 @@ export class SettingsStore {
     else this.remove("card-view");
     if (sideBySideViews === false) this.set("side-by-side-views", false);
     else this.remove("side-by-side-views");
+    if (privateDetailsShown) this.set("private-details-shown", true);
+    else this.remove("private-details-shown");
     if (colorTheme === undefined) this.remove("color-theme");
     else this.set("color-theme", { theme: colorTheme, base: look.theme });
     if (language === undefined) this.remove("language");
@@ -893,6 +912,17 @@ export class SettingsStore {
 
   setPersonalPanels(panels: PersonalPanels): void {
     this.set("panels", panels);
+  }
+
+  /** The panels the captain has pressed in (`PanelPresses`); a row that cannot be read holds none. */
+  getPressedPanels(): string[] {
+    const parsed = pressedPanelsRowSchema.safeParse(this.get("pressed-panels"));
+    return parsed.success ? parsed.data.panels : [];
+  }
+
+  setPressedPanels(panels: readonly string[]): void {
+    if (panels.length === 0) this.remove("pressed-panels");
+    else this.set("pressed-panels", { panels: [...panels] });
   }
 
   /**
@@ -1256,6 +1286,23 @@ export class SettingsStore {
 
   setKeptFilesRemovedAt(at: number): void {
     this.set("kept-files-removed-at", at);
+  }
+
+  /**
+   * The purged tasks whose folder a session the purge let go of may still
+   * write into (`PurgedFolderHolds`). Each entry is read on its own, and only
+   * a task id that names a folder inside `crewmates/` counts, since a start
+   * removes each one's folder.
+   */
+  getPurgedTaskFolders(): string[] {
+    const saved = this.get("purged-task-folders");
+    if (!Array.isArray(saved)) return [];
+    return saved.filter((entry): entry is string => placedTaskIdSchema.safeParse(entry).success);
+  }
+
+  setPurgedTaskFolders(taskIds: readonly string[]): void {
+    if (taskIds.length === 0) this.remove("purged-task-folders");
+    else this.set("purged-task-folders", taskIds);
   }
 
   /**

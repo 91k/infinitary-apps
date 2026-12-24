@@ -9,7 +9,7 @@ The first mate has made schedules since R3 (`schedule_prompt`, `cancel_schedule`
 `Scheduler` (`src/core/orchestrator/scheduler.ts`) over `ScheduleStore` (`src/core/storage/scheduleStore.ts`) is the only writer.
 The first mate's tools, Settings → Automation (`src/renderer/src/settings/AutomationTab.tsx`) and the host's once-a-minute ticker all go through it.
 The home builds it once at start, with the event screen's offer, the crew's put-off cards and rule notes, and the inbox's rule (`startHomeAutomation`, `src/core/orchestrator/homeAutomation.ts`).
-The `inf:automation:*` channels (`src/shared/channels/activity.ts`, reach `views`) are Settings' door, here and on a computer that controls this one; the reads `automation.list` and `automation.history` and the `inf:automation:preview` request feed it, and `automation.list` feeds the Automation panel too.
+The `inf:automation:*` channels (`src/shared/channels/activity.ts`, reach `views`) are Settings' door, here and on a computer that controls this one; the reads `automation.list` and `automation.history` the `inf:automation:preview` request and a watch's `inf:automation:watch-preview` feed it, and `automation.list` feeds the Automation panel too.
 The first mate reads a rule's runs, the jobs kept running and a schedule's next dates through `app_state`'s named reads (`src/core/pi/appReads.ts`).
 `automation.list` answers `ready` with every rule, or `unavailable` with the app's words when the rules cannot be read, never an empty list in its place.
 That reason stays English, since the first mate reads it too; Settings → Automation, on the computer and in the phone's Settings script, says the rules cannot be read in the person's language (`settingsAutomationUnreadable`), and a rule's state word is a catalog message too (`automationState…`).
@@ -93,20 +93,24 @@ One an older build let go is found at the next start, once Automation is bound a
 
 ## The heartbeat
 
-INF-6664 piece 2: while a runbook that is on names the `heartbeat` wake (the built-in Heartbeat runbook, off by default; `docs/runbooks.md`, "Built-ins"), the host keeps one rule that brings the first mate a beat, a scheduled turn with no news in it that carries the standing list (`docs/report-sort.md`, "The standing list").
+INF-6664 piece 2: while a runbook that is on names the `heartbeat` wake (the built-in Heartbeat runbook, off by default; `docs/runbooks.md`, "Built-ins"), the host keeps one rule that brings the first mate a beat, a scheduled turn with no news in it that carries a bounded handoff audit with standing details (`docs/report-sort.md`, "The standing list").
 
 - `Scheduler.keepBrought` runs at start and on every runbook switch: on, it adds the rule under the reserved id `heartbeat` (`HEARTBEAT_RULE_ID`), named Heartbeat, every 55 minutes, turned on and stamped as the captain's, since turning the runbook on is their click; off, it takes back an unsent beat and removes the rule, keeping its runs under the 30-day rule ("History and retention"), so the rule finds them again if the runbook comes back.
   A rule already there keeps its state, so a paused one stays paused.
 - Pause, Resume and Pause all act on it as on any rule; an edit or a delete, from Settings or the first mate, is refused with words that point to Settings, Runbooks (`BROUGHT_RULE_REFUSAL`).
   Its page shows no Setup, only History and Notes, under a note that it comes with the Heartbeat runbook.
 - Once its 55 minutes passed, each tick asks `heartbeatDue` (`src/core/orchestrator/heartbeat.ts`), and a beat goes out only when one of two reasons holds, the captain's choice on the plan:
-  - the standing list has a row marked new, and 55 minutes passed since the last beat;
+  - the handoff audit has changed or due work, and 55 minutes passed since the last beat;
   - or the first mate's seat is known to keep its prompt cache for an hour (the Claude seat; any other seat gets only the first kind), from 50 to under 58 minutes passed since its last request ended, as the usage ledger records it when the request ends, inside the cache's hour (the window and the cold share a waiting crewmate's quiet look reads too, `cacheHour.ts`; `docs/report-sort.md`, "The quiet look"; once the cache's hour has ended, after a sleep, a resume or a start with nothing run since, no quiet beat goes), and the heartbeat is not resting.
 - The heartbeat rests after 12 quiet beats in a row, or after a beat whose first request read less than half its input from the cache, until the first mate's next turn of another kind.
   A beat's turn is the span from its run's firing to its settling, and a first mate request outside every beat's span is another turn.
   Each tick reads only the rule's newest runs and the first mate's last request; the first mate's requests since the oldest of its 13 newest beats, which say whether it rests, are read only when a quiet beat could go (`HeartbeatFacts.quiet`), since the ticks keep asking for as long as no beat goes.
 - A beat due while the app was closed is dropped and the rule's next run moves 55 minutes on from start; no beat goes while one is still waiting.
-- A beat is an ordinary scheduled delivery: one fixed line (`HEARTBEAT_LINE`) and the standing list, with the run's Found line in History; once it goes out, each new row's once-name is recorded so the row reads new again only at its next milestone.
+- A beat is an ordinary scheduled delivery: the full open-message index and its existing coverage identify which requests reach each blocker, including blockers in another plan.
+  The audit checks related failed starts after their blocker closes and uses the standing inventory to cover work outside those requests, including automation work.
+  It sends up to twelve causes, rotates the longest-uninspected causes first, favoring open requests and blocked dependants at a tie, and carries standing details for the selected causes.
+  A delivery advances inspection order, not work: missing transitions come due again after two hours unless a reachable decision about the task or its shared blocker is waiting for the captain, while an actual start, a current outside wait with an owner and end, or another typed transition can remove the cause.
+  The guide asks the first mate to reconcile earlier effects and reference a receipt, reachable decision, actual wait or intentional stop; the Found line in History alone resolves nothing.
 - The standing list's `passed-over` row lists every approved change a newer batch formed without, whether its change waits in the batch line or its kept approval stands with no change there (`docs/report-sort.md`, "The standing list"); an out-of-line row carries its kept merge's stop and the red checks of the host's own reading, and a row in line behind it names that task, so the first mate hears of approved work the batches are not taking within one beat of a batch forming without it.
 - What the first mate does with a beat is in the runbook's guide: act on a row whose next move is already its own, a held or linked row whose end has happened included, ask the captain once on one card when only they can move it and something changed since they decided, such as a wait only they can end, or leave it; a beat gives no new permission.
   For a `passed-over` row it trusts the host's reading over a report's summary, steers a rerun or a fix of a red check that is not the change's own, and otherwise brings the captain the way past that exists: Merge anyway where offered, or a question on that task's own card whose answer `update_task` override can cite.
@@ -261,6 +265,34 @@ A look that fails because Google asked the app to wait, until midnight Pacific t
   Its description tells it to wait on an event when an integration's event announces what the captain asked to hear about, such as a workflow run finishing, rather than make a clock rule that checks.
   A recurring rule the first mate makes on an action that names no source carrying the captain's authority waits as a draft, as any does.
 
+### Watches
+
+A watch is an event rule on `answer_changed`, "Its answer changes", which every integration with a read action tells: GitHub, GitHub Enterprise, GitLab, Bitbucket, Google, and an MCP server with a read-only tool (`docs/integrations.md`, "A watch").
+It answers a person who wanted checks about once a minute where a faster answer is worth it, without a clock rule that wakes the first mate every 15 minutes to read the same thing.
+The host makes the read on its tick, never in a model turn, and wakes the first mate only when the answer changes (`src/core/integrations/answerWatch.ts`).
+
+- Its filters name the read - a forge's `path` and `fields`, or another kind's `read` (an action's name) and `input` (its JSON) - and two choices: `tell`, `any` (the default) for any change or `new` for only new lines, and `burst`, `wait-15` (the default) or `every`.
+  The event's `checkFilter` refuses a read its action cannot take, with words saying what passes.
+- Each answer becomes lines by one rule for every integration: each item of a list is one line, every other value is one `path: value` line at any depth (a list's items under a field carry its path with `[]`, and an empty list or object is its own line), and text that is not JSON is one line per line, at most 500 lines.
+  A field that changes on every read, such as a request id, wakes each look unless a forge watch's Fields leaves it out.
+  The cursor keeps a hash of each line of the last answer.
+  The first look only finds its place; a later answer that differs is one run listing each added line, fenced as data from outside, and how many lines went, which arrives unfenced since the app wrote it.
+  Each change's lines carry ids of their own, so a line that comes back later arrives again, and no change arrives twice.
+  Under `new`, an answer that only lost lines moves the cursor and sends nothing.
+- `wait-15` puts the rule's next look 15 minutes after its last run, so a busy answer wakes the first mate at most once in any 15 minutes; `every` looks again at its cadence.
+- The cadence is the kind's: GitHub and GitLab every minute through their free look reads (GitHub's unchanged reads cost nothing, INF-2151), Bitbucket every 5 minutes since it counts every read against 1,000 an hour, Google inside its shared five minutes, and an MCP server at its other events' cadence, else every minute.
+- A forge watch's look that its host refuses for its rate limit holds every rule on that connection as any look does ("When the host says to wait"): GitHub's, GitLab's and Bitbucket's 429 and `retry-after`, in seconds or as a date, alike.
+  Beside that hold, every watch on one sign-in keeps the host's other asks (`WatchGate` in `src/core/orchestrator/watchGate.ts`): a host's `x-poll-interval` sets the next look; at most 5 look at once; and with under a fifth of its hourly calls left, each looks once in 15 minutes until the reset.
+  Bitbucket Cloud names no count left: its `X-RateLimit-NearLimit`, sent under 20%, slows the sign-in's watches for an hour from its last answer, and where it sends none, Bitbucket watches rely on their 5-minute cadence and the hold on its 429s.
+  The gate lives in memory: a restart forgets it.
+- Setup's Preview of a watch offers Read it once (`src/renderer/src/settings/AutomationWatchPreview.tsx`), which sends `inf:automation:watch-preview`: the read is made once, only on that press, as a look from an answer with no lines, so the same Use on, paused and Off checks hold, and its first 10 lines (`WATCH_PREVIEW_LINES`) come back unfenced, since they reach no model, with how many lines the whole answer has.
+  Nothing is saved, and the rule's cursor and the host gate are untouched.
+- A watch reads only what the person allows (`watchSave` and `watchHeld` in `src/core/orchestrator/watchRules.ts`).
+  A read whose action is Always allowed, or covered by a kept yes for its place, looks.
+  A read that would ask looks only after the captain's Turn on in Settings, whose review shows the exact read; the rule keeps a hash of that read as their yes (`schedules.event_read_yes`), which covers no other read.
+  The first mate's save of a read that would ask is a draft; a hold's or put-off's wait on one is refused, since no Turn on reviews it.
+  A read that is Off, or that the administrator's policy denies, is refused at save and every look fails with that reason, as does a read that asks with no Turn on for it, so the rule shows as failing ("When every look fails").
+
 ### When every look fails
 
 A look that fails, because the integration answered with an error, changes nothing on its own: the rule keeps its place and looks again at its cadence.
@@ -271,6 +303,14 @@ The rule's saved state stays `enabled` and it keeps looking, so a source that an
 The first mate hears of it once, in an `automation-looks-failing` wake naming the rule, the integration and event, since when, how many looks failed and the newest answer as words from outside; it tells the captain on a note, or offers a fix it can make itself.
 The wake's `once` names the rule's revision and place, so a restart, which starts the count again, tells nothing new about a rule that has neither changed nor moved.
 Pausing, editing, deleting or signing out ends the row.
+
+### When the host says to wait
+
+A look its forge refuses for its rate limit - a 429, or a 403 for GitHub's spent hourly allowance or secondary limit (`docs/forge.md`, "Failures are typed") - holds every rule that looks through the same connection, whatever its event (`LookHolds`, `src/core/orchestrator/lookHolds.ts`); its words name the host that answered.
+No look goes through it, a look asked for at once included, before the time the host named, and none before a wait that starts at a minute and doubles each time a look after a wait is refused again, up to an hour (`hostWaitAfter`; INF-16087), as GitHub's rate-limit page asks: reading on while limited may get an app banned.
+A held rule's first look after the hold goes at its next cadence, and the first look that answers ends the hold.
+Each refused look counts as a failed look ("When every look fails"); a held tick sends no look, so it counts nothing.
+The hold is kept while the app runs; after a restart the rules look again at their cadence, and a new refusal starts the wait at a minute.
 
 ### The event screen
 
@@ -313,6 +353,7 @@ A question's own fields - choices, ticks, selects, a written-in answer - are dra
 A question whose one name a typed or hidden control shares with another kind, such as a box and a typed field, keeps its own card, since the run card could neither check nor size its answer; choices of any kinds under one name stay one field.
 Each name and id becomes a short alias drawn from the row's card, the offer of it drawn and the original name, and the row's choice one from the card and offer alone (`rowAlias`), so two rows may ask alike, no name passes the wire's bound, and a draft the views restore by name reaches only the offer of the card it was made on.
 A row keeps its own card on the record, so its thread, its task's captain gate and its evidence stay that card's; the views draw it only on the run card, and only while the run card is up and lists it.
+Every read of a row's place names it `inside` the run card, with the run card's place, so a row of a run card put aside reads as put aside (`docs/card-threads.md`, "Where a card is").
 A shortcut to a row's card - a task's Waiting on you, Show the card - reaches the run card in its place: showing a card brings the run cards in step first, and a task view reads the card each row was last drawn on without redrawing any (`CardService.shownAs`).
 A later run of the rule adds its rows to the same card while the captain has not answered it.
 The first eight rows (`RUN_CARD_ROWS`) take an answer, fewer when the whole card would pass what the window's card frame opens (`cardWindowLength`, `FRAME_TEMPLATE_MAX_BYTES`) or the longest answers its fields can carry - each choice, every value a field may send with the label the frame sends beside it, each typed control at the most one value holds, since its own length limit binds neither a prefilled value nor a number field, written-in words, and the card's own field - would pass what one click may send (`CARD_MAX_ANSWERS`, `CARD_ANSWERS_MAX_BYTES`); the rest wait in a fold, named, and come up once those are answered, never dropped.
@@ -441,4 +482,5 @@ GitHub's run events declare `repository` (required), `workflow` and `branch` (`d
 Slack's `thread_replied` declares `thread` (required) and `from`, `message_posted` declares `channel` (required) and `from`, and `mentioned` declares `channel` (`docs/integrations.md`, "Slack's events").
 An X row's `mentioned` declares `from`, an X handle (`docs/integrations.md`, "X's events").
 Gmail's `message_received` declares `search`, Gmail's own search words that the look adds to its search; an empty value fires for every new mail.
+A watch declares its read's fields and `tell` and `burst` ("Watches"); Settings draws `tell` and `burst` as choices, with the catalog's words for each.
 An event may declare a save check (`checkFilter`): the scheduler refuses a rule whose filter it answers with a problem, and shows those words, as for Gmail search words that would leave the look's parentheses.

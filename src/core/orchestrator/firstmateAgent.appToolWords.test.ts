@@ -43,7 +43,9 @@ describe("the first mate's words", () => {
 // Intent: INF-10069's approved plan, part `firstmate-commands`: the first mate's tools become
 // commands behind "the same per-runtime switch as crewmates", with what it is served "unchanged
 // with it off", and "served words name commands". Its first rule, checked over every runtime, build
-// and setting below: it is served commands exactly when its runtime's switch is on.
+// and setting below: it is served commands exactly when its runtime's switch is on. INF-15553's
+// answer `switch-now`, "Switch Claude now; Pi after its title fix passes a rerun", turns it on in
+// release builds for a Claude first mate alone, so a release build serves a Pi first mate its tools.
 describe("a first mate whose runtime's switch is on", () => {
   /** What the first mate on `backend` is served by an app whose switch reads `build`. */
   async function served(
@@ -56,7 +58,9 @@ describe("a first mate whose runtime's switch is on", () => {
       accounts: [{ id: "acct", providerId: provider, label: "One", enabled: true }],
       availableModels: [{ provider, id: model }],
       claudeSeat: true,
-      ...(build ? { appToolCommands: (runtime) => appToolCommandsOn(runtime, build) } : {}),
+      ...(build
+        ? { appToolCommands: (runtime) => appToolCommandsOn("firstmate", runtime, build) }
+        : {}),
     });
     settings.setFirstmateModel({ provider, id: model });
     await agent.converse("hello");
@@ -91,7 +95,7 @@ describe("a first mate whose runtime's switch is on", () => {
             : {};
           const now = words(await served(backend, { version, env }));
           const at = `${backend} ${version} ${setting}`;
-          if (alpha || names.includes(backend)) {
+          if (alpha || names.includes(backend) || backend === "claude") {
             expect(
               now.tools.map((tool) => tool.name),
               at,

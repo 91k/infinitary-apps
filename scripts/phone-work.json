@@ -33,6 +33,12 @@
       "launches": 1
     }
   },
+  "cards-copy": {
+    "iphone": {
+      "reads": 200,
+      "launches": 1
+    }
+  },
   "cards-form": {
     "iphone": {
       "reads": 614,
@@ -322,6 +328,16 @@
     },
     "ipad": {
       "reads": 188,
+      "launches": 1
+    }
+  },
+  "cards-share": {
+    "iphone": {
+      "reads": 305,
+      "launches": 1
+    },
+    "ipad": {
+      "reads": 309,
       "launches": 1
     }
   },

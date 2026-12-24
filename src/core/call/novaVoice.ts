@@ -1,15 +1,25 @@
 import { randomUUID } from "node:crypto";
 import type { ConnectNova, NovaEvent } from "../pi/bedrockVoice";
-import { cardChangedNote, cardInstructions, earlierResultNote } from "../prompts/liveVoiceCall";
+import {
+  cardInstructions,
+  earlierResultNote,
+  openingCard,
+  silentCardNote,
+} from "../prompts/liveVoiceCall";
 import {
   type Carry,
   count,
+  failureOf,
   parse,
   recentTurns,
   type Said,
+  toolCalled,
+  toolParameters,
   VOICE_INPUT_RATE,
   VOICE_SETUP_MS,
+  type VoiceClosedDetail,
   type VoiceEvents,
+  type VoicePressArgs,
   type VoiceSession,
   type VoiceSetup,
   VoiceUnreachable,
@@ -88,6 +98,26 @@ type Piece =
   | { kind: "text"; text: string; reply: boolean }
   | { kind: "result"; id: string; request: string; result: string; reply: boolean };
 
+/** The text Nova sends when the person talked over the voice. */
+const INTERRUPTED = /^\s*\{\s*"interrupted"\s*:\s*true\s*\}\s*$/;
+
+/**
+ * What one Nova event says, as a trace type: its kind, with the role a
+ * content block starts for or the reason it ends. Audio and text are left
+ * out, as the realtime deltas are, except the text that says the voice was cut.
+ */
+function novaEvent(kind: string, body: Record<string, unknown>): string | undefined {
+  if (kind === "audioOutput") return undefined;
+  if (kind === "textOutput")
+    return typeof body.content === "string" && INTERRUPTED.test(body.content)
+      ? "textOutput.interrupted"
+      : undefined;
+  if (kind === "contentStart" && typeof body.role === "string") return `${kind}.${body.role}`;
+  if (kind === "contentEnd" && typeof body.stopReason === "string")
+    return `${kind}.${body.stopReason}`;
+  return kind;
+}
+
 /** One stream: what it is sent, in Nova's order of events. */
 class NovaStream {
   private readonly prompt = randomUUID();
@@ -117,21 +147,13 @@ class NovaStream {
       },
       toolUseOutputConfiguration: { mediaType: "application/json" },
       toolConfiguration: {
-        tools: [
-          {
-            toolSpec: {
-              name: setup.tool.name,
-              description: setup.tool.description,
-              inputSchema: {
-                json: JSON.stringify({
-                  type: "object",
-                  properties: { request: { type: "string", description: setup.tool.parameter } },
-                  required: ["request"],
-                }),
-              },
-            },
+        tools: setup.tools.map((tool) => ({
+          toolSpec: {
+            name: tool.name,
+            description: tool.description,
+            inputSchema: { json: JSON.stringify(toolParameters(tool)) },
           },
-        ],
+        })),
       },
     });
     this.text("SYSTEM", instructions, false);
@@ -256,7 +278,23 @@ export async function openNovaVoice(input: {
   const times = input.times ?? { moveMs: NOVA_MOVE_MS, moveByMs: NOVA_MOVE_BY_MS };
   const said: Said[] = [...(carry?.said ?? [])];
   const requests = new Map<string, string>();
+  // What each call asked, so a result a later stream hears in words names it.
+  const recorded: Pick<VoiceEvents, "work" | "press"> = {
+    work: (call) => {
+      requests.set(call.id, call.request);
+      events.work(call);
+    },
+    ...(events.press
+      ? {
+          press: (call: { id: string; move: string } & VoicePressArgs) => {
+            requests.set(call.id, call.move);
+            events.press?.(call);
+          },
+        }
+      : {}),
+  };
   let note: string | undefined = carry?.card;
+  const opening = openingCard(Boolean(carry));
   let closed = false;
   let openedAt = Date.now();
   let lastSpeech = 0;
@@ -264,7 +302,7 @@ export async function openNovaVoice(input: {
   let voiceUntil = 0;
   let retryAt = 0;
 
-  const close = (how: "provider-closed" | "failed", detail?: string) => {
+  const close = (how: "provider-closed" | "failed", detail?: VoiceClosedDetail) => {
     if (closed) return;
     closed = true;
     clearInterval(beat);
@@ -279,6 +317,8 @@ export async function openNovaVoice(input: {
         if (closed) return;
         const [kind, body] = Object.entries(event)[0] ?? [];
         if (!body) continue;
+        const traced = kind ? novaEvent(kind, body) : undefined;
+        if (traced) events.provider?.({ type: traced });
         if (kind === "contentStart") {
           const fields = parse(body.additionalModelFields ?? "{}");
           blocks.set(body.contentId, {
@@ -288,7 +328,7 @@ export async function openNovaVoice(input: {
         } else if (kind === "textOutput") {
           const text = typeof body.content === "string" ? body.content : "";
           const block = blocks.get(body.contentId);
-          if (/^\s*\{\s*"interrupted"\s*:\s*true\s*\}\s*$/.test(text)) {
+          if (INTERRUPTED.test(text)) {
             voiceUntil = 0;
             events.cut();
           } else if (text && block?.role === "USER") {
@@ -303,11 +343,9 @@ export async function openNovaVoice(input: {
           voiceUntil = Math.max(voiceUntil, Date.now()) + pcm.length / 48;
           events.audio(pcm);
         } else if (kind === "toolUse" && typeof body.toolUseId === "string") {
-          const request = parse(body.content)?.request;
-          const words = typeof request === "string" ? request : "";
+          const args = parse(body.content);
           stream.asked.add(body.toolUseId);
-          requests.set(body.toolUseId, words);
-          events.work({ id: body.toolUseId, request: words });
+          toolCalled(setup, recorded, { id: body.toolUseId, name: body.toolName, args });
         } else if (kind === "contentEnd" && body.stopReason === "INTERRUPTED") {
           voiceUntil = 0;
           events.cut();
@@ -318,7 +356,7 @@ export async function openNovaVoice(input: {
       }
       if (stream === line.current) close("provider-closed");
     } catch (error) {
-      if (stream === line.current) close("failed", error instanceof Error ? error.message : "");
+      if (stream === line.current) close("failed", { error: failureOf(error) });
     }
   };
 
@@ -398,7 +436,8 @@ export async function openNovaVoice(input: {
     },
     setCard(next) {
       note = next;
-      if (!closed) line.send({ kind: "text", text: cardChangedNote(next), reply: false });
+      const first = opening();
+      if (!closed) line.send({ kind: "text", text: silentCardNote(next, first), reply: false });
     },
     sendResult(id, result, speak) {
       if (closed) return;

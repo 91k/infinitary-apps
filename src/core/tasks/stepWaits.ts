@@ -1,9 +1,15 @@
 import type { CaptainAction, StepWayBack } from "@shared/requiredActions";
 import type { TaskRecord } from "../storage/taskRecords";
+import type { ProjectShares } from "./tagProjects";
 import { TaskGraph } from "./taskGraph";
-import { TaskService } from "./taskService";
+import { blockerCleared } from "./taskHolds";
 
-export type StepWaits = { ready: boolean; tag?: string; unmerged?: TaskRecord[] };
+export type StepWaits = {
+  ready: boolean;
+  tag?: string;
+  unmerged?: TaskRecord[];
+  projects?: ProjectShares;
+};
 
 /**
  * How a step's waits stand (docs/required-actions.md, "A step's waits"); a
@@ -12,8 +18,9 @@ export type StepWaits = { ready: boolean; tag?: string; unmerged?: TaskRecord[] 
  * holds a start holds the card: an outside event's gate, every task it waits
  * on closed done, and with a tag wait a matching tag holding their merged
  * work, which the card then names. The step's own choice is that waits no
- * tag will ever hold, a dropped one or ones that all closed with nothing
- * merged, show the card at once, naming them, for the captain to decide.
+ * tag will ever hold, a dropped one, ones that all closed with nothing merged
+ * or ones that merged in more than one project (`TaskGraph.untaggedWaits`),
+ * show the card at once, naming them, for the captain to decide.
  * The tag the step kept when its card went up (`keptStepTag`) still counts
  * while it answers for the same expression and merges, so a restart before
  * the watcher's next look keeps the card up.
@@ -22,8 +29,8 @@ export function stepWaits(graph: TaskGraph, row: TaskRecord | undefined): StepWa
   const action = row?.status === "open" ? row.delivery?.captainAction : undefined;
   if (!row || !action) return { ready: false };
   if (!graph.waitsClear(row, { kept: action.tag, untaggedClears: true })) return { ready: false };
-  const unmerged = graph.untaggedWaits(row);
-  if (unmerged) return { ready: true, unmerged };
+  const untagged = graph.untaggedWaits(row);
+  if (untagged) return { ready: true, ...untagged };
   const tag = TaskGraph.startsAtTag(row) ? graph.heldTag(row, action.tag) : undefined;
   return tag ? { ready: true, tag } : { ready: true };
 }
@@ -48,7 +55,7 @@ export function stepWayBack(graph: TaskGraph, row: TaskRecord | undefined): Step
   if (TaskGraph.gateHolds(row)) return { kind: "event", event: row.gate?.reason?.trim() ?? "" };
   const work = graph.waitingOn(row.id);
   const keys = work.map((task) => task.key || task.id);
-  if (TaskGraph.startsAtTag(row) && graph.blockers(row.id).every(TaskService.blockerCleared)) {
+  if (TaskGraph.startsAtTag(row) && graph.blockers(row.id).every(blockerCleared)) {
     const expression = row.shape?.side_effect_tag?.trim();
     return { kind: "tag", ...(expression ? { tag: expression } : {}) };
   }

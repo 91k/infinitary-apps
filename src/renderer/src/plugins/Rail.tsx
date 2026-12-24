@@ -27,7 +27,7 @@ import { PanelHeaderButtons } from "./PanelHeaderButtons";
 import { askToRemovePanel } from "./PanelRemoveBar";
 import { pushPanelFocus } from "./panelCards";
 import { pressPanel, promptRemoveZone, railTargets, railZones, shownOnRail } from "./panelDrag";
-import { noteEndedReads, usePanelLetGo } from "./panelLetGo";
+import { noteEndedReads, PANEL_LET_GO_MS, usePanelLetGo } from "./panelLetGo";
 import { isPanelRemoveKey, PANEL_MOVE_KEYS, PANEL_REMOVE_KEYS, panelStepOf } from "./panelMoveKeys";
 import { panelRail, type RailSaid, shortParts, summaryLine, useRailSaid } from "./panelRail";
 import { removablePanel } from "./panelRemoveQuestion";
@@ -50,15 +50,19 @@ import { SidePanelChrome } from "./SidePanelChrome";
  * until it is let go;
  * a hidden panel is not a shown one, so it docks nothing. The left rail
  * opens with the create-your-own-panel slot while it shows (./CreatePanelSlot).
+ * Behind Settings the rail is `away`: folded out of sight and inert, so no
+ * key, F6 or pointer reaches its panels while their pages run on.
  */
 export function Rail({
   side,
   panels,
   theme,
+  away = false,
 }: {
   side: RailSide;
   panels: readonly SidePanelContribution[];
   theme: FrameTheme;
+  away?: boolean;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const layout = useRailLayout();
@@ -167,9 +171,9 @@ export function Rail({
     };
   }, [panels, layout, side]);
   const hidden = panels.filter((panel) => room.hidden.has(panel.id));
-  const resting = useAtRest();
+  const resting = useAtRest(PANEL_LET_GO_MS);
   return (
-    <div data-rail={side} ref={root}>
+    <div data-rail={side} ref={root} inert={away}>
       {side === "left" && <CreatePanelSlot />}
       {panels.map((panel) => (
         <PanelMount
@@ -246,7 +250,7 @@ function PanelMount({
 }: {
   panel: SidePanelContribution;
   theme: FrameTheme;
-  /** The window has gone a minute untouched (`useAtRest`). */
+  /** The window has gone `PANEL_LET_GO_MS` untouched (`useAtRest`). */
   resting: boolean;
   folded: boolean;
   held: boolean;
@@ -282,7 +286,7 @@ function PanelMount({
   // as it was.
   const offForProject = offForFocus(useRailLayout(), panel.id, useHeldFocus());
   const offRail = (panel.rail?.decides === true && said.shown !== true) || offForProject;
-  // Out of sight a minute in a window at rest, its page is let go and
+  // Out of sight 15 seconds in a window at rest, its page is let go and
   // born again when it shows ("A panel let go", docs/ui-plugins.md). Only
   // a body kept out of sight has a page to let go: a collapsed panel that
   // does not speak has none.

@@ -1,6 +1,8 @@
 package com.getinfinitary.app
 
 import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Rect
 import android.graphics.RectF
@@ -14,7 +16,6 @@ import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
-import android.view.accessibility.AccessibilityManager
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -81,7 +82,7 @@ import kotlin.math.abs
  * Out of sight with its card still on Home's row, as while another tab shows, the body parks: it keeps its page, its
  * drawing and its live reads, tells nobody, and tells the card page it returns to what it drew meanwhile (`CardBodyKeeper`).
  */
-@SuppressLint("SetJavaScriptEnabled", "ViewConstructor")
+@SuppressLint("ViewConstructor")
 class CardBody(
     context: Context,
     private val card: PhoneCard,
@@ -94,6 +95,8 @@ class CardBody(
     private val assets: PhoneCardAssets,
     private val session: PhoneSession,
     private val covering: PhoneCardPlace? = null,
+    /** The card was shared as a link, so its frame also draws the counts of what came in from it (`votes`). */
+    private val shared: Boolean = false,
 ) : PressWebView(context) {
     /** What the body tells the card around it. */
     interface Events {
@@ -176,6 +179,9 @@ class CardBody(
     private val reveals = mutableMapOf<Int, CompletableDeferred<NoteReveal>>()
     private var revealSeq = 0
 
+    /** What came in from the shared card's links, as `inf:card-link-input:card` answered, handed to each mount again. */
+    private var voteInput: JsonElement? = null
+
     /** The last height the page said it drew at, so the log names each new height once. */
     private var drawnAt = -1
 
@@ -186,24 +192,6 @@ class CardBody(
     private fun moment(what: String) { Log.i(TAG, "${card.id}${if (covering != null) " (cover)" else ""}: $what") }
 
     init {
-        settings.javaScriptEnabled = true
-        settings.allowFileAccess = false
-        settings.allowContentAccess = false
-        settings.domStorageEnabled = false
-        settings.setSupportZoom(false)
-        settings.builtInZoomControls = false
-        settings.setGeolocationEnabled(false)
-        settings.mediaPlaybackRequiresUserGesture = true
-        // The page sizes its text from textScale alone; WebView would otherwise multiply it by the font scale again.
-        settings.textZoom = 100
-        // Every request the page makes is answered in this process (`Client`), so Safe Browsing guards nothing here, and
-        // its warning page for an address on its list would take the body's place when the body tries to go there.
-        settings.safeBrowsingEnabled = false
-        setBackgroundColor(android.graphics.Color.TRANSPARENT)
-        // The card's own scroller is the only one: the view is always as tall as its body, or a cover's frame fills it.
-        isVerticalScrollBarEnabled = false
-        isHorizontalScrollBarEnabled = false
-        overScrollMode = OVER_SCROLL_NEVER
         webViewClient = Client()
         check(WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) { "This System WebView cannot host a card" }
         WebViewCompat.addWebMessageListener(this, BRIDGE, setOf(ORIGIN)) { _, message, _, isMainFrame, reply ->
@@ -217,12 +205,6 @@ class CardBody(
             WebViewCompat.addDocumentStartJavaScript(this, CLAIMS, setOf("*"))
             WebViewCompat.addDocumentStartJavaScript(this, FOCUS, setOf("*"))
         }
-        // Chromium's Android accessibility (System WebView 133 among others) remembers which nodes it shows as leaves by
-        // their memory address, and forgets only when a node's children change in a WebView whose accessibility has
-        // started. Started lazily, on the first question about a body that has already loaded, the body's nodes can take
-        // the addresses of a closed body's nodes and their "a leaf, no children" answers: the words are drawn, but TalkBack
-        // and the journeys read only the title. Started before the page loads, the load's own changes clear those answers.
-        if (context.getSystemService(AccessibilityManager::class.java)?.isEnabled == true) getAccessibilityNodeProvider()
         loadDataWithBaseURL("$ORIGIN/card/", PAGE, "text/html", "utf-8", null)
         main.postDelayed(::look, LOOK_MS)
     }
@@ -324,13 +306,25 @@ class CardBody(
             fields["card"] = JsonObject(facts)
             fields["marks"] = card.value["changes"]["marks"]?.takeUnless { it is JsonNull } ?: JsonArray(emptyList())
         } else fields["expanded"] = covering.json
+        if (shared && covering == null) fields["votes"] = JsonPrimitive(true)
         fields += granted
         hearReads()
         evaluateJavascript("window.phoneCard.mount(${PhoneJson.write(JsonObject(fields))})", null)
         mounted = true
+        voteInput?.let { evaluateJavascript("window.phoneCard?.votes(${PhoneJson.write(it)})", null) }
         moment("mounted")
         handedBack?.let { handBack(it) }
         handedBack = null
+    }
+
+    /**
+     * The shared card's counts from its links, the whole `CardLinkInput` the computer answered: the frame draws each beside
+     * its option, with nothing picked. Before the mount they wait for it.
+     */
+    fun votes(input: JsonElement) {
+        if (closed || !shared || covering != null || input == voteInput) return
+        voteInput = input
+        if (mounted) evaluateJavascript("window.phoneCard?.votes(${PhoneJson.write(input)})", null)
     }
 
     /**
@@ -508,6 +502,11 @@ class CardBody(
                 val text = payload["text"].text
                 if (text.isNullOrEmpty()) return answer(null, PhoneMessages.`phoneCardWebCannotDo`())
                 events.draft(text); answer(null)
+            }
+            "copy" -> {
+                val text = payload["text"].text ?: return answer(null, PhoneMessages.`phoneCardWebCannotDo`())
+                context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(null, text))
+                answer(null)
             }
             "action" -> {
                 val action = payload["id"].text
@@ -736,7 +735,7 @@ class CardBody(
 
         /** Whether this phone's System WebView can carry the page's messages; one from before 2020 cannot. */
         val supported: Boolean get() = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
-        private const val BRIDGE = "cardHostAndroid"
+        internal const val BRIDGE = "cardHostAndroid"
 
         /**
          * The focus script, in every frame WebView loads for the body: the card's frame posts its focused text box, as
@@ -768,7 +767,7 @@ class CardBody(
          * navigate to a web address only so that the request reaches `Client`, which answers it with nothing
          * (`PhoneCardPage`).
          */
-        private val PAGE = """
+        internal val PAGE = """
             <!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
             <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' $ORIGIN/assets/cards/; style-src 'unsafe-inline'; frame-src about: http: https:; img-src data: app-frame:; font-src app-frame:; base-uri 'none'; form-action 'none'">
             <style>html,body{margin:0;padding:0;background:transparent}iframe{width:100%;border:0}</style>

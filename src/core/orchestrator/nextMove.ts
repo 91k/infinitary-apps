@@ -1,3 +1,4 @@
+import { keepsCaptainTurn } from "@shared/cardPlace";
 import { type Card, cardWord } from "@shared/cards";
 import * as m from "@shared/i18n/messages.generated";
 import { formatDurationShort } from "@shared/quotaSignals";
@@ -5,6 +6,7 @@ import { assignedToFirstmate } from "@shared/routingPolicy";
 import type { CrewStop } from "@shared/tasks";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
+import { blockerCleared, liveGates, taskHolds } from "../tasks/taskHolds";
 import { TaskService } from "../tasks/taskService";
 import { keyOrId } from "../tasks/taskWriter";
 import { escapeCardText } from "./cardText";
@@ -13,7 +15,6 @@ import type { IdleLadderHost } from "./idleLadder";
 import type { NextMoveBegun } from "./idleWakes";
 import { type ClosedParts, lastPartCard, lastPartCardId } from "./lastPartCard";
 import { asksAbout, questionsNaming } from "./reviewCard";
-import { keepsCaptainTurn } from "./stackHold";
 import type { TypedWake } from "./wakes";
 
 /**
@@ -104,6 +105,8 @@ export class NextMove {
   constructor(
     private readonly host: IdleLadderHost,
     private readonly settleMs: number,
+    /** A job runs for the task inside its bound (`IdleLadder.jobInBound`). */
+    private readonly jobRuns: (taskId: string, now: number) => boolean = () => false,
   ) {}
 
   /** One pass over every live part that waits for a start; runs inside the ladder's projection. */
@@ -117,13 +120,13 @@ export class NextMove {
       ...tasks.listActive().filter((record) => record.backlogSince != null),
     ];
     for (const record of candidates) {
-      const found = this.standing(record, pass);
+      const found = this.standing(record, pass, now);
       if (found) {
         standing.add(record.id);
         this.act(found, now);
         continue;
       }
-      const left = this.lastPart(record, pass);
+      const left = this.lastPart(record, pass, now);
       if (!left) continue;
       last.add(record.id);
       this.tellLastPart(left, now);
@@ -142,18 +145,12 @@ export class NextMove {
   }
 
   /** The part's standing state, or nothing when it moves, the captain holds it or it is not begun. */
-  private standing(record: TaskRecord, pass: Pass): Standing | undefined {
+  private standing(record: TaskRecord, pass: Pass, now: number): Standing | undefined {
     const tasks = this.host.tasks;
     if (record.kind !== "work" || TaskService.isDeliveryChild(record)) return undefined;
     if (this.host.bypassesSupervision(record.id)) return undefined;
     const open = record.status === "open";
-    // A gate holds an open part's start: a wait for a time, a quota reset or
-    // a computer starts it by itself. A gate naming a card still held
-    // from the captain is not a next move they can take.
-    if (open && this.startGateHolds(record)) return undefined;
-    // An uncleared wait holds an open part's start: it moves once that work
-    // closes, and a wait that can never clear has its own wake.
-    if (open && tasks.graph.waitingOn(record.id).length > 0) return undefined;
+    if (this.ownerHolds(record, now)) return undefined;
     // A parent whose parts do the work is read through its parts. A task that
     // delivers an answer is read itself: the walk ends there, so its parts,
     // ideas for later, are never read in its place.
@@ -193,6 +190,26 @@ export class NextMove {
     const stands = !open ? "backlog" : begun ? "on-request" : "filing";
     const stop = open ? undefined : tasks.starts.crewStopOf(record);
     return { record, stands, begun: found.begun, since, settledFrom, ...(stop ? { stop } : {}) };
+  }
+
+  /**
+   * An owner other than the captain moves the part (INF-15889, part
+   * backlog-waits; docs/report-sort.md, "The next-move check"), read the
+   * same for open work and for started work in the backlog: the first mate
+   * does a task assigned to it, a gate ends at its time, reset or card, a
+   * wait ends when that work closes, and a job's end is news that reaches
+   * the first mate. Each owner's own move wakes whoever comes next, so
+   * neither the first mate nor the captain is asked about it meanwhile.
+   */
+  private ownerHolds(record: TaskRecord, now: number): boolean {
+    return (
+      taskHolds(record, "move", {
+        assigned: assignedToFirstmate(record),
+        onStack: (id) => keepsCaptainTurn(this.host.place?.(id)),
+        waitingOn: () => this.host.tasks.graph.waitingOn(record.id),
+        job: () => this.jobRuns(record.id, now),
+      }).holds.length > 0
+    );
   }
 
   /**
@@ -250,12 +267,12 @@ export class NextMove {
    * after that stop: the stop no longer holds back just this part but the
    * whole parent, which nothing else reads. A parent the captain stopped,
    * or one that delivers an answer, whose parts are ideas for later, is not
-   * read; a part held at a gate or by an uncleared wait has another owner
-   * of its start; and a part the captain holds by a card or a put-off is
+   * read; a part another owner moves (`ownerHolds`) is not the captain's
+   * question; and a part the captain holds by a card or a put-off is
    * already theirs. A stop recorded after the last close was
    * made with the parent already waiting, so it says nothing new.
    */
-  private lastPart(record: TaskRecord, pass: Pass): LastPart | undefined {
+  private lastPart(record: TaskRecord, pass: Pass, now: number): LastPart | undefined {
     const tasks = this.host.tasks;
     if (record.kind !== "work" || !record.parentId || TaskService.isDeliveryChild(record)) {
       return undefined;
@@ -266,9 +283,7 @@ export class NextMove {
       return undefined;
     }
     if (!this.stopped(record, pass) || this.stopped(parent, pass)) return undefined;
-    const open = record.status === "open";
-    if (open && (this.startGateHolds(record) || tasks.graph.waitingOn(record.id).length > 0))
-      return undefined;
+    if (this.ownerHolds(record, now)) return undefined;
     const others = tasks.graph
       .children(parent.id)
       .filter(
@@ -292,7 +307,11 @@ export class NextMove {
    * link or a put-off until it closes - directly, or through open work that
    * is begun itself. Work the captain stopped is no reason, and a task that
    * delivers an answer is not building work and ends the walk, so ideas
-   * filed for later stay exempt. The part and its parents are already known
+   * filed for later stay exempt. A part whose first start already had a go
+   * (`TaskStarts.hadGo`) is begun before any walk, whatever its parents'
+   * state: a start that failed and went back on request is not an idea for
+   * later because the plan it came from closed (INF-16076, part
+   * failed-start-nets). The part and its parents are already known
    * not stopped and cached for the pass, so a part beside them costs one
    * stop read a pass, and a done part, which no stop can hold, is read as
    * one earliest start.
@@ -303,6 +322,8 @@ export class NextMove {
     seen: Set<string>,
   ): { begun: NextMoveBegun; at: number } | undefined {
     const tasks = this.host.tasks;
+    const go = tasks.starts.goAt(record.id);
+    if (go !== undefined) return { begun: { why: "started" }, at: go };
     const waited = (node: TaskRecord): { begun: NextMoveBegun; at: number } | undefined => {
       // A blocks link from this level, or a put-off of the captain's until
       // it closes, which begins its wait only when it was kept.
@@ -358,11 +379,6 @@ export class NextMove {
     return undefined;
   }
 
-  private startGateHolds({ gate }: TaskRecord): boolean {
-    if (gate?.kind !== "captain" || !gate.ref) return Boolean(gate);
-    return keepsCaptainTurn(this.host.stackHold?.(gate.ref));
-  }
-
   /**
    * The captain holds it: a card about it asks them something (its
    * reviewer's question card included, INF-5004), a first mate's
@@ -376,7 +392,7 @@ export class NextMove {
     let anyCard = false;
     for (const card of this.host.openCards()) {
       if (!asksAbout(card, record.id, this.host.tasks) || own.has(card.id)) continue;
-      if (!keepsCaptainTurn(this.host.stackHold?.(card.id))) continue;
+      if (!keepsCaptainTurn(this.host.place?.(card.id))) continue;
       anyCard = true;
       if (cardWord(card) === "decision") return true;
     }
@@ -392,20 +408,17 @@ export class NextMove {
    * for it, so the work is held as a card of its own would hold it.
    */
   private namedByQuestion(record: TaskRecord, pass: Pass): boolean {
-    return questionsNaming(record.id, this.host.tasks).some(
-      (asking) =>
-        asking.status === "open" &&
-        asking.gate?.kind === "captain" &&
-        asking.gate.ref !== undefined &&
-        this.captainCardIds(pass).has(asking.gate.ref),
-    );
+    return questionsNaming(record.id, this.host.tasks).some((asking) => {
+      const ref = liveGates(asking).decision?.ref;
+      return asking.status === "open" && ref !== undefined && this.captainCardIds(pass).has(ref);
+    });
   }
 
   private captainCardIds(pass: Pass): Set<string> {
     if (!pass.captainCards)
       pass.captainCards = new Set(
         [...this.host.openCards()]
-          .filter((card) => keepsCaptainTurn(this.host.stackHold?.(card.id)))
+          .filter((card) => keepsCaptainTurn(this.host.place?.(card.id)))
           .map((card) => card.id),
       );
     return pass.captainCards;
@@ -466,6 +479,8 @@ export class NextMove {
     if (inbox.holdsUnhandled(FIRSTMATE_RECIPIENT, record.id)) return;
     const once = nextMoveOnce(since);
     if (!inbox.woken(record.id, once)) {
+      const cleared = found.stands === "backlog" ? this.clearedWait(record.id, since) : undefined;
+      const dropped = found.stands === "backlog" ? this.droppedWaits(record.id) : [];
       const wake: TypedWake = {
         facts: {
           kind: "next-move",
@@ -475,6 +490,8 @@ export class NextMove {
           begun: found.begun,
           standingMs: now - since,
           ...(found.stop ? { stop: found.stop } : {}),
+          ...(cleared ? { cleared } : {}),
+          ...(dropped.length ? { dropped } : {}),
         },
         once,
       };
@@ -497,6 +514,37 @@ export class NextMove {
     const raised = this.host.tasks.capture.cardRaisedAt(record.id, id);
     if (raised !== undefined && raised >= since) return;
     this.raiseCard(found, now);
+  }
+
+  /**
+   * The work whose close began this stay, when the stay began at the close
+   * of the last work the task waited on and that work closed done: the
+   * backlog's news of it reaches the first mate once per stay
+   * (`CrewSteer.tellBacklogNews`), so this wake names it again.
+   */
+  private clearedWait(
+    taskId: string,
+    since: number,
+  ): { id: string; key: string; title: string } | undefined {
+    const graph = this.host.tasks.graph;
+    if (graph.latestBlockerClose(taskId) !== since) return undefined;
+    const closed = graph
+      .blockers(taskId)
+      .find((blocker) => blockerCleared(blocker) && blocker.closedAt === since);
+    return closed && named(closed);
+  }
+
+  /**
+   * Work started work in the backlog waited on that closed without its wait
+   * clearing (`blockerCleared`): no close will end that wait,
+   * so the wake names it for moving the wait onto the work's carrier, the
+   * dead edge's removal or a close.
+   */
+  private droppedWaits(taskId: string): { id: string; key: string; title: string }[] {
+    return this.host.tasks.graph
+      .blockers(taskId)
+      .filter((blocker) => TaskService.isClosed(blocker) && !blockerCleared(blocker))
+      .map(named);
   }
 
   /**

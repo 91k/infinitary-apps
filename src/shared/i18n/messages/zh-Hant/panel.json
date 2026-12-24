@@ -17,6 +17,7 @@
   "panelChangeAutomationPauseAll": "暫停所有自動化",
   "panelChangeAutomationState": "暫停或恢復自動化",
   "panelChangeCardSize": "卡片大小",
+  "panelChangeCardView": "以卡片堆或清單顯示等待中的卡片",
   "panelChangeCopyStop": "停止在另一台電腦上保留副本",
   "panelChangeCostLimit": "任務何時在多花之前詢問",
   "panelChangeCrewGrouping": "船員動畫如何分組船員",
@@ -157,5 +158,10 @@
   "panelSettingsUsage": "用量",
   "panelStillWorking": "仍在處理中",
   "panelStoppedLine": "這個面板停止繪製了。",
+  "panelTitleActivity": "動態",
+  "panelTitleAutomation": "自動化",
+  "panelTitleBatches": "批次",
+  "panelTitleKnowledge": "知識",
+  "panelTitleTasks": "任務",
   "panelUnresponsiveLine": "這個面板停止回應了。"
 }

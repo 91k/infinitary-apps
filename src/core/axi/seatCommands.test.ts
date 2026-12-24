@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { decode } from "@toon-format/toon";
 import { describe, expect, it, vi } from "vitest";
@@ -11,7 +11,9 @@ import {
   serializeAppToolCall,
 } from "../../../tests/helpers/generatedCalls";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { dropLine, SEAT_TEMPLATES_FILE, seatTemplates } from "../../../tests/helpers/seatTemplates";
 import { createProjectReadTools } from "../pi/projectReadTools";
+import { CARD_PARAMS } from "../prompts/cardContract";
 import { validateToolArgs } from "../session/toolArgs";
 import type { BoundTool } from "../session/tools";
 import { fieldToFlag, fieldToKebab, type JsonSchema } from "./appToolCommands";
@@ -115,6 +117,48 @@ describe("the first mate's commands", () => {
     expect(wordForWord).toBeGreaterThan(10);
   });
 
+  // Intent: a first mate keeps the integrations template it had before an unsafe data reader's
+  // verbs joined the crew's table (INF-15538's approved plan, part 6, names no first mate change),
+  // and the crew's entry for the same verb is merged into the first mate's (`seatVerb`).
+  it("keep the first mate's use-integration template as it was before the reader's verbs joined", async () => {
+    const note = seatCommandsNote(await firstmateTools());
+    const line = note.split("\n").find((candidate) => candidate.startsWith("- use_integration: `"));
+    expect(line?.slice(0, line.indexOf("` - ") + 1)).toBe(
+      '- use_integration: `infinitary-app-axi use-integration --name "<name>" --action "<action>"`',
+    );
+  });
+
+  // Intent: a first mate on commands reads the reply alone's rules on body and title, which its
+  // prompt gives only as emit's placeholders, since it carries no field descriptions. Worded past a
+  // placeholder's limit, body's rule showed as `--body "<body>"`, and a Claude first mate on
+  // commands sent the card's body with every sign-off and settle reply (INF-16635).
+  it("show emit's body and title rules as their placeholders in its template", async () => {
+    const note = seatCommandsNote(await firstmateTools());
+    const line = note.split("\n").find((candidate) => candidate.startsWith("- emit_card: `")) ?? "";
+    const template = line.slice(0, line.indexOf("` - "));
+    expect(template).toContain(`--title "<${CARD_PARAMS.firstmateTitle}>"`);
+    expect(template).toContain(`--body "<${CARD_PARAMS.firstmateBody}>"`);
+  });
+
+  // Intent: INF-16308's approved plan, part `template-words-check`: a description past
+  // TEMPLATE_PLACEHOLDER_MAX showed as its bare name with no warning, and INF-16278's body words
+  // reached no check on their way there. Every seat's served templates are listed in a generated
+  // file, so a template change shows in review and fails here until the list is regenerated.
+  it("match the generated list of every seat's served call templates", async () => {
+    const built = await seatTemplates();
+    const listed = readFileSync(join(process.cwd(), SEAT_TEMPLATES_FILE), "utf8");
+    const was = new Set(listed.split("\n"));
+    const bare = built.drops
+      .map(dropLine)
+      .filter((line) => !was.has(line))
+      .map((line) => `${line}: its words became its bare name`);
+    expect(
+      built.text === listed ? [] : [...new Set(bare)],
+      `${SEAT_TEMPLATES_FILE} is out of step with the built templates; run node scripts/generate-seat-templates.ts`,
+    ).toEqual([]);
+    expect(built.text).toBe(listed);
+  });
+
   // Intent: INF-14311's card, where the captain chose to give the first mate the crew's call
   // templates so that a command's first use in a conversation no longer costs a help read. A line
   // copied from a verb's template, each placeholder filled with a value its field takes, must run
@@ -166,6 +210,45 @@ describe("the first mate's commands", () => {
         expect(ran, written).toEqual([{ tool: name, params: call }]);
       }
     }
+  });
+
+  // Intent: INF-15553's approved plan, part templates-show-fields: on a day of the captain's first
+  // mate on commands, 20 lines named a field the verb lacks (update given repo_id, create given
+  // repository, project search given pattern or glob, spawn given shape's review_of or
+  // runs_on_ask at its top) and 30 calls left out origin or ask_id where the turn read several
+  // sources. Each verb's template shows the fields its tool takes for these, under their own
+  // names, with no alias.
+  it("show in templates the fields a day of first mate calls guessed or left out", async () => {
+    const lines = seatCommandsNote(await firstmateTools()).split("\n");
+    const template = (tool: string) => {
+      const line = lines.find((candidate) => candidate.startsWith(`- ${tool}: \``)) ?? "";
+      return line.slice(`- ${tool}: \``.length, line.indexOf("` - "));
+    };
+    const bracketed = (tool: string) => template(tool).match(/(?<=\[)--[a-z][a-z0-9-]*/g) ?? [];
+    expect(bracketed("update_task")).toEqual(
+      expect.arrayContaining(["--project", "--repository", "--origin", "--ask-id"]),
+    );
+    expect(bracketed("create_task")).toEqual(
+      expect.arrayContaining(["--repo-id", "--origin", "--ask-id"]),
+    );
+    expect(bracketed("search_project")).toEqual(["--names", "--text", "--under"]);
+    for (const tool of ["spawn_crewmate", "steer_crewmate", "settle_task"])
+      expect(bracketed(tool), tool).toEqual(expect.arrayContaining(["--origin", "--ask-id"]));
+    expect(template("spawn_crewmate")).toContain(
+      "--shape-json <{runs_on_ask?: string; review_of?: string; ...}>",
+    );
+    // The guessed names stay refused, running nothing: no verb takes a second name for a field.
+    const { ran, run } = await recording();
+    for (const [guessed, flag] of [
+      ["infinitary-task-axi update --task INF-12 --repo-id r1", "--repo-id"],
+      ["infinitary-project-axi search --project meterlab --pattern litres", "--pattern"],
+      [
+        `infinitary-crew-axi spawn --title "Review the meter fix" --goal "Review it." --review-of INF-12`,
+        "--review-of",
+      ],
+    ] as const)
+      await expect(run(guessed), guessed).rejects.toThrow(`Unknown flag: ${flag}`);
+    expect(ran).toEqual([]);
   });
 
   // Intent: the same card's answer. A first mate copying templates with no help read had calls
@@ -461,6 +544,111 @@ describe("the first mate's commands", () => {
       run(`infinitary-crew-axi spawn --input ${bashQuote(JSON.stringify(twice))}`),
     ).rejects.toThrow('--input gives short_title twice, as "short-title" and "short_title"');
     expect(ran).toEqual([]);
+  });
+
+  // Intent: INF-15552, from INF-15538's reading of the captain's first mate on commands: the
+  // misses most often named a field of shape at the top of spawn's --input, and the refusal should
+  // name where that field goes. The key is the one the first mate wrote.
+  it("name the field and flag an --input key belongs in when it is a field inside one", async () => {
+    const { ran, run } = await recording();
+    const misplaced = { ...WRITTEN, runs_on_ask: "this-mac" };
+    const refusal = await run(
+      `infinitary-crew-axi spawn --input ${bashQuote(JSON.stringify(misplaced))}`,
+    ).catch((error: Error) => error.message);
+    expect(refusal).toContain(
+      '--input names "runs_on_ask" at its top, but spawn takes it inside shape, as shape.runs_on_ask',
+    );
+    expect(refusal).toContain(
+      `Give --shape '{"runs_on_ask":…}', or that object as --input's "shape"`,
+    );
+    expect(refusal).toMatch(/^shape\.runs_on_ask: Before start, for task/m);
+    expect(ran).toEqual([]);
+  });
+
+  // Intent: the same reading's other way round: create takes shape's fields at its top, and a first
+  // mate wrote them inside a "shape" object, as spawn takes them. The object is the one it wrote.
+  it("say a verb takes an object's fields at its top when --input wraps them in one", async () => {
+    const { ran, run } = await recording();
+    const call = {
+      title: "Read outside issue 1981",
+      goal: "Say what outside issue 1981 asks.",
+      shape: { unsafe_data_reader: true },
+    };
+    const refusal = await run(
+      `infinitary-task-axi create --input ${bashQuote(JSON.stringify(call))}`,
+    ).catch((error: Error) => error.message);
+    expect(refusal).toContain(
+      '--input names "shape", which is no field of create: create takes its fields at the top of the call, as unsafe_data_reader\nGive each beside the call\'s other fields, or as its flag: --unsafe-data-reader',
+    );
+    expect(ran).toEqual([]);
+  });
+});
+
+describe("a line with a quote that never closes", () => {
+  // Intent: INF-15552, from INF-15538's reading of the captain's first mate on commands: each
+  // unterminated quote was an apostrophe inside single-quoted prose, and the refusal should say
+  // where the quote opened and which forms pass.
+  it("runs nothing, names where the quote opened and the apostrophe, and the forms that pass", async () => {
+    const { ran, run } = await recording();
+    const line =
+      "infinitary-crew-axi steer --task-id INF-12 --message 'The captain's alpha is out, so start the fix'";
+    const refusal = await run(line).catch((error: Error) => error.message);
+    expect(refusal).toBe(
+      [
+        `This line has an unterminated quote, so nothing ran: the ' at character ${line.length} opens text that never closes, in …alpha is out, so start the fix'`,
+        "Single-quoted text ends at the next ', so the apostrophe in captain's ended it early, in … INF-12 --message 'The captain's alpha is out, so start the …",
+        `Put text that holds ' in double quotes, "like captain's", escaping any " $ \` or \\ in it with \\, or as "$(cat <<'EOF'\n...\nEOF\n)" with EOF alone on its line.`,
+      ].join("\n"),
+    );
+    expect(ran).toEqual([]);
+  });
+
+  it("runs the line once its text is in either form the refusal names", async () => {
+    const { ran, run } = await recording();
+    const message = "The captain's alpha is out, so start the fix";
+    await run(`infinitary-crew-axi steer --task-id INF-12 --message "${message}"`);
+    await run(
+      `infinitary-crew-axi steer --task-id INF-12 --message "$(cat <<'EOF'\n${message}\nEOF\n)"`,
+    );
+    expect(ran).toEqual([
+      { tool: "steer_crewmate", params: { task_id: "INF-12", message } },
+      { tool: "steer_crewmate", params: { task_id: "INF-12", message } },
+    ]);
+  });
+
+  // The shape three of the four lines in that reading took: the apostrophe sits in --input's JSON,
+  // so the quote left open is the double quote after it.
+  it("names the apostrophe when the quote left open is a double quote after it", async () => {
+    const { ran, run } = await recording();
+    const call = { task_id: "INF-12", message: "The captain's alpha is out, so start the fix" };
+    const refusal = await run(`infinitary-crew-axi steer --input '${JSON.stringify(call)}'`).catch(
+      (error: Error) => error.message,
+    );
+    expect(refusal).toMatch(
+      /^This line has an unterminated quote, so nothing ran: the " at character 111 opens text that never closes, in /,
+    );
+    expect(refusal).toContain("the apostrophe in captain's ended it early");
+    expect(ran).toEqual([]);
+  });
+
+  it("names where a double quote opened, with no apostrophe to point at", async () => {
+    const { run } = await recording();
+    const refusal = await run('infinitary-card-axi close --card-id "c1').catch(
+      (error: Error) => error.message,
+    );
+    expect(refusal).toMatch(
+      /^This line has an unterminated quote, so nothing ran: the " at character 37 /,
+    );
+    expect(refusal).not.toContain("apostrophe");
+  });
+
+  it("blames no apostrophe that sits inside double-quoted text", async () => {
+    const { run } = await recording();
+    const refusal = await run(
+      `infinitary-crew-axi steer --task-id INF-12 --message "The captain's alpha" --why 'open`,
+    ).catch((error: Error) => error.message);
+    expect(refusal).toMatch(/^This line has an unterminated quote, so nothing ran: the ' at /);
+    expect(refusal).not.toContain("apostrophe");
   });
 });
 

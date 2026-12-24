@@ -3,7 +3,7 @@ source:
   start:
     "996347c04e756ac3"
   "#what-you-can-turn-off":
-    "4bb3c12c24754c83"
+    "8ee3f598bb8cade7"
   "#allow-only-some-kinds-of-remote-connection":
     "b459c032b5882e9b"
   "#ask-the-person-before-another-device-drives-a-computer":
@@ -13,7 +13,7 @@ source:
   "#the-reviewers-rules":
     "e5a1fb566fedc593"
   "#run-your-organizations-hooks":
-    "b8d462f8e5666041"
+    "74aa58461781c436"
   "#allow-only-some-mcp-servers":
     "43eda37d3572713d"
   "#the-addresses-of-infinitarys-own-mcp-connections":
@@ -47,7 +47,7 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "df6635a9fe5bc014"
+    "bcfe0124791f5e50"
   "#what-the-keys-leave-out":
     "cd605f70e0780c4b"
   "#send-usage-errors-and-an-audit-log-to-your-collector":
@@ -71,7 +71,7 @@ source:
   "#carry-over-a-claude-code-or-codex-policy":
     "574e2da20251fd52"
   "#what-claude-code-and-antigravity-still-enforce":
-    "906c4068edf75cdb"
+    "f7acfe4a30d37eb2"
 title: Infinitary in deiner Organisation verwalten
 description: Für Administratoren. Schalte den Browser der Crew, den Fernzugriff, die Diagnose und die eigenen Nutzungsberichte einer Person aus, beschränke die Websites, die der Browser der Crew öffnet, und die Konten, bei denen er sich anmeldet, verlange eine Zustimmung, bevor ein anderes Gerät einen Computer steuert, begrenze, wie viel die Crew selbstständig tut, und führe vor jeder Aktion der Crew deine eigenen Hooks aus, begrenze die MCP-Server, die sie erreicht, die Skills, die sie liest, und woher ihre Leitfäden und Panels kommen, auf den Computern, die du verwaltest, mit einem Mac-Profil, einer Windows-Gruppenrichtlinie oder einer Richtliniendatei, und sende Nutzung, Fehler und ein Audit-Protokoll an deinen eigenen Collector.
 ---
@@ -91,10 +91,12 @@ Jede Einstellung ist ein Schalter: `true` schaltet ihren Teil aus, und `false` o
 | `disableDiagnostics` | Die Diagnose. Infinitary behält und sendet keine Diagnose vom verwalteten Computer oder den damit gekoppelten Telefonen und vergisst seine Installations-ID und die Ereignisse, die auf das Senden warten. |
 | `disableCardSharing` | Das Teilen von Karten als Link. Keine Karte bietet **Teilen** an, und offene Links bleiben in den Einstellungen aufgelistet, zum Kopieren oder Beenden. |
 | `disableUsageConnection` | Die eigenen Nutzungsberichte der Person. In den Einstellungen lässt sich keine Berichtsverbindung hinzufügen oder bearbeiten, und eine bereits gespeicherte sendet nichts, während **Entfernen** weiter angeboten wird. Eine Berichtseinrichtung der Firma in den verwalteten Einstellungen von Claude Code ist nicht diese Verbindung und berichtet weiter. |
+| `disableSecretsWithoutAsking` | **Immer erlaubt** für aufbewahrte Geheimnisse. Einstellungen → **Geheimnisse** zeigt die Wahl ausgeschaltet, die Karte eines Geheimnisses bietet kein **Immer erlauben** an, und jedes Geheimnis auf Immer erlaubt fragt wieder vor jeder Nutzung. Die Einstellung bleibt gespeichert und gilt wieder, sobald die Richtlinie aufgehoben wird. |
 
 Jeder Computer liest seine eigene Richtlinie.
 Läuft eine Aufgabe auf einem anderen Computer der Person, folgt sie der strengeren der Richtlinien beider Computer, sodass eine Richtlinie auf dem Computer, auf dem der erste Offizier lebt, auch für Arbeit gilt, die er anderswohin schickt.
 Diagnose, die Verbindung für Nutzungsberichte und geteilte Karten senden nur von dem Computer, auf dem der erste Offizier lebt, daher wirken `disableDiagnostics`, `disableUsageConnection` und `disableCardSharing` dort.
+Secrets entscheidet auch jede Nutzung auf diesem Computer, daher wirkt `disableSecretsWithoutAsking` dort.
 
 Eine Version von Infinitary, die einen Schlüssel nicht kennt, listet ihn in den Einstellungen auf und schaltet dafür nichts aus.
 
@@ -207,6 +209,7 @@ Sie laufen vor den eigenen Hooks jeder Person, bei jeder Aktion, die sie abdecke
 ```
 
 Jedes Ereignis enthält Gruppen von Hooks, und der `matcher` jeder Gruppe nennt die Aktionen, die sie auf jedem Modell abdeckt, etwa `Bash` für Shell-Befehle oder `Edit|Write` für Bearbeitungen und neue Dateien.
+Jedes Crewmitglied ruft die eigenen Werkzeuge von Infinitary, etwa seine Berichte und Karten, als Shell-Befehle wie `infinitary-task-axi report` auf, daher sieht ein `Bash`-Hook auch diese Aufrufe; ein Wächter, der unbekannte Befehle ablehnt, muss sie durchlassen, sonst kann die Crew nicht berichten.
 Infinitary führt `command`-Hooks bei `PreToolUse` aus, vor einer Aktion, und bei `PostToolUse`, danach; einen Hook eines anderen Ereignisses oder Typs listen die Einstellungen als nicht ausgeführt.
 Ein Hook antwortet wie in Claude Code: Vor einer Aktion stoppt sie der Exit-Code 2 oder `deny`, und `ask` hält sie für das Ja der Person an; nach einer Aktion lässt der Exit-Code 2 oder `block` ihr Ergebnis fehlschlagen.
 Ein Hook, der nicht starten kann oder länger als sein `timeout` in Sekunden läuft (60, wenn er fehlt), stoppt die Aktion oder lässt ihr Ergebnis danach fehlschlagen.
@@ -509,6 +512,8 @@ Um schrittweise auszurollen, gib jeder Gruppe von Computern ein Profil oder eine
 Einstellungen → **Allgemein** zeigt **Von deiner Organisation festgelegt**, nur auf einem Computer, den du verwaltest, mit einer Zeile für jeden Schlüssel, den du setzt, und dem Ort, von dem er kommt.
 Dort lässt sich in der App nichts ändern.
 Ein Ort, der nicht gelesen werden kann, und Schlüssel oder Werte, die diese Version nicht kennt, bekommen jeweils eine eigene Zeile.
+Die Zeile eines Orts, der nicht gelesen werden kann, sagt auch, warum, etwa keine Antwort innerhalb von 10 Sekunden oder ein Schlüssel mit einem Wert des falschen Typs, und seit wann.
+Antwortet ein Profil oder Registrierungsschlüssel, der schon einmal gelesen wurde, nicht innerhalb von 10 Sekunden, gilt sein zuletzt gelesener Stand noch bis zu 60 Sekunden, und eine Zeile sagt, seit wann er nicht antwortet und bis wann dieser Stand gilt; danach zählt er als Ort, der nicht gelesen werden kann.
 
 <img class="picture-dark" src="/pictures/organization-policy-dark.webp" alt="Die Einstellungen auf „Allgemein“, mit „Von deiner Organisation festgelegt“ zwischen „Infinitary zurücksetzen“ und „Teilen“: „Aufgabenbrowser“ und „Verbindungen von anderen Geräten“ stehen beide auf „Aus“, aus dem Konfigurationsprofil." width="984" height="492" />
 <img class="picture-light" src="/pictures/organization-policy-light.webp" alt="Die Einstellungen auf „Allgemein“, mit „Von deiner Organisation festgelegt“ zwischen „Infinitary zurücksetzen“ und „Teilen“: „Aufgabenbrowser“ und „Verbindungen von anderen Geräten“ stehen beide auf „Aus“, aus dem Konfigurationsprofil." width="984" height="492" />
@@ -774,6 +779,11 @@ Ein Modell in einem der beiden unterliegt zwei Richtlinien, der dieser Seite und
   Eine Aktion, die Claude Code für eine Person zurückhält, wird erst nach dem Ja der Person auf einer Karte ausgeführt.
   Erzwingt deine Claude-Code-Richtlinie den Auto-Modus, entscheidet Claudes eigener Reviewer über jede Aktion, wobei ihm deine `autoReview`-Regeln als seine Einstellung `autoMode` übergeben werden, und der Reviewer von Infinitary wird nicht zusätzlich gefragt, sodass sich nie zwei Reviews stapeln.
   Einstellungen → **Allgemein** nennt eine Claude-Code-Richtlinie, die das Umgehen von Berechtigungen ausschaltet, und sagt, in welchem Modus Claude-Crewmitglieder arbeiten.
+  Lässt seine Sandbox keinen Befehl hinaus (`allowUnsandboxedCommands` auf `false`), erreichen die Befehle eines Crewmitglieds Infinitary nicht, also führt ein Claude-Crewmitglied die eigenen Befehle von Infinitary stattdessen über das Werkzeug `mcp__infinitary__app_command` von Infinitary aus, und jeder andere Befehl bleibt in der Sandbox.
+  Infinitary führt diese Befehle in seinem eigenen Prozess aus, außerhalb der Sandbox, wie für jedes Crewmitglied, sodass die Netzwerk- und Dateiregeln der Sandbox sie nicht binden: Der Browser der Crew öffnet Seiten innerhalb [seiner eigenen Grenzen](#limit-what-the-crews-browser-opens), Integrationen erreichen ihre Dienste, und Infinitary liest die Dateien, die ein Befehl nennt, etwa den Inhalt einer Karte.
+  Dort lehnt Infinitary jeden Befehl ab, durch den es ein Programm außerhalb der Sandbox starten würde.
+  Ein Hook sieht diese Aufrufe unter dem Namen dieses Werkzeugs, und Infinitary prüft jeden davon so, wie es eine Aktion auf jedem anderen Modell prüft, da Claudes Reviewer die eigenen Werkzeuge von Infinitary Infinitary überlässt.
+  Akzeptiert deine Richtlinie außerdem nur ihre eigenen Berechtigungsregeln (`allowManagedPermissionRulesOnly`), entscheidet Claudes Reviewer auch über diese Aufrufe, und der Reviewer von Infinitary wird nicht gefragt.
 - **Antigravity** führt seine eigene Agentenschleife unter dem Google-Konto der Person und den Bedingungen von Google aus.
   Es fragt Infinitary vor jeder Aktion, und Infinitary beantwortet jede über dieselbe Prüfung wie bei jedem anderen Modell, mit seinem eigenen Reviewer unter **Automatisches Review**.
   Eine Aktion, die Antigravity von sich aus ablehnt, bleibt abgelehnt.

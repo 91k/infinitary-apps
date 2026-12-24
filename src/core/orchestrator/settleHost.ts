@@ -21,6 +21,7 @@ import type { AskEnding } from "./askEnding";
 import type { CardService } from "./cardService";
 import type { MergeBoundary, MergeGuard, PrOutcome } from "./changeMerge";
 import type { MergedStory } from "./mergedStory";
+import type { MergeActor } from "./settleRefusals";
 import type { GuidanceUnfit, TypedWake } from "./wakes";
 
 /**
@@ -33,6 +34,7 @@ import type { GuidanceUnfit, TypedWake } from "./wakes";
  */
 export type SettleOutcome = Omit<PrOutcome, "signIn"> & {
   contention?: boolean;
+  localConflict?: import("../workspace/localLand").LocalConflict;
   /** A structured close refusal (WI-12): its ways ride the wake and the tool result. */
   refusal?: SettleRefusal;
   /**
@@ -203,7 +205,17 @@ export type SettleServiceHost = {
    * the freeze recorder (`PassSteps.run`); absent, the part only runs.
    */
   step?: <T>(name: string, run: () => T) => T;
+  localRepair?: (
+    taskId: string,
+    clash: import("../workspace/localLand").LocalConflict,
+    actor: MergeActor,
+  ) => void;
   validateLocalStory?: (taskId: string) => Promise<string>;
+  /**
+   * A live reading of a task's checks, recorded on its record as every
+   * reading is (`ChangeChecks.readForOffer`); absent, the last one recorded stands.
+   */
+  readChecks?: (taskId: string) => Promise<unknown>;
   mergePullRequest?: (
     taskId: string,
     guard?: MergeGuard,
@@ -236,7 +248,8 @@ export type SettleServiceHost = {
   /**
    * The pinned pull request by its number, for a kept approval's reconcile
    * (FI3-304), in the repository it pinned (`place`) when named. `mergeTask`
-   * asks the host how a merge it took and had not confirmed ended (`ForgePull.mergeTaskRefused`).
+   * asks the host how a merge it took and had not confirmed ended (`ForgePull.mergeTaskFailed`,
+   * `ForgePull.mergeTaskRefused`).
    */
   readPull?: (
     taskId: string,

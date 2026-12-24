@@ -293,6 +293,27 @@ describe("queued task wait facts (nightly audit finding 4)", () => {
       f.db.close();
     }
   });
+  // The captain's ask to rename the premium level to on demand: the gate keeps its saved ref,
+  // bucket:premium, and the board's tile names the level On demand.
+  it("names a level gate's models in the level's words, never its saved value", () => {
+    const f = fixture();
+    try {
+      f.create("map", "when-ready");
+      f.tasks.placement.setGate("map", { kind: "quota-reset", ref: "bucket:premium" });
+      expect(f.line("map")?.line).toContain("Waiting for an on demand model with allowance");
+      f.tasks.placement.setGate("map", {
+        kind: "quota-reset",
+        ref: "bucket:high",
+        cause: "pictures",
+      });
+      expect(f.line("map")?.line).toContain(
+        "Waiting for a model for hard tasks that reads pictures",
+      );
+    } finally {
+      f.protocol.dispose();
+      f.db.close();
+    }
+  });
   it("dates a released prerequisite and a failed preparation rather than using the filing time", () => {
     const f = fixture();
     try {
@@ -314,6 +335,29 @@ describe("queued task wait facts (nightly audit finding 4)", () => {
       });
       expect(f.view("build").queueWait?.since).toBe(f.now());
     } finally {
+      f.protocol.dispose();
+      f.db.close();
+    }
+  });
+
+  it("words a wait's start in the time zone the computer is in when it is read", async () => {
+    const f = fixture();
+    const zone = process.env.TZ;
+    try {
+      f.create("plan");
+      f.create("build", "when-ready");
+      // At 08:00 UTC: 5 PM in Tokyo, midnight in Los Angeles.
+      f.tasks.graph.link("plan", "build", "blocks", "firstmate");
+      const lineIn = async (timeZone: string) => {
+        process.env.TZ = timeZone;
+        await Promise.resolve();
+        return f.view("build").queueWait?.line;
+      };
+      expect(await lineIn("Asia/Tokyo")).toMatch(/5:00/);
+      expect(await lineIn("America/Los_Angeles")).toMatch(/12:00/);
+    } finally {
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
       f.protocol.dispose();
       f.db.close();
     }
@@ -399,5 +443,63 @@ describe("queued task wait facts (nightly audit finding 4)", () => {
         f.db.close();
       }
     });
+  });
+});
+
+// INF-16076: two parts whose start failed read "queued, Waiting for INF-15804" for four hours,
+// so nobody saw that nothing would start them once that wait closed.
+describe("a failed start ahead of the wait it still has", () => {
+  const reason =
+    "This task starts on INF-15804's approved version, whose working copy is on another computer, so it starts only where INF-15804 runs: set its Runs on to that computer.";
+
+  function failedBehind() {
+    const f = fixture();
+    const base = f.create("base");
+    f.tasks.starts.dispatch("base", {
+      workspace: { repoDir: "", worktreeDir: "", branch: "" },
+      accountId: null,
+      assignee: "crewmate",
+    });
+    f.create("part", "when-ready");
+    f.tasks.graph.link("base", "part", "blocks", "firstmate");
+    f.tick();
+    f.tasks.starts.beginStartAttempt("part");
+    f.tasks.starts.returnStart("part", { kind: "failed", reason });
+    const failedAt = f.now();
+    f.tick();
+    return { f, base, failedAt };
+  }
+
+  it("names the failed start first, then the task it still waits for, dated from the failure", () => {
+    const { f, base, failedAt } = failedBehind();
+    try {
+      const shown = f.view("part").queueWait;
+      expect(shown?.line.split(" · ")[0]).toBe(
+        `Could not start. ${reason} Also: Waiting for ${base.key}`,
+      );
+      expect(shown?.since).toBe(failedAt);
+      expect(shown?.said).toEqual({
+        m: "taskQueueWaitCouldNotStartAlso",
+        a: { reason, wait: `Waiting for ${base.key}` },
+      });
+      // The first mate's task reader reads the same line.
+      expect(queryTasks(f.tasks, { key: "part" }, () => undefined).rows[0]?.waiting).toBe(
+        shown?.line,
+      );
+    } finally {
+      f.protocol.dispose();
+      f.db.close();
+    }
+  });
+
+  it("says the failed start alone once its wait has closed", () => {
+    const { f } = failedBehind();
+    try {
+      f.tasks.close("base", { status: "done", reason: "merged", actor: "host" });
+      expect(f.view("part").queueWait?.line.split(" · ")[0]).toBe(`Could not start. ${reason}`);
+    } finally {
+      f.protocol.dispose();
+      f.db.close();
+    }
   });
 });

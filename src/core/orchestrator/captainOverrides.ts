@@ -16,8 +16,9 @@ import { type SaidPart, said, saidLine, saidList } from "@shared/i18n/said";
 import type { KnowledgeDirectionHeard } from "@shared/knowledge";
 import { CREWMATE_TAB_VIA } from "@shared/provenance";
 import { formatRefusalList } from "@shared/refusalList";
+import { appTool } from "../axi/appToolWords";
 import type { TaskRecord } from "../storage/taskRecords";
-import { alreadyAllowed, inheritedOverride, sameWorkLineage } from "../tasks/alreadyAllowed";
+import { allowedLineage, alreadyAllowed, inheritedOverride } from "../tasks/alreadyAllowed";
 import { TaskService } from "../tasks/taskService";
 import type { CardService } from "./cardService";
 import type { TaskRuntime } from "./crewRuntime";
@@ -354,9 +355,55 @@ export class CaptainOverrides {
   ): { ok: true; words: string; direction: CitedDirection } | { ok: false; text: string } {
     const record = this.options.tasks.get(taskId);
     if (!record) throw new Error(`Unknown task "${taskId}".`);
-    const handle = record.key || record.id;
+    return this.heardDirection(
+      { kind: "crewmate", taskId, repoId: record.repoId ?? "" },
+      record.key || record.id,
+      from,
+      OVERRIDE_REFUSED,
+    );
+  }
+
+  /**
+   * The direction the first mate cites to set work to merge by itself as it
+   * starts (INF-15301): the same test as an override's, a current direction
+   * heard from the captain that the work's crew is served, read for a task
+   * not filed yet by its project alone.
+   */
+  startDirection(
+    work: { taskId?: string; repoId: string; handle: string },
+    from: string,
+    refusedLead: string,
+  ): { ok: true; words: string; direction: CitedDirection } | { ok: false; text: string } {
+    return this.heardDirection(
+      { kind: "crewmate", taskId: work.taskId ?? "", repoId: work.repoId },
+      work.handle,
+      from,
+      refusedLead,
+    );
+  }
+
+  /**
+   * Whether `startDirection` could accept a direction for this work: one
+   * served to its crew whose current revision was heard from the captain,
+   * read for work not filed yet (an empty `taskId`) by its project alone.
+   * A collection that cannot be read accepts none, so it answers no.
+   */
+  startDirectionServed(work: { taskId: string; repoId: string }): boolean {
+    const directions = this.options.knowledge?.directions;
+    if (!directions || !(directions.revisions() instanceof Map)) return false;
+    return directions
+      .standing({ kind: "crewmate", ...work })
+      .some((row) => row.origin === "captain-turn" && row.heard);
+  }
+
+  private heardDirection(
+    actor: { kind: "crewmate"; taskId: string; repoId: string },
+    handle: string,
+    from: string,
+    lead: string,
+  ): { ok: true; words: string; direction: CitedDirection } | { ok: false; text: string } {
     const id = from.trim().replace(/^d:/, "");
-    const refused = (why: string) => ({ ok: false as const, text: `${OVERRIDE_REFUSED} ${why}` });
+    const refused = (why: string) => ({ ok: false as const, text: `${lead} ${why}` });
     const directions = this.options.knowledge?.directions;
     if (!directions) return refused(CITED_DIRECTION_WHY.noKnowledge);
     const all = directions.revisions();
@@ -364,9 +411,7 @@ export class CaptainOverrides {
     const known = all.get(id);
     if (!known || known.retired) return refused(CITED_DIRECTION_WHY.missing(id));
     // The directions this task's crew is served are the ones it may cite.
-    const row = directions
-      .standing({ kind: "crewmate", taskId, repoId: record.repoId ?? "" })
-      .find((entry) => entry.id === id);
+    const row = directions.standing(actor).find((entry) => entry.id === id);
     if (!row) return refused(CITED_DIRECTION_WHY.notProject(id, handle));
     if (row.origin !== "captain-turn" || !row.heard)
       return refused(CITED_DIRECTION_WHY.unheard(id));
@@ -502,7 +547,8 @@ export class CaptainOverrides {
    * a yes was recorded from their click, `takenBack` on their words, or the
    * task now carries on earlier work (a `replaced-by` link). Every crewmate
    * holding work whose lineage includes the task - the task itself, a
-   * stronger-model retry or a takeover of it - is served its whole list on
+   * stronger-model retry or a takeover of it, or a part its approved plan
+   * filed (`allowedLineage`) - is served its whole list on
    * its durable lane, as the override's notice is: it starts no turn, and a
    * running turn hears it now. A task not yet started reads it in its
    * brief, and a reviewer in every review turn's brief. A link that brings
@@ -511,7 +557,7 @@ export class CaptainOverrides {
   allowedNoticed(taskId: string, takenBack?: CaptainAllowance): void {
     const tasks = this.options.tasks;
     for (const record of tasks.listActive()) {
-      if (!sameWorkLineage(tasks, record).some((task) => task.id === taskId)) continue;
+      if (!allowedLineage(tasks, record).some((task) => task.id === taskId)) continue;
       const allowed = alreadyAllowed(tasks, record);
       if (!takenBack && allowed.allowances.length === 0) continue;
       const newest = allowed.allowances.at(-1)?.at ?? 0;
@@ -534,14 +580,15 @@ export class CaptainOverrides {
   /**
    * update_task take_back_yes (INF-3170 piece 2): the captain's words,
    * heard by the first mate, take back the yes they gave on that card - on
-   * the task itself or on a task whose work it does again, where the yes is
-   * kept.
+   * the task itself, on a task whose work it does again or on the approved
+   * plan that filed it, where the yes is kept, so it stops serving every
+   * part that plan filed.
    */
   withdrawAllowance(taskId: string, card: string): { ok: boolean; text: string } {
     const record = this.options.tasks.get(taskId);
     if (!record) throw new Error(`Unknown task "${taskId}".`);
     const handle = `${record.key || record.id} "${record.title}"`;
-    const holder = sameWorkLineage(this.options.tasks, record).find((task) =>
+    const holder = allowedLineage(this.options.tasks, record).find((task) =>
       task.delivery?.captainAllowances?.some((entry) => entry.card === card.trim()),
     );
     const taken = holder
@@ -771,17 +818,7 @@ export class CaptainOverrides {
         at: found.at,
         ...(found.line !== undefined ? { line: found.line } : {}),
       };
-    const validCards = this.cardsWithCaptainWords(taskId);
-    const available =
-      validCards.length > 0
-        ? // i18n-exempt: refusal served to a crewmate, never shown to a person
-          ` Cards on ${handle} holding the captain's words: ${formatRefusalList(
-            validCards.map((id) => `"${id}"`),
-            // i18n-exempt: refusal served to a crewmate, never shown to a person
-            `read ${handle} with tasks for the rest`,
-          )}.`
-        : // i18n-exempt: refusal served to a crewmate, never shown to a person
-          ` No card on ${handle} holds the captain's words.`;
+    const available = captainWordsCards(handle, this.cardsWithCaptainWords(taskId));
     const fix = `name the id of your own card the captain replied under or clicked, or ${CREWMATE_TAB_VIA} for a line they typed in your Crewmate tab, or leave captain_words_from out.`;
     switch (found.missing) {
       case "tab":
@@ -902,4 +939,17 @@ export class CaptainOverrides {
       : undefined;
     return !review?.skips;
   }
+}
+
+/** What a refused captain_words_from adds: the task's cards that hold the captain's words. */
+export function captainWordsCards(handle: string, cardIds: readonly string[]): string {
+  return cardIds.length > 0
+    ? // i18n-exempt: refusal served to a crewmate, never shown to a person
+      ` Cards on ${handle} holding the captain's words: ${formatRefusalList(
+        cardIds.map((id) => `"${id}"`),
+        // i18n-exempt: refusal served to a crewmate, never shown to a person
+        `read ${handle} with ${appTool("tasks")} for the rest`,
+      )}.`
+    : // i18n-exempt: refusal served to a crewmate, never shown to a person
+      ` No card on ${handle} holds the captain's words.`;
 }

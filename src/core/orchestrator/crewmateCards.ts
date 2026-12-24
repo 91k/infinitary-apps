@@ -25,6 +25,7 @@ import { hostedPresentation } from "@shared/presentationDestination";
 import { opensPullRequest, type RepoDelivery } from "@shared/repos";
 import type { Rigor } from "@shared/rigor";
 import type { RiskAssessment } from "@shared/risk";
+import { mergeQuestionDecides, startSetDirection } from "@shared/taskPolicies";
 import {
   failedChecksMergeWords,
   MERGE_NOT_NOW_WORDS,
@@ -48,7 +49,7 @@ import {
   STABLE_CARD_ID_MAX,
   savedStoryRefusal,
 } from "../pi/cardTool";
-import { verifyKeptValidationEvidence } from "../pi/validationEvidence";
+import { verifyKeptValidationRunsSync } from "../pi/validationEvidence";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import {
   CardRefusedError,
@@ -75,6 +76,7 @@ import { allowsStop, standingAction, standingRefusal, standingStrip, yesStrip } 
 import { type CardChecksDeps, pendingCiGate } from "./crewmateCardChecks";
 import type { TaskRuntime } from "./crewRuntime";
 import type { CrewSupervisorOptions, FirstmateHooks } from "./crewSupervisorOptions";
+import { currentHandoff, mergeHandoff } from "./draftHandoff";
 import {
   type CoveredFailure,
   coveredNextStep,
@@ -748,13 +750,11 @@ export class CrewmateCards {
         }
         if (reviewedMerge) {
           const state = current.delivery?.liveValidation;
-          const proof = runWithCarried(state, state?.runs.at(-1));
-          if (proof.length)
-            await verifyKeptValidationEvidence(
-              proof.flatMap((run) => run.evidence),
-              crewmateCardPicturesDir(this.options.paths, task.id),
-              task.id,
-            );
+          verifyKeptValidationRunsSync(
+            runWithCarried(state, state?.runs.at(-1)),
+            crewmateCardPicturesDir(this.options.paths, task.id),
+            task.id,
+          );
         }
         this.options.tasks.delivery.recordChangeEvidence(task.id, { validationHead: head });
         return this.addCrewmateCard(task, input, head, presentationChecked);
@@ -1007,15 +1007,17 @@ export class CrewmateCards {
         this.appMergesFromCard(
           task.id,
           declaredMerge,
-          decision?.choice.startsWith("merge:") ? decision.row : undefined,
+          // A start-set task merges on its setting, never on a grant of the answer's.
+          decision?.choice.startsWith("merge:") && !decision.start ? decision.row : undefined,
         );
       // An unsure answer tells the captain nothing they can act on, so the
       // card says nothing about it; Activity still records it.
       const reason =
         !appMerges &&
         decision &&
-        !decision.choice.startsWith("merge:") &&
-        decision.choice !== "unsure"
+        (decision.start
+          ? decision.start.hold !== undefined
+          : !decision.choice.startsWith("merge:") && decision.choice !== "unsure")
           ? mergeAnswerWords(decision)
           : undefined;
       const withReason = reason
@@ -1121,7 +1123,7 @@ export class CrewmateCards {
         // the merge is never left with no one.
         const shownCard = this.host.cards.get(id);
         const grant =
-          decision?.choice.startsWith("merge:") && decision.direction
+          decision?.choice.startsWith("merge:") && decision.direction && !decision.start
             ? { ...decision.direction, cardId: id, head: decision.head, row: decision.row }
             : undefined;
         if (
@@ -1183,11 +1185,15 @@ export class CrewmateCards {
       if (
         !current ||
         !declaredMerge ||
-        !owner?.enabled() ||
+        !owner ||
+        !(
+          mergeQuestionDecides(this.options.tasks.policiesOf(current), owner.enabled()) ||
+          startSetDirection(this.options.tasks.policiesOf(current), owner.enabled())
+        ) ||
         declaredMerge.asksFirst ||
+        (!declaredMerge.review && mergeHandoff(current.delivery)) ||
         mergeHold(current.delivery) ||
-        (declaredMerge.review && this.mergeReviewOf(task.id, declaredMerge.review)?.skips) ||
-        this.options.tasks.policiesOf(current)?.autonomy.source !== "project"
+        (declaredMerge.review && this.mergeReviewOf(task.id, declaredMerge.review)?.skips)
       )
         return publish(checked, risk);
       return owner
@@ -1202,9 +1208,9 @@ export class CrewmateCards {
         });
     };
     const gated = (risk?: RiskAssessment) =>
-      (gate as Promise<"checked" | "running">).then(async (reading) => {
+      (gate as Promise<"checked" | "running" | "draft">).then(async (reading) => {
         const shown = await decideThenPublish(true, risk);
-        return reading === "checked" ? shown : `${shown} ${COMPLETION_REVISED_WHILE_RUNNING}`;
+        return reading === "running" ? `${shown} ${COMPLETION_REVISED_WHILE_RUNNING}` : shown;
       });
     const show = (risk?: RiskAssessment) => (gate ? gated(risk) : decideThenPublish(false, risk));
     const result = paused
@@ -1263,11 +1269,11 @@ export class CrewmateCards {
   }
 
   private showMerging(taskId: string, card: Card, direction?: MergeReceipt["direction"]): void {
-    const source = this.options.tasks.policiesOf(this.options.tasks.get(taskId))?.autonomy.source;
+    const autonomy = this.options.tasks.policiesOf(this.options.tasks.get(taskId))?.autonomy;
     this.host.cards.put({
       ...card,
       actions: [],
-      body: `${pendingMergeLine(source ?? "project", direction)}${card.body}`,
+      body: `${pendingMergeLine(autonomy?.source ?? "project", direction, autonomy?.source === "task" ? autonomy.direction : undefined)}${card.body}`,
     });
   }
 
@@ -1302,7 +1308,7 @@ export class CrewmateCards {
           questionHead,
         )
         .then((result) => {
-          if (!result.ok) this.restoreButtons(taskId, shown);
+          if (!result.ok && !result.localConflict) this.restoreButtons(taskId, shown);
         });
       return true;
     };
@@ -1394,7 +1400,20 @@ export class CrewmateCards {
         });
       return;
     }
+    const handoff = mergeHandoff(record.delivery);
+    const draft = currentHandoff(record.delivery);
     this.host.keepOffer(taskId, offers, {
+      ...(handoff &&
+      !contribution &&
+      baseline &&
+      record.delivery?.headSha === head &&
+      handoff.number === prNumber
+        ? draft?.draft
+          ? { sendRound: draft.round }
+          : !handoff.draft
+            ? { afterDraft: handoff.round }
+            : {}
+        : {}),
       cardId,
       offerId,
       headSha: head,
@@ -1449,7 +1468,11 @@ export class CrewmateCards {
     const kept = coveringApproval(record, head, review);
     // A pull request merged outside the app leaves nothing for the approval
     // to merge: its card closes the task out instead.
-    if (!kept || (!review && record?.delivery?.ci === "merged")) return undefined;
+    if (
+      !kept ||
+      (!review && (record?.delivery?.ci === "merged" || currentHandoff(record?.delivery)?.draft))
+    )
+      return undefined;
     const reading = review ? undefined : record?.delivery;
     const failure: CoveredFailure =
       !reading || !head || reading.headSha !== head || currentCheckStatus(reading) !== "red"
@@ -1582,6 +1605,7 @@ export class CrewmateCards {
           {
             id: "discard",
             label: "Discard",
+            confirmDiscard: true,
             danger: true,
             effect: { kind: "settle", mode: "discard" },
           },

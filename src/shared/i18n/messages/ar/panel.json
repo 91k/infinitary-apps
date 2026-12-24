@@ -17,6 +17,7 @@
   "panelChangeAutomationPauseAll": "إيقاف كل الأتمتة مؤقتًا",
   "panelChangeAutomationState": "إيقاف أتمتة مؤقتًا أو استئنافها",
   "panelChangeCardSize": "حجم البطاقات",
+  "panelChangeCardView": "عرض البطاقات المنتظرة في كومة أو قائمة",
   "panelChangeCopyStop": "إيقاف الاحتفاظ بنسخة على حاسوب آخر",
   "panelChangeCostLimit": "متى تسأل المهمة قبل أن تنفق أكثر",
   "panelChangeCrewGrouping": "كيف تجمّع رسوم الطاقم المتحركة الطاقم",
@@ -167,5 +168,10 @@
   "panelSettingsUsage": "الاستخدام",
   "panelStillWorking": "لا يزال العمل على هذا جاريًا",
   "panelStoppedLine": "توقفت هذه اللوحة عن الرسم.",
+  "panelTitleActivity": "النشاط",
+  "panelTitleAutomation": "الأتمتة",
+  "panelTitleBatches": "الدفعات",
+  "panelTitleKnowledge": "المعرفة",
+  "panelTitleTasks": "المهام",
   "panelUnresponsiveLine": "توقفت هذه اللوحة عن الاستجابة."
 }

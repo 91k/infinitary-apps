@@ -3,7 +3,7 @@ source:
   start:
     "996347c04e756ac3"
   "#what-you-can-turn-off":
-    "4bb3c12c24754c83"
+    "8ee3f598bb8cade7"
   "#allow-only-some-kinds-of-remote-connection":
     "b459c032b5882e9b"
   "#ask-the-person-before-another-device-drives-a-computer":
@@ -13,7 +13,7 @@ source:
   "#the-reviewers-rules":
     "e5a1fb566fedc593"
   "#run-your-organizations-hooks":
-    "b8d462f8e5666041"
+    "74aa58461781c436"
   "#allow-only-some-mcp-servers":
     "43eda37d3572713d"
   "#the-addresses-of-infinitarys-own-mcp-connections":
@@ -47,7 +47,7 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "df6635a9fe5bc014"
+    "bcfe0124791f5e50"
   "#what-the-keys-leave-out":
     "cd605f70e0780c4b"
   "#send-usage-errors-and-an-audit-log-to-your-collector":
@@ -71,7 +71,7 @@ source:
   "#carry-over-a-claude-code-or-codex-policy":
     "574e2da20251fd52"
   "#what-claude-code-and-antigravity-still-enforce":
-    "906c4068edf75cdb"
+    "f7acfe4a30d37eb2"
 title: 組織で Infinitary を管理する
 description: 管理者向け。管理するコンピューターで、乗組員のブラウザ、リモートアクセス、診断、各自の使用量レポートを、Mac のプロファイル、Windows のグループ ポリシー、またはポリシーファイルでオフにし、乗組員のブラウザが開くサイトとサインインするアカウントを制限し、ほかのデバイスがコンピューターを操作する前に許可を求め、乗組員が自分だけで行える範囲を制限し、乗組員の各操作の前に自分のフックを実行し、乗組員が接続する MCP サーバー、読み込むスキル、ランブックとパネルの追加元を制限し、使用量、エラー、監査ログを自分のコレクターに送ります。
 ---
@@ -91,10 +91,12 @@ description: 管理者向け。管理するコンピューターで、乗組員�
 | `disableDiagnostics` | 診断。Infinitary は管理対象のコンピューターからも、ペアリングしたスマートフォンからも診断を保存も送信もせず、インストール ID と送信待ちのイベントを消去します。 |
 | `disableCardSharing` | カードのリンクでの共有。どのカードにも **共有** は表示されず、開いているリンクは設定に表示されたままで、コピーや終了ができます。 |
 | `disableUsageConnection` | その人自身の使用量レポート。設定でレポート接続を追加も編集もできず、保存済みの接続は何も送りませんが、**削除** は引き続き表示されます。Claude Code の管理対象設定にある会社のレポート設定はこの接続ではなく、引き続き報告します。 |
+| `disableSecretsWithoutAsking` | 保管したシークレットの **常に許可**。設定 → **シークレット** ではこの選択がオフで表示され、シークレットのカードには **常に許可** が表示されず、常に許可のシークレットはどれも使うたびにもう一度確認します。設定は保存されたまま残り、ポリシーが解除されるとまた適用されます。 |
 
 各コンピューターは自分のポリシーを読み取ります。
 タスクがその人の別のコンピューターで実行されるときは、2 台のコンピューターのポリシーのうち厳しいほうに従うので、一等航海士がいるコンピューターのポリシーは、そこからほかへ送る作業にも適用されます。
 診断、使用量レポートの接続、共有したカードは一等航海士がいるコンピューターからだけ送るので、`disableDiagnostics`、`disableUsageConnection`、`disableCardSharing` はそのコンピューターに適用されます。
+シークレットもそのコンピューターでのすべての使用を判断するので、`disableSecretsWithoutAsking` はそのコンピューターに適用されます。
 
 キーを知らないバージョンの Infinitary は、そのキーを設定に一覧表示し、それについては何もオフにしません。
 
@@ -208,6 +210,9 @@ Windows では、このポリシーを **無効** にしても、行を入れず
 ```
 
 各イベントにはフックのグループが入り、各グループの `matcher` が、どのモデルでも対象とする操作を指定します。たとえば、シェルコマンドには `Bash`、編集と新しいファイルには `Edit|Write` を使います。
+どの乗組員も、報告やカードなど Infinitary 自身のツールを `infinitary-task-axi report` のようなシェルコマンドとして呼び出すため、`Bash` のフックはこれらの呼び出しも受け取ります。
+知らないコマンドを拒否するガードは、これらを通すようにしてください。
+通さないと乗組員は報告できません。
 Infinitary は、操作の前の `PreToolUse` と、操作の後の `PostToolUse` で `command` フックを実行します。ほかのイベントや種類のフックは、設定に実行されないものとして表示されます。
 フックは Claude Code と同じように答えます。操作の前では、終了コード 2 または `deny` で操作を止め、`ask` で本人の許可まで保留します。操作の後では、終了コード 2 または `block` でその結果を失敗にします。
 起動できないフックや、秒単位の `timeout`（省略時は 60）を超えて動くフックは、操作を止めるか、操作の後ならその結果を失敗にします。
@@ -510,6 +515,8 @@ printf '{"policy":"%s","signature":"%s"}' "$(base64 < policy.json | tr -d '\n')"
 設定 → **一般** には、管理対象のコンピューターでだけ **組織による設定** が表示され、設定した各キーとその出どころが 1 行ずつ並びます。
 そこにあるものはアプリでは変更できません。
 読み取れない場所や、このバージョンが知らないキーや値は、それぞれ専用の行に表示されます。
+読み取れない場所の行には、10 秒以内に応答がなかった、キーの値の型が違うなどの理由と、いつからかも表示されます。
+一度読み取れたプロファイルやレジストリキーが 10 秒以内に応答しないときは、最後に読み取った内容が最大 60 秒まで適用され、いつから応答がないか、その内容がいつまで適用されるかを示す行が表示されます。その後は読み取れない場所として扱われます。
 
 <img class="picture-dark" src="/pictures/organization-policy-dark.webp" alt="設定の一般で、Infinitary をリセットと共有の間に組織による設定がある画面。タスクのブラウザーとほかのデバイスからの接続はどちらもオフで、出どころは構成プロファイルです。" width="984" height="492" />
 <img class="picture-light" src="/pictures/organization-policy-light.webp" alt="設定の一般で、Infinitary をリセットと共有の間に組織による設定がある画面。タスクのブラウザーとほかのデバイスからの接続はどちらもオフで、出どころは構成プロファイルです。" width="984" height="492" />
@@ -775,6 +782,13 @@ Infinitary がモデルを動かすプログラムのうち 2 つは、独自の
   Claude Code が人の判断を待つ操作は、カードでその人が承認した後にだけ実行されます。
   Claude Code のポリシーがオートモードを強制している場合は、Claude 自身のレビュー担当が各操作を判断し、`autoReview` のルールはその `autoMode` 設定として渡され、Infinitary のレビュー担当には重ねて尋ねないので、2 つのレビューが重なることはありません。
   設定 → **一般** には、権限のバイパスをオフにする Claude Code のポリシーが表示され、Claude の乗組員がどのモードで作業するかが示されます。
+  サンドボックスがどのコマンドも外に出さない場合（`allowUnsandboxedCommands` が `false`）、乗組員のコマンドは Infinitary に届かないため、Claude の乗組員は Infinitary 自身のコマンドを Infinitary のツール `mcp__infinitary__app_command` で実行し、それ以外のコマンドはサンドボックス内にとどまります。
+  Infinitary はこれらのコマンドを、どの乗組員の場合とも同じく、サンドボックスの外にある自身のプロセスで実行するため、サンドボックスのネットワークとファイルのルールはこれらに及びません。
+  乗組員のブラウザは[ブラウザ自身の制限](#limit-what-the-crews-browser-opens)の範囲でページを開き、連携はそれぞれのサービスに届き、Infinitary はカードの本文など、コマンドが指定するファイルを読みます。
+  そこでは、サンドボックスの外でプログラムを起動させるコマンドを Infinitary はすべて拒否します。
+  フックはこれらの呼び出しをそのツールの名前で受け取ります。
+  Claude のレビュー担当は Infinitary 自身のツールを Infinitary に任せるので、Infinitary は他のモデルでの操作と同じようにそれぞれを確認します。
+  ポリシーが自身の権限ルールだけを受け入れる場合（`allowManagedPermissionRulesOnly`）は、これらの呼び出しも Claude のレビュー担当が判断し、Infinitary のレビュー担当には尋ねません。
 - **Antigravity** は、その人の Google アカウントと Google の規約のもとで、独自のエージェントループを動かします。
   すべての操作の前に Infinitary に確認し、Infinitary はそれぞれに、ほかのすべてのモデルと同じチェックで、**自動レビュー** では自身のレビュー担当を使って答えます。
   Antigravity が自分で拒否した操作は、拒否されたままです。

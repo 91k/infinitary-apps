@@ -5,6 +5,8 @@ description: How to add your AI subscriptions, read how much of your plan's allo
 
 Your first mate and your crew work through the AI subscriptions you already have.
 You manage them in Settings, under **Intelligence**, in the **AI subscriptions** list.
+With a computer that runs work for you, the list shows one computer at a time: choose a computer's name at the top of the list to see its own accounts.
+A dot after a computer's name means an account there needs you to sign in, or that computer is out of reach.
 
 ## Add a subscription
 
@@ -40,12 +42,15 @@ When you move your first mate to another provider from a pause card, a card offe
 If no account the project may use has allowance, the work waits for the reset.
 When your first mate offers on a card to move waiting Claude work to another account, the card counts the tasks stopped until the reset apart from idle tasks, which move with the same click.
 
+When you disconnect a Claude account, each started task keeps its conversation if another Claude account on that computer has allowance and can serve its project.
+If the disconnect interrupts a turn, Infinitary retries it there automatically.
+
 ## More than one Claude subscription
 
 On the computer where your first mate lives, add one Claude account for each Claude subscription you have: each signs in to a folder of its own, as above, so your crew can use them side by side.
 
 A computer that runs work for you holds its Claude accounts the same way.
-Under that computer in **Settings → Intelligence**, press **Claude** under **Add account**, open the link, sign in to Claude in your browser, and paste the code Claude shows into the box: it goes to that computer once.
+On that computer's tab in **Settings → Intelligence**, press **Claude** under **Add account**, open the link, sign in to Claude in your browser, and paste the code Claude shows into the box: it goes to that computer once.
 Each account keeps its login in a folder of its own there, so the Claude sign-in a terminal there uses stays as it is.
 To add another Claude subscription there, press **Add another Claude account** and sign in the same way.
 Work that runs on that computer uses its own Claude accounts, the account set to **Prefer for crew work** first, then the one with the most allowance to spend.
@@ -178,6 +183,7 @@ A check sends no prompt, so it uses none of your allowance.
 Amazon Bedrock and custom API connections are not checked this way.
 To check one account right away, open its **⋯** menu and choose **Check for new models**.
 It uses no allowance, and the row then says **Checked just now** or why the check could not run.
+It checks even while your first mate or crew work on that account; only while the account's sign-in is being updated does it wait, and then it checks again on its own.
 For a Codex or Grok account, it also gives the date of Infinitary's list of models it can run.
 For a Codex account, it names the Codex version Infinitary asked as, any model your account offers that Infinitary can't run yet, and any that never runs with a ChatGPT account, such as GPT-5.5.
 

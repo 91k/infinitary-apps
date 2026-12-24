@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
+import { homedir } from "node:os";
 import type { AttachmentRef } from "@shared/attachments";
+import { shownToCaptain } from "@shared/cardPlace";
 import { type CardMutation, TURN_IMAGES_MAX, type TurnImage } from "@shared/cards";
 import { deviceUpdateCardOfOffer } from "@shared/deviceUpdateNudge";
 import type { HostReplyEmote } from "@shared/emotes";
@@ -8,13 +10,17 @@ import { shortTaskTitle } from "@shared/taskTitle";
 import { loadImages } from "../attachments";
 import { seatTool, seatWords } from "../axi/appToolWords";
 import type { CoreDispatch } from "../dispatcher";
+import { protectedPlaces } from "../files/fileReach";
+import { hostEnv } from "../hostEnv";
 import {
   KNOWLEDGE_TOOL,
   knowledgeBinding,
   RECORD_KNOWLEDGE_TOOL,
 } from "../knowledge/knowledgeTools";
+import { crewmateCardPicturesDir, crewmateEvidenceDir } from "../paths";
 import { createAppTools } from "../pi/appTools";
 import { createSayOnCallTool } from "../pi/callTool";
+import type { FirstmateCardFolders, FirstmateCardTask } from "../pi/cardImages";
 import { lintFirstmateCard, steerNotAnswerRefusal } from "../pi/cardLint";
 import {
   createCloseCardTool,
@@ -38,9 +44,10 @@ import {
   createSupervisionLogTool,
 } from "../pi/supervisionTools";
 import { createTaskTools } from "../pi/taskTools";
+import { START_DIRECTION_NOT_SPAWNED } from "../prompts/startDirection";
 import { secretAskCardId } from "../secrets/askCard";
 import { pageToolAnswers } from "../session/answerPages";
-import type { WritingModel } from "../session/session";
+import { LOCAL_MACHINE_ID, type WritingModel } from "../session/session";
 import { type BoundTool, bindTool } from "../session/tools";
 import type { TaskRecord } from "../storage/taskRecordTypes";
 import type { SettleRefusal } from "../tasks/taskGraph";
@@ -53,7 +60,7 @@ import {
   excerptOf,
 } from "./answerDelivery";
 import type { AnswerDeliveryCheck } from "./answerDeliveryCheck";
-import { withAskAttribution } from "./askAttribution";
+import { callSource, type HeldSources, withAskAttribution } from "./askAttribution";
 import type { AskCapture } from "./askCapture";
 import {
   cancelWhyRefusal,
@@ -75,7 +82,7 @@ import { readOpenWork } from "./openWork";
 import { servedTaskTitle } from "./readerData";
 import { startedReply } from "./replyLine";
 import { writeStartedLine } from "./startedFromCard";
-import { creditedAsks, takenBackOf, takenBackRefusalText } from "./takeBack";
+import { takenBackOf, takenBackRefusalText } from "./takeBack";
 import { intoChecker } from "./taskInto";
 import { unheardDirectionNotice } from "./unheardDirection";
 
@@ -101,6 +108,8 @@ export type FirstmateToolHost = FirstmateTaskToolsHost & {
   unreadSteers(): readonly string[];
   /** Why an action naming no source is refused: a message of the captain's held beside another source. */
   besideSources(): string | undefined;
+  /** The captain's messages the running turn holds and the other sources it read, for an unknown origin's refusal. */
+  heldSources(): HeldSources;
   /** The app's catalog dispatch, once the window has bound it. */
   appDispatch(): CoreDispatch | undefined;
   replyEmote(emote: HostReplyEmote): void;
@@ -251,14 +260,37 @@ export function buildFirstmateTools(
     escalationEligible: (taskId) => supervisor.escalationEligible(taskId),
     premiumCanServe: () => premiumCanServe(host.options),
     ...(host.options.markBatchRepair ? { markBatchRepair: host.options.markBatchRepair } : {}),
-    commission: async ({ direction, ...input }) => {
+    commission: async ({ direction, directionItem, leaveMergingToProject, ...given }) => {
+      let input = given;
       if (
+        input.shape?.autonomy_ask === true &&
+        direction &&
+        supervisor.mergeDirections?.enabled()
+      ) {
+        // INF-15301: a direction heard from the captain may set merging by
+        // itself as the work starts; its merge card is still read to hold.
+        const parent = input.parent ? host.options.tasks.resolve(input.parent.trim()) : undefined;
+        const cited = supervisor.overrides.startDirection(
+          { repoId: input.repoId ?? parent?.repoId ?? "", handle: "this new task" },
+          direction,
+          START_DIRECTION_NOT_SPAWNED,
+        );
+        if (!cited.ok) throw new Error(cited.text);
+        const item = directionItem?.trim();
+        input = {
+          ...input,
+          shape: {
+            ...input.shape,
+            autonomy_direction: { ...cited.direction, ...(item ? { item } : {}) },
+          },
+        };
+      } else if (
         input.shape?.autonomy_ask !== undefined &&
         supervisor.mergeDirections?.enabled() &&
         (direction || !host.authority().asked.some((words) => words.trim() !== ""))
       )
         throw new Error(
-          "Nothing spawned: while the merge decision use is on, autonomy_ask is only for the captain's own words for this task. Omit it: the app reads standing directions at the merge offer.",
+          "Nothing spawned: while the merge decision use is on, autonomy_ask is only for the captain's own words for this task, or true with a heard direction naming its kind. Otherwise omit it and pass leave_merging_to_project true: the app reads standing directions at the merge offer.",
         );
       // The message's pictures ride the brief, which goes out before the
       // message attaches to the new task below.
@@ -267,6 +299,7 @@ export function buildFirstmateTools(
       const origin = host.asks.startOrigin();
       const handle = await supervisor.intake.commission({
         ...input,
+        merging: leaveMergingToProject ? "project" : "unsaid",
         ...(origin ? { origin } : {}),
         messageFiles: host.asks.current()?.messageFiles ?? [],
         ...(attachments.length > 0 ? { attachments } : {}),
@@ -574,9 +607,7 @@ export function buildFirstmateTools(
       supervisor.declareStandaloneRequiredActions(card, cardId);
       // A write that left the card as it was and added a line is the first
       // mate's words in the card's thread, never a card shown again, so it is
-      // a reply on that card, named or not (INF-5202). A required-action
-      // card keeps the app's own body and controls, so every write on it is
-      // one (INF-4667 finding 3).
+      // a reply on that card, named or not (INF-5202).
       const inThread = written.line !== undefined && written.changed === false;
       host.noteDelivery(
         {
@@ -619,7 +650,8 @@ export function buildFirstmateTools(
           const crew = supervisor.cards
             .openCardDigests(record.id)
             .findLast(
-              (open) => open.emitter === "crewmate" && !supervisor.cards.stackHold(open.id),
+              (open) =>
+                open.emitter === "crewmate" && shownToCaptain(supervisor.cards.place(open.id)),
             );
           crewCard = crew ? { id: crew.id, title: crew.title, taskId: ref } : undefined;
           return crewCard;
@@ -651,6 +683,7 @@ export function buildFirstmateTools(
     },
     {
       role: "firstmate",
+      folders: (refs) => firstmateCardFolders(host, refs),
       // Its body left out, the write is a line on the card's thread alone,
       // on its own card as on anyone's, and the card stays as it is
       // (INF-6128). The id resolves as a revision's would: a card on the
@@ -815,8 +848,9 @@ export function buildFirstmateTools(
           storedCard: (id) => supervisor.cards.get(id) ?? supervisor.cards.stored(id),
           pastCard: (id) => supervisor.cards.past(id),
           owed: (id) => supervisor.cards.owed(id),
-          stackHold: (id) => supervisor.cards.stackHold(id),
+          place: (id) => supervisor.cards.place(id),
           thread: (id) => supervisor.cards.thread(id),
+          searchCards: (words, limit, before) => supervisor.cards.search(words, limit, before),
           served: supervisor.cards.threads,
         },
         input,
@@ -1124,6 +1158,7 @@ export function buildFirstmateTools(
       (id) => host.options.supervisor.askEnding.nameRefusal(id),
       () => host.unreadSteers(),
       () => host.besideSources(),
+      () => host.heldSources(),
     );
     return {
       ...attributed,
@@ -1131,7 +1166,10 @@ export function buildFirstmateTools(
         if (!ANSWER_ONLY_REFUSED_TOOLS.has(tool.name)) return attributed.run(params, signal);
         if (host.delivery.outputOnly)
           return Promise.resolve({ text: seatWords(ANSWER_ONLY_REFUSAL) });
-        const takenBack = takenBackOf(host.options.tasks, creditedAsks(params, host.turn.read));
+        const takenBack = takenBackOf(
+          host.options.tasks,
+          host.asks.credited(host.turn.read, callSource(params)),
+        );
         return takenBack
           ? Promise.resolve({ text: takenBackRefusalText(takenBack) })
           : attributed.run(params, signal);
@@ -1360,4 +1398,42 @@ function personalizeTitle(params: Record<string, unknown>): string {
 
 function stringParam(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+/**
+ * The folders a first mate card names files from (docs/live-prototype-security.md,
+ * "Who may declare"): the evidence folder of each task it names that resolves,
+ * here when its crewmate runs on this computer. A task whose crewmate runs on
+ * another computer keeps its files there, so it is named only for the refusal.
+ */
+function firstmateCardFolders(host: FirstmateToolHost, refs: string[]): FirstmateCardFolders {
+  const { paths, tasks, supervisor, mediaProbe, typefaceProbe } = host.options;
+  const seen = new Set<string>();
+  const named = refs.flatMap((ref): FirstmateCardTask[] => {
+    const record = tasks.resolve(ref);
+    if (!record || seen.has(record.id)) return [];
+    seen.add(record.id);
+    const dir = crewmateCardPicturesDir(paths, record.id);
+    if ((record.deviceId ?? LOCAL_MACHINE_ID) === LOCAL_MACHINE_ID)
+      return [{ taskId: record.id, ref, evidenceDir: crewmateEvidenceDir(paths, record.id), dir }];
+    const place = supervisor.toolHooks.taskQueryReach().placeOf?.(record);
+    return [
+      {
+        taskId: record.id,
+        ref,
+        dir,
+        elsewhere: place?.computer ?? "another computer",
+        ...(place?.evidence_folder ? { evidenceDir: place.evidence_folder } : {}),
+      },
+    ];
+  });
+  return {
+    tasks: named,
+    protectedPlaces: protectedPlaces({
+      userData: paths.userData,
+      home: hostEnv().HOME ?? homedir(),
+    }),
+    ...(mediaProbe ? { probe: mediaProbe } : {}),
+    ...(typefaceProbe ? { typefaceProbe } : {}),
+  };
 }

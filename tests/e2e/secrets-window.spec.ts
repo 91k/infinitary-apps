@@ -1,4 +1,6 @@
+import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { WebSignIns } from "../../src/core/browser/webSignIns";
 import * as m from "../../src/shared/i18n/messages.generated";
 import {
   SECRET_COPY_WORDS,
@@ -6,6 +8,7 @@ import {
   SECRETS_WORDS,
   type SecretsView,
 } from "../../src/shared/secrets";
+import { scratchDir } from "../helpers/scratchDirs";
 import { handoverCard, offeredCard } from "./handoverCards";
 import { askFirstmate } from "./lastTurn";
 import { type LaunchedApp, launchApp } from "./launch";
@@ -13,21 +16,23 @@ import { APP_CATALOG_PROMPT_MARKER } from "./mockProvider";
 import { feedLine } from "./rails";
 import { launchSecrets, type SecretsJourneyGlobal } from "./secretsHarness";
 import { settingsSection } from "./settings";
-import { focusOn, pressKey } from "./windowKeys";
+import { focusOn, pressKey, runFromSearch } from "./windowKeys";
 
 /**
  * INF-7970's approved plan, part 1 (docs/secrets.md, "From a window on another
  * computer"): Settings -> Secrets opens in a window that controls the first
  * mate, at the same bar as on the first mate's own computer (the captain's
- * pick). From there the captain adds a secret and forgets one, the Forget
- * question opening only in that window with Keep focused; each change adds a
- * feed line naming that computer. Copy value stays off there with a
+ * pick), and Open Secrets in command search opens it there too (INF-15616).
+ * From there the captain adds a secret and forgets one, the Forget question
+ * opening only in that window with Keep focused; each change adds a feed line
+ * naming that computer. Copy value stays off there with a
  * line naming the first mate's computer, and a copy sent anyway is refused and
  * writes no clipboard. The first mate's card for a secret's row opens it in the
- * window it was pressed in.
+ * window it was pressed in. INF-15602's plan: the window's Secrets ends with
+ * the first mate's computer's Signed-in sites, and its General lists none.
  * Data: the first mate on `launchSecrets`' disposable custody, one invented
- * secret it keeps, and a second app joined to it as a window, both on this
- * computer with their own data.
+ * secret and one invented signed-in site it keeps, and a second app joined to
+ * it as a window, both on this computer with their own data.
  * Completion signal: the window's rows and status line, the home's feed lines
  * and Secrets view, the stand-in clipboard's write count, and the row the card
  * opens.
@@ -37,10 +42,17 @@ import { focusOn, pressKey } from "./windowKeys";
 
 const KEPT = "Staging deploy token";
 const ADDED = "Sentry DSN";
+const SITE = "docs.example";
 
 test("Secrets opens in a window on another computer: add, forget and the row card work there, Copy value stays on the first mate's computer", async () => {
   test.setTimeout(180_000);
-  const pro = await launchSecrets({ env: { INFINITARY_DEVICE_NAME: "MacBook Pro" } });
+  const userDataDir = scratchDir("secrets-window-home-");
+  // The captain signed in to a site in a task's browser on the first mate's computer once.
+  new WebSignIns(join(userDataDir, "web-sign-ins")).record(SITE, { automatic: false });
+  const pro = await launchSecrets({
+    userDataDir,
+    env: { INFINITARY_DEVICE_NAME: "MacBook Pro" },
+  });
   let air: LaunchedApp | undefined;
   try {
     await pro.app.evaluate(async (_electron, label) => {
@@ -55,7 +67,7 @@ test("Secrets opens in a window on another computer: add, forget and the row car
     }, KEPT);
     const invite = await pro.page.evaluate(() => window.infinitary.devices.invite({ kind: "mac" }));
     air = await launchApp({ env: { INFINITARY_DEVICE_NAME: "MacBook Air" } });
-    const { page } = air;
+    const { app, page } = air;
     // Joining starts the window over as the other Mac's, so the call is not awaited in it.
     await page.evaluate((link) => {
       void window.infinitary.devices.join(link);
@@ -78,6 +90,26 @@ test("Secrets opens in a window on another computer: add, forget and the row car
       await openSecrets(page);
       await expect(rowOf(KEPT)).toBeVisible();
       await expect(section).toContainText(m.settingsSecretsCustodyThere({ mac: "MacBook Pro" }));
+    });
+
+    await test.step("the window's Secrets ends with the first mate's signed-in sites, and General lists none", async () => {
+      const sites = section.locator("[data-website-sign-ins]");
+      await expect(sites.locator(`[data-website-sign-in="${SITE}"]`)).toBeVisible();
+      await expect(sites).toContainText(SECRETS_WORDS.signedInSites);
+      await pressKey(page.getByRole("tab", { name: "General", exact: true }), "Enter");
+      await expect(settingsSection(page, "general")).toBeVisible();
+      await expect(page.locator("[data-website-sign-ins]")).toHaveCount(0);
+      await pressKey(page.getByRole("tab", { name: "Secrets", exact: true }), "Enter");
+      await expect(rowOf(KEPT)).toBeVisible();
+    });
+
+    // INF-15616: the command opens the tab Settings offers here, as on the first mate's computer.
+    await test.step("Open Secrets in command search opens the same Secrets on the window", async () => {
+      await page.keyboard.press("Escape");
+      await expect(page.locator("[data-settings-column]")).toHaveCount(0);
+      await runFromSearch(app, page, "settings.secrets");
+      await expect(rowOf(KEPT)).toBeVisible();
+      await expect(section.locator("[data-secrets-heading]")).toBeFocused();
     });
 
     await test.step("Add secret from the window keeps it there and adds a feed line naming this computer", async () => {

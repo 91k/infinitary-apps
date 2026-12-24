@@ -1,5 +1,6 @@
 {
   "uiButtonPending": "En cours...",
+  "uiCallArmed": "En attente de votre accord",
   "uiCallConnecting": "Connexion…",
   "uiCallControls": "Appel avec votre second",
   "uiCallEnd": "Raccrocher",
@@ -112,7 +113,7 @@
   "uiSlotHigh": "Difficile",
   "uiSlotLow": "Simple",
   "uiSlotMedium": "Normale",
-  "uiSlotPremium": "Premium",
+  "uiSlotPremium": "À la demande",
   "uiSubscriptionPinModel": "Épingler le modèle",
   "uiSubscriptionUnpinModel": "Désépingler le modèle",
   "uiTaskFactsAllDone": "Tout est terminé",
@@ -162,6 +163,7 @@
   "uiTaskPriorityNormal": "Normale",
   "uiTaskPriorityUrgent": "Urgente",
   "uiTaskResourceRun": "Exécution",
+  "uiTaskResourceRunDisk": "en attente d’espace disque · {space} Go libres",
   "uiTaskResourceRunFree": {
     "plural": "processors",
     "one": "premier dans la file · {processors} processeur et {memory} Go libres",

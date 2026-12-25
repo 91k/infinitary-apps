@@ -51,10 +51,12 @@ import Testing
         }
 
         /// Which piece sounds in each half of a piece the phone plays, for `halves` that sound, or fewer once it has gone
-        /// silent for ten: the player may take a step or two to notice a piece it was just given.
-        func hear(_ halves: Int) throws -> [Int] {
+        /// silent for ten. The player notices a piece it was just given on a thread of its own, and on a busy Mac ten
+        /// silent halves can render before that thread runs, so the first `due` halves are waited for by the clock.
+        func hear(_ halves: Int, due: Int) throws -> [Int] {
+            let limit = Date().addingTimeInterval(5)
             var heard: [Int] = [], silent = 0
-            while heard.count < halves && silent < 10 {
+            while heard.count < halves && (silent < 10 || heard.count < due && Date() < limit) {
                 let out = AVAudioPCMBuffer(pcmFormat: Self.format, frameCapacity: Self.half)!
                 #expect(try engine.renderOffline(Self.half, to: out) == .success)
                 let samples = UnsafeBufferPointer(start: out.floatChannelData![0], count: Int(out.frameLength))
@@ -83,7 +85,7 @@ import Testing
         call.stop()
         try call.start()
         call.piece()
-        #expect(try call.hear(3) == [1, 1], "The reply played as silence")
+        #expect(try call.hear(3, due: 2) == [1, 1], "The reply played as silence")
     }
 
     // "Make sure the audio can actually be heard": in every order of a reply's pieces, the phone's playing, its stops and
@@ -106,7 +108,7 @@ import Testing
                         if broken { waiting.removeFirst() }
                         broken.toggle()
                     }
-                    let heard = try call.hear(3)
+                    let heard = try call.hear(3, due: expected.count)
                     #expect(heard == expected, "\(events)")
                     try #require(call.settle(left: waiting.count), "\(events)")
                 }

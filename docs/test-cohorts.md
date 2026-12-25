@@ -503,7 +503,9 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/core/core.projectAccountOnAdd.integration.test.ts` | the whole core with two Bitbucket sign-ins on a stood-in API, real git at the run's own priority in a scratch folder | 60 s, including boot |
 | `src/core/core.capture.test.ts` | the whole core, real git, the e2e mock provider's Firstmate and crewmate sessions | 120 s on its boot and on each captain turn |
 | `src/core/core.boot.test.ts` | the whole core, booted once per case, real git | 60 s default per boot |
-| `src/core/core.boot.projectFiles.test.ts` | the whole core booted twice on one home, real git in a scratch project, at the run's own priority | 60 s for both boots (Mac 3.6 s) |
+| `src/core/core.boot.projectFiles.test.ts` | the whole core booted twice on one home, and once over a folder added and moved, real git in a scratch project, at the run's own priority | 60 s for each case's boots (Mac 3.6 s for the two) |
+| `src/core/core.lastRun.integration.test.ts` | the whole core over a home the last run left without its quit, at the run's own priority | 120 s for its one boot |
+| `src/core/core.freezeWrites.integration.test.ts` | the whole core with the freeze recorder on, its worker thread watching the test hold the main thread 400 ms on the real clock | 60 s, including boot |
 | `src/core/core.connection.test.ts` | the whole core and its connection on loopback, the e2e mock provider | 60 to 120 s on its boots |
 | `src/core/core.connection.phonePush.test.ts` | the whole core and its connection on loopback, a stand-in relay and a stand-in usage endpoint | 60 to 120 s on its boots |
 | `src/core/core.computersReadingsName.test.ts` | the whole core booted once under a stand-in computer name | 60 s on its boot (Mac 1.7 s) |
@@ -517,7 +519,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/core/dispatcher.placement.test.ts` | the whole core, real git and a project placement change | 30 s (Mac slowest 3.683 s) |
 | `src/core/dispatcher.purge.test.ts` | the whole core and a purge through dispatch past a task folder the file system refuses to remove | 30 s, including boot |
 | `src/core/core.contract.test.ts` | the whole core, its connection on loopback, the scripted client as its own process | 60 s on its boot |
-| `src/core/core.wiring.test.ts` | the whole core, a loopback GitHub and GitLab stand-in, the e2e mock provider | 120 s on its boot and its one first mate turn |
+| `src/core/core.wiring.test.ts` | the whole core, a loopback GitHub and GitLab stand-in, the e2e mock provider, one minute sweep holding the main thread 240 ms on the real clock, one idle Node program as a heavy run | 120 s on its boot and its one first mate turn |
 | `tests/e2e-provider-addresses.bounded.test.ts` | the whole core, booted once per launch case on what the journey launcher prepares, with every request held in the test | 120 s on each boot |
 | `src/core/core.feedback.test.ts` | the whole core and its connection on loopback, the e2e mock provider, a paired phone | 120 s on its boot and on each first mate turn |
 | `tests/replay-gate-catches-lint.test.ts` | the replay CLI, git | 60 s |

@@ -173,7 +173,12 @@ describe("the docs site's languages check", () => {
   const RUSSIAN_DOWNLOAD_PAGES = ["install.md", "a-computer-with-no-screen.md"];
   const RUSSIAN_DOWNLOADS_LINK = /getinfinitary\.com\/ru\/downloads\/[^)\s"]*/g;
 
-  function replaceNth(text: string, pattern: RegExp, n: number, change: (match: string) => string): string {
+  function replaceNth(
+    text: string,
+    pattern: RegExp,
+    n: number,
+    change: (match: string) => string,
+  ): string {
     let seen = -1;
     return text.replace(pattern, (match) => (++seen === n ? change(match) : match));
   }
@@ -181,7 +186,9 @@ describe("the docs site's languages check", () => {
   it("passes the Russian downloads links as the Russian pages write them", () => {
     for (const name of RUSSIAN_DOWNLOAD_PAGES) {
       expect(site.languages.get("ru")?.pages.get(name)).toMatch(RUSSIAN_DOWNLOADS_LINK);
-      expect(languageProblems(site).filter((problem) => problem.includes(`ru/${name}`))).toEqual([]);
+      expect(languageProblems(site).filter((problem) => problem.includes(`ru/${name}`))).toEqual(
+        [],
+      );
     }
   });
 
@@ -202,7 +209,9 @@ describe("the docs site's languages check", () => {
             pages: new Map(russian?.pages).set(name, returned),
           }),
         };
-        const problems = languageProblems(other).filter((problem) => problem.includes(`ru/${name}`));
+        const problems = languageProblems(other).filter((problem) =>
+          problem.includes(`ru/${name}`),
+        );
         expect(problems.join("\n"), `${name} link ${n + 1}`).toContain("its links differ");
       }
     }
@@ -220,8 +229,11 @@ describe("the docs site's languages check", () => {
         const changed = replaceNth(text, RUSSIAN_DOWNLOADS_LINK, n, (match) =>
           match.replace("/ru/downloads/", "/ru/privacy/"),
         );
-        const englishPrivacy = replaceNth(english, /getinfinitary\.com\/downloads\/[^)\s"]*/g, n, (match) =>
-          match.replace("/downloads/", "/privacy/"),
+        const englishPrivacy = replaceNth(
+          english,
+          /getinfinitary\.com\/downloads\/[^)\s"]*/g,
+          n,
+          (match) => match.replace("/downloads/", "/privacy/"),
         );
         const other: SiteLanguages = {
           ...site,
@@ -231,7 +243,9 @@ describe("the docs site's languages check", () => {
             pages: new Map(russian?.pages).set(name, changed),
           }),
         };
-        const problems = languageProblems(other).filter((problem) => problem.includes(`ru/${name}`));
+        const problems = languageProblems(other).filter((problem) =>
+          problem.includes(`ru/${name}`),
+        );
         expect(problems.join("\n"), `${name} link ${n + 1}`).toContain("/ru/privacy/");
       }
     }

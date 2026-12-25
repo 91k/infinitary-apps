@@ -19,6 +19,15 @@ import {
 import { BATCH_WAITING_WORDS } from "../forge";
 import { carriedBy, openBatchVersions } from "./branchVersions";
 import { type Combined, LEFT_OUT_WORDS } from "./combine";
+import {
+  mainTold,
+  practiceCovers,
+  practiceStands,
+  practiceTold,
+  rebuildStands,
+  retold,
+  settled,
+} from "./crewTells";
 import { behindNoteWords, goesBehind, type LineBehind, lineBehind, waitingOn } from "./lineBehind";
 import { type LineLoop, lineLoops } from "./lineLoops";
 import {
@@ -46,6 +55,8 @@ import {
   withoutTrial,
 } from "./repairSet";
 
+export { toldPractice } from "./crewTells";
+export { hold, promoted, release, repaired } from "./heldBatch";
 export {
   approvalRefused,
   awaitedJoins,
@@ -61,12 +72,18 @@ export {
   keepsHeldVersion,
   type LineLoop,
   lineLoops,
+  mainTold,
   markFix,
+  practiceCovers,
+  practiceStands,
+  practiceTold,
+  rebuildStands,
   repairUnanswered,
   restoresHeldVersion,
   setFixRefusal,
   setMemberRefusal,
   setTrial,
+  settled,
   trialStands,
   unfixed,
   withdrawnFix,
@@ -980,129 +997,6 @@ export function combined(
 }
 
 /**
- * Hold the open batch at its version, creating or updating `repairSet` so
- * held versions, members, sent-back list and declared fixes live in one place.
- * Answers `fresh` only for a hold this version did not already carry, so its
- * owner hears of it once.
- */
-export function hold(
-  record: BatchRecord,
-  next: BatchHold,
-): { record: BatchRecord; fresh: boolean } {
-  const open = record.open;
-  if (!open) return { record, fresh: false };
-  if (open.hold?.head === next.head && open.hold.reason === next.reason) {
-    // A later reading of the same held version names its checks as they
-    // stand now: what failed, and what was cancelled or never finished.
-    const same =
-      JSON.stringify([open.hold.checks, open.hold.notRun ?? null]) ===
-      JSON.stringify([next.checks, next.notRun ?? null]);
-    if (same || next.reason !== "checks") return { record, fresh: false };
-    const { at: _at, ...now } = next;
-    return {
-      // The hold keeps when it began; the rest is the newer reading's, an unknown list included.
-      record: { ...record, open: { ...open, hold: { at: open.hold.at, ...now } } },
-      fresh: false,
-    };
-  }
-  const existing = record.repairSet;
-  const sameVersion = existing?.held[0] === next.head || open.hold?.head === next.head;
-  const held = [next.head, ...(existing?.held ?? []).filter((head) => head !== next.head)];
-  const fixes = (existing?.fixes ?? []).map(({ trial: _t, ...fix }) => fix);
-  const members = open.members.map(({ taskId, head }) => {
-    const prev = sameVersion
-      ? existing?.members.find((m) => m.taskId === taskId && m.head === head)
-      : undefined;
-    return prev?.refusal ? { taskId, head, refusal: prev.refusal } : { taskId, head };
-  });
-  const repairSet: BatchRepairSet = {
-    held,
-    members,
-    sentBack: sameVersion ? (existing?.sentBack ?? []) : [],
-    fixes,
-    ...(sameVersion && existing?.awaits !== undefined ? { awaits: existing.awaits } : {}),
-    ...(sameVersion && existing?.passed?.head === next.head ? { passed: existing.passed } : {}),
-  };
-  // A held batch is no longer merging: a release starts that wait again (`OpenBatch.merging`).
-  const { merging: _merging, ...rest } = open;
-  return {
-    record: {
-      ...record,
-      repairSet,
-      open: { ...rest, hold: next, holds: (open.holds ?? 0) + 1 },
-    },
-    fresh: true,
-  };
-}
-
-/**
- * End the open batch's hold, any wait for a fix and any early run with one: its checks run
- * again, or it was combined again. Keeps `passed` and declared fixes in `repairSet`. Its wait
- * to merge (`OpenBatch.merging`) starts again from the next pass that finds it unheld.
- */
-export function release(record: BatchRecord): BatchRecord {
-  if (!record.open?.hold) return record;
-  const { hold: _hold, merging: _merging, ...open } = record.open;
-  const rs = record.repairSet;
-  const repairSet: BatchRepairSet | undefined = rs
-    ? (() => {
-        const { awaits: _awaits, ...rsRest } = rs;
-        const fixes = rsRest.fixes.map(({ trial: _trial, ...fix }) => fix);
-        return { ...rsRest, fixes };
-      })()
-    : undefined;
-  return { ...record, open, ...(repairSet ? { repairSet } : {}) };
-}
-
-/**
- * The record once the fix was approved at its early run's version and that run passed: the
- * run's commit is the batch's version, with the fix, as approved, its last member, and no
- * hold. The fix leaves the line; every other change in it waits for the next batch.
- */
-export function promoted(record: BatchRecord, approved: BatchChange): BatchRecord {
-  const open = record.open;
-  const trial = repairTrialOf(record);
-  const fix = trial?.members.at(-1);
-  if (!open || !trial || !fix) return record;
-  const { hold: _hold, stale: _stale, generated: _generated, ...rest } = open;
-  const { fix: _approvedFix, ...cleanApproved } = approved;
-  const heldBase = cleanApproved.heldBase ?? fix.heldBase;
-  const nextMembers: BatchMember[] = [
-    ...trial.members.slice(0, -1).map(({ fix: _f, ...m }) => m),
-    { ...cleanApproved, ...(heldBase ? { heldBase } : {}), commit: fix.commit },
-  ];
-  const rs = record.repairSet;
-  const nextRs: BatchRepairSet | undefined = rs
-    ? (() => {
-        const { awaits: _a, passed: _p, ...rsRest } = rs;
-        return {
-          ...rsRest,
-          // Keep a declared pass on the promoted early run so the immediate follow() answers those checks.
-          ...(rs.passed?.head === trial.head ? { passed: rs.passed } : {}),
-          members: nextMembers.map(({ taskId, head }) => ({ taskId, head })),
-          sentBack: [],
-          fixes: rsRest.fixes.map(({ trial: _t, refusal: _r, ...f }) => f),
-        };
-      })()
-    : undefined;
-  return {
-    ...record,
-    ...(nextRs ? { repairSet: nextRs } : {}),
-    line: record.line.filter(
-      (entry) => entry.taskId !== approved.taskId || entry.head !== approved.head,
-    ),
-    open: {
-      ...rest,
-      head: trial.head,
-      base: trial.base,
-      ...(trial.generated ? { generated: trial.generated } : {}),
-      pushed: trial.pushed ?? trial.at,
-      members: nextMembers,
-    },
-  };
-}
-
-/**
  * The record after the open batch merged: each member's receipt, naming its
  * own commit on the default branch where one was read, and no open batch.
  */
@@ -1386,150 +1280,6 @@ export function sameBatch(told: BatchRebuild, open: OpenBatch): boolean {
 }
 
 /**
- * Whether `change` was told, at this version, to bring it up to date with the
- * default branch (a practice tell carrying no changes, as `wakeStanding`
- * sends once a batch merged before its rebuild arrived and no approval
- * covers the version): that tell stays its
- * one instruction for this version, so a batch formed meanwhile never sends
- * it a second, contradicting target.
- */
-export function mainTold(
-  record: BatchRecord,
-  change: Pick<BatchChange, "taskId" | "head">,
-): boolean {
-  const told = record.rebuilds?.find((entry) => entry.taskId === change.taskId);
-  return told?.practice === true && told.members.length === 0 && told.head === change.head;
-}
-
-/**
- * Whether `change` was told, at this version, to rebuild on a practice
- * version whose changes it settles a clash with (`settled`) all stand where a
- * batch carries them now: in the open batch or merged, at their versions
- * (docs/forge.md, "A change rebuilt while it waits"). The open batch then tells
- * it nothing new: the version rebuilt on that practice version goes behind those changes.
- */
-export function practiceCovers(
-  record: BatchRecord,
-  change: Pick<BatchChange, "taskId" | "head">,
-): boolean {
-  const told = record.rebuilds?.find((entry) => entry.taskId === change.taskId);
-  if (!told?.practice || told.head !== change.head || !record.open) return false;
-  // A tell to bring it up to date with the default branch carries no change the batch could.
-  return told.members.length > 0 && practiceStands(record, settled(told), []);
-}
-
-/**
- * The changes a practice tell stands or falls with (`BatchRebuild.settles`). Its version carries
- * every waiting change that fits, and one leaving that the rebuild never touches is no reason
- * to send its crewmate to another version.
- */
-export function settled(told: BatchRebuild): BatchRebuild["members"] {
-  const { settles, members } = told;
-  return settles ? members.filter((member) => settles.includes(member.taskId)) : members;
-}
-
-/**
- * Whether each of `members` stands at its version in the open batch, among
- * `ahead`, or merged: a version rebuilt on a practice version carrying them
- * still goes behind them.
- */
-export function practiceStands(
-  record: BatchRecord,
-  members: BatchRebuild["members"],
-  ahead: BatchRebuild["members"],
-): boolean {
-  const at =
-    (carried: { taskId: string; head: string }) => (entry: { taskId: string; head: string }) =>
-      entry.taskId === carried.taskId && entry.head === carried.head;
-  return members.every(
-    (carried) =>
-      ahead.some(at(carried)) ||
-      (record.open?.members ?? []).some(at(carried)) ||
-      record.receipts.some(at(carried)),
-  );
-}
-
-/**
- * The record after a change waiting in line had its crewmate told to
- * rebuild it on a practice version of the next batch, or to bring it up to
- * date with the default branch (`BatchRebuild.practice`).
- */
-export function toldPractice(
-  record: BatchRecord,
-  change: Pick<BatchChange, "taskId" | "head">,
-  target: Pick<BatchRebuild, "on" | "branch" | "members" | "settles">,
-  at: number,
-): { record: BatchRecord; told: BatchRebuild } {
-  const told = retold(
-    record.rebuilds?.find((entry) => entry.taskId === change.taskId),
-    { taskId: change.taskId, head: change.head, ...target, at, practice: true },
-  );
-  return {
-    record: {
-      ...record,
-      rebuilds: [
-        ...(record.rebuilds ?? []).filter((entry) => entry.taskId !== change.taskId),
-        told,
-      ],
-    },
-    told,
-  };
-}
-
-/**
- * `told`, keeping every version its task was told before it
- * (`BatchRebuild.earlier`), so a version rebuilt on any of them is still
- * read as built on that version.
- */
-function retold(previous: BatchRebuild | undefined, told: BatchRebuild): BatchRebuild {
-  if (!previous) return told;
-  const { on, members, restoredApproval } = previous;
-  const kept = [
-    ...(previous.earlier ?? []),
-    { on, members, ...(restoredApproval ? { restoredApproval } : {}) },
-  ].filter(
-    (entry, index, all) =>
-      entry.on !== told.on && all.findLastIndex((other) => other.on === entry.on) === index,
-  );
-  if (!kept.length) return told;
-  // The same click can cover a new candidate after a legitimate repair: its bases survive, not the old candidate's refusals.
-  const earlier =
-    previous.head === told.head ? kept : kept.map(({ on, members }) => ({ on, members }));
-  return { ...told, earlier };
-}
-
-/**
- * Whether `change` was already told, at this version, on a practice version whose changes it
- * settles a clash with (`settled`) still stand among `ahead`, in the open batch or merged.
- */
-export function practiceTold(
-  record: BatchRecord,
-  change: Pick<BatchChange, "taskId" | "head">,
-  ahead: BatchRebuild["members"],
-): boolean {
-  const told = record.rebuilds?.find((entry) => entry.taskId === change.taskId);
-  return (
-    told?.practice === true &&
-    told.head === change.head &&
-    practiceStands(record, settled(told), ahead)
-  );
-}
-
-/**
- * The rebuild told for `change` at its version, once the batch it named
- * merged carrying each change the crewmate was told about (`merged`): the
- * clashing version waits for the version rebuilt on it, in no batch, until
- * the task closes or a new version takes its place.
- */
-export function rebuildStands(
-  record: BatchRecord,
-  change: Pick<BatchChange, "taskId" | "head">,
-): boolean {
-  const told = record.rebuilds?.find((entry) => entry.taskId === change.taskId);
-  return told?.merged === true && !told.retired && told.head === change.head;
-}
-
-/**
  * Why a version in line whose rebuild stands waits in no batch, and the
  * version it waits to be rebuilt on (`rebuildStands`): its merge and the
  * Batches panel read it as left out. Undefined for any other version.
@@ -1749,17 +1499,6 @@ export function versionsCarrying(
   return versions
     .filter((version) => carries(version.members, carried))
     .map((version) => version.on);
-}
-
-/**
- * The record with `taskId` recorded as the repair of its held batch
- * (`OpenBatch.repair`); the same record when no batch is held or that task
- * is recorded already.
- */
-export function repaired(record: BatchRecord, taskId: string): BatchRecord {
-  const open = record.open;
-  if (!open?.hold || open.repair === taskId) return record;
-  return { ...record, open: { ...open, repair: taskId } };
 }
 
 /**

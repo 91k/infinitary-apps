@@ -2176,7 +2176,12 @@ A batch of one that fails wakes its own crewmate through the failed-check wake l
 At a version the captain's approval still covers, that wake and a merge card's refusal give the repair's route alone, a new version declared with `conflictRepair` (`coveredNextStep`, `docs/delivery-rigor.md` "No second card for an approved version").
 A batch of several reaches the first mate once for each held version, as the `batch-held` wake (`BATCH_HELD_OPENING`, `src/core/orchestrator/noticeWakes.ts`).
 The first mate starts one repair task with the `batch-repair` skill and no card, unless a task already repairs that batch (`resources/runbooks/batches/skills/batch-repair`).
-It marks that task with `repairs_batch` in `spawn_crewmate`'s shape, and the app records it as the hold's repair (`OpenBatch.repair`, `Batches.markRepair`); a task whose `batch` declaration answers the hold is recorded the same way, which covers a missed mark (`repaired`, `src/core/batches/line.ts`).
+It marks that task with `repairs_batch` in `spawn_crewmate`'s shape,
+and the app records it as the hold's repair (`OpenBatch.repair`,
+`Batches.markRepair`);
+a task whose `batch` declaration answers the hold is recorded the same way,
+which covers a missed mark (`repaired`,
+`src/core/batches/heldBatch.ts`).
 The app never guesses a repair from a title or from which task watches the batch's checks.
 A held batch of one is repaired by that change's own crewmate (`batchRepairOf`, `src/shared/batches.ts`).
 The repair stays recorded through every combine of the same batch and is dropped once its task closes (`pruned`); a later hold of the batch names it in its `batch-held` wake, so the first mate steers it instead of starting another.
@@ -2268,7 +2273,13 @@ A generated commit the project's checks add on the run is written again and stan
 A run that fails keeps the hold at the batch's version, its fix's version stands failed on the fix's batch check, and the fix's crewmate and the batch's repair, where another task, each hear it once in the `batch-trial-failed` wake; an approval of that version leaves the batch held and puts the fix in line at the next pass, or at Try again or a send-back when either comes first, so the combine takes it (`approvedFixInLine`).
 Checks at the run's commit that then read otherwise end the failure, as they end a held version's hold.
 A run that passes waits for the fix's approval and merges nothing.
-Approved at the run's version and words once it passed, the run's commit becomes the batch's version, described again without the run's words, and merges as it is, after the same last look as any batch, and changes waiting in line stay there for the next batch (`promoted`, `src/core/batches/line.ts`).
+Approved at the run's version and words once it passed,
+the run's commit becomes the batch's version,
+described again without the run's words,
+and merges as it is,
+after the same last look as any batch,
+and changes waiting in line stay there for the next batch (`promoted`,
+`src/core/batches/heldBatch.ts`).
 Approved at the run's version and words while it still runs, the batch waits for the run: passed, it merges as above, and failed, the batch stays held as for any failed run.
 Approved at another version or in other words, or with the pull request behind or conflicting with the default branch, the run is dropped and the held changes combine with the approved fixes alone, as above.
 A member that left or was reworded, a hold that ended, a declared rerun that passed at the held version, another fix approved, or a batch branch moved by someone else drops the run (`trialStands`); another fix approved combines the held changes with both fixes.

@@ -36,6 +36,25 @@ Abaixo das escolhas, seu imediato diz que você pode mudá-lo para outro computa
 A caixa de mensagem na parte de baixo ainda não aceita digitação e diz “Conecte uma assinatura primeiro”.
 Nada mais funciona até que uma assinatura consiga responder ao seu imediato.
 
+### Em um computador que sua organização gerencia {#on-a-computer-your-organization-manages}
+
+Em um computador que sua organização gerencia, a primeira abertura pode oferecer menos de três escolhas.
+
+Se sua organização desativou o acesso remoto, **Este computador** é a única escolha.
+Abaixo dela, no lugar da linha sobre mudar seu imediato depois, a linha da sua organização diz:
+
+> Definido pela sua organização · Conexões de outros dispositivos: Desativadas.
+> Só a janela e a linha de comando deste computador chegam ao seu imediato.
+
+<img class="picture-dark" src="/pictures/first-launch-remote-off-dark.webp" alt="A primeira abertura em um computador gerenciado: o imediato, suas palavras de boas-vindas e a pergunta sobre onde ele deve morar, acima de uma única escolha, Este computador, com a linha Definido pela sua organização · Conexões de outros dispositivos: Desativadas abaixo dela." width="924" height="497" />
+<img class="picture-light" src="/pictures/first-launch-remote-off-light.webp" alt="A primeira abertura em um computador gerenciado: o imediato, suas palavras de boas-vindas e a pergunta sobre onde ele deve morar, acima de uma única escolha, Este computador, com a linha Definido pela sua organização · Conexões de outros dispositivos: Desativadas abaixo dela." width="924" height="497" />
+
+Se sua organização permite só alguns tipos de conexão, a primeira abertura oferece as escolhas que esses tipos permitem.
+**Este computador** é sempre oferecido.
+**Outro computador** e **Um que já está rodando** só são oferecidos quando sua organização permite janelas de outros computadores.
+A linha sobre mudar seu imediato depois só aparece quando sua organização permite trabalho em outros computadores.
+Quando falta uma escolha ou essa linha, a linha da sua organização mostra os tipos permitidos.
+
 ## Conectar uma assinatura {#connect-a-subscription}
 
 Escolha **Este computador** para manter seu imediato no computador que você está usando.

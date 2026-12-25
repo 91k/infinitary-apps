@@ -839,6 +839,7 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
       "journeys.yml:mark-the-change-proved",
       "ci.yml:cancel-journeys",
       "ci.yml:hold-for-journeys",
+      "ci.yml:edited-rounds-mark",
     ],
     // The batch's watch polls its run for about 40 minutes, so the project's
     // home sends it off GitHub's Linux machines (the captain's pick in the
@@ -868,6 +869,8 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
       "ci.yml:browser-tests",
       "ci.yml:build",
       "ci.yml:journeys-list",
+      "ci.yml:edited-rounds-list",
+      "ci.yml:edited-rounds",
       // The batch's regeneration of the phone's generated files, which installs as the code checks do.
       "batch-checks.yml:regenerate",
     ],

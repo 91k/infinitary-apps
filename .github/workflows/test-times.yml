@@ -52,7 +52,7 @@ jobs:
           node-version: 24
       # A batch's Linux test groups (verify.yml) each upload
       # vitest-timing-<group>-<shard>-of-<shards>. A run counts only when the
-      # unit, integration and browser groups kept every shard: a record built
+      # unit, integration, browser and probe groups kept every shard: a record built
       # from part of a group would drop the files the missing shard ran.
       # github-script asks again after a server error, as journeys.yml's
       # chooser does.
@@ -62,7 +62,7 @@ jobs:
         with:
           retries: 3
           script: |
-            const NEEDED = ['Unit tests', 'Integration tests', 'Browser tests'];
+            const NEEDED = ['Unit tests', 'Integration tests', 'Browser tests', 'Environment checks'];
             const READS = 'Unit tests';
             const { data } = await github.rest.actions.listWorkflowRuns({
               ...context.repo, workflow_id: 'batch-pull-request.yml', status: 'success', per_page: 30
@@ -89,7 +89,7 @@ jobs:
               core.setOutput('url', run.html_url);
               return;
             }
-            core.setFailed('None of the newest 30 passed merge batches kept the times of every unit, integration and browser group and the files every unit group read.');
+            core.setFailed('None of the newest 30 passed merge batches kept the times of every unit, integration, browser and environment check group and the files every unit group read.');
       # Each artifact lands in a folder of its own, named for the artifact.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
@@ -102,7 +102,7 @@ jobs:
           REPORTS: ${{ runner.temp }}/test-times
         run: |
           node scripts/shard-timings.ts "$REPORTS"/vitest-timing-Unit\ tests-*/vitest-timing.json
-          node scripts/shard-timings.ts --reach "$REPORTS"/vitest-timing-Integration\ tests-*/vitest-timing.json "$REPORTS"/vitest-timing-Browser\ tests-*/vitest-timing.json
+          node scripts/shard-timings.ts --reach "$REPORTS"/vitest-timing-Integration\ tests-*/vitest-timing.json "$REPORTS"/vitest-timing-Browser\ tests-*/vitest-timing.json "$REPORTS"/vitest-timing-Environment\ checks-*/vitest-timing.json
           node scripts/read-ledger.ts "$REPORTS"/vitest-reads-Unit\ tests-*
       - name: Compare them with main's
         id: drift

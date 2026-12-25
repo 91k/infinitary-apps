@@ -9,8 +9,9 @@ import { fileURLToPath } from "node:url";
  * what the runner has: SSH and Remote Login stand-ins, dns-sd, release
  * rehearsals, the connection listener, real Playwright runs and whole-core
  * command-line runs. They run as vitest's `probe` project, never in the
- * integration shards. This local chooser runs only affected probes; CI runs
- * every probe on main and on request, never on pull requests. The
+ * integration shards. This local chooser runs only affected probes; the
+ * branch check runs the ones a change edits or that read a changed file
+ * (scripts/unit-repeats.ts), and CI every probe on main and on request. The
  * verify.yml probe groups run them all before every alpha and on demand.
  *
  *   node scripts/affected-probes.ts [--base <ref>] [--head <ref>] [--run]
@@ -300,10 +301,10 @@ export function selectProbes(
 }
 
 /** The paths a change edits from its merge base, or undefined when that base cannot be read. */
-export function changedPaths(base: string, head: string): string[] | undefined {
+export function changedPaths(base: string, head: string, cwd = ROOT): string[] | undefined {
   try {
     return execFileSync("git", ["diff", "--name-only", `${base}...${head}`], {
-      cwd: ROOT,
+      cwd,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
       maxBuffer: 64 * 1024 * 1024,

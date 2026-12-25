@@ -48,7 +48,7 @@ Vision and interaction: `.claude/skills/infinitary-design/readme.md`.
 3. Add a release note for visible work or a reasoned exclusion for internal work in `release-notes/changes/`; follow the docs-site coverage rules (`docs/release-notes.md`, "The ledger").
 4. Use the generator, never hand-edit generated files (`docs/testing.md`).
 5. A push's proof is its branch check's code checks on GitHub (`Branch push · Code checks (Linux)`), read at the pushed version, never a local `pnpm check:changed` (`docs/testing.md`, "A push's proof").
-6. An edited test file needs three passing runs with no retries: unit files locally, journeys through the branch check's own journeys run at the final version, and phone parts through the requests in `docs/testing.md`, "What a task branch requests", made once at the final version.
+6. An edited test file needs three passing runs with no retries: unit files in the branch check, and locally too only those `pnpm test:repeats` names, journeys through the branch check's own journeys run at the final version, and phone parts through the requests in `docs/testing.md`, "What a task branch requests", made once at the final version.
    A conflict repair, such as a rebuild the batch line asks for, takes its own gate instead: before running anything, read `docs/testing.md`, "A conflict repair's gate", and run only what it names.
 7. This project merges in batches: a change is a task's pushed branch with no pull request of its own (`docs/testing.md`, "The swept batch").
 8. Commit subjects are `type(scope): summary` (`CONTRIBUTING.md`). Final reports carry Intent, What changed, Verified, Risk, Not done (`docs/delivery-rigor.md`).

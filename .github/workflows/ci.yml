@@ -23,9 +23,8 @@ name: ci
 # the phone app
 # skips the build and the critical path (scripts/pr-paths.ts). The swept
 # batch runs everything before a change reaches main (docs/testing.md, "What
-# a pull request runs"). Edited unit files run three total rounds locally,
-# never in extra PR repeat jobs, and once more here beside the tests that read
-# a changed file. Full unit, integration and probe sweeps run here only on
+# a pull request runs"). Edited test files run their three rounds here, among
+# the tests a change reaches, never in repeat jobs of their own. Full unit, integration and probe sweeps run here only on
 # request, never on PRs.
 # A change here is a pushed task branch with no pull request of its own
 # (docs/forge.md, "Batches of your own"), so each push of a task's branch,
@@ -66,7 +65,7 @@ name: ci
 # routing, keeps a contributor off the project's machines.
 
 on:
-  # Linux-only branch validation; edited unit-file rounds belong locally.
+  # Linux-only branch validation.
   workflow_dispatch:
     inputs:
       sweep:
@@ -81,6 +80,15 @@ on:
         required: false
         type: boolean
         default: false
+      # A branch pushed before the branch check ran three rounds needs no new
+      # push: this runs them on its version, from this run's own scripts, and
+      # marks that version with the result (docs/testing/edited-tests.md,
+      # "Edited tests of a version already pushed").
+      edited_rounds:
+        description: Run only the edited tests' three rounds, and the probes reached, of this full commit, and mark that commit
+        required: false
+        type: string
+        default: ""
   # Each push of a task's branch; the app's own batch branches
   # (infinitary-batch/*), check-only branches (tmp/**) and main start nothing
   # here (docs/testing.md, "A diagnostic branch").
@@ -97,7 +105,8 @@ permissions:
   actions: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # A request for one version's rounds never cancels another version's.
+  group: ci-${{ github.ref }}${{ inputs.edited_rounds && format('-rounds-{0}', inputs.edited_rounds) }}
   cancel-in-progress: true
 
 # The branch check's four jobs run on every pushed task branch and pull
@@ -111,8 +120,10 @@ concurrency:
 # sweep, so those jobs skip at the job boundary.
 # Each test step has a time limit (INF-1083, the captain's choice for unit
 # tests): a stuck test or wait ends sooner, by its own cap of at most 10
-# minutes (docs/test-cohorts.md, "Budgets"). The branch check's steps end at
-# 30 minutes. The sweep's steps run what the swept batch's Linux test groups
+# minutes (docs/test-cohorts.md, "Budgets"). The branch check's browser step
+# ends at 30 minutes, and the tests a change reaches at 60, since the slowest
+# test file alone holds 12 measured minutes and an edited one runs three
+# times. The sweep's steps run what the swept batch's Linux test groups
 # run, on the same hosted machines, so they end at that check's 60 minutes:
 # the batch's own groups took up to 24 minutes there (INF-11196), too close
 # to 30 for a suite that keeps growing.
@@ -125,7 +136,7 @@ jobs:
   # only reached-tests-wide-parts waits, for the code checks' count of the
   # parts past the ones that start at once.
   code-checks:
-    if: ${{ !(github.event_name == 'pull_request' && startsWith(github.head_ref, 'infinitary-batch/') && github.event.pull_request.head.repo.full_name == github.repository && github.base_ref == github.event.repository.default_branch) }}
+    if: ${{ !inputs.edited_rounds && !(github.event_name == 'pull_request' && startsWith(github.head_ref, 'infinitary-batch/') && github.event.pull_request.head.repo.full_name == github.repository && github.base_ref == github.event.repository.default_branch) }}
     name: ${{ github.event_name == 'pull_request' && 'Pull request · Code checks (Linux)' || github.event_name == 'push' && 'Branch push · Code checks (Linux)' || 'Manual request · Code checks (Linux)' }}
     # An outside contributor's pull request takes hosted Ubuntu before any variable.
     runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(vars.LINUX_QUEUES || '{}').typecheck || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
@@ -362,15 +373,16 @@ jobs:
       - name: Hide main's ref from the tests
         if: ${{ steps.base.outputs.batch == '' }}
         run: git update-ref -d refs/remotes/origin/main
-      # Each edited test file, and the unedited unit, integration and
-      # browser tests that import or read each changed file, run once here
-      # (scripts/unit-reach.ts directUnitReach), so a break the crewmate's
-      # Mac rounds did not see fails the pull request, not the merge batch or
-      # main's full check (INF-2478, INF-2999; INF-3690's gap 3 for edited
-      # files, whose three rounds stay local). A probe, an unedited
-      # Mac-listed reader, or a browser file when browser-tests runs every
-      # one, is listed with the run that owns it, and a selected file that
-      # did not run fails it. A selection wider than 100 files runs as
+      # Each edited test file runs three rounds here with no retries, ending
+      # at the first failed one (INF-17739, the captain's pick "Repeat on
+      # GitHub"), and the unedited unit, integration and browser tests that
+      # import or read each changed file run once (scripts/unit-reach.ts
+      # directUnitReach), so a break fails here, not in the merge batch or
+      # main's full check (INF-2478, INF-2999). An unedited
+      # Mac-listed reader, or an unedited browser file when browser-tests runs
+      # every one, is listed with the run that owns it, and a selected file
+      # that did not run, or an edited one none of whose cases ran for no
+      # listed reason, fails it. A selection wider than 100 files runs as
       # several Vitest runs one after another, each with fresh workers, so an
       # in-memory worker's memory stays inside this runner's (INF-4163).
       # A selection holding more measured time than one part runs here only
@@ -379,7 +391,7 @@ jobs:
       - name: Unit, integration and browser tests that read a changed file
         if: ${{ steps.base.outputs.batch == '' }}
         run: node scripts/unit-repeats.ts --reach --base "$CHANGE_BASE" --part 1 --run
-        timeout-minutes: 30
+        timeout-minutes: 60
 
   # The browser layer (docs/testing.md, "The browser layer"): every browser
   # file, in three groups on three machines, when the version touches the
@@ -530,7 +542,7 @@ jobs:
         env:
           PART: ${{ matrix.part }}
         run: node scripts/unit-repeats.ts --reach --base "$CHANGE_BASE" --part "$PART" --run
-        timeout-minutes: 30
+        timeout-minutes: 60
 
   # The parts past REACH_PARTS_AT_ONCE of the tests a change reaches, when
   # the code checks counted more (INF-5493), one machine per part. Each runs
@@ -593,12 +605,159 @@ jobs:
         env:
           PART: ${{ matrix.part }}/${{ matrix.parts }}
         run: node scripts/unit-repeats.ts --reach --base "$CHANGE_BASE" --part "$PART" --run
-        timeout-minutes: 30
+        timeout-minutes: 60
+
+  # A request's `edited_rounds`: the three rounds of the test files one pushed
+  # version edits, and one of the probes it reaches, for a branch whose own
+  # branch check predates them. The
+  # version's tests, settings and packages run under this run's scripts, so
+  # the branch needs no rebase and keeps every check it already passed.
+  edited-rounds-list:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.edited_rounds != '' }}
+    name: Manual request · Count a version's edited test parts (Linux)
+    runs-on: ${{ fromJSON(vars.LINUX_QUEUES || '{}').typecheck || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    permissions:
+      contents: read
+      statuses: write
+    outputs:
+      parts: ${{ steps.parts.outputs.parts }}
+    steps:
+      # The branch checkout's fetch, which says why, for two commits: this
+      # run's, whose scripts are copied out of the checkout so the version's
+      # tests never see them, and the version itself.
+      - &rounds-checkout
+        name: Check out the version, with this run's scripts beside it
+        env:
+          TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.edited_rounds }}
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error title=Not a full commit::edited_rounds takes the 40 characters of a pushed commit."
+            exit 1
+          fi
+          shopt -s dotglob
+          rm -rf -- ./* "$RUNNER_TEMP/rounds"
+          git init -q .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$auth"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.$GITHUB_SERVER_URL/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          for try in 1 2 3; do
+            if git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --filter=blob:none origin "$GITHUB_SHA" "$VERSION" \
+              '+refs/heads/main:refs/remotes/origin/main' \
+              '+refs/tags/v*:refs/tags/v*'; then
+              break
+            fi
+            [ "$try" = 3 ] && exit 1
+            sleep $((try * 10))
+          done
+          git checkout -q --force --detach "$GITHUB_SHA"
+          mkdir "$RUNNER_TEMP/rounds"
+          git archive HEAD scripts src tests/helpers .github/windows-tests | tar -x -C "$RUNNER_TEMP/rounds"
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$RUNNER_TEMP/rounds/node_modules"
+          git checkout -q --force --detach "$VERSION"
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0
+          echo "CHANGE_BASE=$(git merge-base origin/main "$VERSION")" >> "$GITHUB_ENV"
+      - name: Mark the version's rounds as running
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
+        env:
+          VERSION: ${{ inputs.edited_rounds }}
+        with:
+          retries: 3
+          script: |
+            await github.rest.repos.createCommitStatus({
+              ...context.repo,
+              sha: process.env.VERSION,
+              state: 'pending',
+              context: 'Edited tests, three rounds',
+              description: `Run ${context.runId} is repeating the test files this version edits`,
+              target_url: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+            });
+      - uses: ./.github/actions/pnpm
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: ${{ runner.environment == 'github-hosted' && 'pnpm' || '' }}
+      - uses: ./.github/actions/node-headers
+      - uses: ./.github/actions/electron-download
+      - run: pnpm install --frozen-lockfile
+        # Scope Node headers to this install, never to Electron rebuilds.
+        env:
+          NPM_PACKAGE_CONFIG_NODE_GYP_NODEDIR: ${{ env.INFINITARY_NODE_HEADERS }}
+      - name: Count the parts of the edited test files
+        id: parts
+        run: node "$RUNNER_TEMP/rounds/scripts/unit-repeats.ts" --owed --root "$GITHUB_WORKSPACE" --base "$CHANGE_BASE" --all-parts
+
+  # One machine per part, as the tests a change reaches.
+  edited-rounds:
+    needs: edited-rounds-list
+    if: ${{ !cancelled() && needs.edited-rounds-list.outputs.parts != '' }}
+    name: ${{ format('Manual request · Edited tests, three rounds (Linux; part {0}/{1})', matrix.part, matrix.parts) }}
+    runs-on: ${{ fromJSON(vars.LINUX_QUEUES || '{}').typecheck || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.edited-rounds-list.outputs.parts) }}
+    steps:
+      - *rounds-checkout
+      - uses: ./.github/actions/pnpm
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: ${{ runner.environment == 'github-hosted' && 'pnpm' || '' }}
+      - uses: ./.github/actions/node-headers
+      - uses: ./.github/actions/electron-download
+      - run: pnpm install --frozen-lockfile
+        # Scope Node headers to this install, never to Electron rebuilds.
+        env:
+          NPM_PACKAGE_CONFIG_NODE_GYP_NODEDIR: ${{ env.INFINITARY_NODE_HEADERS }}
+      # As reached-tests installs them.
+      - uses: ./.github/actions/browser-chromium
+      - uses: ./.github/actions/linux-test-tools
+      - name: Hide main's ref from the tests
+        run: git update-ref -d refs/remotes/origin/main
+      - name: Edited test files, three rounds
+        env:
+          PART: ${{ matrix.part }}/${{ matrix.parts }}
+        run: node "$RUNNER_TEMP/rounds/scripts/unit-repeats.ts" --owed --root "$GITHUB_WORKSPACE" --base "$CHANGE_BASE" --part "$PART" --run
+        timeout-minutes: 60
+
+  # Settles the version's status whatever happened, so a cancelled or broken
+  # run never leaves it pending, nor passes it.
+  edited-rounds-mark:
+    needs: [edited-rounds-list, edited-rounds]
+    if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.edited_rounds != '' }}
+    name: Manual request · Mark the version's edited tests
+    runs-on: ${{ fromJSON(vars.LINUX_QUEUES || '{}').light_gate || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    permissions:
+      statuses: write
+    steps:
+      - uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
+        env:
+          VERSION: ${{ inputs.edited_rounds }}
+          PASSED: ${{ needs.edited-rounds-list.result == 'success' && (needs.edited-rounds.result == 'success' || needs.edited-rounds-list.outputs.parts == '') }}
+          PARTS: ${{ needs.edited-rounds-list.outputs.parts }}
+        with:
+          retries: 3
+          script: |
+            const passed = process.env.PASSED === 'true';
+            await github.rest.repos.createCommitStatus({
+              ...context.repo,
+              sha: process.env.VERSION,
+              state: passed ? 'success' : 'failure',
+              context: 'Edited tests, three rounds',
+              description: !passed
+                ? `Run ${context.runId} did not pass every round`
+                : process.env.PARTS
+                  ? `Run ${context.runId} passed three rounds of each test file this version edits`
+                  : 'This version edits no test file and reaches no probe',
+              target_url: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+            });
 
   # The build and the critical path. A request builds; a change, and a
   # request that names branch_check, builds only when the paths step says so.
   build:
-    if: ${{ !(github.event_name == 'pull_request' && startsWith(github.head_ref, 'infinitary-batch/') && github.event.pull_request.head.repo.full_name == github.repository && github.base_ref == github.event.repository.default_branch) }}
+    if: ${{ !inputs.edited_rounds && !(github.event_name == 'pull_request' && startsWith(github.head_ref, 'infinitary-batch/') && github.event.pull_request.head.repo.full_name == github.repository && github.base_ref == github.event.repository.default_branch) }}
     name: ${{ github.event_name == 'pull_request' && 'Pull request · Build and critical path (Linux)' || github.event_name == 'push' && 'Branch push · Build and critical path (Linux)' || inputs.branch_check && 'Manual request · Build and critical path (Linux)' || 'Manual request · Build (Linux)' }}
     # An outside contributor's pull request takes hosted Ubuntu before any variable.
     runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(vars.LINUX_QUEUES || '{}').typecheck || vars.LINUX_RUNNER || 'ubuntu-24.04' }}

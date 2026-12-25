@@ -124,6 +124,9 @@ turn.end();
 
 const computerLine = computerLines();
 
+/** An edited file the branch check cannot prove, so its rounds still ask the line, on Linux as on a Mac. */
+const EDITED = "src/core/placed/windowsProcesses.integration.test.ts";
+
 /** A small project of its own holding the real `test:repeats` script, with one test file its branch edits. */
 function projectWithRepeats(): { dir: string; script: string } {
   // The script runs only when Node's own path to it, links resolved, is the one it was started by.
@@ -143,11 +146,15 @@ function projectWithRepeats(): { dir: string; script: string } {
   copy("scripts/unit-repeats.ts");
   for (const file of ["tsconfig.node.json", "tsconfig.web.json", "package.json"])
     cpSync(join(repoRoot, file), join(dir, file));
+  cpSync(join(repoRoot, ".github/windows-tests"), join(dir, ".github/windows-tests"), {
+    recursive: true,
+  });
+  mkdirSync(join(dir, "tests"), { recursive: true });
   symlinkSync(join(repoRoot, "node_modules"), join(dir, "node_modules"));
   const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, stdio: "ignore" });
   const write = (text: string) => {
-    mkdirSync(join(dir, "tests"), { recursive: true });
-    writeFileSync(join(dir, "tests", "one.test.ts"), text);
+    mkdirSync(dirname(join(dir, EDITED)), { recursive: true });
+    writeFileSync(join(dir, EDITED), text);
     git("add", "--all");
     git("commit", "-q", "-m", "test: one");
   };
@@ -176,13 +183,13 @@ it("test:repeats chooses its tests in turn, and its turn is free again once it w
   );
   try {
     await expect.poll(run.output, { timeout: 15_000 }).toContain(choosingTurnWords.waiting);
-    expect(run.output()).not.toContain("tests/one.test.ts");
+    expect(run.output()).not.toContain(EDITED);
     expect(runs()).toEqual([]);
     others[0]?.end();
     await expect
       .poll(() => runs().map(({ taskId, state }) => ({ taskId, state })), { timeout: 15_000 })
       .toEqual([{ taskId: "repeats", state: "waiting" }]);
-    expect(run.output()).toContain("tests/one.test.ts");
+    expect(run.output()).toContain(EDITED);
     const free = tryChoosingTurn(gitFolder);
     expect(free).toBeDefined();
     free?.end();

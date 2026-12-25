@@ -9,7 +9,7 @@ A test that spawns real work carries a budget sized to that work; an in-memory t
 The full check's Mac unit stage runs only the reviewed files in `scripts/mac-unit-tests.ts`, through the same runner and cohorts.
 Those files contain native Mac cases, Mac-only branches or real Mac readings that Linux cannot cover; mixed files stay whole.
 Mock-only macOS tests need no additional Mac full-check coverage.
-The captain's INF-2273 exception still requires three total local rounds for every edited unit file, including portable or mock-only files; the native list does not exclude those local rounds.
+An edited file on that list keeps three local rounds on a Mac beside its three in the branch check on Linux, which skips its Mac cases (`docs/testing.md`, "This project's rulings on tests").
 Linux keeps every file, including every probe, in test groups that name only projects and shards: no unit file moves off Linux or disappears from the full check.
 When adding a case that needs macOS, add its file to that list; the scratch Keychain probes retain their existing opt-in gates.
 `tests/release-workflows-verification.test.ts` uses real Vitest file discovery to check the Mac selection, its cohort assignments and its inclusion in the complete Linux suite.
@@ -20,8 +20,22 @@ The full check's `linux-tests` job splits them across nine machines with vitest'
 The three unit groups are balanced by measured time, not by file name: `tests/helpers/timeBalancedSequencer.ts` replaces vitest's path-hash split with a longest-first packing of `tests/helpers/shardTimings.json`, the seconds each unit file took (`scripts/shard-balance.ts`, INF-2674).
 A file missing from the record weighs a typical file; a run with no measured file (integration, probe, browser) keeps vitest's own split.
 Each Linux test group uploads `vitest-timing-*` with its files' times (`INFINITARY_TEST_TIMING_FILE`); `node scripts/shard-timings.ts <report>...` rebuilds the record from the unit groups' reports, and a pull request that moves or adds many unit files refreshes it.
-`node scripts/shard-timings.ts --reach <report>...` rebuilds `tests/helpers/reachTimings.json` from the integration and browser groups' reports: the branch check weighs the parts of a wide change's tests by both records (`docs/testing.md`, "Notes"), and its three browser groups split the browser files by their times in it, since a split by path hash left one group with twice another's measured time; the integration and probe groups keep vitest's own split (INF-5493, INF-9365).
-Once a day `test-times.yml` rebuilds both records from the newest passed merge batch whose unit, integration and browser groups each kept their times; when they differ from main's, it keeps them as its `test-times` artifact and fails, and an Automation rule on GitHub's "A workflow run fails", filtered to workflow `test-times`, starts one task that commits them unless one is already open.
+`node scripts/shard-timings.ts --reach <report>...` rebuilds `tests/helpers/reachTimings.json` from the integration,
+browser and probe groups' reports:
+the branch check weighs the parts of a wide change's tests by both records (`docs/testing.md`,
+"Notes"),
+and its three browser groups split the browser files by their times in it,
+since a split by path hash left one group with twice another's measured time;
+the integration and probe groups keep vitest's own split (INF-5493,
+INF-9365).
+Once a day `test-times.yml` rebuilds both records from the newest passed merge batch whose unit,
+integration,
+browser and probe groups each kept their times;
+when they differ from main's,
+it keeps them as its `test-times` artifact and fails,
+and an Automation rule on GitHub's "A workflow run fails",
+filtered to workflow `test-times`,
+starts one task that commits them unless one is already open.
 `tests/release-workflows-pr-checks.test.ts` holds both layouts to every project, each in one job or in shards of one count that cover it, and the alpha's proof requires every group's complete set (`scripts/main-alpha-proof.mjs`).
 
 | Project | Files | Rule |
@@ -56,7 +70,7 @@ The Android app's Gradle tests are no vitest project: `android.yml` runs them on
 
 A probe is an integration file that can fail with no code change, because it leans on what the runner has: SSH and Remote Login stand-ins, dns-sd, release rehearsals, the connection listener, real Playwright runs, the Claude client against a stand-in API, whole-core command-line runs and a Linux Secret Service.
 Such a file fails on the runner's state as well as on the code, and catches a real problem mostly when its own subject changes (FI3-1756).
-Main's full check and requested runs execute every probe; pull requests omit this job.
+Main's full check and requested runs execute every probe; the branch check runs only the ones a change edits, three rounds, or that read a changed file, once (INF-17739).
 `verify.yml`'s Linux test groups, inside every alpha and on demand, also run them all, across two machines.
 
 `scripts/affected-probes.ts` owns the list: `PROBES` groups the probe files by what they reach outside the code, each group with the paths it watches, and `PROBE_FILES` is every file of it.

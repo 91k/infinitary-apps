@@ -350,6 +350,9 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
       // Neither hold-for-journeys nor cancel-journeys runs a gate step: both
       // are covered in "the journeys the change requests" below.
       if (id === "hold-for-journeys" || id === "cancel-journeys") continue;
+      // INF-17739: these run only on a request for one pushed version's edited
+      // tests, which starts none of the gate (tests/unit-repeats-workflow.test.ts).
+      if (id.startsWith("edited-rounds")) continue;
       // INF-5493, INF-8593: the parts past the ones that start at once alone
       // wait, for the code checks' count of them, which says whether they
       // start: the wide machines below.
@@ -1443,7 +1446,13 @@ describe("the journeys the change requests (ci.yml, journeys.yml)", () => {
       Object.entries(jobs).flatMap(([id, job]) =>
         job.permissions?.statuses === "write" ? [id] : [],
       );
-    expect(writers(ci.jobs)).toEqual(["journeys-list", "journeys", "hold-for-journeys"]);
+    expect(writers(ci.jobs).toSorted()).toEqual([
+      "edited-rounds-list",
+      "edited-rounds-mark",
+      "hold-for-journeys",
+      "journeys",
+      "journeys-list",
+    ]);
     expect(ci.jobs["code-checks"]?.permissions).toBeUndefined();
     expect(ci.jobs["hold-for-journeys"]?.permissions).toEqual({ statuses: "write" });
     expect(ci.jobs["journeys-list"]?.permissions).toEqual({

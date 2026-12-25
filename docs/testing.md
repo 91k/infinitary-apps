@@ -55,16 +55,19 @@ Record the version, selection reasons, files or parts, required platforms or dev
   Genuine signing, Keychain, microphone and quiet-host performance checks retain their own prerequisites and consent.
   Mixed files retain Linux coverage and their Mac-required cases: those prove different platform behavior.
   A check requiring a CI environment uses `platforms=mac` or `both` instead of equivalent local proof, not in addition.
-- Every edited Vitest file runs three total fresh invocations locally, including Linux-eligible files (the captain's INF-2273 override), except on a conflict repair ("A conflict repair's gate").
-  The pull request's check also runs each one once on Linux ("Notes"), since three changes whose edited tests passed their Mac rounds first failed on Linux in the merge batch (INF-3690's gap 3, the captain's "Yes: start it now"); the three local rounds stay.
-  `pnpm test:repeats --base origin/main --workers <declared workers>` uses the existing changed-path reader and stops at the first failed or interrupted round without retries.
+- Every edited Vitest file runs three rounds in the branch check on hosted Linux,
+  except on a conflict repair ("A conflict repair's gate");
+  only one that check cannot prove also runs three on a Mac (`docs/testing/edited-tests.md`).
   A run where every round passed keeps its pass in the working copy's git folder, never in a commit: the working copy's tree as the run started and the selection that passed (`scripts/unit-repeats-pass.ts`).
   A later run reads what changed between that tree and the working copy and runs only what those changes reach: an edited test whose content changed, or that was not among the edited tests that passed, gets its three fresh rounds; an edited test whose content is as it passed but which reads a changed file runs once; an unedited reader runs once when it changed, reads a changed file by the same selector, or was not in the passing selection; the rest stand, and the run's output names the pass it reuses.
   A change to `package.json`, `pnpm-lock.yaml`, `vitest.config.ts` or a file it names by a `./` path, which every run reads without the selector seeing it, makes the pass stand for nothing, and `--full` runs every selected file.
   A failed, stopped or interrupted run, and one shard of several, keep nothing, so the next run still measures from the last whole pass (INF-11899's part d).
-  The reader round runs the selector's own checks, `tests/unit-reach.test.ts` and `tests/mac-unit-gates.test.ts`, first, in a Vitest run of their own, so a selection the selector got wrong fails before the rest of the round runs.
-  Unedited Vitest files that directly import a changed file, import a middle module that imports a changed file when at most `TWO_HOP_IMPORTER_CAP` (25) test files import that middle module (INF-9437, replacing reactive rows for non-hub two-hop edges; INF-9787 set 25 from a replay of branch checks), or reference a changed file's literal path run once locally in the same command (INF-2394 measure 3).
-  When a change reaches `WIDE_ONCE_FILES` (46) or more of them, where a round's place reaches 15 GiB at two workers, the local round keeps only the Mac-listed readers, probes and the selector's own checks, leaves the rest to the branch check's Linux round (`--reach`), which runs them once already, sizes its place from what stays and names the files it left in its output (INF-16598).
+  Unedited Vitest files that directly import a changed file,
+  import a middle module that imports a changed file when at most `TWO_HOP_IMPORTER_CAP` (25) test files import that middle module (INF-9437,
+  replacing reactive rows for non-hub two-hop edges;
+  INF-9787 set 25 from a replay of branch checks),
+  or reference a changed file's literal path run once (INF-2394 measure 3).
+  The branch check runs every other unedited reader once, a probe included, so the local command leaves those to it and sizes its place from what stays.
   The selector resolves relative imports and the node and renderer compilers' aliases, literal paths relative to the project or test file, joined literal path segments, and template directory prefixes such as workflow readers use.
   What a test reads through `node:fs` is chosen by the read ledger instead of by rows ("The read ledger", below), which replaced the path-constant folding, the folder-size rule and the rows for the owners split out of a file.
   A data file a module imports, such as a runbook's JSON in `src/core/pi/piResources.ts` or a stylesheet read as text, is part of that module's text, so a test that imports that module directly reads the data directly too, with no importer cap (INF-2426).
@@ -86,7 +89,7 @@ Record the version, selection reasons, files or parts, required platforms or dev
   INF-10224's audit added rows for tests that read files at run time: `src/renderer/src/app/appearance.ts` selects its save test through the shell store, `tests/linux-native-modules.test.ts` and `vitest.config.ts` select `tests/statement-check.test.ts`, `src/shared/refusalList.ts`, `src/core/orchestrator/askAttribution.ts` and `src/core/pi/*Tools?.ts` select `src/core/orchestrator/firstmateAgent.capture.test.ts`, `scripts/publish-downloads.ts` and `scripts/release-storage.mjs` select `tests/release-workflows-handoff.test.ts`, and every file the command process's bundle inlines selects `src/core/axi/secretTaskFolder.test.ts`, which builds and forks that bundle.
   The mid-December audit adds links from both timing files to the unit repeats test, from the app tools and crew action channels to the first mate handoff and address tests, from the work and work tools channels to the action and IPC inventories, and from the card thread and mutation text owners to the two thread tests.
   The installed-update fixture test also runs when the branch's lockfile diff changes an `@electron/asar` entry or resolution, not for unrelated dependency updates.
-  These links add no readers for unrelated changes and leave edited tests to their local rounds.
+  These links add no readers for unrelated changes and leave edited tests to their three rounds.
   `src/core/pi/cardLint.ts` selects the tests that pin its refusals and reach it only through a harness: the first mate's refusal of a card beside a crewmate's card (`firstmateAgent.actions.test.ts`, `firstmateAgent.delivery.test.ts` and `firstmateAgent.deliveryCards.test.ts`), its note and unknown task refusals (`firstmateAgent.capture.test.ts`), and the crew's merge-looking action and action count refusals (`cardActions.merge.test.ts` and `crewmateCards.completion.test.ts`).
   `src/core/orchestrator/cardDecisionActions.ts` selects the automatic decision tests, which drive it through the crew harness.
   So is the reply side split out of `CardActions`, `src/core/orchestrator/cardReplies.ts`, which only `cardActions.ts` imports, to the tests an edit to that code selected while it lived in `cardActions.ts`.
@@ -120,13 +123,13 @@ Record the version, selection reasons, files or parts, required platforms or dev
   A test that pins a file's output it reaches only through another module declares that file the same way: `src/shared/publishedContract.test.ts` declares `docs/contract.json`, and `src/core/orchestrator/crewFacts.test.ts` the modules whose feed and timeline lines it pins (INF-3545).
   The existing literal-path reader selects it whenever a named file changes, including deletion; no new parser, transitive traversal or CI job is needed.
   Name only files the inventory actually checks that direct imports, capped two-hop reach or the explicit links do not already cover, and add a real-file selector regression with unrelated nonselection.
-  Edited inventories still belong only to their local rounds; the PR check runs unedited selected inventories once through the same cohort routing and selected-versus-ran reconciliation.
+  Edited inventories get their three rounds; the branch check runs unedited selected inventories once through the same cohort routing and selected-versus-ran reconciliation.
   Otherwise it reads each test file and its direct imports, stopping at two hops through non-hub modules (`TWO_HOP_IMPORTER_CAP`, 25) or one hop through data and served text; it never builds a full transitive closure, except the command process's bundle for the one row whose test forks it, and does not execute dynamically computed paths to discover dependencies.
   Edited files remain disjoint from that once-only selection; a failed direct-reader round stops the edited-file rounds too.
-  Ordinary coverage is included, so do not add a fourth run or duplicate local proof in PR CI.
+  Ordinary coverage is included, so do not add a fourth run or repeat the hosted rounds locally.
   Declare the whole batch's processor and memory needs through the local load path, and bound Vitest workers to that declaration.
-  `scripts/mac-unit-tests.ts` identifies native prerequisites, not an exclusion of portable files from local rounds.
-  An edited file on that list keeps its three rounds on the Mac.
+  `scripts/mac-unit-tests.ts` identifies native prerequisites.
+  An edited file on that list keeps its three rounds on the Mac beside its hosted ones, which skip its Mac cases.
   A developer without a Mac cannot count skipped native cases as proof.
 - Edited phone parts retain three runs on the iPhone and one on the iPad (INF-2732, the captain: "run each edited phone part three times on the iPhone and once on the iPad"), the iPad's only for a part about the iPad, and one on the iPhone Duo for a part about the Duo (`docs/ios.md`, "Which parts run on which device").
   An affected request gives ordinary coverage once and only its distance-zero parts twice more, on the iPhone alone, in the same CI gate, whether it selects every part or a proper subset (INF-2811: a computer in CI mode cannot run a local phone check), so no local phone repeat or second request is needed.
@@ -475,16 +478,34 @@ A run that fails or stalls under load is diagnosed from its own logs and fixed i
 Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
 
 - The branch check's Linux `code-checks` and `build` jobs own typecheck, lint and build, and the code checks are a push's proof ("A push's proof"); the adherence lint runs in `code-checks` only on request; do not duplicate them as a local pre-push gate.
-  It also runs, once, each edited Vitest file and the unedited unit, integration and browser tests that import or read a changed file (`node scripts/unit-repeats.ts --reach`, from `directUnitReach`), in the `pure`, `unit`, `unit-isolated`, `integration` and `browser` cohorts (INF-2441, INF-2478, INF-2999, INF-3690's gap 3).
+  It also runs each edited Vitest file three rounds ("This project's rulings on tests") and,
+  once,
+  the unedited tests that import or read a changed file (`node scripts/unit-repeats.ts --reach`,
+  from `directUnitReach`),
+  in every cohort (INF-2441,
+  INF-2478,
+  INF-2999,
+  INF-3690's gap 3).
   An edited Mac-listed file runs there too, since Linux runs its portable cases in the merge batch and main's full check.
-  It lists apart, with the run that owns each, an unedited Mac-listed reader (the crewmate's local round), a probe (main's full check, `docs/test-cohorts.md` "Probes") and, when the change touches the renderer or its browser tests, a browser test (the `browser-tests` job, which then runs every browser file).
+  It lists apart,
+  with the run that owns each,
+  an unedited Mac-listed reader (the crewmate's local round) and,
+  when the change touches the renderer or its browser tests,
+  an unedited browser test (the `browser-tests` job,
+  which then runs every browser file).
   It installs Chromium first, for the browser tests this step runs, and for an integration file that starts it, such as `tests/run-temp-root.test.ts`.
   It reads Vitest's JSON report afterwards and fails when a file it selected did not run, so a file none of those cohorts takes cannot pass unseen.
   A selection of more than `REACH_RUN_FILES` (100) files runs as several Vitest runs of at most that many, one after another, each with fresh workers and its own report, and every run goes even after one fails (INF-4163).
   A selection runs as parts balanced by measured time, a machine per part side by side.
   It takes as many of the first `REACH_SPREAD_PARTS` (4) parts as it fills with at least `REACH_PART_FLOOR` (120) measured seconds each, so a selection of 240 measured seconds or more shares the machines that start for every change anyway (INF-8949's velocity review, the captain's pick "Split a branch check's reached tests across the four part machines it already starts, with a floor per part"); a count whose lightest part falls under the floor, as when one long file holds most of the time, gives way to fewer parts.
-  However many that is, no part holds much more than `REACH_PART_SECONDS` (900) measured seconds, so its time stays inside the step's 30-minute limit however wide the change and however slow the machine (INF-5493).
-  A measured second is one a file took in main's Linux test groups: `tests/helpers/shardTimings.json` for a unit file and `tests/helpers/reachTimings.json` for an integration or browser file, and a file neither measured weighs a typical one (`docs/test-cohorts.md`).
+  However many that is,
+  no part holds much more than `REACH_PART_SECONDS` (900) measured seconds,
+  so its time stays inside the step's 60-minute limit however wide the change and however slow the machine (INF-5493).
+  An edited file weighs its three rounds (`reachSeconds`), so a long edited set takes more machines; one file's rounds stay on one machine, so the longest file alone may pass that weight.
+  A measured second is one a file took in main's Linux test groups:
+  `tests/helpers/shardTimings.json` for a unit file and `tests/helpers/reachTimings.json` for an integration,
+  browser or probe file,
+  and a file neither measured weighs a typical one (`docs/test-cohorts.md`).
   `reached-tests` runs the first part and `reached-tests-parts` parts 2 to `REACH_PARTS_AT_ONCE` (8), each on its own machine, all starting at once beside the branch check's other jobs; each later part's machine counts the parts itself right after its install and ends there when the change needs fewer, which takes about a minute (INF-8593's velocity review, the captain's pick "Start later test parts together with part 1"; INF-10719's, "start branch-check parts 5 to 8 with 2 to 4").
   Only a selection of more than four parts of `REACH_PART_SECONDS` takes parts 5 to 8.
   The code checks job counts the parts too, right after its install, and `reached-tests-wide-parts` runs each part past the eighth on its own machine once the code checks end; a machine that counts the parts otherwise than the code checks fails.
@@ -507,7 +528,7 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   The soak reads real Pi sessions, the authoritative task row, the worktree and its contents before retirement, and the move notices.
   Its sampled schedule does not exhaust restarts or inspect every store a move can leave behind.
 - Standing CI rule (PR 8; CI shape revised by captain decision B, 2026-09-15, scout `fm3000-ci-release-only-s1`; split across machines by the captain's direction on FI3-1204, 2026-10-07; probes moved off every push by FI3-1756's plan, 2026-10-14): `ci.yml` runs the branch check on all pull requests, including release notes, as four Linux jobs side by side: typecheck and the lint, the tests a change reaches, every browser test, and the build with the critical-path journey, with two more for the later parts of a wide change's tests ("What a pull request runs", "The critical path").
-  The captain's INF-2273 ruling removes both unit-repeat shards; every edited unit file instead gets three total local runs, including portable files, and one more in the pull request's check ("Notes", above).
+  No job exists only to repeat unit files on a push: an edited one's three rounds run in the jobs that run the tests a change reaches ("Notes", above).
   Requested runs also run the full unit, browser, integration and probe sweeps in eight jobs: the full check's three unit groups, its browser group and its three integration groups, and every probe in one; there is no unit/integration selector.
   A push to `main` starts no `ci.yml` job (INF-2340, the captain's route "drop-ci-main"): the full check's `linux-checks` lane and its Linux test groups run the same commands, every probe included ("Main's desktop release check").
   `code-checks` runs typecheck and biome, checks the Tailscale helper when its paths change ("What a pull request runs"), and runs the eslint adherence lint on a plain request; `reached-tests` runs the tests a change reaches, `reached-tests-parts` parts 2 to 4 of a wide change's, and `reached-tests-wide-parts` any past those; `browser-tests` runs every browser test in three groups when the change touches the renderer or its browser tests; `build` runs the build and, on pull requests, the critical-path journey; `unit-tests`, shown as unit test groups 1/3 to 3/3 and browser tests, runs the in-memory cohorts (`pure`, `unit`, `unit-isolated`) in the full check's three groups balanced by measured time, and the browser project in one; `integration-tests`, shown as integration test groups 1/3 to 3/3, runs the integration cohort in vitest's own `--shard` thirds, which split the files by a hash of their paths; `probe-tests` runs every probe (`docs/test-cohorts.md`, "Probes").
@@ -724,7 +745,7 @@ The captain's principle of 2026-10-28 (`docs/principles.md`): a test runs on the
 A journey needs a Mac when it skips on Linux, or when it has a step only a Mac runs; it then carries `MAC_ONLY_TAG` (`tests/e2e/tags.ts`) in its own details, `test("…", { tag: MAC_ONLY_TAG }, …)`, or a describe's around it, beside its own `test.skip` and reason.
 A unit test that needs a Mac is a file of the reviewed list in `scripts/mac-unit-tests.ts` instead (`docs/test-cohorts.md`).
 `tests/mac-unit-gates.test.ts` holds the list to that: a case behind a `runIf` or `skipIf` that runs it on macOS and not on Linux sits in a listed file, or Linux skips it and the Mac lane never runs it.
-The captain's INF-2273 local-round exception covers every edited unit file, including portable files; the native list still governs the full-check Mac lane.
+An edited file on that list also keeps three local rounds on a Mac ("This project's rulings on tests").
 
 Where each journey runs:
 
@@ -813,13 +834,18 @@ Unit tests are unchanged.
 
 ## Where the heavy checks run
 
-The hybrid owners above decide required proof: portable journeys use Linux CI, every edited unit file has three total local runs, and selected native journeys use the admitted Mac route.
+The hybrid owners above decide required proof:
+portable journeys use Linux CI,
+every edited unit file has three rounds in the branch check and,
+when hosted Linux cannot prove it,
+three on the Mac,
+and selected native journeys use the admitted Mac route.
 The setting below governs local command refusal, not a second assignment of every check to one place; without it, commands allow local diagnostics where the project rules permit them.
 A computer opts into CI mode with one git setting, `git config --global infinitary.checks ci` (INF-800, the captain's approval: "Only the heavy checks: journeys, the phone check and the replay gate").
-INF-2074's ci-gate fix adds the typecheck and the lint; INF-2273 leaves every edited unit file's three total rounds local, outside this setting.
+INF-2074's ci-gate fix adds the typecheck and the lint; the local rounds of an edited file hosted Linux cannot prove stay outside this setting.
 In CI mode these checks refuse to start outside CI and name their route on request instead (`scripts/checks-mode.ts`).
 A committed journey copied under another name, or a journey's edits run before they are committed, is still that journey: its proof goes through its route at the exact version, never a local run of a copy.
-The edited unit files' own rounds stay on the local unit route.
+Those rounds stay on the local unit route.
 The routes:
 
 | Check | Command that refuses | Its route in CI mode |
@@ -836,7 +862,7 @@ Only its first command, the refusal in CI mode, stops it.
 Crewmates start each route the way they start a full verification: `github_write` to `POST /repos/{owner}/{repo}/actions/workflows/<workflow>/dispatches` with `{"ref":"<branch>"}` and the route's inputs (`docs/forge.md`, "Verification workflow requests").
 An accepted request is not a passing check: find the run, confirm its version, then read it.
 The branch check's own `code-checks` job is the full typecheck and lint, so only `ci.yml` started on a branch with no pull request adds Linux work for them; a request runs code and build only, and the test sweeps need the `sweep` input set to `true`.
-Every edited unit file gets three total local runs in both modes ("This project's rulings on tests"); PR CI has no unit-repeat job, and runs each edited file once in its build check.
+An edited unit file's rounds are the same in both modes ("This project's rulings on tests").
 Pictures and demos for a card stay local too: they are evidence, not checks.
 A throwaway picture or demo script is never committed, so the journey guard lets it run; an existing spec cannot take pictures in CI mode.
 Inside CI (`CI` is set) the heavy checks always run, because the Mac mini's runners run as the same user and read the same git settings.
@@ -852,7 +878,10 @@ Why: a local `pnpm check:changed` waits in the heavy-run line ("A local heavy ru
 The trade: a lint, type or release notes error shows in the code checks about 5 minutes after the push instead of before it, and takes one more push.
 The adherence lint is the one step of `pnpm check:changed` that a push's code checks do not run; its rules only warn, so it never fails a check, and the swept batch and main's full check run it on every renderer file.
 A branch built on a batch's or a practice version, whose branch check runs `pnpm check` but skips the rest of its code checks, the typecheck included ("A pushed branch"), gets them when it needs them from a plain `ci.yml` request on the branch, made once its branch check has ended ("A conflict repair's gate").
-A push owes the rest of its proof as before: each edited unit file's three local rounds ("This project's rulings on tests"), and the journeys and phone parts its change requests ("What a task branch requests"); a conflict repair's push owes its own gate instead ("A conflict repair's gate").
+A push owes the rest of its proof as before:
+three local rounds of each edited file hosted Linux cannot prove ("This project's rulings on tests"),
+and the journeys and phone parts its change requests ("What a task branch requests");
+a conflict repair's push owes its own gate instead ("A conflict repair's gate").
 `tests/push-proof.test.ts` holds a push's code checks to every step of `pnpm check:changed` that can fail, and the adherence lint to warnings.
 
 `pnpm check:changed` (`scripts/check-changed.ts`) is an optional local run of those steps on the branch's changed files, on a CI-mode computer or not, and no push waits for it: Biome on the files its branch changed, the design adherence lint on the changed renderer files, every node script `pnpm check` runs (its project lints and generated-file `--check` scripts, read from `package.json`), the release-notes check once the branch has a commit, the size headroom ("The size check's warning line"), the phone contract flag ("What a pull request runs"), and the whole-project typecheck.
@@ -1643,7 +1672,14 @@ A change whose tests fill more than one part runs its later parts a machine each
 On a pushed branch, `windows-tests` runs the Windows-only tests the change reaches, the files `windows.yml`'s `tests` job runs, one entry each in `.github/windows-tests/` (`scripts/windows-paths.ts`, `windowsOnlyTests`), since their Windows cases skip on Linux: `journeys-list` lists them (`node scripts/unit-repeats.ts --reach --windows`) and the job calls `windows.yml` with `tests`, which runs only those files on the Windows the batch runs them on and builds no installer; a change that reaches none skips it (INF-16142's fix 3: a change broke `src/core/policy/readPolicy.registry.integration.test.ts`, passed its branch check with every Windows case skipped, and held its batch 34.6 minutes).
 All four run on GitHub's hosted `ubuntu-24.04`, since `LINUX_QUEUES` names no `typecheck` queue ("Each Linux job's kind", INF-6330's plan); an outside contributor's pull request takes hosted Ubuntu whatever the variables say (`docs/public-ci.md`, "Outside contributors").
 Its steps keep what caught problems on pull requests and leave the rest to the swept batch, which runs everything on each approved change before it reaches `main` ("The swept batch").
-Every version runs the release notes check, the size headroom, the phone contract flag, the typecheck, `pnpm check`, each edited unit or integration test file and the unedited ones that read a changed file, once ("Notes"), except a held batch's fix or a told rebuild pushed on a batch's or a practice version, which runs only `pnpm check` and leaves the rest to the batch's own run ("A pushed branch").
+Every version runs the release notes check,
+the size headroom,
+the phone contract flag,
+the typecheck,
+`pnpm check`,
+each edited test file three rounds and the unedited ones that read a changed file once ("Notes"),
+except a held batch's fix or a told rebuild pushed on a batch's or a practice version,
+which runs only `pnpm check` and leaves the rest to the batch's own run ("A pushed branch").
 Code checks sets up Go and runs the Tailscale helper tests and license check only when the diff from the selected change base touches `tailscale-helper/` (including its `THIRD_PARTY_LICENSES.txt`), `scripts/generate-tailscale-licenses.ts` or the Android notice that script also writes (`android/app/src/main/assets/licenses/tailscale-NOTICE.txt`).
 A plain manual request compares the selected commit with its first parent.
 The `verify.yml` Linux checks lane still sets up Go and runs the helper tests and license check on every swept batch.
@@ -2549,7 +2585,7 @@ The fresh-start sweep runs alone only the later tests of a file that shares one 
 | `gate` | `journeys.yml`'s `choose-journeys`, and `phone.yml`'s `request` on a request (the phone release's call names hosted `ubuntu-24.04`), the two choosers a Mac job waits on (INF-5387's plan, piece 1) | `LINUX_RUNNER` with `-gate` |
 | `checks` | `verify.yml`'s `linux-checks` lane and its Linux test groups (`linux-tests`) | `LINUX_RUNNER` |
 | `journeys` | `source-journeys.yml`'s `source-desktop`, the app journeys a request, an alpha or the swept batch runs on Linux, unless the caller asks for hosted or a request's part or a full sweep's group holds a journey whose far computer is this one: a queue whose places are the PC's Linux places first and then each compute Mac's arm64 Linux guest, which takes the job only while no PC place can | `LINUX_RUNNER` |
-| `typecheck` | `ci.yml`'s `code-checks`, `reached-tests`, `reached-tests-parts`, `reached-tests-wide-parts`, `browser-tests` and `build`, the branch check; the project's own home names no queue for it, so it runs on hosted Ubuntu like the other Linux jobs: on hosted four-processor Ubuntu its steps take about as long as on the project's own Linux places (INF-6330's plan) | `LINUX_RUNNER` |
+| `typecheck` | `ci.yml`'s `code-checks`, `reached-tests`, `reached-tests-parts`, `reached-tests-wide-parts`, `browser-tests` and `build`, the branch check, and its `edited-rounds-list` and `edited-rounds`; the project's own home names no queue for it, so it runs on hosted Ubuntu like the other Linux jobs: on hosted four-processor Ubuntu its steps take about as long as on the project's own Linux places (INF-6330's plan) | `LINUX_RUNNER` |
 
 ### Each Mac job's kind and size
 

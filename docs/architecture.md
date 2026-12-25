@@ -156,7 +156,9 @@ No workspace picker exists.
 An explicitly named registered project wins; a clear follow-up inherits its referent; otherwise the first mate matches work against the project scopes last shown and asks when none or more than one fit.
 Each ordinary project has optional scope text set in Settings or by talking; the personal workspace takes none.
 A separate prominent scope snapshot lists all ordinary projects and "not set" for empty scopes, only after a project or scope changes or after context loss.
-Session attachment (including rebound and restart) and a backend-neutral successful-compaction event invalidate the in-process shown snapshot, so the next turn carries scopes again.
+An app restart, a session on a new conversation id, a backend-neutral successful-compaction event and the sweep's rewrite of the conversation's files invalidate the in-process shown snapshot,
+so the next turn carries scopes again.
+A session reopened on the same conversation keeps the snapshot, since that conversation still holds what it read.
 The per-turn project index and project filter line do not repeat them, and the host never judges scope fit.
 
 **Context discipline** (context held as a variable rather than replayed, deliberately without an IPython runtime): the context is a compact index (repos, started crew, the backlog's count, quota one-liner) served whole once per conversation and then as changes (`docs/orchestrator-contract.md`, "What a context carries"), and `crew_status`, `tasks` and `open_work` are the query side; the host - the **crew supervisor** plus SQLite - is the authoritative registry, so the agent's transcript stays lossy and compactable without ever losing the fleet.

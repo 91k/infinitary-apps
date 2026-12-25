@@ -997,10 +997,11 @@ describe("the core, driven with no Electron in the process", () => {
         })
       ).text,
     );
-    expect(resumed.current.rules).toContainEqual({
-      id: audit.id,
-      label: "Weekly dependency audit",
-      state: "enabled",
+    // The change answers the rule it changed alone, never the digest beside
+    // it (the captain's follow-up on INF-17684: editing one rule brought
+    // every rule's prompt into the conversation).
+    expect(resumed.current).toEqual({
+      rule: { id: audit.id, label: "Weekly dependency audit", state: "enabled" },
     });
     expect(await trailOf("firstmate", automationWords.resumed(audit))).toHaveLength(1);
     expect(operations()).toHaveLength(before + 2);
@@ -1024,11 +1025,11 @@ describe("the core, driven with no Electron in the process", () => {
     const asked = (value: Record<string, unknown>) =>
       change.run({ action: "automation-edit", value, evidence: "Turn the morning digest on." });
     const edited = JSON.parse((await asked({ id: digest.id, enable: true })).text);
-    expect(
-      edited.current.rules.find((rule: { id: string }) => rule.id === digest.id),
-    ).toMatchObject({
+    expect(Object.keys(edited.current)).toEqual(["rule"]);
+    expect(edited.current.rule).toMatchObject({
+      id: digest.id,
       state: "enabled",
-      prompt: digest.prompt,
+      prompt: "Summarize what the crew finished overnight.",
       name: "Morning digest",
       captainRequested: true,
     });
@@ -1210,6 +1211,17 @@ describe("the core, driven with no Electron in the process", () => {
       core.services.scheduler.tick(dueAt);
       const [ran] = await core.dispatch("inf:automation:history", [rule.id]);
       expect(ran?.firedAt).toBe(dueAt);
+      // INF-17684: one read of a rule's runs answered 383,688 characters, its
+      // prompt repeated for each run. Settings keeps the prompt as sent; the
+      // first mate's list leaves it out and answers it for the run it names.
+      if (!ran) throw new Error("The rule has no run");
+      expect(ran.prompt).toContain("Review what waits on me.");
+      const { prompt: _sent, ...listedRun } = ran;
+      expect((await read("automation.history", { id: rule.id })).value).toEqual([listedRun]);
+      expect((await read("automation.history", { id: rule.id, run: ran.id })).value).toEqual(ran);
+      expect(await read("automation.history", { id: rule.id, run: ran.id + 1 })).toBe(
+        `The read automation.history could not answer: The rule "${rule.id}" has no recent run ${ran.id + 1}.`,
+      );
       const automationLines = JSON.parse((await state.run({ area: "automation" })).text);
       const editLine = automationLines.find(
         (line: { action: string }) => line.action === "automation-edit",
@@ -1218,6 +1230,12 @@ describe("the core, driven with no Electron in the process", () => {
         editLine.current.rules.find((entry: { id: string }) => entry.id === rule.id),
       ).toMatchObject({ lastFired: dueAt });
       expect(editLine.line).toContain("app_state read automation.history");
+      // No automation line's current value carries a rule's prompt (the
+      // captain's follow-up on INF-17684); automation.rule answers it.
+      expect(JSON.stringify(automationLines)).not.toContain("Review what waits on me.");
+      expect((await read("automation.rule", { id: rule.id })).value.prompt).toBe(
+        "Review what waits on me.",
+      );
       const kept = (await read("automation.kept")).value;
       expect(kept).toEqual(await core.dispatch("inf:automation:kept", []));
       expect(kept.jobs.map((job: { label: string }) => job.label)).toContain("Daily notes backup");

@@ -92,6 +92,12 @@ export type ActionLine = {
     evidence?: string,
   ) => unknown[];
   readValue: (current: unknown) => Record<string, unknown>;
+  /**
+   * What app_change answers as `current`, for a line whose current value
+   * lists many things and whose change moves one: that one alone, from the
+   * list read after the change. Absent, a change answers `readValue`.
+   */
+  changedValue?: (current: unknown, value: Record<string, unknown>) => Record<string, unknown>;
   done: (value: Record<string, unknown>) => string;
   /**
    * The whole Activity line as a fact, so it follows its reader's language

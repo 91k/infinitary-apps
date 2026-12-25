@@ -43,6 +43,7 @@ The captain's click alone is no ground: a control with none of these is a catalo
 
 - Read: `app_state` returns each line's current value from its `current` channel, trimmed by its `readValue` to what the action needs: never an install ID, a sign-in code, a login, an address or what a server runs.
   With `read` it returns one named read that `area: "reads"` lists (`APP_READS` in [`src/core/pi/appReads.ts`](../src/core/pi/appReads.ts)), on demand, through the read catalog's own entry where it has one ([live-reads.md](live-reads.md)).
+- Answer: `app_change` returns that same current value after the change, or, for a line whose list is long and whose change moves one entry, its `changedValue`: that entry alone.
 - Execute: the dispatcher checks the actor, parses the request, reads the value before, runs the handler and, for an applied change, writes one attributed feed line and one operation (never a card).
 - Unchanged values and refusals leave no success trail; acts rather than values (`alwaysTrail`) always leave one.
 - One step, one line: a line whose value another line on the same request also shows names that line (`saidBy`), and when both changed only that line's trail is written, so a panel's older crew labels switch and the crew labels choice never write two lines for one step.

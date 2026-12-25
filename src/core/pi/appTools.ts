@@ -172,6 +172,11 @@ export async function windowOf(
     : undefined;
 }
 
+/** The value app_change was given, checked by the line's own schema. */
+function checkedValue(line: ActionLine, raw: unknown): Record<string, unknown> {
+  return parseWithZodRefusal(line.value, raw, { prefix: "value" }) as Record<string, unknown>;
+}
+
 /** Each request preserves unrelated values on the existing whole-value channels. */
 export async function actionRequest(
   dispatch: CoreDispatch,
@@ -180,10 +185,7 @@ export async function actionRequest(
   evidence?: string,
 ): Promise<unknown[]> {
   const line: ActionLine = ACTIONS[action];
-  const value = parseWithZodRefusal(line.value, raw, { prefix: "value" }) as Record<
-    string,
-    unknown
-  >;
+  const value = checkedValue(line, raw);
   let current: unknown = line.current
     ? await dispatch(line.current as CoreInvokeChannel, [])
     : null;
@@ -532,7 +534,7 @@ export function createAppTools(delegate: AppToolsDelegate) {
             }
             return { text: seatWords(`${refusal} ${line.line}`) };
           }
-          const line = ACTIONS[action];
+          const line: ActionLine = ACTIONS[action];
           if (!line.change || !line.current) return { text: seatWords(line.line) };
           // A window's request is built from one reading of its value, which
           // the change carries so the window changes only what it changes.
@@ -557,11 +559,7 @@ export function createAppTools(delegate: AppToolsDelegate) {
                   read,
                   ...(line.sets
                     ? {
-                        sets: line.sets(
-                          parseWithZodRefusal(line.value, params.value, {
-                            prefix: "value",
-                          }) as Record<string, unknown>,
-                        ),
+                        sets: line.sets(checkedValue(line, params.value)),
                       }
                     : {}),
                 },
@@ -583,7 +581,11 @@ export function createAppTools(delegate: AppToolsDelegate) {
               ...(line.answers ? { answer: line.answers(answer) } : {}),
               ...(action === "integration-settings" && (result as IntegrationsView).refreshPending
                 ? {}
-                : { current: actionValue(action, result) }),
+                : {
+                    current: line.changedValue
+                      ? line.changedValue(result, checkedValue(line, params.value))
+                      : actionValue(action, result),
+                  }),
             }),
           };
         } catch (error) {

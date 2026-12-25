@@ -357,6 +357,7 @@ Une modification d’un équipier sur GitHub, GitLab ou Bitbucket qui vous atten
 - **Pas maintenant** n’exécute rien.
 
 Votre réglage **Actions de l’équipage** passe en premier. En **Demander d’abord**, chaque ajout, modification ou envoi qu’un équipier demande vous attend, même là où vous aviez choisi **Toujours autoriser**, et sa carte ne propose que **Seulement cette fois** et **Pas maintenant** ; ses lectures s’exécutent comme avant. En **Revue automatique**, le relecteur vérifie d’abord chaque ajout, modification ou envoi, et celui qu’il arrête vous attend sur la carte.
+Une lecture ou une modification d’un équipier sur GitHub, GitLab ou Bitbucket ne demande que lorsque sa propre commande le ferait aussi : ce que cette commande fait sans demander, comme lancer les vérifications de son propre projet, n’affiche aucune carte, quel que soit le mode.
 
 Quand un équipier demande plusieurs fois sur une même connexion, les demandes partagent une seule carte, une ligne chacune avec une case **Autoriser** cochée.
 Décochez une ligne, et elle ne s’exécute jamais.

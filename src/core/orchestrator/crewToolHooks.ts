@@ -7,7 +7,6 @@ import type { FmEvent } from "@shared/events";
 import { englishOf, said } from "@shared/i18n/said";
 import { formatDurationShort } from "@shared/quotaSignals";
 import type { ConversationWindowInput, ConversationWindowPage } from "@shared/reviewWindow";
-import { isPullRepair } from "@shared/routingPolicy";
 import { planOf } from "@shared/taskPlan";
 import { branchWorkGoesInto, goesIntoOwnBranch } from "@shared/workingBranch";
 import {
@@ -73,6 +72,7 @@ import type { TaskRuntime } from "./crewRuntime";
 import { hearServedFacts } from "./crewServedFacts";
 import type { CrewmateSpec } from "./crewSession";
 import type { PersonalLiveDelegate } from "./crewSupervisorOptions";
+import { holdsGithubPair } from "./githubPair";
 import { persistentAskFor, persistentNote, startPersistentBudget } from "./persistentAsk";
 import { readerReport, readerReportRefusal } from "./readerData";
 import { servedNewestBody, servedNewestWords, servedResolutionForTask } from "./readerResolution";
@@ -806,14 +806,15 @@ export class CrewToolHooks {
     | "onGithubWrite"
     | "onWebRead"
   > {
-    if (this.core.facts.isPersonalTask(task.id)) return {};
+    const record = this.core.options.tasks.get(task.id);
+    if (!holdsGithubPair(record, this.core.options.repos)) return {};
     // An unsafe data reader reaches where its project lives only through the
     // API pair, whose answers the gateway fences and whose writes all wait
     // for the captain: a workflow log or artifact would bring outside words
     // in unfenced (docs/agents-reach.md, "An unsafe data reader").
     // Its one way onto the web is web_read, whose pages come fenced and whose
     // new addresses wait for the captain once it holds something of theirs.
-    if (this.core.options.tasks.get(task.id)?.shape?.unsafe_data_reader === true) {
+    if (record?.shape?.unsafe_data_reader === true) {
       const { githubRead, githubWrite, webRead } = this.core.options;
       return {
         ...(githubRead
@@ -833,12 +834,7 @@ export class CrewToolHooks {
     // A task that works in place ships nothing; the one that closes a pull
     // request an abandoned task left open reads and writes where the project
     // lives, and nothing else (INF-549's sibling).
-    if (
-      this.core.facts.worksInPlace(task.id) &&
-      deliverableOf(this.core.options.tasks.get(task.id)) !== "operation"
-    ) {
-      const inPlace = this.core.options.tasks.get(task.id)?.shape?.in_place;
-      if (!isPullRepair(inPlace)) return {};
+    if (this.core.facts.worksInPlace(task.id) && deliverableOf(record) !== "operation") {
       const { githubRead, githubWrite } = this.core.options;
       return {
         ...(githubRead

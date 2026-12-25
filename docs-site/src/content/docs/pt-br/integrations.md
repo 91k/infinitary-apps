@@ -357,6 +357,7 @@ Uma alteração de um tripulante no GitHub, GitLab ou Bitbucket que espera por v
 - **Agora não** não executa nada.
 
 Seu ajuste **Ações da tripulação** vem primeiro. Em **Perguntar antes**, cada adição, alteração ou envio que um tripulante pede espera por você, mesmo onde você escolheu **Sempre permitir** antes, e o cartão oferece só **Só desta vez** e **Agora não**; as leituras rodam como antes. Em **Revisão automática**, o revisor confere primeiro cada adição, alteração ou envio, e o que ele barrar espera por você no cartão.
+Uma leitura ou alteração de um tripulante no GitHub, GitLab ou Bitbucket só pergunta quando o próprio comando dele ali também perguntaria: o que esse comando faz sem perguntar, como iniciar as verificações do próprio projeto, não mostra cartão em nenhum modo.
 
 Quando um tripulante pergunta várias vezes sobre uma mesma conexão, os pedidos dividem um único cartão, com uma linha para cada um e uma caixa **Permitir** marcada.
 Desmarque uma linha, e ela nunca é executada.

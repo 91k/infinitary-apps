@@ -39,7 +39,7 @@ import {
   smallerPage,
 } from "../forge";
 import { fieldsRefusal } from "../forge/answerFields";
-import { apiDialectAt, fromPlace, heldFrom, rawApiKind } from "../forge/api";
+import { apiDialectAt, fromPlace, heldFrom, PlaceholderPathError, rawApiKind } from "../forge/api";
 import { guardApiWrite } from "../forge/apiWriteGuard";
 import { IntegrationOutcomeUnknown } from "../integrations";
 import type { StandingDirections } from "../knowledge/directions";
@@ -65,11 +65,14 @@ import {
   sameAskTarget,
   sendingSignIn,
 } from "./githubAskAccount";
+import { holdsGithubPair } from "./githubPair";
 import { askThrough, auditSentOnWords, type KeptWriteHand } from "./keptWriteThrough";
 import {
   gateYesWords,
   notStandingWords,
+  ownCallWords,
   passedNothingWords,
+  placeholderPathWords,
   sentOnYesLine,
   sentOnYesWords,
 } from "./keptWriteYes";
@@ -637,18 +640,7 @@ export class GithubGatewayService {
             `${appTool("github_write")} sends POST, PATCH, PUT or DELETE only.`,
           );
         if (reader && !route.own) throw new ForgeError("refused", READER_WRITE_REFUSAL);
-        // Merges and default-branch moves keep the merge card, asked or not (piece 1).
-        const kind = apiDialectAt(forge.kind, forge.host);
-        if ((route.own || target.via === "account") && kind) {
-          await guardApiWrite(
-            kind,
-            route,
-            parsed,
-            () => forge.defaultBranch(),
-            routeWorkingBranches(this.options.repos, route.path, this.options.tasks),
-          );
-        }
-        this.guardPresentationWrite(taskId, forge, route, parsed);
+        await this.guardWrite(taskId, target, route, parsed);
         // The integration let this write run, on a yes or the captain's click, so nothing here asks again.
         const covered =
           integrationAllowed && target.integration && !reader
@@ -930,6 +922,77 @@ export class GithubGatewayService {
       { kind: "answered", status: response.status, requestId: response.requestId },
       this.isReader(taskId) ? this.readerFenced(answer, target.forge.kind) : answer,
     );
+  }
+
+  /**
+   * The answer a task's integrations call gets in place of an approval card
+   * (docs/integrations.md, "The rules"): the call the crewmate's own
+   * `github_read` or `github_write` makes at once with no card. That tool's
+   * own check decides, so a call it would keep or refuse asks as its rule
+   * says; nothing is sent here. The tool sends through the task's own
+   * sign-in, so a call through another account asks too, unless it only
+   * starts a run. A path that keeps a placeholder in a project's name is
+   * answered with its refusal, since a click on its card could only be
+   * refused too.
+   */
+  async ownCall(
+    taskId: string,
+    input: { method?: string; path: string; body?: string },
+    through: "account" | { host: string },
+  ): Promise<string | undefined> {
+    if (
+      this.isReader(taskId) ||
+      !holdsGithubPair(this.options.tasks.get(taskId), this.options.repos)
+    )
+      return undefined;
+    const { method = "GET", path, body } = input;
+    try {
+      const target = this.targetOf(taskId);
+      const asked = this.targetOf(taskId, through);
+      if ((target.forge.host ?? GITHUB_HOST) !== (asked.forge.host ?? GITHUB_HOST))
+        return undefined;
+      const route = target.api.route(
+        method,
+        path,
+        body === undefined ? 0 : Buffer.byteLength(body),
+      );
+      if (sendingSignIn(target) !== sendingSignIn(asked) && !startsRun(target.forge, route))
+        return undefined;
+      if (route.write) {
+        await this.guardWrite(
+          taskId,
+          target,
+          route,
+          body === undefined ? undefined : JSON.parse(body),
+        );
+        const write = { method: route.method, path, body } as GithubWriteInput;
+        if (!isOwnProject(await this.cover(taskId, route, target, write, false))) return undefined;
+      }
+      return ownCallWords(route, body !== undefined);
+    } catch (error) {
+      if (error instanceof PlaceholderPathError) return placeholderPathWords(error.message);
+      // The crewmate's own tool would refuse it, so there is no call to name and it asks as before.
+      return undefined;
+    }
+  }
+
+  /** Merges and default-branch moves keep the merge card, asked or not (piece 1), and a story its own publication. */
+  private async guardWrite(
+    taskId: string,
+    { forge, via }: Target,
+    route: ApiRoute,
+    body: unknown,
+  ): Promise<void> {
+    const kind = apiDialectAt(forge.kind, forge.host);
+    if ((route.own || via === "account") && kind)
+      await guardApiWrite(
+        kind,
+        route,
+        body,
+        () => forge.defaultBranch(),
+        routeWorkingBranches(this.options.repos, route.path, this.options.tasks),
+      );
+    this.guardPresentationWrite(taskId, forge, route, body);
   }
 
   /** Raw JSON writes cannot bypass this task's all-attachments-first publication barrier. */

@@ -357,6 +357,7 @@ Một thay đổi của thủy thủ trên GitHub, GitLab hoặc Bitbucket đang
 - **Để sau** không chạy gì.
 
 Cài đặt **Thao tác của thủy thủ đoàn** của bạn được áp dụng trước. Ở **Hỏi trước**, mọi thao tác thêm, thay đổi hoặc gửi mà một thủy thủ yêu cầu đều chờ bạn, kể cả ở nơi trước đó bạn đã chọn **Luôn cho phép**, và thẻ của nó chỉ có **Chỉ lần này** và **Để sau**; các thao tác đọc vẫn chạy như trước. Ở **Rà soát tự động**, người rà soát kiểm tra trước từng thao tác thêm, thay đổi hoặc gửi, và thao tác nào bị chặn sẽ chờ bạn trên thẻ.
+Một thao tác đọc hoặc thay đổi của thủy thủ trên GitHub, GitLab hoặc Bitbucket chỉ hỏi bạn khi lệnh riêng của thủy thủ ở đó cũng sẽ hỏi: việc mà lệnh đó làm không cần hỏi, chẳng hạn khởi chạy các kiểm tra của chính dự án của mình, không hiện thẻ ở bất kỳ chế độ nào.
 
 Khi một thủy thủ hỏi nhiều lần trên cùng một kết nối, các yêu cầu dùng chung một thẻ, mỗi yêu cầu một hàng với ô **Cho phép** đã được đánh dấu.
 Bỏ đánh dấu một hàng, và hàng đó sẽ không bao giờ chạy.

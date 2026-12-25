@@ -215,6 +215,7 @@ export function startHomeIntegrations(options: {
         gateway: {
           read: (taskId, input, through) => githubGateway.read(taskId, input, through),
           write: (taskId, input, through) => githubGateway.write(taskId, input, through, true),
+          ownCall: (taskId, input, through) => githubGateway.ownCall(taskId, input, through),
           readAsSeat: (input, signIn) => githubGateway.readAsSeat(input, signIn),
           writeAsSeat: (input, signIn) => githubGateway.writeAsSeat(input, signIn),
           readAsPanel: (panel, input, signIn) => githubGateway.readAsPanel(panel, input, signIn),
@@ -229,6 +230,7 @@ export function startHomeIntegrations(options: {
           gateway: (forgeHost) => ({
             read: (taskId, input) => githubGateway.read(taskId, input, { host: forgeHost }),
             write: (taskId, input) => githubGateway.write(taskId, input, { host: forgeHost }, true),
+            ownCall: (taskId, input) => githubGateway.ownCall(taskId, input, { host: forgeHost }),
             readAsSeat: (input) => githubGateway.readAsSeat(input, forgeHost),
             writeAsSeat: (input) => githubGateway.writeAsSeat(input, forgeHost),
             readAsPanel: (panel, input) => githubGateway.readAsPanel(panel, input, forgeHost),

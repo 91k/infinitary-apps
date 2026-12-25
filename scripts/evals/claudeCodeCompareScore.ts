@@ -34,6 +34,8 @@ export type ComparisonTrial = {
   wallMs: number;
   modelMs: number | null;
   toolMs: number | null;
+  /** Part of `wallMs` no turn ran in while the builder's background work did; absent where none was recorded. */
+  waitMs?: number;
   firstmateMs: number;
   countedInput?: number;
   notStarted?: boolean;
@@ -87,6 +89,7 @@ export function trialMetrics(trial: ComparisonTrial, builderOnly = false) {
     wallMs: builderOnly ? trial.wallMs - trial.firstmateMs : trial.wallMs,
     modelMs: trial.modelMs,
     toolMs: trial.toolMs,
+    waitMs: trial.waitMs ?? 0,
     firstmateMs: builderOnly ? 0 : trial.firstmateMs,
   };
 }
@@ -201,7 +204,7 @@ export function scoreComparison(trials: ComparisonTrial[], threshold = 1.25) {
     verdict, reasons, threshold, seed: BOOTSTRAP_SEED, resamples: BOOTSTRAP_RESAMPLES,
     bothSolvedTasks: comparable.length, comparison, infinitary, plain, perTask,
     trials: rows.map((row) => ({ ...row, unassignedMs: row.modelMs === null || row.toolMs === null ? null :
-      Math.max(0, row.wallMs - row.firstmateMs - row.modelMs - row.toolMs) })),
+      Math.max(0, row.wallMs - row.firstmateMs - row.modelMs - row.toolMs - row.effort.waitMs) })),
   };
 }
 

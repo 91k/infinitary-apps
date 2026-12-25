@@ -104,7 +104,25 @@ function processErrorCode(error: Error | undefined) {
   return error && "code" in error ? error.code : undefined;
 }
 
-function grade(row: Trial, root: string, keep: string, head: string | undefined) {
+/**
+ * The commit a trial is graded at. An accepted story names an Infinitary trial's, on a branch or not:
+ * a builder may leave its branch, as when it takes a picture at the base. Only the plain side is asked
+ * for a new branch, so only it needs one.
+ */
+function candidate(row: Trial, story: string | undefined, git: (args: string[]) => string): string | { refused: string } {
+  let commit = story;
+  if (row.seat === "plain") {
+    const branch = git(["branch", "--show-current"]);
+    if (!branch || branch === "main") return { refused: "No committed change on a new branch" };
+    commit = git(["rev-parse", "HEAD"]);
+  }
+  if (!commit) return { refused: "No accepted story" };
+  try { git(["merge-base", "--is-ancestor", row.task.base, commit]); }
+  catch { return { refused: "The change does not build on the case's base" }; }
+  return commit === row.task.base ? { refused: "No committed change" } : commit;
+}
+
+function grade(row: Trial, root: string, keep: string, story: string | undefined) {
   const source = caseFolders(root, row.id);
   const clean = caseFolders(root, `${row.id}-grade`);
   const env = comparisonProjectEnv(clean);
@@ -115,11 +133,9 @@ function grade(row: Trial, root: string, keep: string, head: string | undefined)
     mkdirSync(clean.dir);
     ownsClean = true;
     for (const path of [clean.copy, clean.home, clean.tempDir, clean.bin]) mkdirSync(path, { recursive: true });
-    const branch = runGit(source.copy, ["branch", "--show-current"], builderEnv);
-    const commit = head ?? runGit(source.copy, ["rev-parse", "HEAD"], builderEnv);
-    if (!branch || branch === "main" || commit === row.task.base ||
-      spawnSync("/usr/bin/git", ["merge-base", "--is-ancestor", row.task.base, commit], { cwd: source.copy, env: builderEnv }).status !== 0) {
-      writeFileSync(join(keep, "grade.json"), JSON.stringify({ acceptance: "fail", reason: "No committed change on a new branch" }));
+    const commit = candidate(row, story, (args) => runGit(source.copy, args, builderEnv));
+    if (typeof commit !== "string") {
+      writeFileSync(join(keep, "grade.json"), JSON.stringify({ acceptance: "fail", reason: commit.refused }));
       return;
     }
     runGit(clean.copy, ["init", "-q"], env);
@@ -274,7 +290,7 @@ export function comparisonEvaluation(plan: Plan, manifest: string): EvaluationMo
           try {
             if (state?.prepared && existsSync(folders.copy)) {
               const accepted = state.stories.find((call) => call.accepted && call.story);
-              grade(row, plan.root, keep, plain ? undefined : accepted?.head ?? row.task.base);
+              grade(row, plan.root, keep, accepted?.head);
             }
           } finally { await host.cleanup?.(keep); }
         },

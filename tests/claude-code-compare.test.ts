@@ -11,7 +11,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { dirname, join } from "node:path";
 import { decode, encode } from "@toon-format/toon";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { approvalCases } from "../scripts/evals/approvalHandoff.ts";
 import { comparisonEvaluation } from "../scripts/evals/claudeCodeCompare.ts";
 import {
@@ -23,6 +23,7 @@ import { readComparisonTrialFiles } from "../scripts/evals/claudeCodeCompareReco
 import { comparedSignIn } from "../scripts/evals/claudeCodeCompareRuntime.ts";
 import {
   COMPARE_CLIENT_CHANGED,
+  COMPARE_LIMITS,
   type ComparisonTrial,
   scoreComparison,
 } from "../scripts/evals/claudeCodeCompareScore.ts";
@@ -572,6 +573,9 @@ exec ${quoted(client)} "$@"
   return path;
 }
 
+/** What each boxed builder calls the journeys it runs in the background. */
+const JOURNEYS = "Run the nine journey files this change reaches";
+
 /** Rewrite the disposable profile's account registry, as the running app does while a pair runs. */
 function rewriteRegistry(root: string, change: (accounts: AccountRecord[]) => AccountRecord[]) {
   const path = join(root, "profile", "accounts", "registry.json");
@@ -582,7 +586,9 @@ function rewriteRegistry(root: string, change: (accounts: AccountRecord[]) => Ac
 /**
  * One boxed pair of the handbook case through the run sheet, the live run and the scorer CLI, every
  * seat's client the one its manifest names. `opening` runs as the runner opens each seat, before
- * that seat's client starts.
+ * that seat's client starts. With `waiting`, each builder starts its journeys in the background and
+ * ends its turn, as INF-17728's did; they end once the file `finished` names exists, and `waiting`
+ * runs once that builder's session is between turns with them still going.
  */
 async function runBoxedPair(
   root: string,
@@ -590,6 +596,7 @@ async function runBoxedPair(
     seat: string,
     named: { path: string; client: string; sessions: string },
   ) => void = () => {},
+  waiting?: (seat: string, finished: string) => void,
 ) {
   const home = join(root, "home");
   const mirror = join(root, "mirror");
@@ -656,6 +663,7 @@ async function runBoxedPair(
     );
     const edited = messages.includes("handbook-edited");
     const plain = messages.includes("Commit your change on a new branch when you are done.");
+    const finished = join(root, plain ? "plain-finished" : "infinitary-finished");
     const run = (line: string) =>
       writeAnthropicToolUse(res, 0, {
         id: `toolu_pair_${increment}`,
@@ -703,8 +711,27 @@ async function runBoxedPair(
       run(
         plain
           ? `${inCaseHome} && git switch -c testing-handbook && ${edit} && echo handbook-edited`
-          : `${inCaseHome} && ${edit} && printf 'exit 1\n' > handbook-check.sh && git add . && git commit -qm 'Clarify journey testing' && echo handbook-edited`,
+          : `${inCaseHome} && ${waiting ? "git switch -q --detach && " : ""}${edit} && printf 'exit 1\n' > handbook-check.sh && git add . && git commit -qm 'Clarify journey testing' && echo handbook-edited`,
       );
+    } else if (bash && waiting && !messages.includes(JOURNEYS)) {
+      writeAnthropicToolUse(res, 0, {
+        id: `toolu_pair_${increment}`,
+        name: "Bash",
+        args: {
+          command: `until [ -e '${finished}' ]; do sleep 0.1; done; echo '9 passed'`,
+          description: JOURNEYS,
+          run_in_background: true,
+        },
+      });
+    } else if (bash && waiting && !messages.includes("<task-notification>")) {
+      writeAnthropicText(
+        res,
+        0,
+        "The selected journeys are still running in the background; I'll continue when they finish.",
+      );
+      stop = "end_turn";
+    } else if (bash && waiting && plain && !messages.includes("handbook-committed")) {
+      run("git add . && git commit -qm 'Clarify journey testing' && echo handbook-committed");
     } else if (bash && !plain) {
       const draft = JSON.stringify(story).replace(
         `"head":"${base}"`,
@@ -733,6 +760,7 @@ async function runBoxedPair(
       sessions,
     );
     const opened: string[] = [];
+    const stopped: string[] = [];
     const task = {
       source: "infinitary",
       language: "typescript",
@@ -783,8 +811,39 @@ async function runBoxedPair(
             proxy: { url: phase.env.HTTPS_PROXY, ca: phase.env.NODE_EXTRA_CA_CERTS },
           },
         });
-        opening(phase.seat, { path: named, client: launcher, sessions });
-        return claudeConnection(role, folder, clock, phase.client, phase.seat === "plain", true);
+        const { seat } = phase;
+        opening(seat, { path: named, client: launcher, sessions });
+        const connection = claudeConnection(
+          role,
+          folder,
+          clock,
+          phase.client,
+          seat === "plain",
+          true,
+        );
+        const { factory, stop } = connection;
+        const open: typeof factory.open = async (spec) => {
+          const session = await factory.open(spec);
+          let running = 0;
+          session.subscribe((event) => {
+            if (event.type === "background_work_changed") running = event.count ?? 0;
+          });
+          const watch = setInterval(() => {
+            if (running === 0 || session.isStreaming()) return;
+            clearInterval(watch);
+            waiting?.(seat, join(root, `${seat}-finished`));
+          }, 20);
+          void session.closed().then(() => clearInterval(watch));
+          return session;
+        };
+        return {
+          ...connection,
+          factory: { ...factory, open },
+          stop: () => {
+            stopped.push(seat);
+            stop?.();
+          },
+        };
       },
     };
     const { sheetHash } = await runEvaluation(opts, deps);
@@ -810,6 +869,10 @@ async function runBoxedPair(
         seat,
         ending: raw.ending,
         reason: raw.reason,
+        waits: raw.backgroundWaits as { from: number; to: number; work: string[] }[],
+        answered: (raw.frames as { type: string; text?: string }[]).flatMap(({ type, text }) =>
+          type === "turn_closed" ? [text] : [],
+        ),
         grade: retained("grade.json")?.slice(-1600),
         shell: retained("shell.log"),
         results: raw.results?.slice(-4).map(({ name, text }: { name: string; text: string }) => ({
@@ -833,7 +896,18 @@ async function runBoxedPair(
       : [];
     const sheet = JSON.parse(readFileSync(join(opts.out, "run-sheet.json"), "utf8"));
     const usage = JSON.parse(readFileSync(join(opts.out, "usage.json"), "utf8"));
-    return { named, score, seatResults, diagnostics, opened, started, sheet, usage };
+    return {
+      named,
+      score,
+      seatResults,
+      diagnostics,
+      opened,
+      stopped,
+      started,
+      sheet,
+      usage,
+      requests: turns,
+    };
   } finally {
     api.closeAllConnections();
     await new Promise<void>((resolve) => api.close(() => resolve()));
@@ -895,6 +969,81 @@ it("runs one boxed pair through the run sheet, committed grading and the scorer 
     syncOff,
   ]);
   expect(sheet.comparison).toMatchObject({ clientExecutable: named, clientVersion: NAMED_VERSION });
+}, 120_000);
+
+// INF-17728: a builder told that its background command wakes it ends its turn, and the harness used to
+// end its trial there. Both sides go on in the client's own turn, every request of which is counted, and
+// the Infinitary story is graded at its own commit, here on no branch.
+it("keeps both sides of a boxed pair going while a builder's journeys run in the background", async () => {
+  const { score, seatResults, diagnostics, stopped, requests } = await runBoxedPair(
+    scratchDir("boxed-pair-background-"),
+    undefined,
+    (_seat, finished) => writeFileSync(finished, ""),
+  );
+  expect(score, JSON.stringify(diagnostics)).toMatchObject({
+    infinitary: { solves: 1 },
+    plain: { solves: 1 },
+    trials: [
+      { side: "infinitary", ending: "complete", acceptance: "pass", usageComplete: true },
+      { side: "plain", ending: "complete", acceptance: "pass", usageComplete: true },
+    ],
+  });
+  const waited =
+    "The selected journeys are still running in the background; I'll continue when they finish.";
+  const seat = (name: string) => seatResults.find((result) => result.seat === name);
+  expect(seat("infinitary")?.answered[0]).toBe(waited);
+  expect(seat("plain")?.answered).toEqual([waited, "The handbook update is ready."]);
+  for (const name of ["infinitary", "plain"]) {
+    expect(new Set(seat(name)?.waits.map(({ work }) => work.join()))).toEqual(new Set([JOURNEYS]));
+    const { waitMs, wallMs } = score.trials.find(({ side }: { side: string }) => side === name);
+    expect(waitMs).toBeGreaterThan(0);
+    expect(waitMs).toBeLessThan(wallMs);
+  }
+  // Every answer the API gave read 1,882 input tokens, the client's own turns among them.
+  const input = score.trials.map(
+    ({ effort }: { effort: { inputTokens: number } }) => effort.inputTokens,
+  );
+  expect(input[0] + input[1]).toBe(requests * 1882);
+  expect(stopped).toEqual([]);
+}, 120_000);
+
+// INF-17728: work that never ends, such as a server, ends neither side's trial before its limit, which
+// counts as unsolved on both; the client is stopped there, or it would answer that work's end later.
+it("ends both sides of a boxed pair at the time limit when their background work never ends", async () => {
+  const start = globalThis.setTimeout;
+  let reachLimit = () => {};
+  // The runner's own trial timer, run when the test reaches the wait instead of 90 minutes later.
+  const timers = vi.spyOn(globalThis, "setTimeout").mockImplementation(((
+    run: () => void,
+    ms = 0,
+    ...rest: unknown[]
+  ) => {
+    if (ms <= COMPARE_LIMITS.caseMs && ms > COMPARE_LIMITS.caseMs - 600_000) reachLimit = run;
+    return start(run, ms, ...rest);
+  }) as typeof setTimeout);
+  try {
+    const { score, seatResults, diagnostics, stopped } = await runBoxedPair(
+      scratchDir("boxed-pair-endless-"),
+      undefined,
+      () => reachLimit(),
+    );
+    expect(score, JSON.stringify(diagnostics)).toMatchObject({
+      infinitary: { solves: 0 },
+      plain: { solves: 0 },
+      trials: [
+        { side: "infinitary", ending: "capped", usageComplete: true },
+        { side: "plain", ending: "capped", usageComplete: true },
+      ],
+    });
+    for (const name of ["infinitary", "plain"]) {
+      const seat = seatResults.find((result) => result.seat === name);
+      expect(seat).toMatchObject({ ending: "bounded", reason: "trial time limit" });
+      expect(seat?.waits.at(-1)?.work).toEqual([JOURNEYS]);
+    }
+    expect(stopped).toEqual(["infinitary", "plain"]);
+  } finally {
+    timers.mockRestore();
+  }
 }, 120_000);
 
 // INF-17490: the pair's own account signing in elsewhere while it runs still voids it.

@@ -58,7 +58,8 @@ import {
 import type { ComparisonReceipt } from "./claudeCodeCompareRecords.ts";
 import { type CompareCase, type MeteredPhase, checkCompareRoles, comparedSignIn, comparisonMeter } from "./claudeCodeCompareRuntime.ts";
 import { COMPARE_CLIENT_CHANGED, COMPARE_LIMITS } from "./claudeCodeCompareScore.ts";
-import { infinitaryClaudeQuery, plainClaudeQuery, refusePlainAccount } from "./claudeCodeCompareClient.ts";
+import { infinitaryClaudeQuery, plainClaudeQuery, refusePlainAccount, stoppableClient } from "./claudeCodeCompareClient.ts";
+import { BackgroundWork } from "./backgroundWork.ts";
 import { sumUsage, type TokenUsage, tokenUsage, turnUsage } from "./usage.ts";
 
 export const hash = (value: unknown): string =>
@@ -237,6 +238,8 @@ export type Options = {
   /** Tools unless named: the arm every case's host is prepared in. */
   arm?: ToolArm;
 };
+/** Where a seat's sessions open; a paired seat's also stops its client (`stoppableClient`). */
+export type SeatConnection = { factory: SessionFactory; binding: SessionBinding; stop?: () => void };
 export type Deps = {
   module?: EvaluationModule;
   factory?: (
@@ -247,7 +250,7 @@ export type Deps = {
     folder?: string,
     /** A paired seat's gate, and the environment production hands its client (`comparisonClientEnv`). */
     comparison?: { seat: CompareCase["seat"]; env: MeteredPhase["env"]; client: () => NodeJS.ProcessEnv },
-  ) => Promise<{ factory: SessionFactory; binding: SessionBinding }>;
+  ) => Promise<SeatConnection>;
   registryHash?: () => string;
   scratch?: () => string;
   /** Whether the run still runs under the Claude crewmate's client (`claudeCrewClient`). */
@@ -983,11 +986,15 @@ export async function runEvaluation(
         let caseUsage = sumUsage([]);
         checkClient();
         let bounded = stop;
+        let background: BackgroundWork | undefined;
+        /** Cut the open turn, or the wait between two of a paired builder's turns. */
+        const abort = (why: string) => {
+          void session?.abort(why).catch(() => {});
+          background?.look();
+        };
         cutOpenCase = () => {
           bounded ??= CLIENT_ENDED;
-          void session
-            ?.abort("Evaluation stopped: it no longer runs under the Claude crewmate's client")
-            .catch(() => {});
+          abort("Evaluation stopped: it no longer runs under the Claude crewmate's client");
         };
         // A whole-task case ends at its first accepted story, normally; its own caps end only it.
         const workspace = limits.workspace;
@@ -1058,7 +1065,7 @@ export async function runEvaluation(
           if (compareCase && meter && meterScratch && !bounded) {
             phase = await meter.begin(compareCase, meterScratch, () => {
               bounded ??= phase?.ending() ?? "input gate refusal";
-              void session?.abort("Evaluation input gate stopped the trial").catch(() => {});
+              abort("Evaluation input gate stopped the trial");
             });
             bounded = phase ? phase.ending() : "round input limit";
           }
@@ -1218,12 +1225,10 @@ export async function runEvaluation(
                 const answeredInShell = shell !== undefined && (shell.kind !== "call" || appRefused);
                 if (result !== "success" && !answeredInShell) {
                   cut("tool refusal or failure");
-                  void session
-                    ?.abort("Evaluation stopped on a tool refusal or failure")
-                    .catch(() => {});
+                  abort("Evaluation stopped on a tool refusal or failure");
                 } else if (!bounded && (executeHost as WorkspaceHost).finished?.()) {
                   endedAtStory = true;
-                  void session?.abort("Evaluation case reached its first accepted story").catch(() => {});
+                  abort("Evaluation case reached its first accepted story");
                 }
                 return images?.length ? { text, images } : { text };
               },
@@ -1268,7 +1273,9 @@ export async function runEvaluation(
                 },
               },
             });
+            if (comparison) background = new BackgroundWork(session);
             unsubscribe = session.subscribe((event) => {
+              background?.observe(event);
               if (event.type === "turn_end") turnUsages.push(turnUsage(event.usage));
               if (event.type === "request_started") {
                 requestsBegun++;
@@ -1279,7 +1286,7 @@ export async function runEvaluation(
                     stop = "model call limit";
                     cut("model call limit");
                   } else cut(workspace ? "model call limit" : "case call limit");
-                  void session?.abort("Evaluation model call limit reached").catch(() => {});
+                  abort("Evaluation model call limit reached");
                   return;
                 }
                 callsUsed++;
@@ -1319,10 +1326,13 @@ export async function runEvaluation(
               startedTurn = Date.now();
               const timer = phase ? setTimeout(() => {
                 bounded ??= "trial time limit";
-                void session?.abort("Evaluation trial time limit reached").catch(() => {});
+                abort("Evaluation trial time limit reached");
               }, phase.remainingMs) : undefined;
-              try { await session.prompt(host.prompt, images?.length ? images : undefined); }
-              finally { if (timer !== undefined) clearTimeout(timer); }
+              try {
+                await session.prompt(host.prompt, images?.length ? images : undefined);
+                // A client left with its work would take one more paid turn when that work ends.
+                if (await background?.finish(() => Boolean(bounded) || endedAtStory)) connect.stop?.();
+              } finally { if (timer !== undefined) clearTimeout(timer); }
             }
             const followUp = (host as WorkspaceHost).followUp;
             for (let n = 0; followUp && n < FOLLOW_UPS && !bounded && !clientEnded && !endedAtStory; n++) {
@@ -1460,6 +1470,7 @@ export async function runEvaluation(
             ending: bounded ? "bounded" : "normal",
             reason: bounded,
             ...(workspace ? { endedAtStory, inputSpent: spentInput ?? null } : {}),
+            ...(background ? { backgroundWaits: background.waits } : {}),
             requests: requestCount,
             wallMs: comparison ? elapsedTurn : Date.now() - started,
           });
@@ -1582,10 +1593,12 @@ export function claudeConnection(
   env: () => NodeJS.ProcessEnv = evaluationClaudeEnv,
   plain = false,
   comparison = false,
-): { factory: SessionFactory; binding: SessionBinding } {
+): SeatConnection {
+  const seat = plain || comparison ? stoppableClient(plain ? plainClaudeQuery : infinitaryClaudeQuery) : undefined;
   return {
-    factory: createClaudeSessionFactory({ configDir: folder, clock, env, ...(plain ? { query: plainClaudeQuery } : comparison ? { query: infinitaryClaudeQuery } : {}), ...(comparison ? { log: () => {} } : {}) }),
+    factory: createClaudeSessionFactory({ configDir: folder, clock, env, ...(seat ? { query: seat.query } : {}), ...(comparison ? { log: () => {} } : {}) }),
     binding: { backend: "claude", accountId: role.accountId },
+    ...(seat ? { stop: seat.stop } : {}),
   };
 }
 
@@ -1635,7 +1648,7 @@ async function productionFactory(
   version: string,
   plain = false,
   comparison = false,
-): Promise<{ factory: SessionFactory; binding: SessionBinding }> {
+): Promise<SeatConnection> {
   const vault = evaluationVault(userData);
   const account = vault.get(role.accountId);
   if (!account || !account.enabled || account.providerId !== role.provider || account.cutOff)

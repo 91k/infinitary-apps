@@ -828,6 +828,11 @@ Every sheet binds that source and the manifest's Claude client: the executable e
 Name the same Claude account and `claude-opus-5-5` for both roles.
 Both sides use `xhigh` effort and no retries.
 The Infinitary trial runs a fresh first mate filing turn with the original words and the production prompt, then the production Default builder on the task's prepared intent brief, ending at the first accepted story.
+A trial on either side goes on past its prompt's turn while work its builder started in the background still runs, such as a long test.
+When that work ends, the client takes a turn of its own, as a crewmate's does in the app (`docs/claude-client.md`, "The crewmate on Claude").
+So a trial ends only at the accepted story, at a turn that leaves no background work, or at a trial limit (`scripts/evals/backgroundWork.ts`).
+Work that never ends, such as a server, holds its trial to the client's own limit on it, 30 minutes by default on Claude Code 2.1.356, or else to a trial limit; the rule is the same on both sides.
+A limit reached between turns stops the client at once, since 2.1.356, told only to finish, waits for its background work and then takes one more paid turn.
 The plain trial refuses an account folder holding user instructions (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md` or `rules/`), settings, agents or commands, any `skills/` entry besides `synced/`, where the client keeps what claude.ai synced, and any `plugins/` entry besides its own `synced/`, the client's own plugin directory cache (`plugin-directory-cache-v2.json`) and its built-in AGENTS.md loader's usage record (`store/cc-plugin-agents-md_builtin-*.json`); the refusal names the entry it found.
 It also refuses workspace ancestors holding `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.claude/CLAUDE.md`, `.claude/AGENTS.md` or `.claude/rules/`, each of which Claude Code 2.1.346 can load from any folder above the working copy.
 The working copy's own instructions load as they would for anyone running Claude Code there; that client loads `AGENTS.md` files, the working copy's own included, only when the working copy has no `CLAUDE.md`.
@@ -877,6 +882,7 @@ Use reviewed local source, install commands and hidden tests.
 As with the restart evaluation, a disposable worktree and shell are not an operating-system jail for hostile code.
 The grader fetches only the committed candidate into another disposable copy.
 It restores the hidden patch's paths to their base contents, applies the bound patch, runs acceptance, and removes the copy.
+It grades an Infinitary trial at its accepted story's commit, on a branch or not, and a plain trial at the head of the new branch its prompt asks for; an Infinitary trial with no accepted story fails.
 An uncommitted change cannot pass.
 A candidate's failed install, acceptance timeout or acceptance output overflow counts as a failed grade.
 An invalid hidden patch or a command that the lab cannot start leaves the grade not run.
@@ -890,6 +896,8 @@ The client remains on the first-party API address: substituting a gateway change
 Model request receipts and timestamps come from the gate, tool events from the client and app calls from the isolated host.
 The receipt reader checks transcript message IDs against admitted requests; unmeasured usage stays unknown.
 It retains app command counts, refusals and observed compactions and derives elapsed model and non-overlapping tool time separately from first mate time.
+Time in which no turn ran while background work did counts in the trial's wall time, since a person would wait too.
+It is its own figure (`waitMs`), neither model nor tool time, and the seat's record names the work of each wait (`backgroundWaits`).
 Setup, hidden tests and any unassigned process time are not model time.
 
 `node scripts/evals/claude-code-compare-score.ts --run RUN_DIR [--run OTHER_DIR]` scores the recorded trial pairs without calling a model.

@@ -129,3 +129,18 @@ export const plainClaudeQuery: ClaudeQueryFactory = ({ prompt, options }) => {
   }
   return query({ prompt, options: plain });
 };
+
+/**
+ * A paired seat's client, and the stop its session does not offer between turns: told only to finish,
+ * Claude Code 2.1.356 stays while a background command runs and takes a paid turn when it ends.
+ */
+export function stoppableClient(query: ClaudeQueryFactory): { query: ClaudeQueryFactory; stop: () => void } {
+  let open: ReturnType<ClaudeQueryFactory> | undefined;
+  return {
+    query: (params) => {
+      open = query(params);
+      return open;
+    },
+    stop: () => open?.close(),
+  };
+}

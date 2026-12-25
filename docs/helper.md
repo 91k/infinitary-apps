@@ -1236,7 +1236,10 @@ Its parts sit beside it in `src/core/placed/`: what the crew reads of the comput
   Copy orders to one computer share one lane across every record it holds: the home has one `inf:session:copy` order in flight to it at a time, each named once its turn comes, and a failed order lets the next one go (`WorkDevices.askCopy`, #1958).
   A computer answers every order it gets at once, and its own ping waits behind those answers on its upload, so a reconnect that sent each held record's copy together could fill a slow upload for longer than the computer's ping waits and cut the link it had just made.
   A turn's end waits in that lane behind the orders already queued, at most one per other record there; it shared the upload with those same answers before, so on a slow link it comes home no later, and on a fast one the wait is the other records' small live copies.
-  The copy leaves out the skills each session staged under `staged/` and the shared staging folders earlier versions used at the record's top: nothing at the home reads them, and their links made the computer send whole skill folders as files, about 28 times their size there (#1997).
+  The copy leaves out the skills each session staged under `staged/` and the shared staging folders earlier versions used at the record's top:
+  nothing at the home reads them,
+  and their links made a computer from before the walk stopped following links send whole skill folders as files,
+  about 28 times their size there (#1997).
   The home asks so with `withoutStaged` only of a computer that lists `record-copy-leaves-staged` (`src/shared/contract-changes/record-copy-leaves-staged.md`), and before that computer's first such copy of a task it removes the staged copies its own copy holds, earlier versions' included.
   From a computer without the change the copy still holds staged skills: where each file's copy ends is read from disk for the record's own files only, while the staged skills are walked once when their session's folder first appears, then kept from what each copy writes, so a copy lists `staged/` once instead of reading every staged file (`RecordCopy`).
   One copy order names at most `SESSION_COPY_FROM_MAX` files, and that computer removes a session's staged skills once a later session stages its own, while this Mac's copy still holds them.

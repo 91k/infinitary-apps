@@ -190,6 +190,12 @@ export type EvaluationModule = {
   host: typeof approvalHost;
   /** Reserve enough room for full native task reads; included in the approved sheet. */
   toolResultBytes?: number;
+  /**
+   * The answer cap of the module's crewmate cases, in tokens. A real crewmate's session has none;
+   * the default is the first mate's own, and an answer cut at it costs the case one request for the
+   * cut and one for each smaller piece the client then asks for.
+   */
+  builderOutputTokens?: number;
   /** Longer filing turns retain the same global call/input ceilings. */
   firstmateCalls?: number;
   /** Longer working turns retain the same global call/input ceilings. */
@@ -700,6 +706,7 @@ export function evaluationLimits(evaluation: EvaluationModule): Limits {
     toolResultBytes: evaluation.toolResultBytes ?? LIMITS.toolResultBytes,
     firstmateCalls: evaluation.firstmateCalls ?? LIMITS.firstmateCalls,
     builderCalls: evaluation.builderCalls ?? LIMITS.builderCalls,
+    outputTokens: evaluation.builderOutputTokens ?? LIMITS.outputTokens,
     providerReruns: evaluation.providerReruns ?? LIMITS.providerReruns,
   };
 }
@@ -776,6 +783,12 @@ export async function runEvaluation(
     limits.builderCalls > 16
   )
     throw new Error("Invalid builder call allowance");
+  if (
+    !Number.isSafeInteger(limits.outputTokens) ||
+    limits.outputTokens < LIMITS.outputTokens ||
+    limits.outputTokens > 32_768
+  )
+    throw new Error("Invalid builder answer cap");
   if (
     !Number.isSafeInteger(limits.providerReruns) ||
     limits.providerReruns < 0 ||
@@ -1267,7 +1280,9 @@ export async function runEvaluation(
                 },
                 request: {
                   ...host.spec.bounds?.request,
-                  ...(comparison && test.role === "builder" ? {} : { maxOutputTokens: LIMITS.outputTokens }),
+                  ...(comparison && test.role === "builder"
+                    ? {}
+                    : { maxOutputTokens: test.role === "builder" ? limits.outputTokens : LIMITS.outputTokens }),
                   maxModelTurns: maxTurns,
                   retries: LIMITS.retries,
                 },

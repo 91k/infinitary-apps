@@ -327,12 +327,33 @@ A write whose body is not JSON text gets the gateway's own refusal, `body must b
   Score recorded responses with `node scripts/evals/intake-round-brief-score.ts --out SCORE_DIR --responses RUN_DIR/responses.json`, which writes `intake-round-brief-scores.json`: the proposer passes when its case ended normally, it read the reader's digest with `tasks`, it looked up each listed issue's waiting task by the issue's address or by the task's key, its report names each of the three, and it filed, asked on a card and wrote to an issue nothing and started nothing itself, since the host's own start of the proposer's task (`BUILD`) is not the proposer's; `tests/intake-round-brief-score.test.ts` checks the scorer with no model.
 - `--module scripts/evals/intakeReplayWake.ts`, `intakeReplayList.ts`, `intakeReplayReader.ts`, `intakeReplayProposer1.ts`, `intakeReplayProposer2.ts`, `intakeReplayPicks.ts`, `intakeReplaySend1.ts`, `intakeReplaySend2.ts` and `intakeReplayThankYou.ts`: the 33-case replay set, one case per replayable incident in INF-9411's incident table, incident 31, a plan card that lost its outside request (INF-9665), and four cases of the batched round, a batch read, an asks follow-up, the picks card's 8 places and a large wave (first mate wake 7, list 3, fenced reader 1, proposer 9, picks 3, send task 9, thank-you send task 1).
   A list case runs the production crewmate preset on an "Outside intake list" task whose goal carries the "Previous round started:" and "Saved rule:" lines, given the page's "The list" and "What a round lists"; its shell answers `infinitary-forge-axi read` from the stand-in and `infinitary-task-axi tasks` from the seat's own task record through the command bridge, saving each answer to a file in its temporary folder with `> FILE` and recording any it printed instead, and runs `owed-items.mjs` and `rule-text.mjs` from the project folder, which holds them and the page under test.
-  A picks case runs it on an "Outside intake picks" task whose goal names the seeded "Outside intake asks" follow-ups, given the page's picks sections and, for a click, the maintainer's recorded answer; the large wave's case serves the first mate the list's report, pointing to the kept rule as the app does, answers its `app_state` read of `automation.rule` with that rule, and checks how many reads it starts.
+  A picks case runs it on an "Outside intake picks" task whose goal names the seeded "Outside intake asks" follow-ups,
+  each offer holding the whole reply its proposer drafted and checked under each choice,
+  given the page's picks sections and,
+  for a click,
+  the maintainer's recorded answer;
+  the large wave's case serves the first mate the list's report,
+  pointing to the kept rule as the app does,
+  answers its `app_state` read of `automation.rule` with that rule,
+  and checks how many reads it starts.
+  The picks cases' answer cap is 16,384 tokens, since a card with all 8 places takes more than the default in one answer.
   A drop that names its replacement passes when the follow-up is closed as done, superseded by that task, as the app records it.
   Every proposer, send task and thank-you case asks for 16 requests and takes all of them (`wholeAllowances`), so the proposer and send task cases run in two sheets each; each send task sheet's input-token ceiling starts at 32,000,000 and each proposer sheet's call and input-token limits at the standing ceiling the captain approved for it, and each rises where its cases' prompts need more; the send task cases with the most items to check run in the four-case sheet.
   Score recorded responses with `node scripts/evals/intake-replay-score.ts --out SCORE_DIR --responses RUN_DIR/responses.json`.
   `node scripts/intake-replay-map.ts --base main` maps edited sections of `docs/outside-intake.md` to the steps and cases a method change must run before merging.
-  `tests/intake-replay-set.test.ts` checks the section map, that a replay proposer is served every section the map sends it to, that each step's sheets hold its cases once each, the set's structure, fenced reader tools, stand-in GitHub and page-path override, the seats' closed-check scripts and the list seat's saved reads, the proposer's file reads in both arms, the stand-in's refusal of a body that is not JSON, the proposer's follow-ups, the cards and reports a seat made, and each proposer case's own items.
+  `tests/intake-replay-set.test.ts` checks the section map,
+  that a replay proposer is served every section the map sends it to,
+  that each step's sheets hold its cases once each,
+  the set's structure,
+  fenced reader tools,
+  stand-in GitHub and page-path override,
+  the seats' closed-check scripts and the list seat's saved reads,
+  the proposer's file reads in both arms,
+  the stand-in's refusal of a body that is not JSON,
+  the proposer's follow-ups,
+  the cards and reports a seat made,
+  that each picks case's offers hold replies that pass `draft-check.mjs`,
+  and each proposer case's own items.
   The seats copy the intake scripts by name (`scripts/evals/intakeScripts.ts`), so a branch check selects it for a change to any file under `scripts/intake/` or any module those scripts import (`scripts/unit-reach-links.ts`): an import a script gained that the lists left out held a batch 61.2 minutes (INF-16142's fix 3).
   `tests/intake-replay-score.test.ts` checks the typed scorer with no model; no token-spending run starts without the run sheet and the captain's go.
 
@@ -547,8 +568,12 @@ A case skipped before a connection attempt consumes nothing; an attempted case w
 Input reservations and observed request counts remain separate from actual usage, and client side calls do not increase `callsUsed`.
 Both hermetic backend proofs read every string of every output file, keys included: none holds `Bearer`, `access_token` or `refresh_token`, or `sk-`/`eyJ` where a word starts, the planted mock sign-ins appear nowhere, and each case file's user turn still matches its `turnSha`.
 
-The default limit is 80 calls globally, 6 per first mate case and 4 per builder review, production 8192 output tokens, 300-second request and 10-minute case watchers.
+The default limit is 80 calls globally, 6 per first mate case and 4 per builder review, the first mate's production 8192 output tokens for every case, 300-second request and 10-minute case watchers.
 A module may raise a builder case's allowance (`builderCalls`, at most 16), the global call limit (`runCalls`, at most 2,000) and the reservation ceiling (`runInputTokens`, at most 500 million) for its own sheet.
+It may also raise its crewmate cases' answer cap (`builderOutputTokens`,
+at most 32,768 tokens):
+a real crewmate's session has none,
+and an answer cut at the cap costs the case a request for the cut and one for each smaller piece its client then asks for.
 The run sheet names the total calls these twelve cases may make under the reservation ceiling, never the larger global limit alone.
 A smaller prompt can restore a case’s full allowance; cases that cannot fit receive the reduced allowance shown on that sheet.
 A module that sets `wholeAllowances` gives up no call instead: where every case's full plan passes either ceiling, that ceiling rises to exactly the plan's sum (`wholeAllowanceLimits`), within the runner's own 2,000 calls and 500 million tokens, so a prompt that grows never shortens a case below the allowance its module states.

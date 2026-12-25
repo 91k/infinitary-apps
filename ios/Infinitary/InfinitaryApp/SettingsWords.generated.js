@@ -25842,7 +25842,22 @@ ${events}` : prompt;
       since: number(),
       tries: number().int().positive().optional(),
       said: string().optional()
-    }).optional()
+    }).optional(),
+    /**
+     * Each version its branch carried while it stayed open - its own and its early runs'
+     * (`repairSet.fixes[].trial`) - that the record no longer names with the changes it was first
+     * saved with, and those changes: one the branch has left, and `head` itself once a change left
+     * `members` (`keptBatchVersions`, `src/core/batches/branchVersions.ts`). A change approved on
+     * one that did not carry it is read from it when its repair is declared after the batch is
+     * combined again (docs/delivery-rigor.md, "Repairs"). A new batch, on a branch of its own,
+     * starts without it; an older app drops it on its next save.
+     */
+    earlier: array(
+      object({
+        head: string(),
+        members: array(object({ taskId: string(), head: string() }))
+      })
+    ).optional()
   });
   const batchReceiptSchema = object({
     taskId: string(),

@@ -17,6 +17,7 @@ import {
   repairTrialOf,
 } from "@shared/batches";
 import { BATCH_WAITING_WORDS } from "../forge";
+import { carriedBy, openBatchVersions } from "./branchVersions";
 import { type Combined, LEFT_OUT_WORDS } from "./combine";
 import { behindNoteWords, goesBehind, type LineBehind, lineBehind, waitingOn } from "./lineBehind";
 import { type LineLoop, lineLoops } from "./lineLoops";
@@ -1305,11 +1306,6 @@ export function clashesEnded(
   return ended.length ? { record: { ...record, leftOut }, ended } : { record, ended };
 }
 
-/** The changes, by task and approved version, the open batch's version carries. */
-function carriedBy(open: OpenBatch): BatchRebuild["members"] {
-  return open.members.map(({ taskId, head }) => ({ taskId, head }));
-}
-
 /**
  * The record after a change that clashes with the open batch, left out of
  * it or waiting in line, had its crewmate told to rebuild it on the batch's
@@ -1586,32 +1582,43 @@ export function rebuildVersions(record: BatchRecord, taskId: string): string[] {
 /**
  * Every batch or practice version the record says `taskId`'s change may
  * have been rebuilt on, whatever its version now: each version its
- * crewmate was told to rebuild on, the open batch's version, a version in
- * line or in the open batch marked rebuilt on one (`onBatch`), and the held
- * version a fix was built on. Only versions that carry other changes and
- * none of its own: a version carrying an earlier version of the change
- * would hide that change's own files when its difference is read from it.
+ * crewmate was told to rebuild on, every version the open batch's branch
+ * carried while it stayed open (`openBatchVersions`), a version in line or
+ * in the open batch marked rebuilt on one (`onBatch`), and the held version
+ * a fix was built on. Only versions that carry other changes and none of
+ * its own, whichever of these names one: a version carrying an earlier
+ * version of the change would hide that change's own files when its
+ * difference is read from it. What a marked version carried is known only
+ * from a tell or while its batch is open: a batch that closes unmerged
+ * takes its versions with it (`reopened`), so a mark on one that carried
+ * the change then names it.
  */
 export function builtOnVersions(record: BatchRecord, taskId: string): string[] {
-  const others = (members: readonly { taskId: string }[]) =>
-    members.length > 0 && members.every((member) => member.taskId !== taskId);
   const told = record.rebuilds?.find((entry) => entry.taskId === taskId);
   const entries = [...record.line, ...(record.open?.members ?? [])].filter(
     (entry) => entry.taskId === taskId,
   );
-  const open = record.open && others(record.open.members) ? record.open : undefined;
+  const versions = [
+    ...(told ? [told, ...(told.earlier ?? [])] : []).map(({ on, members }) => ({
+      head: on,
+      members,
+    })),
+    ...openBatchVersions(record),
+  ];
+  // An `onBatch` mark leaves the change itself out of its members (`builtOnBatch`) and a fix's
+  // held version names none, so only these lists say a marked version carried the change.
+  const carryingIt = new Set(
+    versions
+      .filter((version) => version.members.some((member) => member.taskId === taskId))
+      .map((version) => version.head),
+  );
   return [
     ...new Set([
-      ...(told ? [{ on: told.on, members: told.members }, ...(told.earlier ?? [])] : [])
-        .filter((version) => others(version.members))
-        .map((version) => version.on),
-      // builtOnBatch already leaves the change itself out of an onBatch's members.
+      ...versions.filter((version) => version.members.length > 0).map((version) => version.head),
       ...entries.flatMap((entry) => (entry.onBatch ? [entry.onBatch.head] : [])),
-      // A fix's held version is the batch it repairs, before the fix joined it.
       ...entries.flatMap((entry) => (entry.heldBase ? [entry.heldBase] : [])),
-      ...(open ? [open.head] : []),
     ]),
-  ];
+  ].filter((head) => !carryingIt.has(head));
 }
 
 /** The pending or already verified batch boundaries for the count at an offered version. */

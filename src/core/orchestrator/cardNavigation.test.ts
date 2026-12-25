@@ -220,7 +220,7 @@ describe("a revision's links in the reader's language", () => {
       "Schaltflächen",
     ]);
     expect(german(links("<p>A</p>", "<p>B</p><p>C</p><p>D</p>").targets)).toEqual(["Ganze Karte"]);
-    expect(german(links(steady, `${steady}<style>p{color:red}</style>`).targets)).toEqual([
+    expect(german(links(steady, `${steady}<canvas width="40"></canvas>`).targets)).toEqual([
       "Vorschau aktualisiert",
     ]);
   });

@@ -29,6 +29,7 @@ import {
   conversationWorking,
   keepsClient,
 } from "../session/conversationRules";
+import { conversationTurn } from "../session/conversationTurns";
 import { OpenReads } from "../session/openReads";
 import {
   LOCAL_MACHINE_ID,
@@ -68,7 +69,7 @@ import { keptOn, reopenedOn } from "./reopenedOn";
 import { noteOpenedAt, openOnLane } from "./repairConversations";
 import { foldStandingWords, restartStanding, rowsWithStanding } from "./restartStanding";
 import { restBuilder } from "./restingBuilder";
-import { ModelWaitError, NotAcceptedError, OpenedNothingError } from "./taskMoves";
+import { ModelWaitError, NotAcceptedError, notAccepted, OpenedNothingError } from "./taskMoves";
 import { conversationRestartWake } from "./turnWakes";
 import { accountLeftOut, boundLeftOutWait, openUnderApproval, sayLeftOutOnce } from "./useOnHold";
 
@@ -1089,10 +1090,9 @@ export class CrewSessions {
       // Any other may have opened there - its computer went before it
       // answered, or its answer could not be read: what it may hold stays
       // refused until an open there is accepted, and no words went.
-      throw new NotAcceptedError(caught instanceof Error ? caught.message : String(caught), {
-        cause: caught,
-      });
+      throw notAccepted(caught);
     }
+    await conversationTurn(record.id);
     // The conversation takes no words until it is accepted: no steer, lane
     // sweep or turn reaches it before (`task.session` is unset). One that is
     // not accepted, or whose check failed, is let go with its runtime.
@@ -1140,9 +1140,7 @@ export class CrewSessions {
       // A check that could not finish accepted nothing: no words went.
       refuse();
       if (caught instanceof ModelWaitError || caught instanceof NotAcceptedError) throw caught;
-      throw new NotAcceptedError(caught instanceof Error ? caught.message : String(caught), {
-        cause: caught,
-      });
+      throw notAccepted(caught);
     }
     if (verdict !== "committed") {
       refuse();

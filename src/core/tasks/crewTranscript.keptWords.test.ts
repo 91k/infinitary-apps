@@ -176,40 +176,46 @@ function sequences(length: number): Step[][] {
 describe("the captain's words the merge question keeps", () => {
   // Formal verification, bounded check: after a start, the merge question reads the same
   // captain's words for a task as a fresh reading of its sessions and record would, and reads
-  // them fresh once any session file or the record's steers moved.
-  it(`reads what a fresh reading would after every sequence of ${BOUND} moves and starts`, async () => {
-    let count = 0;
-    for (const sequence of sequences(BOUND)) {
-      const state = crewTask(`k${count}`);
-      count += 1;
-      // Two lines the captain sent before the first read, the first one's read noted ahead of the
-      // session's copy, so a delivery or a note in either order reorders them.
-      MOVES.steer(state);
-      MOVES.steer(state);
-      MOVES.note(state);
-      let transcripts = reader();
-      expect(asked(transcripts, state.id)).toEqual(freshWords(state.id));
-      await transcripts.kept();
-      const first = readFileSync(keptWordsOf(state.id), "utf8");
-      for (const [index, step] of sequence.entries()) {
-        if (step in MOVES) MOVES[step as keyof typeof MOVES](state);
-        else {
-          await transcripts.kept();
-          STARTS[step as keyof typeof STARTS](state.id, first);
-          transcripts = reader();
+  // them fresh once any session file or the record's steers moved. The sequences that open with
+  // each step have a test of their own: one test replaying all of them on real files takes nearly
+  // its whole limit on GitHub.
+  it.each(STEPS)(
+    `reads what a fresh reading would after every sequence of ${BOUND} moves and starts: %s first`,
+    async (opening) => {
+      let count = 0;
+      for (const rest of sequences(BOUND - 1)) {
+        const sequence = [opening, ...rest];
+        const state = crewTask(`${opening}${count}`);
+        count += 1;
+        // Two lines the captain sent before the first read, the first one's read noted ahead of the
+        // session's copy, so a delivery or a note in either order reorders them.
+        MOVES.steer(state);
+        MOVES.steer(state);
+        MOVES.note(state);
+        let transcripts = reader();
+        expect(asked(transcripts, state.id)).toEqual(freshWords(state.id));
+        await transcripts.kept();
+        const first = readFileSync(keptWordsOf(state.id), "utf8");
+        for (const [index, step] of sequence.entries()) {
+          if (step in MOVES) MOVES[step as keyof typeof MOVES](state);
+          else {
+            await transcripts.kept();
+            STARTS[step as keyof typeof STARTS](state.id, first);
+            transcripts = reader();
+          }
+          const expected = freshWords(state.id);
+          const read = asked(transcripts, state.id);
+          if (JSON.stringify(read) !== JSON.stringify(expected))
+            expect({ sequence: sequence.slice(0, index + 1), read }).toEqual({
+              sequence: sequence.slice(0, index + 1),
+              read: expected,
+            });
         }
-        const expected = freshWords(state.id);
-        const read = asked(transcripts, state.id);
-        if (JSON.stringify(read) !== JSON.stringify(expected))
-          expect({ sequence: sequence.slice(0, index + 1), read }).toEqual({
-            sequence: sequence.slice(0, index + 1),
-            read: expected,
-          });
+        await transcripts.kept();
       }
-      await transcripts.kept();
-    }
-    expect(count).toBe(STEPS.length ** BOUND);
-  });
+      expect(count).toBe(STEPS.length ** (BOUND - 1));
+    },
+  );
 
   it("reads no session on the first read after a start while none moved, and reads again once one did", async () => {
     const state = crewTask("start");

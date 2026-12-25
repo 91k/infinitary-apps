@@ -46,6 +46,9 @@ function install(outDir: string): () => void {
   const originalPromises = { ...fs.promises };
   const here = relative(root, fileURLToPath(import.meta.url));
   const CHOOSER = "scripts/unit-reach.ts";
+  // Every read looks up its whole stack, up to 100 frames, so resolving each frame's file afresh
+  // costs more than the read itself and multiplies the time of a test that reads thousands of files.
+  const frameFiles = new Map<string, string | undefined>();
   let pending: Pending = freshPending();
   let busy = false;
 
@@ -75,6 +78,12 @@ function install(outDir: string): () => void {
     return rel;
   }
 
+  /** `inProject` of a stack frame's file. Kept for frames alone: a worker loads a bounded set of files, while the paths tests read are unbounded. */
+  function frameInProject(file: string): string | undefined {
+    if (!frameFiles.has(file)) frameFiles.set(file, inProject(file));
+    return frameFiles.get(file);
+  }
+
   function currentTest(): string | undefined {
     const worker = (globalThis as { __vitest_worker__?: { filepath?: string } }).__vitest_worker__;
     const file = worker?.filepath ?? expect.getState().testPath;
@@ -100,7 +109,7 @@ function install(outDir: string): () => void {
       if (name === "_runInlinedModule") loading = true;
       if (name === "unitFiles") listsTestFiles = true;
       const file = site.getFileName();
-      const rel = file ? inProject(file) : undefined;
+      const rel = file ? frameInProject(file) : undefined;
       if (rel !== undefined && rel !== here) modules.add(rel);
     }
     return { modules: [...modules], loading, listsTestFiles };

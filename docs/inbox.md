@@ -191,7 +191,7 @@ One rule for every rolling session, on both backends (the session contract's `ta
 What comes back is not always the newest: a conversation on another computer refuses a steer that arrives before its turn starts there, and takes the later ones.
 
 - **The first mate's lane.**
-  `FirstmateAgent.redeliverUndeliveredSteers` parks the captain's words the session gave back on the lane as theirs, and the drain serves them as the next turn.
+  `FirstmateSteers.redeliverUndeliveredSteers` parks the captain's words the session gave back on the lane as theirs, and the drain serves them as the next turn.
   It finds each steer given back by the text it was sent as, oldest first, so a refused steer goes back even when a later one was read; text that matches none falls back to the newest steer still unmatched.
 - **A crewmate's lane.**
   The runtime's `CrewTurn` owns its phase and the inbox batch each turn carries, including the rows and words of each live steer, and finds each steer the session gave back by its words among the steers its session has not said it read (`CrewTurn.takeUnheard`, `CrewTurn.noteHeard`), a read counting only for the hand-off it names, never a later steer that carries one of its rows again; where more unread steers share the words than came back, all of them go back, so the crewmate may read one twice but never misses one, and words that match none fall back to the newest steers still unmatched.
@@ -563,7 +563,24 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
 
 - The durable inbox (captain-approved design `firstmate/data/fm3000-inbox-supervision-port-s1/report.md`; a port of firstmate's inbox-doorbell steering, adapted - NOT copied - to the in-process transport).
   The `inbox` table (`src/core/storage/inboxStore.ts`) is fm_inbox generalized to a lane per recipient (firstmate | task id; the `supervision` lane retired with its reader, and rows a previous version parked there are reassigned to the first mate's lane at boot) with ack-AFTER-handling: rows delete only when the consuming turn ends clean, failed turns release for a 90s-grace retry (3 attempts, then task lanes escalate loudly and stop; the first mate's lane waits forever; since 2026-09-26 a turn the PROVIDER failed spends no attempt - "The honest retry" above), and boot resets in-flight rows (at-least-once - a rare duplicate over a silent loss), giving the cut turn's attempt back ("A turn a quit or crash cut" above).
-  Every steer path rides it: the dispatch-time brief is the task's first row, a followup-queue backend's guidance and the captain's busy-session turns are durable, a captain turn steered into the first mate's tail (Pi's run already past its last look at its queue, or ended while the turn is still closing) sits unread in Pi's queue with its row acked, so the turn's end takes it back and re-parks it (`FirstmateAgent.redeliverUndeliveredSteers`), a crewmate steer its session gives back at the turn's end (`takeUndeliveredSteers`, on either backend: it landed after the run's last look at its queue) goes back on the lane due at once with its attempt given back (`InboxStore.reparkUndelivered`) so the next turn reads it, and `steer_crewmate` has two honest outcomes beyond delivery (`recorded-retrying`, `recorded-sending` for the first mate's own steer, which answers once its row is recorded while delivery into the crewmate's turn runs behind the answer, `recorded-queued` for a message to a task that has not started yet - its start runs behind an earlier answer, it waits to start by itself, its start failed and it waits open for `update_task start_now`, or its start has claimed it while its crewmate's conversation is still opening (`CrewSteer.opensNow`) - which stays on its lane and reaches the crewmate right after its brief, and `after-files` for a first mate message sent while its earlier message with files is still being handed over, which waits on the lane behind it so the two arrive in the order sent).
+  Every steer path rides it:
+  the dispatch-time brief is the task's first row,
+  a followup-queue backend's guidance and the captain's busy-session turns are durable,
+  a captain turn steered into the first mate's tail (Pi's run already past its last look at its queue,
+  or ended while the turn is still closing) sits unread in Pi's queue with its row acked,
+  so the turn's end takes it back and re-parks it (`FirstmateSteers.redeliverUndeliveredSteers`),
+  a crewmate steer its session gives back at the turn's end (`takeUndeliveredSteers`,
+  on either backend:
+  it landed after the run's last look at its queue) goes back on the lane due at once with its attempt given back (`InboxStore.reparkUndelivered`) so the next turn reads it,
+  and `steer_crewmate` has two honest outcomes beyond delivery (`recorded-retrying`,
+  `recorded-sending` for the first mate's own steer,
+  which answers once its row is recorded while delivery into the crewmate's turn runs behind the answer,
+  `recorded-queued` for a message to a task that has not started yet - its start runs behind an earlier answer,
+  it waits to start by itself,
+  its start failed and it waits open for `update_task start_now`,
+  or its start has claimed it while its crewmate's conversation is still opening (`CrewSteer.opensNow`) - which stays on its lane and reaches the crewmate right after its brief,
+  and `after-files` for a first mate message sent while its earlier message with files is still being handed over,
+  which waits on the lane behind it so the two arrive in the order sent).
   A wake carries new information or it does not fire (interaction P0, WI-1/WI-2): a crewmate turn is routed only when it REPORTED - the crewmate `report` tool, else the turn's final message text (never a quiet look's, "A quiet look's row" above, or a priority notice's, `docs/report-sort.md`, "The priority notice"), which is its session's closing words (`turn_closed`: on Claude, the client's final assistant text, never what its earlier messages streamed), never an earlier turn's text re-sent - so an empty-text end (job result, card click) wakes nobody and the quiet watchdog covers a stuck turn; a report failing `reportPlausibility.ts` is a failed turn, never an outcome.
   Closing a task purges its lane and every wake whose `ref` names it (`InboxStore.purgeTask`, in the close's own transaction via `closeAndPurge`), a wake already in flight for a closed task is acked into a feed line, and a job outliving its task is a feed line; the replays in `tests/fixtures/replay/` pin the counts.
   A wake repeating its lane's last one (same recipient and ref: the newest row, or the newest ack inside `INBOX_DEDUPE_WINDOW_MS`) is not recorded (WI-3, `InboxStore.enqueueWake`, migration 22) - only wake paths use it; steers, briefs, and job results always `enqueue`, a job's end once by its job's id (`InboxStore.enqueueOnce`), and delivery attempts are never deduped.

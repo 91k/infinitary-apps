@@ -43,6 +43,7 @@ import { FirstmatePictures } from "./firstmatePictures";
 import { FirstmateQuiet } from "./firstmateQuiet";
 import { FirstmateSeat } from "./firstmateSeat";
 import { FirstmateSessionEvents } from "./firstmateSessionEvents";
+import { FirstmateSteers } from "./firstmateSteers";
 import { buildFirstmateTools, type FirstmateToolHost } from "./firstmateTools";
 import {
   type AcceptedSteer,
@@ -78,7 +79,7 @@ import {
   sourceAuthority,
   unnamedAuthority,
 } from "./turnSources";
-import { batchWakeKind, captainTurn, captainTurnRef, renderWake, type TypedWake } from "./wakes";
+import { batchWakeKind, captainTurn, renderWake, type TypedWake } from "./wakes";
 
 /** The inbox ref of a captain turn parked on the firstmate lane (`./wakes`). */
 export { CAPTAIN_TURN_REF } from "./wakes";
@@ -166,10 +167,6 @@ export class FirstmateAgent {
   private disposed = false;
   /** Calls off the answer check now waiting (`checkAnswersSoon`). */
   private cancelAnswerCheck: (() => void) | undefined;
-  /** The captain's steers the session accepted since the last turn ended, oldest first. */
-  private acceptedSteers: AcceptedSteer[] = [];
-  /** The text each accepted steer went to the session as, which it hands back unread. */
-  private readonly steerTexts = new WeakMap<AcceptedSteer, string>();
   private readonly now: () => number;
   /** The level a captain turn runs at: the home's own, or medium. */
   private get captainThinking(): FirstmateThinkingLevel {
@@ -179,8 +176,6 @@ export class FirstmateAgent {
   private readonly quiet: FirstmateQuiet;
   /** One fresh-conversation recovery until a turn succeeds; never an automatic reset loop. */
   private contextRecoveryAttempted = false;
-  /** The app's own steers into a running turn (a fold's recovery, a take back): never a captain's words to redeliver. */
-  private recoverySteers = new Set<string>();
   private appDispatch?: CoreDispatch;
   /** Which account and model answer, and how the seat pauses, moves and comes back. */
   private readonly seat: FirstmateSeat;
@@ -304,8 +299,11 @@ export class FirstmateAgent {
   private readonly delivery: AnswerDeliveryCheck;
   /** Taking back the captain's newest message (docs/task-capture.md, "Taking back a message"). */
   private readonly takeBacks: TakeBacks;
-  /** Messages steered into the running turn that the session refused: a later turn reads them. */
-  private unreadAsks = new Set<string>();
+  /** The steers into the running turn, and the captain's words parked on the lane. */
+  private readonly steers: FirstmateSteers;
+  private get acceptedSteers(): readonly AcceptedSteer[] {
+    return this.steers.accepted;
+  }
   /** Prospective provenance: one decision per served turn (R2). */
   private readonly decisions: DecisionCapture;
 
@@ -363,10 +361,17 @@ export class FirstmateAgent {
       asks: this.asks,
       now: () => this.now(),
       holds: (id) => this.holdsWords(id) || (this.running && this.turn.liveCaptain?.askId === id),
-      steer: (input) => this.appSteer(input),
-      forget: (id) => this.unreadAsks.delete(id),
+      steer: (input) => this.steers.appSteer(input),
+      forget: (id) => this.steers.unreadAsks.delete(id),
       answerEnded: (id) => this.delivery.takenBack(id),
       drain: () => void this.drainInbox(),
+    });
+    this.steers = new FirstmateSteers({
+      options,
+      seat: this.seat,
+      decisions: this.decisions,
+      takeBacks: this.takeBacks,
+      expectRead: (text, asks) => this.expectRead(text, asks),
     });
     this.lane = new FirstmateLane({
       options,
@@ -396,7 +401,7 @@ export class FirstmateAgent {
       running: () => this.running,
       contextRecoveryAttempted: () => this.contextRecoveryAttempted,
       servedSources: () => this.lane.servedSources,
-      appSteer: (input, first) => this.appSteer(input, first),
+      appSteer: (input, first) => this.steers.appSteer(input, first),
       emote: (emote) => {
         this.turn.delivered = true;
         this.noteDelivery({ outcome: "action", kind: "reaction", tool: "emote" });
@@ -656,7 +661,7 @@ export class FirstmateAgent {
     const unavailable = this.options.knowledge?.availability();
     if (unavailable?.state === "unavailable") {
       const problem = `Your first mate has paused new work because standing directions could not be read. ${unavailable.reason}`;
-      this.park(accepted);
+      this.steers.park(accepted);
       this.replyToLastMessage([ask.id], plainProblem(problem));
       this.settleTurn({ trigger: "captain", failed: true, reason: "error" });
       this.delivery.endTurn({ asks: [ask.id], held: true, unread: [] });
@@ -682,14 +687,14 @@ export class FirstmateAgent {
     if (this.takeBacks.dropped(ask.id)) return;
     if (!session && this.seat.pausedAtAttach) {
       // Paused at the attach: the words wait on the inbox like admission's.
-      this.park(accepted);
+      this.steers.park(accepted);
       this.keptReceipt(ask.id);
       return;
     }
     if (!session) {
       // No session could be built: the card is up, and Retry serves the
       // same durable message once a session can start.
-      this.park(accepted);
+      this.steers.park(accepted);
       this.replyToLastMessage([ask.id], plainProblem(this.seat.sessionFailure));
       this.settleTurn({ trigger: "captain", failed: true, reason: "no_session" });
       this.delivery.endTurn({ asks: [ask.id], held: true, unread: [] });
@@ -732,8 +737,8 @@ export class FirstmateAgent {
       // does not judge a message it never read. So does a turn reading an
       // answer an earlier message waits on: a card for the new message must
       // not count as the earlier one's answer.
-      this.park(accepted);
-      this.unreadAsks.add(ask.id);
+      this.steers.park(accepted);
+      this.steers.unreadAsks.add(ask.id);
       return;
     }
     if (session.isStreaming() || this.running) {
@@ -742,9 +747,9 @@ export class FirstmateAgent {
       // redelivered from the inbox instead of silently vanishing. The
       // captain is now waiting, so the rest of the turn runs at the captain
       // level even when it began as a low operational drain (WI-13).
-      if (images && this.pictures.holds(session, () => this.park(accepted))) return;
+      if (images && this.pictures.holds(session, () => this.steers.park(accepted))) return;
       session.setThinkingLevel(this.captainThinking);
-      await this.steerRecorded(session, captainOnly(contextNow()), accepted, riding);
+      await this.steers.steerRecorded(session, captainOnly(contextNow()), accepted, riding);
       return;
     }
     // The pre-turn admission check: the flagship binding is re-decided only
@@ -752,22 +757,22 @@ export class FirstmateAgent {
     const admitted = await this.seat.admitTurn(session);
     if (this.takeBacks.dropped(ask.id)) return;
     if (!admitted) {
-      this.park(accepted);
+      this.steers.park(accepted);
       this.keptReceipt(ask.id);
       return;
     }
     if (this.delivery.servedAlone) {
-      this.park(accepted);
-      this.unreadAsks.add(ask.id);
+      this.steers.park(accepted);
+      this.steers.unreadAsks.add(ask.id);
       return;
     }
     if (admitted.isStreaming() || this.running) {
-      if (images && this.pictures.holds(admitted, () => this.park(accepted))) return;
+      if (images && this.pictures.holds(admitted, () => this.steers.park(accepted))) return;
       admitted.setThinkingLevel(this.captainThinking);
-      await this.steerRecorded(admitted, captainOnly(contextNow()), accepted, riding);
+      await this.steers.steerRecorded(admitted, captainOnly(contextNow()), accepted, riding);
       return;
     }
-    if (images && this.pictures.holds(admitted, () => this.park(accepted))) {
+    if (images && this.pictures.holds(admitted, () => this.steers.park(accepted))) {
       // The operational rows waiting with it are served without it.
       void this.drainInbox();
       return;
@@ -873,109 +878,6 @@ export class FirstmateAgent {
     if (!card) return undefined;
     if (card.taskId && tasks.get(card.taskId)) return card.taskId;
     return tasks.capture.openDecisionFor(card.id)?.id;
-  }
-
-  /**
-   * The captain's words parked on the lane as theirs - the words only, with
-   * the pictures their message keeps; the drain frames them under a fresh
-   * context block. Answers the row's id.
-   */
-  private park({
-    words,
-    attachments,
-    aboutCardId,
-    askId,
-    tagSuggestion,
-    place,
-  }: AcceptedSteer): number {
-    const saved = askId ? this.options.tasks.capture.getAsk(askId) : undefined;
-    return this.options.inbox.enqueue(
-      FIRSTMATE_RECIPIENT,
-      captainTurn(
-        words,
-        false,
-        attachments,
-        askId,
-        saved?.through,
-        tagSuggestion,
-        place,
-        saved?.spoken,
-      ),
-      captainTurnRef(aboutCardId),
-      "captain",
-    );
-  }
-
-  /**
-   * Record-first steering (the durable-inbox contract): the row is written
-   * before the steer, acknowledged when the session accepts it, and left
-   * pending - to be drained as an ordinary turn - when the steer fails.
-   * Images ride the live steer only; the durable copy says so, so a
-   * redelivered turn never silently loses attachments.
-   */
-  private async steerRecorded(
-    session: ModelSession,
-    input: ServedInput,
-    steer: AcceptedSteer,
-    images: Array<{ mimeType: string; data: string }> | undefined,
-  ): Promise<void> {
-    const { askId } = steer;
-    const id = this.park(steer);
-    this.expectRead(input.framed.text, askId ? [askId] : []);
-    if (askId) this.takeBacks.handing(askId, true);
-    try {
-      await session.steer(input.framed.text, images);
-      this.options.inbox.ack([id]);
-      this.decisions.noteSteer(input);
-      this.acceptedSteers.push(steer);
-      this.steerTexts.set(steer, input.framed.text);
-    } catch {
-      // The row stays pending; the next drain delivers it as a turn, and that
-      // turn reads the message, so this one does not judge it.
-      if (!askId) return;
-      this.unreadAsks.add(askId);
-      this.takeBacks.handing(askId);
-    }
-  }
-
-  /**
-   * A captain's words steered into this turn that the turn never read go
-   * back on the durable inbox as a parked captain turn, which the drain at
-   * the turn's end serves as a turn of their own. The window is the turn's
-   * own tail: the run has made its last check of the queue, or has ended
-   * while this turn is still closing, and a steer then would otherwise wait
-   * unseen - its row already acknowledged - for whatever turn came next.
-   * Runs with `running` already false and nothing awaited since, so no new
-   * steer can land between the look and the park. Returns the steers the
-   * turn did read.
-   */
-  private redeliverUndeliveredSteers(session: ModelSession): AcceptedSteer[] {
-    const accepted = this.acceptedSteers;
-    this.acceptedSteers = [];
-    // A fold's recovery steer is the app's own: an unread one leaves the
-    // recovery set for the next input instead.
-    const undelivered = session
-      .takeUndeliveredSteers()
-      .filter((text) => !this.recoverySteers.has(text));
-    this.recoverySteers.clear();
-    if (undelivered.length === 0) return accepted;
-    // Each text handed back is the steer it was sent as, oldest first: a
-    // session may refuse one steer and take a later one. A text matching
-    // none falls back to the newest steer left, as a queue delivering
-    // oldest first leaves its newest.
-    const left = [...accepted];
-    const unread = new Set<AcceptedSteer>();
-    for (const text of undelivered) {
-      const at = left.findIndex((steer) => this.steerTexts.get(steer) === text);
-      const [steer] = left.splice(at >= 0 ? at : left.length - 1, 1);
-      if (steer) unread.add(steer);
-    }
-    for (const steer of accepted) {
-      if (!unread.has(steer)) continue;
-      this.park(steer);
-      if (steer.askId) this.unreadAsks.add(steer.askId);
-    }
-    return accepted.filter((steer) => !unread.has(steer));
   }
 
   /**
@@ -1541,16 +1443,16 @@ export class FirstmateAgent {
       // turn's unread tail still uses redeliverUndeliveredSteers below.
       const words = [
         ...(live ? [live] : []),
-        ...this.acceptedSteers.filter(
+        ...this.steers.accepted.filter(
           (entry) =>
             end.kind !== "broke" || pausing || (entry.askId && this.turn.read.has(entry.askId)),
         ),
       ];
-      this.acceptedSteers =
+      this.steers.accepted =
         end.kind === "broke" && !pausing
-          ? this.acceptedSteers.filter((entry) => !entry.askId || !this.turn.read.has(entry.askId))
+          ? this.steers.accepted.filter((entry) => !entry.askId || !this.turn.read.has(entry.askId))
           : [];
-      const ids = words.map((entry) => this.park(entry));
+      const ids = words.map((entry) => this.steers.park(entry));
       if (!pausing) {
         this.options.inbox.markDelivered(ids);
         this.options.inbox.releaseAfterProviderFailure(
@@ -1644,7 +1546,7 @@ export class FirstmateAgent {
         : { trigger, failed: false },
     );
     this.running = false;
-    const tookIn = this.redeliverUndeliveredSteers(session);
+    const tookIn = this.steers.redeliverUndeliveredSteers(session);
     if (recoverContext) this.seat.detach();
     this.quiet.clear();
     // The closing words are the line under every card reply this turn read -
@@ -1695,8 +1597,8 @@ export class FirstmateAgent {
     this.options.supervisor.cards.closeOut({ kind: "firstmate" }, "turn-end");
     // Answer delivery: the normal capture above is done, so each message
     // this turn read is judged by what took effect after it.
-    const unread = [...this.unreadAsks];
-    this.unreadAsks.clear();
+    const unread = [...this.steers.unreadAsks];
+    this.steers.unreadAsks.clear();
     this.delivery.endTurn({ asks: readAsks, held: failed || pausing, unread });
     this.takeBacks.ended(readAsks);
     this.turn.pendingReads = [];
@@ -1780,19 +1682,6 @@ export class FirstmateAgent {
   /** Every drain of the lane, its own coalescing re-poke included, passes here (`FirstmateLane.drainInbox`). */
   private drainInbox(): Promise<void> {
     return this.lane.drainInbox();
-  }
-  /** The app's own steer. Not queued, a fold's recovery stays set and a take back's gate holds alone. */
-  private appSteer(input: ServedInput, first = false): void {
-    const session = this.seat.session;
-    if (!session) return;
-    this.recoverySteers.add(input.framed.text);
-    this.expectRead(input.framed.text, []);
-    const text = input.framed.text;
-    const steer = first && session.steerFirst ? session.steerFirst(text) : session.steer(text);
-    steer.then(
-      () => this.decisions.noteSteer(input),
-      () => {},
-    );
   }
 
   /** Tell the turn's listener how it went; a listener fault never reaches the turn. */

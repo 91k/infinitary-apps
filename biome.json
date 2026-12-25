@@ -996,6 +996,7 @@
         "!src/main/appImageRestart.integration.test.ts",
         "!src/main/awakeHold.integration.test.ts",
         "!src/main/awakeHold.windows.integration.test.ts",
+        "!src/main/crashFile.windows.integration.test.ts",
         "!src/core/tasks/firstTag.integration.test.ts",
         "!tests/app-store-checkout.test.ts",
         "!tests/phone-since-pass-git.test.ts",

@@ -204,8 +204,10 @@ async function keepMissedStart(page: Page, key: string): Promise<void> {
 }
 
 /**
- * What a failed journey leaves for its diagnosis: the screen, the run's task
- * and programs, and the data folder's run records, which say why a run ended.
+ * What a failed journey leaves for its diagnosis: the screen, the run's and
+ * the work's tasks and programs, and the data folder's records, which say why
+ * a run ended and what a removal could not delete. Task Scheduler keeps none
+ * of a work run's words, so one more run, last, says them here.
  */
 test.afterEach(() => {
   const info = test.info();
@@ -231,6 +233,7 @@ test.afterEach(() => {
     JSON.stringify(
       {
         task: runTask(runLabelOf("release")),
+        workTask: runTask(serviceLabel("release")),
         runs: runProcesses(),
         workRuns: workRunProcesses(),
         apps: topAppProcesses(),
@@ -238,7 +241,21 @@ test.afterEach(() => {
         [RUN_MARKER]: read(RUN_MARKER),
         [RUN_LAST_STOP]: read(RUN_LAST_STOP),
         "work/work.log": read(join("work", "work.log")),
+        "work/left.json": read(join("work", "left.json")),
+        "work/installed.json": read(join("work", "installed.json")),
       },
+      null,
+      2,
+    ),
+  );
+  // Named once the installer's step found the app.
+  const installed = process.env.INFINITARY_INSTALLED_APP;
+  if (!installed) return;
+  const again = spawnSync(installed, ["work", "run"], { encoding: "utf8", timeout: 30_000 });
+  keep(
+    "on-failure-work-run.json",
+    JSON.stringify(
+      { code: again.status, error: again.error?.message, said: again.stdout, errors: again.stderr },
       null,
       2,
     ),

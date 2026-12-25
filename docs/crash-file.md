@@ -16,6 +16,9 @@ Every build keeps them, stable and alpha, on every system.
 
 The newest five stay (`CRASH_FILES_KEPT`, `src/main/crashFiles.ts`).
 The app sweeps the folder at each start and whenever a file lands in it.
+Windows refuses to delete a folder while a program watches one inside it, the program deleting it included.
+A work run whose home removed its computer therefore ends the watch before it deletes its folder (`letGoOfFolder`, `src/core/helper/cli.ts`; `docs/helper.md`, "Removed").
+`src/main/crashFile.windows.integration.test.ts` holds this on Windows.
 
 On a Mac, a program the app starts inherits its crash handler, so a crewmate's own program that crashes, or a window's page, leaves a file in the same folder.
 The sweep removes each of those, since it holds another program's memory and would push the main process's files out.

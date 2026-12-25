@@ -1,3 +1,4 @@
+import { once } from "node:events";
 import { watch } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -20,8 +21,14 @@ const HEAP_NOTE_MS = 5_000;
  * (docs/crash-file.md): never uploaded, naming the answer being made and the
  * main thread's heap, and only the newest few. Call it once `userData` is
  * settled, since the files go in a folder there.
+ *
+ * Answers what lets go of that folder, for a run that deletes it: Windows
+ * refuses to delete a folder while a program watches one inside it, the
+ * program deleting it included.
  */
-export function keepCrashFile(): void {
+export function keepCrashFile(): () => Promise<void> {
+  const stop = new AbortController();
+  let kept: Promise<void> = Promise.resolve();
   try {
     const folder = app.getPath("crashDumps");
     crashReporter.start({ uploadToServer: false });
@@ -32,23 +39,32 @@ export function keepCrashFile(): void {
       crashReporter.addExtraParameter("answering", channel);
       noteHeap();
     });
-    void keepNewest(folder).catch(noFile);
+    kept = keepNewest(folder, stop.signal).catch(noFile);
   } catch (error) {
     noFile(error);
   }
+  return () => {
+    stop.abort();
+    return kept;
+  };
 }
 
-/** Sweeps the folder now and whenever a file lands in it. */
-async function keepNewest(folder: string): Promise<void> {
+/** Sweeps the folder now and whenever a file lands in it, and settles once stopped, holding nothing there. */
+async function keepNewest(folder: string, stop: AbortSignal): Promise<void> {
   const finished = join(folder, hostPlatform() === "win32" ? "reports" : "pending");
   // Crashpad may not have made the folder yet, and the watch needs it there.
   await mkdir(finished, { recursive: true, mode: 0o700 });
+  if (stop.aborted) return;
+  const stopped = once(stop, "abort");
   let sweeping = Promise.resolve();
   const sweep = () => {
     sweeping = sweeping.then(() => sweepCrashFiles(folder)).catch(() => {});
   };
-  watch(finished, { persistent: false }, sweep).on("error", () => {});
+  const watcher = watch(finished, { persistent: false }, sweep).on("error", () => {});
   sweep();
+  await stopped;
+  watcher.close();
+  await sweeping;
 }
 
 /** The app runs the same without a crash file, or with one too many. */

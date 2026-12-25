@@ -914,8 +914,20 @@ Before installation, signing or trust changes, `scripts/installer-environment.ts
 It creates the scratch home's `Library/Preferences` before writing the keychain search list, because Security does not create that parent directory.
 Before packaging, it checks the disposable identity's search-list visibility and signs and verifies a throwaway executable; finding the certificate alone is not signing proof.
 It builds real release binaries at ordered fixture versions, notarizes them, and tests the actual native updater on Apple silicon.
-Each version builds into its own folder and is sent to Apple as soon as it passes the signed check; its notarization, Gatekeeper check, kept zip and disk image finish in the background while the next version builds (`scripts/build-installer-fixtures.sh`).
-The step waits for every version's finishing and fails, naming the versions, when any one failed.
+The app is packaged once,
+at the first fixture version;
+electron-builder's signing hook there (`scripts/installer-copies.ts`) copies it for each other version,
+writes that version into the copy's packed `package.json` and `Info.plist` files,
+renews the archive digest they name,
+then signs every copy with the release's own signing hook.
+A version that must reach another file of the app needs its place in that hook, because no other copy is packaged.
+The two versions installed from a disk image are signed first, side by side, because Apple answers for their app and then for their image; the other three are signed next.
+Each version keeps its own folder and its own submission to Apple,
+and its signed check,
+notarization,
+Gatekeeper check,
+kept zip and disk image start as soon as it is signed (`scripts/build-installer-fixtures.sh --finish`).
+The step waits for every version it started and fails, naming the versions, when any one failed; a failure before the last three are signed leaves those out.
 The invalid-signature copy is not built or uploaded: the installed check makes it from the next alpha's zip after checking that zip's recorded digest, adds one byte to its `app.asar` and records the new zip's own digest (`scripts/installer-tampered-copy.ts`).
 It and that digest go into the local feed's own folder, beside links to the signed copies, so the signed copies' folder the build job keeps stays exactly as built and passes a reuse's inventory check.
 The packager's automatic notarization is disabled: `scripts/installer-notarize.ts`, the guarded entry to the release's `scripts/notarize.ts`, submits each app and disk image once, saves its submission ID and artifact digest, and reads that same submission until Apple accepts or rejects it.

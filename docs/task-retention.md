@@ -330,8 +330,24 @@ The pass rests as long as it works, so it uses at most half of one processor cor
 A finished pass keeps its start time in the settings table (`crew-reports-judged-at`),
 and later runs judge only files written after it,
 so the files it kept never have the conversations read for them again.
-The Settings purge removes every crew status report file, since it removes the conversations that could name one.
+The Settings purge removes these files with the rest of the folder (next section).
 `src/core/crewReportFiles.test.ts` runs the pass over every set of places that can hold a name.
+
+## Long texts in the overflow folder
+
+A text past its limit is cut where it is shown to an agent, with a pointer to its whole copy in `overflow/` (`capWithOverflow` and `overflowFilePath` in `src/core/overflow.ts`):
+reports, command output, pasted text, message excerpts and plan cards.
+A saved conversation can name such a file at any age, so nothing but the crew status report pass above removes one outside a purge.
+
+The Settings purge removes every file there (`removeOverflowFiles`), whatever wrote it, since it removes every task, message and conversation that names one.
+It lists them right after the first mate's reset, which drops every message sent until then, so a message sent later keeps its pasted text.
+A file that refuses removal leaves the rest to go, and the purge answers that refusal at its end, as for a task's folder.
+A purged task's command can still be running, so `JobManager.killForOwner` drops all its output from then on, and it writes no file again.
+A job the captain asked to keep writes in its own kept folder, never here (`docs/leftover-programs.md`, "A job the captain asked to keep").
+On a computer that runs work, a command's long output goes to `infinitary-overflow` in the system's temporary folder, which the purge does not reach.
+
+`src/core/dispatcher.purge.test.ts` runs the purge over the kinds of file,
+and `src/core/jobs/jobManager.test.ts` every kind of command that can outlive its task.
 
 ## Words from outside
 

@@ -1,4 +1,4 @@
-import { readdir, rm } from "node:fs/promises";
+import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { Worker } from "node:worker_threads";
 import { hostEnv } from "./hostEnv";
@@ -286,12 +286,6 @@ export class CrewReportFiles {
     if (done.refused === 0) settings.setCrewReportsJudgedAt(startedAt);
     return done;
   }
-}
-
-/** Remove every crew status report file: a purge takes each conversation that could name one. */
-export async function removeCrewReportFiles(overflowDir: string): Promise<void> {
-  for (const name of await namesIn(overflowDir))
-    if (name.startsWith(PREFIX)) await rm(join(overflowDir, name), { force: true });
 }
 
 async function namesIn(dir: string): Promise<string[]> {

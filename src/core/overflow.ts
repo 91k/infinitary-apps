@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -93,6 +94,29 @@ export function overflowFilePath(tag: string, id: string): string {
 export function appendOverflow(file: string, chunk: string): void {
   mkdirSync(dirFor(), { recursive: true });
   appendFileSync(file, chunk, "utf8");
+}
+
+/**
+ * The Settings purge's removal of every file here: each holds words of a
+ * task, a message or a command's output, and the purge takes every record
+ * that names one (docs/task-retention.md, "Long texts in the overflow
+ * folder"). Only the files listed as it starts go, so one written for a
+ * message sent while they go stays. Each is tried; the answer is the refusals.
+ */
+export async function removeOverflowFiles(): Promise<unknown[]> {
+  const dir = dirFor();
+  const refusals: unknown[] = [];
+  let names: string[] = [];
+  try {
+    names = await readdir(dir);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") refusals.push(error);
+  }
+  for (const name of names)
+    await rm(join(dir, name), { recursive: true, force: true }).catch((error: unknown) =>
+      refusals.push(error),
+    );
+  return refusals;
 }
 
 /**

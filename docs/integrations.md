@@ -299,6 +299,13 @@ A sign-in made through GitHub CLI (`docs/forge.md`, "GitHub CLI's sign-in") is t
 Its two actions are the gateway's two calls through that sign-in, whatever the caller's project is: `read` (GET or HEAD one REST path) and `write` (POST, PATCH, PUT or DELETE) follow the same per-action approval rule.
 The integration service owns approval for both calls, while the gateway still enforces its API limits and refuses merges and default-branch changes.
 The first mate's calls go through the same sign-in as its seat's own (`GithubGatewayService.readAsSeat` and `writeAsSeat`), count against its seat's allowance, and its write keeps the same merge and default-branch refusals.
+`read` takes an optional `fields`: the dot paths a successful answer keeps, which `keepFields` picks (`docs/forge.md`, "A read may keep only some fields").
+The action's description says to name them for any list, or a long record such as a pull request.
+GitLab's and Bitbucket's rows share the action, so they take `fields` too.
+An answer over the 200,000 characters the first mate takes whole is refused with its size, and the refusal names `fields` as the way.
+Served, it would arrive as a page that ends partway through its JSON; a shorter one is served whole.
+This holds for one read's own answer: a line of several commands joins their answers, and a joined answer past the limit still arrives in pages.
+The read's description before it took `fields` stays as the action's `earlier`, so an Always allow kept under it still holds.
 Pull requests, checks and merges stay the forge's and the project's.
 
 ## GitHub's events

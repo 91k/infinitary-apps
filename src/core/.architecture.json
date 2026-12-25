@@ -2921,7 +2921,7 @@
     {
       "from": "orchestrator",
       "to": "claude",
-      "why": "names Claude models"
+      "why": "names Claude models and reads how long an answer its first mate takes whole"
     },
     {
       "from": "orchestrator",

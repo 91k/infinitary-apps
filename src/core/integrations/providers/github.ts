@@ -79,6 +79,10 @@ export type GithubIntegrationOptions = {
 
 const pathSchema = z.string().min(1).max(2048);
 
+// i18n-exempt: served to the model in the action's description
+const NAME_FIELDS =
+  "For any list, or a long record such as a pull request, name fields, so only the facts you need come back.";
+
 const ACTIONS: readonly IntegrationActionSpec[] = [
   {
     name: "read",
@@ -86,7 +90,16 @@ const ACTIONS: readonly IntegrationActionSpec[] = [
     effect: "reads",
     description:
       "GET or HEAD one path of GitHub's REST API through the captain's GitHub sign-in, such as /user/repos?sort=updated&per_page=100 or /search/issues?q=...; it reaches whatever that sign-in may read. JSON only, no GraphQL; the answer's nextPath reads the next page.",
-    input: z.strictObject({ path: pathSchema, method: z.enum(["GET", "HEAD"]).optional() }),
+    input: z.strictObject({
+      path: pathSchema,
+      method: z.enum(["GET", "HEAD"]).optional(),
+      fields: z
+        .array(z.string())
+        .optional()
+        .describe(
+          "Keep only these fields of a successful answer's body, as dot paths such as state, jobs.name or user.login; a list keeps them in each item.",
+        ),
+    }),
   },
   {
     name: "write",
@@ -162,6 +175,20 @@ function restDescription(
 }
 
 /**
+ * A read's description tells the model to name fields. A saved yes binds the
+ * description's text, so the text from before reads took fields stays as
+ * `earlier`, or an Always allow kept then would ask again.
+ */
+function describedAction(
+  action: IntegrationActionSpec,
+  description: string,
+): Pick<IntegrationActionSpec, "description" | "earlier"> {
+  return action.name === "read"
+    ? { description: `${description} ${NAME_FIELDS}`, earlier: description }
+    : { description };
+}
+
+/**
  * The connection id of the sign-in `key` on `host`: the first account keeps
  * the kind's fixed `id`, each further one adds its key's own id.
  */
@@ -200,7 +227,7 @@ export function githubIntegration(
           ...action,
           scope,
           label: action.label.replaceAll("GitHub", label),
-          description: api.description(action, label),
+          ...describedAction(action, api.description(action, label)),
         }))
       : [];
   const readForLook = api?.runEvents ? options.gateway.readForLook : undefined;

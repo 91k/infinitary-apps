@@ -522,6 +522,8 @@ The list lets the first mate read every page in one round of calls, which the se
 An answer whose list would fill more than half a page leaves it out and is read page by page through `nextOffset`.
 `read_more` reads a page from the copy the seat's tools keep, the newest 16 long answers, so reading on never runs the tool again; an answer no longer kept is named, and the first mate calls its tool again.
 Every client serves `read_more`, so the tool list is the same whichever client holds the seat.
+One read of where projects live never arrives in pages: past 200,000 characters it is refused, naming the fields to ask for (`docs/integrations.md`, "GitHub").
+A line of several commands is still paged once its joined answers pass the limit.
 Crewmates keep their own path above: they have file tools.
 
 ## A policy that turns bypass off

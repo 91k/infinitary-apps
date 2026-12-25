@@ -880,6 +880,8 @@ On a GitLab project the same two tools reach GitLab's API (below); they keep the
   GitHub's REST API answers an issue, a comment or a run with the words its authors wrote beside its facts, whatever the request asks, so the host asks for the answer as before and keeps the fields before the answer reaches the task, a saved answer file or an unsafe data reader's fence.
   A task can so read the facts about an item strangers write to without their words ever reaching it, as an outside intake send task does (`docs/outside-intake.md`, "The send task").
   A refusal's body stays whole, since it is the host's own words on why; the answer's note names each field nothing matched; and an empty list, or a path with an empty part, is refused before anything is sent.
+  An answer that kept fields is served without indentation.
+  The first mate's read takes the same `fields`, through the integration's `read` action (`docs/integrations.md`, "GitHub").
   The fields are kept before the answer is measured against the 256 KiB cap ("Caps", below), so an answer whose whole body passes the cap is served at the asked page once what it keeps fits, with the host's own next page, and is paged by the size of its kept items when they still pass.
   Each host's client hands the gateway an oversized answer with its status and paging headers (`OversizedAnswer.answer`, `src/core/forge/api.ts`) for this.
   A computer that runs work sends `fields` only to a home that lists the `github-read-fields` change (`src/shared/contract-changes/`) and refuses the read otherwise, since an older home drops the field and answers whole.

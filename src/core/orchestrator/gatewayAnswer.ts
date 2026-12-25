@@ -31,7 +31,8 @@ export const CLONE_TOKEN_NOTE = "Temporary clone tokens were removed.";
  * Status, ids and the bounded answer; a next page only as a path a read may
  * reach. A read that names `fields` gets only those of a successful answer's
  * body; a refusal's body is the host's own words, kept whole so the caller
- * learns why.
+ * learns why. A picked answer is written without indentation, which is
+ * about a quarter of a long list of short facts.
  */
 export function render(
   response: ForgeApiResponse,
@@ -64,7 +65,8 @@ export function rendered(
   const removed = { links: false, fields: false };
   let cleaned = stripCredentials(body, removed);
   let unmatched: string[] = [];
-  if (fields && response.status < 300) {
+  const picked = fields !== undefined && response.status < 300;
+  if (picked) {
     const kept = keepFields(cleaned, fields);
     cleaned = kept.kept ?? null;
     unmatched = kept.unmatched;
@@ -101,7 +103,7 @@ export function rendered(
       body: cleaned,
     },
     null,
-    2,
+    picked ? undefined : 2,
   );
   return { text, body: cleaned };
 }

@@ -12,6 +12,7 @@ import type { CardSearchSlice, CardSearchSliceAnswer } from "../storage/cardSear
 import type { RecentFamilies } from "../storage/costLimitStore";
 import type { WarmableTable } from "../storage/queryIndexes";
 import type { SavedWorkPage } from "../storage/savedWork";
+import type { SessionTurnsRead } from "../storage/sessionTurns";
 import type {
   ClosedTaskSearch,
   ClosedTaskSearchInput,
@@ -25,6 +26,9 @@ export type WarmTableInput = {
   afterRowid: number;
   limit: number;
 };
+
+/** That a task's rows were read; the caller reads them again itself (`warmTaskRows`). */
+export type WarmTaskAnswer = { warmed: true };
 
 export type WarmTableAnswer = {
   nextRowid: number | null;
@@ -45,6 +49,8 @@ export type RecordRead =
   | { kind: "costLimitRecent"; input: CostLimitRecentInput }
   | { kind: "windowUsage"; input: WindowUsageInput }
   | { kind: "savedWork"; input: { after: number; limit: number } }
+  | { kind: "sessionTurns"; input: { path: string } }
+  | { kind: "warmTask"; input: { taskId: string } }
   | { kind: "warmTable"; input: WarmTableInput };
 export type RecordAnswer =
   | TaskSelection
@@ -58,6 +64,8 @@ export type RecordAnswer =
   | RecentFamilies
   | WindowUsage
   | SavedWorkPage
+  | SessionTurnsRead
+  | WarmTaskAnswer
   | WarmTableAnswer;
 export type RecordParent =
   | { type: "open"; path: string }

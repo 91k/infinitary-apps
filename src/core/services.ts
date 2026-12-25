@@ -354,7 +354,7 @@ export async function createServices(
   const {
     taskProtocol,
     late: taskFacts,
-    taskTime,
+    taskReads,
   } = startHomeTaskProtocol({
     tasks,
     paths,
@@ -363,7 +363,7 @@ export async function createServices(
     crewRecords,
     ledger,
     settings,
-    searchClosed: host.recordProcess ? recordReader : undefined,
+    recordReader: host.recordProcess ? recordReader : undefined,
     modelLabel,
     step,
     currentStep: () => passSteps.current(),
@@ -884,7 +884,7 @@ export async function createServices(
     workspace,
     repos,
     crewRecords,
-    taskTime,
+    ...taskReads,
     cardStore,
     knowledge,
     inbox,

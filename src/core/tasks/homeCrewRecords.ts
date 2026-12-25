@@ -7,7 +7,6 @@ import { GENERATE_IMAGE_TOOL_NAME } from "../pi/generateImageTool";
 import { claudeStoreDirOf } from "../quota/homeQuota";
 import { CrewActions } from "./crewActions";
 import { CrewTranscripts } from "./crewTranscript";
-import { CrewTurnSpans } from "./crewTurnSpans";
 import { TaskTimeline, type TaskTimelineOptions } from "./taskTimeline";
 
 /**
@@ -59,8 +58,7 @@ export function startHomeCrewRecords({
     currentSession: (record) => crewmateTranscript(record).path,
     keptWordsOf: (taskId) => crewmateCaptainWordsFile(paths, taskId),
   });
-  const crewTurns = new CrewTurnSpans((record) => crewTranscripts.sessions(record));
-  return { crewmateTranscript, crewActions, timeline, crewTranscripts, crewTurns };
+  return { crewmateTranscript, crewActions, timeline, crewTranscripts };
 }
 
 /**

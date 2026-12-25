@@ -46,7 +46,7 @@ import { updatePauseLine } from "./crewUpdates";
 import { HeldWords } from "./heldWords";
 import { JOB_BOUND_MS } from "./idleLadder";
 import { type BriefPart, briefText } from "./intentBrief";
-import { checkBackAsk, checkBackAskOnce } from "./jobWakes";
+import { checkBackAsk, checkBackAskOnce, crewJob } from "./jobWakes";
 import { outageFailedWake, type SameComputer } from "./outageWakes";
 import { PlanCritiques } from "./planCritiques";
 import { dropOlderNotices, isPriorityNotice } from "./priorityNotice";
@@ -1546,11 +1546,9 @@ export class CrewTurns {
   }
 
   /**
-   * A turn ended with a background job still running and no check-back
-   * named (INF-1244): the crewmate is asked once, per job, when it will
-   * look at the job again, so a job that stalls silently is read within
-   * the time it names rather than at the job's bound. A turn that hands
-   * the task to the captain or ends it asks nothing.
+   * A turn ended with a background job running and no check-back named (INF-1244): the crewmate
+   * is asked once per job when it will look again, so a silent stall is read within the time it
+   * names, not at its bound. A turn that hands the task to the captain or ends it asks nothing.
    */
   private askForCheckBack(task: TaskRuntime, declared: ReportDeclaration | undefined): void {
     if (declared?.checkBack || declared?.wait || declared?.finished) return;
@@ -1558,11 +1556,13 @@ export class CrewTurns {
     const running =
       this.core.options.hasRunningJobs?.(task.id) === true ||
       this.core.starts.clientJobStart(task.id) !== undefined;
-    const job = running ? this.core.starts.oldestJob(task.id) : undefined;
+    const now = this.core.now();
+    const line = running ? this.core.options.oldestLineJob?.(task.id, now) : undefined;
+    const job = running ? crewJob(this.core.starts.oldestJob(task.id), line) : undefined;
     if (!job || this.core.options.inbox.woken(task.id, checkBackAskOnce(job))) return;
     const ask = checkBackAsk(
       { ...job, command: capWithOverflow(job.command, "check-back-command") },
-      this.core.now(),
+      now,
       JOB_BOUND_MS,
     );
     void this.core.steer.steerInternal(task.id, ask, SUPERVISOR_STEER).catch((caught: unknown) => {

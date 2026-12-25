@@ -1358,7 +1358,10 @@ export class FirstmateContext {
               }
             : {}),
           ...(times.jobSince !== undefined
-            ? { job: `running since ${iso(times.jobSince)}: ${times.job ?? ""}` }
+            ? {
+                // i18n-exempt: served to the first mate, which reads English
+                job: `${times.jobWaiting ? "waiting in line" : "running"} since ${iso(times.jobSince)}: ${times.job ?? ""}`,
+              }
             : {}),
           // What a quiet turn waits on, once the twenty-minute check named it (INF-2603).
           ...(times.calls?.length || times.steersUnread
@@ -1394,7 +1397,12 @@ export class FirstmateContext {
         same: {
           reported_at: null,
           line_wait: times.line?.computer ?? null,
-          job: times.jobSince === undefined ? null : (times.job ?? ""),
+          // Its run's admission moves the words, so the row says it once it runs.
+          job:
+            times.jobSince === undefined
+              ? null
+              : // i18n-exempt: a change key for the first mate's crew row, never shown to a person
+                `${times.jobWaiting ? "waiting in line" : "running"}: ${times.job ?? ""}`,
           check_back: times.checkBackUntil === undefined ? null : (times.checkBackFor ?? ""),
         },
       };

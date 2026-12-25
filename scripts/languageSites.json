@@ -1274,12 +1274,7 @@
           "data-crew-formation vertical overflow",
           "data-crew-scene horizontal overflow",
           "data-crew-scene vertical overflow",
-          "data-first-run-gate horizontal overflow",
-          "data-gate-choice horizontal overflow",
-          "data-gate-choices horizontal overflow",
           "data-gate-title vertical overflow",
-          "fm-gate-choice-line horizontal overflow",
-          "fm-gate-inner horizontal overflow",
           "span vertical overflow"
         ]
       },
@@ -1381,12 +1376,7 @@
           "data-crew-formation horizontal overflow",
           "data-crew-formation vertical overflow",
           "data-crew-scene horizontal overflow",
-          "data-first-run-gate horizontal overflow",
-          "data-gate-choice horizontal overflow",
-          "data-gate-choices horizontal overflow",
           "data-gate-title vertical overflow",
-          "fm-gate-choice-line horizontal overflow",
-          "fm-gate-inner horizontal overflow",
           "span vertical overflow"
         ]
       },
@@ -1399,13 +1389,8 @@
           "data-crew-formation horizontal overflow",
           "data-crew-formation vertical overflow",
           "data-crew-scene horizontal overflow",
-          "data-first-run-gate horizontal overflow",
-          "data-gate-choice horizontal overflow",
-          "data-gate-choices horizontal overflow",
           "data-gate-title vertical overflow",
           "fm-crew-model-names horizontal overflow",
-          "fm-gate-choice-line horizontal overflow",
-          "fm-gate-inner horizontal overflow",
           "span horizontal overflow",
           "span text: This computer",
           "span vertical overflow"
@@ -1421,12 +1406,7 @@
           "data-crew-formation vertical overflow",
           "data-crew-model-name horizontal overflow",
           "data-crew-scene horizontal overflow",
-          "data-first-run-gate horizontal overflow",
-          "data-gate-choice horizontal overflow",
-          "data-gate-choices horizontal overflow",
           "data-gate-title vertical overflow",
-          "fm-gate-choice-line horizontal overflow",
-          "fm-gate-inner horizontal overflow",
           "span vertical overflow"
         ]
       },
@@ -1444,13 +1424,8 @@
           "data-crew-model-name horizontal overflow",
           "data-crew-model-name horizontal overflow",
           "data-crew-scene horizontal overflow",
-          "data-first-run-gate horizontal overflow",
-          "data-gate-choice horizontal overflow",
-          "data-gate-choices horizontal overflow",
           "data-gate-title vertical overflow",
           "fm-crew-model-names horizontal overflow",
-          "fm-gate-choice-line horizontal overflow",
-          "fm-gate-inner horizontal overflow",
           "span horizontal overflow",
           "span horizontal overflow",
           "span text: This computer",
@@ -1466,12 +1441,7 @@
           "data-crew-formation horizontal overflow",
           "data-crew-formation vertical overflow",
           "data-crew-scene horizontal overflow",
-          "data-first-run-gate horizontal overflow",
-          "data-gate-choice horizontal overflow",
-          "data-gate-choices horizontal overflow",
           "data-gate-title vertical overflow",
-          "fm-gate-choice-line horizontal overflow",
-          "fm-gate-inner horizontal overflow",
           "span vertical overflow",
           "span vertical overflow"
         ]
@@ -1487,9 +1457,6 @@
           "data-crew-formation vertical overflow",
           "data-crew-scene horizontal overflow",
           "data-crew-scene vertical overflow",
-          "data-first-run-gate horizontal overflow",
-          "data-gate-choice horizontal overflow",
-          "data-gate-choices horizontal overflow",
           "data-gate-title vertical overflow",
           "data-last-turn horizontal overflow",
           "data-last-turn vertical overflow",
@@ -1497,8 +1464,6 @@
           "data-last-turn-pair vertical overflow",
           "data-round horizontal overflow",
           "data-round vertical overflow",
-          "fm-gate-choice-line horizontal overflow",
-          "fm-gate-inner horizontal overflow",
           "span vertical overflow"
         ]
       },
@@ -1513,9 +1478,6 @@
           "data-crew-formation vertical overflow",
           "data-crew-scene horizontal overflow",
           "data-crew-scene vertical overflow",
-          "data-first-run-gate horizontal overflow",
-          "data-gate-choice horizontal overflow",
-          "data-gate-choices horizontal overflow",
           "data-gate-title vertical overflow",
           "data-last-turn horizontal overflow",
           "data-last-turn vertical overflow",
@@ -1525,8 +1487,6 @@
           "data-last-turn-words horizontal overflow",
           "data-round horizontal overflow",
           "data-round vertical overflow",
-          "fm-gate-choice-line horizontal overflow",
-          "fm-gate-inner horizontal overflow",
           "span vertical overflow"
         ]
       },
@@ -1564,14 +1524,9 @@
           "data-crew-formation horizontal overflow",
           "data-crew-formation vertical overflow",
           "data-crew-scene horizontal overflow",
-          "data-first-run-gate horizontal overflow",
-          "data-gate-choice horizontal overflow",
-          "data-gate-choices horizontal overflow",
           "data-gate-title vertical overflow",
           "data-pf-count vertical overflow",
           "data-pf-count vertical overflow",
-          "fm-gate-choice-line horizontal overflow",
-          "fm-gate-inner horizontal overflow",
           "span vertical overflow"
         ]
       },
@@ -1587,9 +1542,6 @@
           "data-crew-formation vertical overflow",
           "data-crew-scene horizontal overflow",
           "data-crew-scene vertical overflow",
-          "data-first-run-gate horizontal overflow",
-          "data-gate-choice horizontal overflow",
-          "data-gate-choices horizontal overflow",
           "data-gate-title vertical overflow",
           "data-last-turn horizontal overflow",
           "data-last-turn vertical overflow",
@@ -1601,8 +1553,6 @@
           "data-round horizontal overflow",
           "data-round vertical overflow",
           "data-round vertical overflow",
-          "fm-gate-choice-line horizontal overflow",
-          "fm-gate-inner horizontal overflow",
           "span vertical overflow"
         ]
       },
@@ -1718,12 +1668,7 @@
           "data-crew-formation vertical overflow",
           "data-crew-scene horizontal overflow",
           "data-crew-scene vertical overflow",
-          "data-first-run-gate horizontal overflow",
-          "data-gate-choice horizontal overflow",
-          "data-gate-choices horizontal overflow",
           "data-gate-title vertical overflow",
-          "fm-gate-choice-line horizontal overflow",
-          "fm-gate-inner horizontal overflow",
           "span text: Create your own panel",
           "span text: Tell your first mate what this should show",
           "span vertical overflow",
@@ -1820,52 +1765,11 @@
       {
         "platform": "linux",
         "on": [
-          "en-XA home/board-wait-dot",
-          "en-XA home/card-overlay-message-alone",
-          "en-XA home/character-supernova",
-          "en-XA home/character-warp",
-          "en-XA home/conversation-long",
-          "en-XA home/crew-galaxy-hover",
-          "en-XA home/crew-link-back",
-          "en-XA home/crew-planes",
-          "en-XA home/crew-remote-away",
-          "en-XA home/crew-summary-tags",
-          "en-XA home/crewmate-tab-files",
-          "en-XA home/crewmate-tab-long",
-          "en-XA home/crewmate-tab-pending-send",
-          "en-XA home/crewmate-tab-scroll-up",
-          "en-XA home/crewmate-tab-streaming",
-          "en-XA home/fact-labels",
-          "en-XA home/first-launch",
-          "en-XA home/first-launch-remote-off",
-          "en-XA home/language-record",
-          "en-XA home/last-turn-whole-words",
-          "en-XA home/load-clock",
-          "en-XA home/past-card-draft-starter",
-          "en-XA home/project-focus-still-click",
-          "en-XA home/project-focus-tail-language",
-          "en-XA home/projects-tab-added-focus",
-          "en-XA home/quiet-messages-dark",
-          "en-XA home/quiet-messages-light",
-          "en-XA home/record-activity-ages",
-          "en-XA home/record-card-kinds",
-          "en-XA home/record-read-again",
-          "en-XA home/top-bar-pill-room",
-          "en-XA home/usage-cost-filters"
-        ],
-        "issues": [
-          "fm-gate-choice-line horizontal overflow"
-        ]
-      },
-      {
-        "platform": "linux",
-        "on": [
           "en-XA home/crew-under-rail"
         ],
         "issues": [
           "data-crew-model-name horizontal overflow",
-          "data-crew-model-name horizontal overflow",
-          "fm-gate-choice-line horizontal overflow"
+          "data-crew-model-name horizontal overflow"
         ]
       },
       {

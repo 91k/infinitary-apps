@@ -82,6 +82,10 @@
 .fm-gate-choice {
   flex: 0 0 calc((100% - 2 * var(--space-3)) / 3);
   min-width: 0;
+  /* A run with no space breaks at the card's edge. A scrollbar that takes
+     room, as on Linux and on a Mac set to always show them, narrows every
+     card, so whether a run fits must not depend on that setting. */
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: 2px;

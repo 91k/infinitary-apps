@@ -124,7 +124,7 @@ Deliverables go in the project, the chosen output location, the report, or a ver
 A tool answer too long for the crewmate's model to read whole is saved in its `answers/` folder inside it, and the answer names the file (`docs/claude-client.md`, "Complete task reads through the tool-result cap").
 Files another task hands this one, and files its crewmate copies from another of the captain's computers (`docs/files.md`), arrive in its `handover/` folder inside it (`docs/helper.md`, "Handed files"), and the files this task hands on are kept in `crewmates/<taskId>/handover-out/` on this computer, outside this folder.
 Those stay past the close, so a steer after it still hands them, and go with the task's other leftover files on the week-long policy above.
-The folder stays while the task is working, idle, paused, or waiting for review or a merge.
+The folder stays while the task is working, idle, paused, or waiting for review or a merge; only caches their tools mark as rebuildable go sooner ("A resting task's files" below).
 A failure that leaves the task resumable does not remove it.
 When the task is done or dropped, including a merge, a discard, an answered task, or a cancellation or failure that closes the record, removal starts after the task's writers have stopped.
 There is no seven-day wait, and a live task built on this one does not hold the folder: anything a successor needs has to be in evidence before the close.
@@ -157,6 +157,66 @@ A folder that refuses removal leaves every other task, every row and the rest of
 The same purge removes the first mate's own transcripts: `firstmate/sessions/`, `firstmate/claude/` (the Claude seat's copies and sidecars) and a retired `supervision/sessions/` directory if one remains.
 The Claude client's own copies under `~/.claude/projects/`, and under `projects/` in each Claude account's own folder, stay; the client sweeps those after 30 days (`docs/claude-client.md`).
 `src/core/tasks/closedTaskFiles.test.ts` holds the rule over a scratch userData.
+
+## A resting task's files
+
+An open task keeps its working copy and temporary folder until it closes, so what a build left there would otherwise take disk for as long as the task waits.
+`RestingTaskFiles` (`src/core/tasks/restingTaskFiles.ts`) frees two kinds of file that lose nothing,
+on the home and on each computer that runs work,
+from one rule both build (`homeTaskFiles.ts`,
+`src/core/helper/conversations.ts`).
+
+- **Marked caches go.**
+  A folder counts only by its own tool's mark,
+  never by its name or age (`src/core/workspace/markedCaches.ts`):
+  a `CACHEDIR.TAG` with the standard first line,
+  which SwiftPM,
+  Cargo,
+  Gradle and others write;
+  on a Mac,
+  the attribute Xcode's build system sets on the folders its own clean may delete;
+  and `node_modules/.cache`.
+  Inside a checkout the folder must also hold no tracked file and none `git status` would show.
+  A folder that holds a linked working copy or a mounted volume stays, and so does a marked Python environment, which nothing makes again by itself.
+  Each goes into `worktree-trash/` in one rename and is deleted in the background, so a task that wakes finds it whole or gone.
+- **Unchanged files share space again** (`src/core/workspace/sharedFiles.ts`, Macs only, since only they keep a clean checkout per project in `worktree-seeds/`).
+  A branch switch, a rebase or a second checkout writes whole files that a clone would have shared.
+  Each file of 16 KB or more whose bytes equal a clean file of the same name trades places, in one step, with a clone of it that carries its permissions, times and attributes.
+  The file that left its path waits in the task's own `set-aside/` folder,
+  beside `temp/`,
+  with a note of where it belongs,
+  and goes only when no program holds it and its bytes and permissions are still the original's.
+  Every 200 files, and once at the end, the pass settles what waits there: an original a program holds, by an open or a mapped file, goes back, and so does one that was changed.
+  If the version at the path was changed too, both stay, the other under a name of its own beside it.
+  What can do neither yet, such as a clone a program holds or a file whose folder is gone, stays there for the next pass, and the app settles what a quit left there as it starts.
+
+A task is at rest two hours after its last turn, with no turn, background job or client work running and no program holding either folder; a check that cannot be made counts as held.
+The pass runs every ten minutes over every open task,
+and reads each one's rest at that task's turn:
+one that worked again meanwhile rests from then,
+and one a program holds is passed over until the next pass.
+A task it freed is due again only once it has worked since.
+A working copy the app did not make, such as a project's own folder, is never touched.
+Everything no tool marks stays whatever its size: installed packages, downloads, models, test results, and builds without a mark.
+
+The rule for changes:
+whatever order programs open,
+write,
+save,
+remove and close a file and change its permissions in while it is shared,
+and wherever the app quits and starts again,
+each write and each permission that would be in the file without the sharing is at its path,
+or beside it when both versions were changed.
+Both are changed when one program opened the file before it was shared, and another, or the same one again, reached it by its path after.
+`src/core/workspace/sharedFiles.bounded.test.ts` runs every order of a small set of these on the real code, where a program opens the file once at most and changes it once:
+
+- one program that opens, writes and closes the file, or changes its permissions or attributes;
+- two programs that each open and write, or one that does while another saves, removes or changes the permissions of the file;
+- one program that opens and writes, with one quit or two, or that changes the permissions, with one quit.
+
+No order there has a close, a save or a removal meet a quit, or a program open the file again.
+Only this account's programs can be read, so a write by another account's program, or one an open file is handed to while the list is read, stays outside the rule.
+So does an attribute set by the file's path in the instant of the trade, or after it when the original then goes back.
 
 ## Keeping working files longer
 

@@ -977,6 +977,12 @@ export class SessionHost {
       this.tellWorking();
   }
 
+  /** Whether a turn, or background work of its client, runs for the task here now. */
+  working(task: string): boolean {
+    const held = this.held.get(task);
+    return held !== undefined && conversationWorking(this.facts(held));
+  }
+
   /**
    * Hears whether any work runs here, at once and as it changes: a turn, a
    * crewmate's own continuation, or a background run it left going after

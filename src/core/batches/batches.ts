@@ -449,7 +449,7 @@ export class Batches {
       save: (repoId, record) => this.save(repoId, record),
       label: (repo, open) => this.label(repo, open),
       atBatchAddress: (repo, open) => this.atBatchAddress(repo, open),
-      recombine: (repo, record, join) => this.recombine(repo, record, join),
+      recombine: (repo, record, join, options) => this.recombine(repo, record, join, options),
       withCurrentApprovals: (repo, record) => this.withCurrentApprovals(repo, record),
       title: (members) => this.stories.title(members),
       settleTold: (record, branch) => this.rebuilds.settleTold(record, branch),
@@ -1270,7 +1270,7 @@ export class Batches {
       // as the batch's version, and the checks run on it (docs/forge.md, "A generated commit").
       const taken = pushed ? await this.takeGenerated(repo, record, pushed) : undefined;
       if (taken) return taken;
-      return this.recombine(repo, record, "none", pushed);
+      return this.recombine(repo, record, "none", { pushed });
     }
     if (open.queued === open.head && forge.inHostQueue) {
       // The host's own merge queue took this version: it is read there, never sent again.
@@ -1468,8 +1468,15 @@ export class Batches {
     repo: RepoView,
     record: BatchRecord,
     join: "none" | "fixes" | "line" | "retry",
-    /** The batch branch's version as the host holds it now, where that is not the recorded one. */
-    pushed?: string,
+    {
+      pushed,
+      holdBack = [],
+    }: {
+      /** The batch branch's version as the host holds it now, where that is not the recorded one. */
+      pushed?: string | undefined;
+      /** Changes this combine leaves waiting in line, where the saved record names them throughout. */
+      holdBack?: readonly BatchChange[];
+    } = {},
   ): Promise<BatchRecord> {
     const forge = this.options.forgeFor(repo);
     if (record.open && !this.atBatchAddress(repo, record.open)) return record;
@@ -1491,9 +1498,12 @@ export class Batches {
     // next version is not yet in line, as while it is still in its own branch check: its held
     // changes would only fail again. Try again is the repair's own call.
     if (join !== "retry" && fixLeft(record) !== undefined) return record;
+    const heldBack = (change: BatchChange) =>
+      holdBack.some((entry) => entry.taskId === change.taskId && entry.head === change.head);
+    // Held back before the line is ordered: a change built on one of them waits with it.
     // A change waits for its base while that task is live; once it closed, merged or not, the combine decides.
     const changes = carried(
-      record,
+      { ...record, line: record.line.filter((change) => !heldBack(change)) },
       join === "retry" ? "fixes" : join,
       (taskId) => !this.options.live(taskId),
     );
@@ -1589,9 +1599,10 @@ export class Batches {
     }
     next = this.record(repo.id);
     // A new batch formed without a change held behind a task out of the line: its task's
-    // record says so once for each such batch, naming that task.
+    // record says so once for each such batch, naming that task. A change held back would have
+    // stayed out whatever it is built on, so it hears nothing here.
     if (!record.open && next.open)
-      for (const change of next.line) {
+      for (const change of next.line.filter((entry) => !heldBack(entry))) {
         const place = this.standing(repo.id, change.taskId, change.head);
         if (place?.state === "waiting" && place.behind)
           this.options.taskNote(

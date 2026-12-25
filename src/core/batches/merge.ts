@@ -1,4 +1,5 @@
 import {
+  type BatchChange,
   type BatchMember,
   type BatchRecord,
   creditTrailer,
@@ -44,7 +45,12 @@ export type MergeOwner = {
   save: (repoId: string, record: BatchRecord) => BatchRecord;
   label: (repo: RepoView, open: OpenBatch) => string;
   atBatchAddress: (repo: RepoView, open: OpenBatch) => boolean;
-  recombine: (repo: RepoView, record: BatchRecord, join: "none" | "line") => Promise<BatchRecord>;
+  recombine: (
+    repo: RepoView,
+    record: BatchRecord,
+    join: "none" | "line",
+    options?: { holdBack: readonly BatchChange[] },
+  ) => Promise<BatchRecord>;
   withCurrentApprovals: (repo: RepoView, record: BatchRecord) => BatchRecord;
   title: (members: readonly BatchMember[]) => string;
   settleTold: (record: BatchRecord, branch: string) => void;
@@ -155,22 +161,15 @@ export class BatchMerges {
         this.host.label(repo, open),
         this.host.options.forgeFor(repo).place,
       );
-    if (!closed.paused) {
-      await this.host.recombine(repo, closed, "line");
-      return undefined;
-    }
-    // While the captain paused new batches, the waited batch's own changes go up again and
-    // the rest of the line keeps waiting behind whatever of them the combine left out.
-    // The line is saved without the rest first, so whatever the combine saves or throws,
-    // the rest goes back exactly once.
-    const waiting = new Set(record.line);
-    const own = closed.line.filter((change) => !waiting.has(change));
-    try {
-      await this.host.recombine(repo, this.host.save(repo.id, { ...closed, line: own }), "line");
-    } finally {
-      const after = this.host.record(repo.id);
-      this.host.save(repo.id, { ...after, line: [...after.line, ...record.line] });
-    }
+    // While the captain paused new batches, only the waited batch's own changes go up again. The
+    // rest are named to the combine, never saved out of the line: whoever reads the record
+    // meanwhile, a story confirmed for one of them included, still finds them waiting.
+    await this.host.recombine(
+      repo,
+      closed,
+      "line",
+      closed.paused ? { holdBack: record.line } : undefined,
+    );
     return undefined;
   }
 

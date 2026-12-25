@@ -41,6 +41,7 @@ const kinds = [
   "release_split",
   "release_sign",
   "release_light",
+  "release_publish",
   "release_phone",
 ];
 const vars = {

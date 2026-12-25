@@ -87,8 +87,9 @@ describe("the jobs that ask for the real Mac", () => {
  * DOP-178's approved plan ("Have the placement service start a release's Mac
  * jobs before other waiting jobs"): a publishing run's Mac jobs ask for the
  * placement service's release-only queues, which MAC_QUEUES names as the
- * release_split, release_sign and release_light kinds (INF-2112; INF-2779's
- * three Mac lanes replaced release_check with release_split). Each keeps
+ * release_split, release_sign, release_light and release_publish kinds
+ * (INF-2112; INF-2779's three Mac lanes replaced release_check with
+ * release_split; the final copy check alone asks for release_publish). Each keeps
  * its place - signing real, update and publication virtual, verification
  * any - and a dry run or an unset kind keeps today's label.
  */
@@ -107,6 +108,7 @@ describe("a release's own queues", () => {
     release_split: "mini-mac-release-any",
     release_sign: "mini-mac-release-real",
     release_light: "mini-mac-release-virtual",
+    release_publish: "mini-mac-release-publish",
   };
   const ordinary = {
     MAC_RUNNER: "mini-mac-any",
@@ -153,7 +155,7 @@ describe("a release's own queues", () => {
       projectMac: "mini-mac-release-any",
       sign: "mini-mac-release-real",
       update: "mini-mac-release-virtual",
-      publish: "mini-mac-release-virtual",
+      publish: "mini-mac-release-publish",
     });
     // TestFlight runs only for a release, so its own kind is its release queue.
     const named = {
@@ -236,6 +238,7 @@ describe("each Mac job's kind", () => {
     release_build: "q-release-build",
     release_sign: "q-release-sign",
     release_light: "q-release-light",
+    release_publish: "q-release-publish",
     native: "q-native",
   };
   const today = {
@@ -469,6 +472,39 @@ describe("each Mac job's kind", () => {
     const { release_build: _unserved, ...ordinary } = queues;
     expect(build(false, ordinary)).toBe("q-build");
     expect(build(false, {})).toBe("mini-mac-virtual");
+  });
+
+  // The final copy check fills more disk than any other light job, so its own
+  // queue starts it only where that disk is free. Every set of the kinds it may
+  // ask for is tried, since MAC_QUEUES may name any of them or none.
+  it("the final copy check's queue is the first one named, and never a release's in a dry run", () => {
+    const publish = jobs("release.yml").publish?.["runs-on"] ?? "";
+    const inOrder = {
+      release_publish: "q-release-publish",
+      release_light: "q-release-light",
+      light: "q-light",
+    };
+    const { release_publish: _publish, release_light: _light, light: _ordinary, ...rest } = queues;
+    const placed: Record<string, [publishing: unknown, dryRun: unknown]> = {};
+    for (let set = 0; set < 8; set++) {
+      const named = Object.entries(inOrder).filter((_, place) => set & (1 << place));
+      const vars = {
+        ...today,
+        MAC_QUEUES: JSON.stringify({ ...rest, ...Object.fromEntries(named) }),
+      };
+      const at = (dryRun: boolean) => workflowValue(publish, { needs: publishing(dryRun), vars });
+      placed[named.map(([kind]) => kind).join(" ")] = [at(false), at(true)];
+    }
+    expect(placed).toEqual({
+      "": ["mini-mac-virtual", "mini-mac-virtual"],
+      light: ["q-light", "q-light"],
+      release_light: ["q-release-light", "mini-mac-virtual"],
+      "release_light light": ["q-release-light", "q-light"],
+      release_publish: ["q-release-publish", "mini-mac-virtual"],
+      "release_publish light": ["q-release-publish", "q-light"],
+      "release_publish release_light": ["q-release-publish", "mini-mac-virtual"],
+      "release_publish release_light light": ["q-release-publish", "q-light"],
+    });
   });
 
   it("leaves no Mac job without a kind", () => {

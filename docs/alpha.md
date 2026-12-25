@@ -360,7 +360,16 @@ The switch lists `alpha` and `stable`; releases of either channel also update th
   Only then does it record the zip in the source record, its first effect and alone, so no place can hold a zip the record lacks.
   It compares each place's copies as soon as it reads them and keeps only the adopted copy of each file, and a copy fetched back only to prove an upload's bytes the same is deleted once checked, so a retry after every place took every file holds one copy of each on the hosted machine's disk, not one per place.
   It then uploads to every place at once, the recipes rendered from the adopted packages, and hands the publication job each file's name and checksum; its summary names the places and how long the uploads took.
-  The `publish` job starts only after the upload job succeeded, in one disposable virtual Mac from the placement service, on the `release_light` or `light` kind's queue or its `mini-mac-virtual` pool (`docs/testing.md`, "Each Mac job's kind and size"); it waits for a free place and never falls back to the real Mac.
+  The `publish` job starts only after the upload job succeeded,
+  in one disposable virtual Mac from the placement service,
+  on the `release_publish`,
+  `release_light` or `light` kind's queue,
+  the first `MAC_QUEUES` names,
+  or its `mini-mac-virtual` pool (`docs/testing.md`,
+  "Each Mac job's kind and size");
+  it waits for a free place,
+  on `release_publish` one with the disk its copies need,
+  and never falls back to the real Mac.
   It uploads nothing: it checks that the upload job's list names the signed zip, then downloads each copy from every place and checks it against its sidecar and that list, the record's with a token that only reads and the public ones without a credential.
   It reads every place at once - the record, Cloudflare, the tap and the old tap - in one step (`scripts/fetch-back-copies.sh`, the workflow's own copy), since no place's check waits on another's; the step prints each place's log whole once all have ended, records each place's outcome for the summary, and fails naming each place whose check failed.
   A keyless download fails on any answer about the file, such as the 404 a private or missing asset gets, after the same five more tries 15 seconds apart; a server error or a lost connection says nothing about the file, so it waits that out for up to 30 minutes a file, since GitHub has answered most keyless downloads 504 for over twenty minutes during its own incidents (`scripts/fetch-without-credential.sh`, the workflow's own copy).

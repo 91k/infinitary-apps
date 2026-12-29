@@ -27,6 +27,7 @@ import {
   type FreezeIncident,
   type FreezeLine,
   FreezeRecorder,
+  HEARTBEAT_MS,
   PASS_RECORD_MAX_LINES,
   RECORD_MAX_LINES,
   type WindowState,
@@ -505,6 +506,27 @@ describe("the freeze recorder", () => {
     expect(gc?.ms).toBeGreaterThanOrEqual(gc?.fullMs ?? Number.POSITIVE_INFINITY);
     const [written] = readFreezes(recordPath).filter((line) => line.incidentId === seen.incidentId);
     expect(written).toMatchObject({ gc });
+  });
+
+  // A bug fixed: the recorder caused most of the stalls it recorded with no
+  // call path. Each heartbeat left a stopped collection profiler registered
+  // with V8, and the next collection called every one of them.
+  it("leaves a collection after half a minute of heartbeats as short as any other", () => {
+    setFlagsFromString("--expose-gc");
+    const collect = runInNewContext("gc") as (options: { type: "minor" }) => void;
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      startRecording(join(scratchDir("infinitary-freeze-gc-rest-"), "freezes.jsonl"));
+      collect({ type: "minor" });
+      vi.advanceTimersByTime(30_000);
+      const before = process.threadCpuUsage();
+      collect({ type: "minor" });
+      const spent = process.threadCpuUsage(before);
+      // In microseconds of processor time, which a busy computer does not stretch.
+      expect(spent.user + spent.system).toBeLessThan(HEARTBEAT_MS * 1_000);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   // The captain's pick on INF-4076: "Start timing each minute-pass step",

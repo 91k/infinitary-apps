@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "freeze-recorder-short-collections",
+      "reason": "Internal: the recorder of the app's own short pauses, which runs only in alpha builds, no longer turns each memory clean-up of the main process into a pause of 50 ms or more. What it records stays the same, and no view changes."
+    }
+  ]
+}

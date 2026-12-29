@@ -321,4 +321,28 @@ describe("DecisionStore: one ledger for routing, account and sort decisions (P6)
     expect(store.latestRouting("t1")?.provider).toBeNull();
     expect(store.latestRouting("t3")).toBeUndefined();
   });
+
+  // A bug fixed: Observe read `routing` for the rule and slot alone, every two
+  // seconds, and paid for parsing every row's facts.
+  it("reads the rule and slot of each task's newest decision, whichever was written last", () => {
+    const db = openInMemoryDatabase();
+    const store = new DecisionStore(db);
+    const route = (taskId: string, rule: string, served: string | null, at: number) =>
+      db
+        .prepare(
+          "INSERT INTO decisions (kind, task_id, bucket, rule, served, reasons_json, at) VALUES ('routing', ?, 'high', ?, ?, '[]', ?)",
+        )
+        .run(taskId, rule, served, at);
+    route("t1", "R5", "medium", 3_000);
+    route("t1", "R2", "high", 1_000);
+    route("t2", "R1", null, 2_000);
+    route("t2", "R4", "high", 2_000);
+
+    expect([...store.routedRules()]).toEqual([
+      ["t1", { rule: "R5", served: "medium" }],
+      ["t2", { rule: "R4", served: "high" }],
+    ]);
+    expect([...store.routedRules("t2")]).toEqual([["t2", { rule: "R4", served: "high" }]]);
+    expect(store.routedRules("t3").size).toBe(0);
+  });
 });

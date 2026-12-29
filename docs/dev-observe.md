@@ -216,7 +216,10 @@ A Claude crewmate reads the same way from Claude's own JSONL (one line per conte
 S7c replaced the supervision session with the whose-turn rule in the host (`docs/report-sort.md`).
 A report now reaches MAIN in its own words; there is no supervision session to observe.
 
-Reading cost: `ObserveService.read` reads files asynchronously, with one serialized read per session, so list and detail cannot race cache replacements.
+Reading cost: the list composes every task of the record, 50 at a time (`PAGE_TASKS`), newest first, each page on a turn of the main thread of its own, so typing and clicks run between pages.
+It takes each task's routing rule and slot from their own columns (`DecisionStore.routedRules`), never from the decision's saved facts.
+Composed at once, 1,904 tasks hold the main thread over 200 ms at each two-second read.
+`ObserveService.read` reads files asynchronously, with one serialized read per session, so list and detail cannot race cache replacements.
 List reads use the same Pi and Claude parsers in summary mode: model, times and redacted errors retain their meaning without materializing or redacting unrelated conversation bodies.
 Only detail reads materialize turns; a full detail cache supplies subsequent list summaries too, and selecting a summary-only session upgrades its cache.
 Both parsers yield between batches of 64 Ki characters, letting input run during long reads rather than processing every file in one uninterrupted main-thread task.

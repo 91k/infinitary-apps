@@ -15,6 +15,7 @@ import {
   type ObserveUsageTotals,
 } from "@shared/observe";
 import { renderSavedAppToolMentions } from "../axi/appToolWords";
+import { takeOwnTurn } from "../ownTurns";
 import type { AppDatabase } from "../storage/db";
 import { DecisionStore, type RoutingDecision } from "../storage/decisionStore";
 import { sessionDialectOf } from "../storage/sessionReader";
@@ -79,6 +80,14 @@ type Summarized = {
   fallbackTurns: ObserveTurn[];
 };
 
+/**
+ * How many tasks a read of the list composes in one turn of the main thread.
+ * The open pane reads the whole record every two seconds: composing 1,900
+ * tasks at once held the main thread over 200 ms each time, and a page of
+ * this many takes about five.
+ */
+const PAGE_TASKS = 50;
+
 const BRIEF_FROM_RECORD = "The brief below is from the task record.";
 
 /**
@@ -138,13 +147,18 @@ export class ObserveService {
   async list(): Promise<ObserveSessionSummary[]> {
     this.assertEnabled();
     const usage = this.usageByTask();
-    const routing = this.routingByTask();
+    const routing = this.decisions.routedRules();
     const live = this.liveStatus();
     const crew: ObserveSessionSummary[] = [];
-    for (const task of this.options.tasks.list().slice().reverse()) {
-      crew.push(
-        (await this.crewmate(task, usage.get(task.id), routing.get(task.id), true)).summary,
-      );
+    const tasks = this.options.tasks.ids();
+    for (let end = tasks.length; end > 0; end -= PAGE_TASKS) {
+      await takeOwnTurn();
+      const page = this.options.tasks.getMany(tasks.slice(Math.max(0, end - PAGE_TASKS), end));
+      for (const task of page.reverse()) {
+        crew.push(
+          (await this.crewmate(task, usage.get(task.id), routing.get(task.id), true)).summary,
+        );
+      }
     }
     const ids = new Set([FIRSTMATE_SESSION_ID, ...crew.map((row) => row.id)]);
     for (const id of this.reads.keys()) if (!ids.has(id)) this.reads.delete(id);
@@ -161,7 +175,7 @@ export class ObserveService {
     const summarized = await this.summarize(
       sessionId,
       usage,
-      this.routingByTask(sessionId).get(sessionId),
+      this.decisions.routedRules(sessionId).get(sessionId),
     );
     if (!summarized) throw new Error(`Unknown session "${sessionId}"`);
     const { summary, parsed, fallbackTurns } = summarized;
@@ -384,19 +398,6 @@ export class ObserveService {
       this.reads.delete(id);
       return { parsed: emptyParsedSession(), readable: false };
     }
-  }
-
-  /**
-   * The newest routing decision per task (S5). One query for the whole list,
-   * like the usage rollup beside it: Observe polls every two seconds and
-   * must not pay a query per crewmate. A task that never routed simply has
-   * no row - never a guessed rule.
-   */
-  private routingByTask(taskId?: string): Map<string, RoutingDecisionRow> {
-    const rows = this.decisions.routing(taskId === undefined ? {} : { taskIds: [taskId] });
-    const map = new Map<string, RoutingDecisionRow>();
-    for (const row of rows) map.set(row.taskId, row);
-    return map;
   }
 
   private usageByTask(taskId?: string): Map<string, TaskUsage> {

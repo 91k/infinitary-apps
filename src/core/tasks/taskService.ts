@@ -598,6 +598,11 @@ export class TaskService {
     return this.writer.store.list();
   }
 
+  /** `TaskStore.ids`: every row's id, oldest first, for a reader that takes the rows a page per turn. */
+  ids(): string[] {
+    return this.writer.store.ids();
+  }
+
   /** Every row's id and status, without composing a record. */
   statuses(): Map<string, TaskStatus> {
     return this.writer.store.statuses();

@@ -26,7 +26,7 @@ import { retentionHolds } from "./retentionHolds";
 import { prepared } from "./statements";
 import { TaskDeliveryStore, UNFILED_CHAIN } from "./taskDeliveryStore";
 import { NO_EXECUTION, TaskExecutionStore } from "./taskExecutionStore";
-import { EVERY_STATUS } from "./taskInvariants";
+import { EVERY_STATUS, everyTask } from "./taskInvariants";
 import { TaskMarkerStore } from "./taskMarkerStore";
 import { TaskOwnedShapeStore } from "./taskOwnedShapeStore";
 import { TaskPolicyStore } from "./taskPolicyStore";
@@ -579,6 +579,22 @@ export class TaskStore {
   list(): TaskRecord[] {
     return oldestFirst(
       this.read(prepared(this.db, `SELECT * FROM ${this.readTable()}`).all() as Row[]),
+    );
+  }
+
+  /**
+   * Every row's id, oldest first, read from the index that covers them
+   * (`tasks_selection`), never the long rows. Only the ids, so a reader of
+   * the whole record on a timer reads the rows themselves a page per turn
+   * (`getMany`): composing every row in one turn is too much on a long record.
+   */
+  ids(): string[] {
+    return childOrder(
+      // i18n-exempt: SQL, never shown to a person
+      prepared(this.db, `SELECT id, created_at, seq FROM tasks WHERE ${everyTask()}`).all() as Pick<
+        Row,
+        "id" | "created_at" | "seq"
+      >[],
     );
   }
 

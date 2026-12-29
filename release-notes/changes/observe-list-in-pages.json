@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "observe-list-in-pages",
+      "reason": "Internal: the Observe pane, which only alpha and development builds have, reads a long task record in pages instead of holding the app's main thread for 0.2 seconds or more every two seconds while it is open. The pane shows the same rows."
+    }
+  ]
+}

@@ -278,6 +278,37 @@ describe("ObserveService", () => {
     expect(unknown.usage?.cost).toBeUndefined();
   });
 
+  // A bug fixed: the open pane reads every task each two seconds, and
+  // composing a long record's tasks in one turn froze the window each time.
+  it("leaves the main thread to other work between pages of a long record, newest task first", async () => {
+    const db = openInMemoryDatabase();
+    const tasks = new TaskService({ db, strict: true });
+    const service = new ObserveService({
+      enabled: true,
+      db,
+      tasks,
+      settings: new SettingsStore(db),
+      repos: new RepoRegistry(db, join(tmpdir(), "infinitary-fleet-unused")),
+    });
+    const ids = Array.from({ length: 220 }, (_, at) => `long${at}`);
+    for (const [at, id] of ids.entries())
+      seedTask(tasks, taskRow({ id, title: `task ${at}`, createdAt: 1_000 + at }));
+
+    let turns = 0;
+    let listing = true;
+    const work = () => {
+      turns += 1;
+      if (listing) setImmediate(work);
+    };
+    setImmediate(work);
+    const list = await service.list();
+    listing = false;
+
+    expect(list.map((session) => session.id)).toEqual([FIRSTMATE_SESSION_ID, ...ids.reverse()]);
+    // Five pages of at most 50 tasks, each after a turn.
+    expect(turns).toBeGreaterThanOrEqual(5);
+  });
+
   it("refuses list and detail when the gate is off", async () => {
     const db = openInMemoryDatabase();
     const service = new ObserveService({

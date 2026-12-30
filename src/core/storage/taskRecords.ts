@@ -591,10 +591,10 @@ export class TaskStore {
   ids(): string[] {
     return childOrder(
       // i18n-exempt: SQL, never shown to a person
-      prepared(this.db, `SELECT id, created_at, seq FROM tasks WHERE ${everyTask()}`).all() as Pick<
-        Row,
-        "id" | "created_at" | "seq"
-      >[],
+      prepared(
+        this.db,
+        `SELECT id, created_at, seq FROM tasks ${indexedBy(this.db, "tasks_selection")} WHERE ${everyTask()}`,
+      ).all() as Pick<Row, "id" | "created_at" | "seq">[],
     );
   }
 

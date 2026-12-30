@@ -296,7 +296,7 @@ export const WALKS: Record<string, { walks: string[]; reason: string }> = {
     reason:
       "the boot check of the record's invariants, once at start; its partial index holds only the rows that break one",
   },
-  "SELECT id, created_at, seq FROM tasks WHERE typeof(id) = 'text'": {
+  "SELECT id, created_at, seq FROM tasks INDEXED BY tasks_selection WHERE typeof(id) = 'text'": {
     walks: ["SCAN tasks USING COVERING INDEX tasks_selection"],
     reason:
       "the ids Observe pages the whole task list by, for its open pane alone, read from the narrow covering index, never the rows",

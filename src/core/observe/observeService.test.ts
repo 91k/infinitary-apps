@@ -302,30 +302,48 @@ describe("ObserveService", () => {
       turn += 1;
       if (counting) setImmediate(count);
     };
-    const pages: { turn: number; tasks: number }[] = [];
+    // Each read's turn and the tasks it named.
+    type Read = { turn: number; named: string | readonly string[] | undefined };
+    const pages: { turn: number; named: readonly string[] }[] = [];
+    const usage: Read[] = [];
+    const routing: Read[] = [];
     const getMany = tasks.getMany.bind(tasks);
-    vi.spyOn(tasks, "getMany").mockImplementation((page) => {
-      pages.push({ turn, tasks: page.length });
-      return getMany(page);
+    vi.spyOn(tasks, "getMany").mockImplementation((named) => {
+      pages.push({ turn, named });
+      return getMany(named);
     });
-    const usage = vi.spyOn(UsageStore.prototype, "byTask");
-    const routing = vi.spyOn(DecisionStore.prototype, "routedRules");
+    const { byTask } = UsageStore.prototype;
+    const { routedRules } = DecisionStore.prototype;
+    const spies = [
+      vi.spyOn(UsageStore.prototype, "byTask").mockImplementation(function (
+        this: UsageStore,
+        named,
+      ) {
+        usage.push({ turn, named });
+        return byTask.call(this, named);
+      }),
+      vi.spyOn(DecisionStore.prototype, "routedRules").mockImplementation(function (
+        this: DecisionStore,
+        named,
+      ) {
+        routing.push({ turn, named });
+        return routedRules.call(this, named);
+      }),
+    ];
     setImmediate(count);
     const list = await service.list().finally(() => {
       counting = false;
+      for (const spy of spies) spy.mockRestore();
     });
-    const beside = [...usage.mock.calls, ...routing.mock.calls].map(([named]) => named);
-    usage.mockRestore();
-    routing.mockRestore();
 
     expect(list.map((session) => session.id)).toEqual([FIRSTMATE_SESSION_ID, ...ids.reverse()]);
     // Every task is loaded by these reads, at most 50 in one, each on a turn of its own.
-    expect(pages.reduce((sum, page) => sum + page.tasks, 0)).toBe(220);
-    expect(Math.max(...pages.map((page) => page.tasks))).toBeLessThanOrEqual(50);
+    expect(pages.reduce((sum, page) => sum + page.named.length, 0)).toBe(220);
+    expect(Math.max(...pages.map((page) => page.named.length))).toBeLessThanOrEqual(50);
     expect(new Set(pages.map((page) => page.turn)).size).toBe(pages.length);
-    // What is read beside a page names its tasks too, never the whole record.
-    expect(new Set(beside.flat())).toEqual(new Set([FIRSTMATE_SESSION_ID, ...ids]));
-    expect(Math.max(...beside.map((named) => named?.length ?? 0))).toBeLessThanOrEqual(50);
+    // A page's routing and usage are read on its turn, for its tasks alone.
+    expect(routing).toEqual(pages);
+    expect(usage).toEqual([...pages, { turn: expect.any(Number), named: [FIRSTMATE_SESSION_ID] }]);
   });
 
   // The change that reads in pages promises the rows in the order they had:

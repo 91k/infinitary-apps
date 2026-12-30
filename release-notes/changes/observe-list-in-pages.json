@@ -4,8 +4,8 @@
       "id": "observe-list-in-pages",
       "kind": "fix",
       "area": "settings",
-      "title": "Observe no longer holds the window with a long task history",
-      "body": "With a long task history, the open Observe pane made the window pause every two seconds. It now reads the history in small parts, so typing and clicks go on between them. It shows the same rows in the same order.",
+      "title": "Observe pauses the window less with a long task history",
+      "body": "With a long task history, the open Observe pane made the window pause every two seconds. It now reads the history in small parts, so typing and clicks go on between them. With a very long history, short pauses can still happen as the list updates. It shows the same rows in the same order.",
       "noPicture": "The pane looks the same: the window answers while it reads, which a still picture cannot show.",
       "provenance": {
         "origin": "change"

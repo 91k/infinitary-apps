@@ -425,21 +425,24 @@ describe("the freeze recorder", () => {
   // memory paged back in, so a stall like the 3-second one can be explained."
   // The hold brings 128 MB into the process, as paging memory back in does; a
   // computer that stayed awake through it notes no sleep. Resident memory is
-  // held to what the heartbeats on each side of the hold read, never to its
-  // growth: a Mac short of memory takes other pages from the process while the
-  // buffer fills, and one grew only 53 MB.
+  // held to the recorder's last reading before the hold and its first after
+  // it, never to its growth: a Mac short of memory takes other pages from the
+  // process while the buffer fills, and one grew only 53 MB.
   it("notes the memory brought in during a stall and no sleep when the computer stayed awake", async () => {
     const recordPath = join(scratchDir("infinitary-freeze-paging-"), "freezes.jsonl");
     const bytes = 128 * 1024 * 1024;
     let held: Buffer | undefined;
+    let before: number | undefined;
     const rss = vi.spyOn(process.memoryUsage, "rss");
     const seen = await recordStall(recordPath, () => {
+      before = rss.mock.results.at(-1)?.value;
+      rss.mockClear();
       held = Buffer.allocUnsafe(bytes).fill(1);
       walkEveryRow(FREEZE_THRESHOLD_MS * 4);
     });
 
     const paging = seen.paging;
-    const [before, after] = rss.mock.results.map((read) => read.value);
+    const after = rss.mock.results[0]?.value;
     expect(held?.length).toBe(bytes);
     expect((paging?.majorFaults ?? 0) + (paging?.minorFaults ?? 0)).toBeGreaterThan(0);
     expect(paging).toMatchObject({ rssBeforeBytes: before, rssAfterBytes: after });

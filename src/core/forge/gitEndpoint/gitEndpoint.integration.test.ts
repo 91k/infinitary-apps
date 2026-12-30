@@ -751,8 +751,8 @@ describe("a push whose read of the default branch meets a broken connection", ()
   const pushes = () => arrived.filter((r) => r.url?.endsWith("/git-receive-pack")).length;
   let breaking: (request: IncomingMessage) => BrokenConnection | undefined;
   const headRead = { forMs: 0, firstWaitMs: 0 };
-  /** Long enough for two tries, whose waits a test sits through. */
-  const TWO_TRIES = { forMs: 3_000, firstWaitMs: 1_000 };
+  /** Ends between the second try, at 1 s, and the third, at 3 s. */
+  const TWO_TRIES = { forMs: 2_500, firstWaitMs: 1_000 };
   let upstream: string;
   let endpoint: GitEndpoint;
 

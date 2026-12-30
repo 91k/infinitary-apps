@@ -132,7 +132,7 @@ export const WALKS: Record<string, { walks: string[]; reason: string }> = {
     {
       walks: ["SCAN usage_days USING INDEX usage_days_key"],
       reason:
-        "the usage totals' per-model rows, read by Observe and Settings, Usage: one row per day, task and model (usageDays.ts)",
+        "every task's usage totals per model, which only the tests ask for whole, since Observe names a page's tasks: one row per day, task and model (usageDays.ts)",
     },
   "WITH recorded AS ( SELECT d.* FROM usage_days d JOIN tasks t ON t.id = d.task_id WHERE d.task_id <> @firstmate AND (@since IS NULL OR d.day >= @since) ) SELECT COUNT(DISTINCT task_id) AS matching FROM recorded":
     {
@@ -296,11 +296,12 @@ export const WALKS: Record<string, { walks: string[]; reason: string }> = {
     reason:
       "the boot check of the record's invariants, once at start; its partial index holds only the rows that break one",
   },
-  "SELECT id, created_at, seq FROM tasks INDEXED BY tasks_selection WHERE typeof(id) = 'text'": {
-    walks: ["SCAN tasks USING COVERING INDEX tasks_selection"],
-    reason:
-      "the ids Observe pages the whole task list by, for its open pane alone, read from the narrow covering index, never the rows",
-  },
+  "SELECT id, created_at, seq FROM tasks INDEXED BY tasks_selection WHERE typeof(id) = 'text' ORDER BY rowid":
+    {
+      walks: ["SCAN tasks USING COVERING INDEX tasks_selection", "USE TEMP B-TREE FOR ORDER BY"],
+      reason:
+        "the ids Observe pages the whole task list by, for its open pane alone, read from the narrow covering index, never the rows",
+    },
   "SELECT id, status FROM tasks WHERE typeof(status) = 'text'": {
     walks: ["SCAN tasks USING COVERING INDEX tasks_status_reads"],
     reason:

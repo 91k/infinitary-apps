@@ -338,11 +338,10 @@ describe("DecisionStore: one ledger for routing, account and sort decisions (P6)
     route("t2", "R1", null, 2_000);
     route("t2", "R4", "high", 2_000);
 
-    expect([...store.routedRules()]).toEqual([
+    expect([...store.routedRules(["t1", "t2", "t3"])]).toEqual([
       ["t1", { rule: "R5", served: "medium" }],
       ["t2", { rule: "R4", served: "high" }],
     ]);
-    expect([...store.routedRules("t2")]).toEqual([["t2", { rule: "R4", served: "high" }]]);
-    expect(store.routedRules("t3").size).toBe(0);
+    expect([...store.routedRules(["t2"])]).toEqual([["t2", { rule: "R4", served: "high" }]]);
   });
 });

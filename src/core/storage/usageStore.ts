@@ -1225,25 +1225,25 @@ export class UsageStore {
   }
 
   /**
-   * Every task's usage summed in one query (or one task's), so a caller that
-   * polls a whole list never pays a query per task.
+   * Every task's usage summed in one query, or only that of `taskIds`, one or
+   * several, so a caller that polls a list a page at a time never pays a
+   * query per task.
    */
-  byTask(taskId?: string): UsageRollup[] {
+  byTask(taskIds?: string | readonly string[]): UsageRollup[] {
     this.fold();
-    const rows = this.db
-      .prepare(
-        `SELECT task_id, provider, model,
+    const rows = prepared(
+      this.db,
+      `SELECT task_id, provider, model,
               ${USAGE_DAY_SUMS},
               MAX(last_at) AS last_at, MIN(first_at) AS first_at,
               CASE WHEN SUM(model_source IS NULL) > 0 THEN 'historical'
                    WHEN SUM(model_source = 'requested') > 0 THEN 'requested'
                    ELSE 'served' END AS attribution
        FROM usage_days
-       ${taskId === undefined ? "" : "WHERE task_id = ?"}
+       ${taskIds === undefined ? "" : "WHERE task_id IN (SELECT value FROM json_each(?))"}
        GROUP BY task_id, provider, model
        ORDER BY task_id, provider, model`,
-      )
-      .all(...(taskId === undefined ? [] : [taskId])) as Array<
+    ).all(...(taskIds === undefined ? [] : [JSON.stringify([taskIds].flat())])) as Array<
       AmountRow & {
         task_id: string;
         provider: string | null;

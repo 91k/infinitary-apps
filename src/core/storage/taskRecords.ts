@@ -587,13 +587,14 @@ export class TaskStore {
    * (`tasks_selection`), never the long rows. Only the ids, so a reader of
    * the whole record on a timer reads the rows themselves a page per turn
    * (`getMany`): composing every row in one turn is too much on a long record.
+   * By rowid first, so ties on time and sequence sort as in `list`.
    */
   ids(): string[] {
     return childOrder(
       // i18n-exempt: SQL, never shown to a person
       prepared(
         this.db,
-        `SELECT id, created_at, seq FROM tasks ${indexedBy(this.db, "tasks_selection")} WHERE ${everyTask()}`,
+        `SELECT id, created_at, seq FROM tasks ${indexedBy(this.db, "tasks_selection")} WHERE ${everyTask()} ORDER BY rowid`,
       ).all() as Pick<Row, "id" | "created_at" | "seq">[],
     );
   }

@@ -821,21 +821,22 @@ export class DecisionStore {
   }
 
   /**
-   * The rule and slot of each task's newest routing decision, by `at`, then
-   * id: every task's, or only `taskId`'s. A task never routed is absent. It
+   * The rule and slot of each of these tasks' newest routing decision, by
+   * `at`, then id, seeking once per task. A task never routed is absent. It
    * reads those columns alone for a list read every two seconds: `routing`'s
    * `named` parses each row's whole `facts_json`, some 15 KB a row.
    */
-  routedRules(taskId?: string): Map<string, Pick<RoutingDecision, "rule" | "served">> {
+  routedRules(taskIds: readonly string[]): Map<string, Pick<RoutingDecision, "rule" | "served">> {
     const rows = prepared(
       this.db,
       // i18n-exempt: SQL, never shown to a person
-      `SELECT task_id, rule, served FROM decisions
-       WHERE kind = 'routing'${taskId === undefined ? "" : " AND task_id = ?"} ORDER BY at ASC, id ASC`,
-    ).all(...(taskId === undefined ? [] : [taskId])) as Pick<
-      RoutingRow,
-      "task_id" | "rule" | "served"
-    >[];
+      `SELECT latest.task_id, latest.rule, latest.served
+       FROM json_each(?) AS asked CROSS JOIN decisions AS latest
+       WHERE latest.id = (
+         SELECT id FROM decisions WHERE kind = 'routing' AND task_id = asked.value
+           ORDER BY at DESC, id DESC LIMIT 1
+       )`,
+    ).all(JSON.stringify(taskIds)) as Pick<RoutingRow, "task_id" | "rule" | "served">[];
     return new Map(rows.map(({ task_id, rule, served }) => [task_id, { rule, served }]));
   }
 

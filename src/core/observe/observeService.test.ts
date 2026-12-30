@@ -12,6 +12,7 @@ import { AntigravityRecord } from "../antigravity/antigravityRecord";
 import { encodeClaudeProjectDir } from "../claude/claudeTranscript";
 import { ANTIGRAVITY_TOKEN } from "../session/session";
 import { openInMemoryDatabase } from "../storage/db";
+import { DecisionStore } from "../storage/decisionStore";
 import { SettingsStore } from "../storage/settingsStore";
 import { UsageStore } from "../storage/usageStore";
 import { seedTask, type TaskSeed } from "../tasks/seedTask";
@@ -279,7 +280,8 @@ describe("ObserveService", () => {
   });
 
   // A bug fixed: the open pane reads every task each two seconds, and
-  // composing a long record's tasks in one turn froze the window each time.
+  // reading a long record's tasks, usage or routing in one turn froze the
+  // window each time.
   it("leaves the main thread to other work between pages of a long record, newest task first", async () => {
     const db = openInMemoryDatabase();
     const tasks = new TaskService({ db, strict: true });
@@ -306,16 +308,52 @@ describe("ObserveService", () => {
       pages.push({ turn, tasks: page.length });
       return getMany(page);
     });
+    const usage = vi.spyOn(UsageStore.prototype, "byTask");
+    const routing = vi.spyOn(DecisionStore.prototype, "routedRules");
     setImmediate(count);
     const list = await service.list().finally(() => {
       counting = false;
     });
+    const beside = [...usage.mock.calls, ...routing.mock.calls].map(([named]) => named);
+    usage.mockRestore();
+    routing.mockRestore();
 
     expect(list.map((session) => session.id)).toEqual([FIRSTMATE_SESSION_ID, ...ids.reverse()]);
     // Every task is loaded by these reads, at most 50 in one, each on a turn of its own.
     expect(pages.reduce((sum, page) => sum + page.tasks, 0)).toBe(220);
     expect(Math.max(...pages.map((page) => page.tasks))).toBeLessThanOrEqual(50);
     expect(new Set(pages.map((page) => page.turn)).size).toBe(pages.length);
+    // What is read beside a page names its tasks too, never the whole record.
+    expect(new Set(beside.flat())).toEqual(new Set([FIRSTMATE_SESSION_ID, ...ids]));
+    expect(Math.max(...beside.map((named) => named?.length ?? 0))).toBeLessThanOrEqual(50);
+  });
+
+  // The change that reads in pages promises the rows in the order they had:
+  // tasks of several projects made at one moment under one number are told
+  // apart only by which was saved first.
+  it("lists tasks made at one moment last saved first, whatever their ids and states", async () => {
+    const db = openInMemoryDatabase();
+    const tasks = new TaskService({ db, strict: true });
+    const saved = [
+      { id: "m", repoId: "harbour", status: "queued" },
+      { id: "z", repoId: "nimbus", status: "idle" },
+      { id: "a", repoId: "gauge", status: "idle" },
+    ] as const;
+    for (const { id, repoId, status } of saved) {
+      tasks.projects.ensureForRepo({ id: repoId, name: repoId });
+      seedTask(tasks, taskRow({ id, title: `Import ${repoId}`, repoId, status }));
+    }
+    const service = new ObserveService({
+      enabled: true,
+      db,
+      tasks,
+      settings: new SettingsStore(db),
+      repos: new RepoRegistry(db, join(tmpdir(), "infinitary-fleet-unused")),
+    });
+
+    const list = await service.list();
+
+    expect(list.map((session) => session.id)).toEqual([FIRSTMATE_SESSION_ID, "a", "z", "m"]);
   });
 
   it("refuses list and detail when the gate is off", async () => {

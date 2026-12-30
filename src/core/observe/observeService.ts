@@ -146,23 +146,26 @@ export class ObserveService {
 
   async list(): Promise<ObserveSessionSummary[]> {
     this.assertEnabled();
-    const usage = this.usageByTask();
-    const routing = this.decisions.routedRules();
     const live = this.liveStatus();
     const crew: ObserveSessionSummary[] = [];
-    const tasks = this.options.tasks.ids();
-    for (let end = tasks.length; end > 0; end -= PAGE_TASKS) {
+    const newest = this.options.tasks.ids().reverse();
+    for (let start = 0; start < newest.length; start += PAGE_TASKS) {
       await takeOwnTurn();
-      const page = this.options.tasks.getMany(tasks.slice(Math.max(0, end - PAGE_TASKS), end));
-      for (const task of page.reverse()) {
-        crew.push(
-          (await this.crewmate(task, usage.get(task.id), routing.get(task.id), true)).summary,
-        );
+      const page = newest.slice(start, start + PAGE_TASKS);
+      const usage = this.usageByTask(page);
+      const routing = this.decisions.routedRules(page);
+      // By id: `getMany` leaves tasks of one creation time in an order of its own.
+      const tasks = new Map(this.options.tasks.getMany(page).map((task) => [task.id, task]));
+      for (const id of page) {
+        const task = tasks.get(id);
+        if (task)
+          crew.push((await this.crewmate(task, usage.get(id), routing.get(id), true)).summary);
       }
     }
     const ids = new Set([FIRSTMATE_SESSION_ID, ...crew.map((row) => row.id)]);
     for (const id of this.reads.keys()) if (!ids.has(id)) this.reads.delete(id);
-    return [(await this.firstmate(usage.get(FIRSTMATE_SESSION_ID), live, true)).summary, ...crew];
+    const usage = this.usageByTask([FIRSTMATE_SESSION_ID]).get(FIRSTMATE_SESSION_ID);
+    return [(await this.firstmate(usage, live, true)).summary, ...crew];
   }
 
   /**
@@ -171,11 +174,11 @@ export class ObserveService {
    */
   async detail(sessionId: string): Promise<ObserveSessionDetail> {
     this.assertEnabled();
-    const usage = this.usageByTask(sessionId).get(sessionId);
+    const usage = this.usageByTask([sessionId]).get(sessionId);
     const summarized = await this.summarize(
       sessionId,
       usage,
-      this.decisions.routedRules(sessionId).get(sessionId),
+      this.decisions.routedRules([sessionId]).get(sessionId),
     );
     if (!summarized) throw new Error(`Unknown session "${sessionId}"`);
     const { summary, parsed, fallbackTurns } = summarized;
@@ -400,8 +403,8 @@ export class ObserveService {
     }
   }
 
-  private usageByTask(taskId?: string): Map<string, TaskUsage> {
-    const rows = this.usage.byTask(taskId);
+  private usageByTask(taskIds: readonly string[]): Map<string, TaskUsage> {
+    const rows = this.usage.byTask(taskIds);
     const map = new Map<string, TaskUsage>();
     for (const row of rows) {
       const onlyModel = row.models.length === 1 ? row.models[0] : undefined;

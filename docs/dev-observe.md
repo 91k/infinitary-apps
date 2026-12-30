@@ -217,6 +217,7 @@ S7c replaced the supervision session with the whose-turn rule in the host (`docs
 A report now reaches MAIN in its own words; there is no supervision session to observe.
 
 Reading cost: the list composes every task of the record, 50 at a time (`PAGE_TASKS`), newest first, each page on a turn of the main thread of its own, so typing and clicks run between pages.
+Each page reads its own tasks' usage and routing too; only the ids are read for the whole record at once.
 It takes each task's routing rule and slot from their own columns (`DecisionStore.routedRules`), never from the decision's saved facts.
 Composed at once, 1,904 tasks hold the main thread over 200 ms at each two-second read.
 `ObserveService.read` reads files asynchronously, with one serialized read per session, so list and detail cannot race cache replacements.

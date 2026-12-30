@@ -1,9 +1,16 @@
 {
-  "entries": [],
-  "exclusions": [
+  "entries": [
     {
       "id": "freeze-recorder-short-collections",
-      "reason": "Internal: the recorder of the app's own short pauses, which runs only in alpha builds, no longer turns each memory clean-up of the main process into a pause of 50 ms or more. What it records stays the same, and no view changes."
+      "kind": "fix",
+      "area": "other",
+      "title": "Alpha versions no longer cause some of their own short pauses",
+      "body": "Alpha versions keep a record of the app's short pauses, and keeping it could itself make the window pause for a moment, several times an hour. It no longer does. Pauses with other causes can still happen.",
+      "noPicture": "No view changes: the window answers typing and clicks without these short pauses, which a still picture cannot show.",
+      "provenance": {
+        "origin": "change"
+      }
     }
-  ]
+  ],
+  "exclusions": []
 }

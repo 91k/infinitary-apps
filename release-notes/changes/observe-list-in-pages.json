@@ -1,9 +1,16 @@
 {
-  "entries": [],
-  "exclusions": [
+  "entries": [
     {
       "id": "observe-list-in-pages",
-      "reason": "Internal: the Observe pane, which only alpha and development builds have, reads a long task record in pages instead of holding the app's main thread for 0.2 seconds or more every two seconds while it is open. The pane shows the same rows."
+      "kind": "fix",
+      "area": "settings",
+      "title": "Observe no longer holds the window with a long task history",
+      "body": "With a long task history, the open Observe pane made the window pause every two seconds. It now reads the history in small parts, so typing and clicks go on between them. It shows the same rows in the same order.",
+      "noPicture": "The pane looks the same: the window answers while it reads, which a still picture cannot show.",
+      "provenance": {
+        "origin": "change"
+      }
     }
-  ]
+  ],
+  "exclusions": []
 }

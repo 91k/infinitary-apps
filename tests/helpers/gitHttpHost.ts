@@ -18,7 +18,7 @@ export type Exchange = {
   reply: Buffer;
 };
 
-export type BrokenConnection = "unanswered" | "cut-off";
+export type BrokenConnection = "unanswered" | "cut-off" | "silent" | "stalled";
 
 export type GitHttpHost = {
   origin: string;
@@ -37,10 +37,11 @@ export type GitHttpHost = {
   /** The repositories it answers 404 for, as GitHub hides one the sign-in may not open; none until set. */
   hides: (hidden: (pathname: string, authorization: string | undefined) => boolean) => void;
   /**
-   * The requests whose connection it breaks, as a network that drops one
-   * does; none until set. `unanswered` breaks before any answer; `cut-off`
-   * ends git's reply after its service line, with no length stated, so the
-   * client cannot tell the end from the whole.
+   * The requests whose connection it breaks, asked as each one arrives; none
+   * until set. `unanswered` closes it before any answer and `silent` never
+   * answers. Git's reply stops after its service line for the other two:
+   * `cut-off` ends there with no length stated, so the client cannot tell
+   * the end from the whole, and `stalled` states the length and sends no more.
    */
   breaks: (broken: (request: IncomingMessage) => BrokenConnection | undefined) => void;
   close: () => Promise<void>;
@@ -88,6 +89,7 @@ export async function startGitHttpHost(
       req.socket.destroy();
       return;
     }
+    if (breaks === "silent") return;
     const body = await readAll(req);
     const record = (status: number, replyHeaders: Record<string, string>, reply: Buffer) => {
       seen.push({
@@ -210,11 +212,16 @@ export async function startGitHttpHost(
     delete headers.expires;
     delete headers.pragma;
     const reply = out.subarray(split + gap);
+    const serviceLine = reply.subarray(0, reply.indexOf("\n0000") + "\n0000".length);
+    if (breaks === "stalled") {
+      res.writeHead(status, { ...headers, "content-length": String(reply.length) });
+      res.write(serviceLine);
+      return;
+    }
     if (breaks === "cut-off") {
       res.shouldKeepAlive = false;
       res.useChunkedEncodingByDefault = false;
-      const flush = reply.indexOf("\n0000") + "\n0000".length;
-      record(status, headers, reply.subarray(0, flush));
+      record(status, headers, serviceLine);
       return;
     }
     record(status, headers, reply);

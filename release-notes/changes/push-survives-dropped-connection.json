@@ -4,8 +4,8 @@
       "id": "push-survives-dropped-connection",
       "kind": "fix",
       "area": "crewmates",
-      "title": "A crewmate's push survives a dropped connection",
-      "body": "When your connection drops just as a crewmate pushes its branch, the app now tries again for up to 40 seconds. Before, one drop refused the push, and every push in the next 30 seconds with it. If the connection stays down, the crewmate is told what broke. Your main branch stays as protected as before.",
+      "title": "A crewmate's push waits out a dropped connection while your main branch is checked",
+      "body": "Before a crewmate's push goes out, the app asks where your project lives which branch is your main one. When the connection drops during that check, the app now tries again for up to 45 seconds. Before, one drop refused the push, and every push in the next 30 seconds with it. If the check still fails, the crewmate is told what broke. A connection that drops while the push itself is being sent still fails that push. Your main branch stays as protected as before.",
       "noPicture": "Nothing on screen changes: the push goes through, or git's own message names the cause.",
       "noDocsSite": "No page describes how a crewmate's push reads your repository's main branch.",
       "provenance": { "origin": "change" }

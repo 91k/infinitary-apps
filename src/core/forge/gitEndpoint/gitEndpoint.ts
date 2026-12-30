@@ -91,8 +91,8 @@ export type GitEndpointOptions = {
   onRejected?: (key: string) => void;
   /** Where a host's requests go: `https://<host>` unless a test names its own. */
   upstream?: (host: string) => { origin: string; ca?: string };
-  /** The wait between tries of a read whose connection broke: a timer unless a test names its own. */
-  pause?: (ms: number) => Promise<void>;
+  /** How long a push waits for its default-branch read, and before that read's second try: `HEAD_READ` unless a test names its own. */
+  headRead?: { forMs: number; firstWaitMs: number };
 };
 
 const LOOPBACK = "127.0.0.1";
@@ -105,14 +105,14 @@ const REPORT_COPY_MAX = 4 * 1024 * 1024;
 /** How long a repository's default branch, read for a push, is trusted. */
 const HEAD_TTL_MS = 30_000;
 /**
- * How long a push's default-branch read whose connection broke is tried
- * again. A tunnel can take 5 s to give up on each connection, so this holds
- * about five tries, and it ends inside the minute a closed task's stop has
- * for its own push (`STOP_TIME_MS`).
+ * How long a push waits for its default-branch read, every try and the waits
+ * between them included; each wait is twice the last. A tunnel can take 5 s
+ * to give up on each connection, so this holds five tries, and it ends inside
+ * the minute a closed task's stop has for its own push (`STOP_TIME_MS`).
  */
-const BROKEN_READ_RETRY_MS = 40_000;
-/** The wait before the second try; each later wait is twice the last. */
-const BROKEN_READ_FIRST_WAIT_MS = 1_000;
+const HEAD_READ = { forMs: 45_000, firstWaitMs: 1_000 };
+// i18n-exempt: git's own replies and the health log, read by crewmates and in English
+const KEY_CLOSED = "the push's key was closed meanwhile";
 const LINK_TTL_MS = 60 * 60_000;
 const LINK_PREFIX = ".infinitary-lfs/";
 
@@ -236,12 +236,17 @@ function decode(body: Buffer, encoding: string | undefined): Buffer {
   }
 }
 
-/** What broke a connection: Node's words and its code, since a failure at every address of a host has no words. */
-function brokenBy(error: unknown): string {
-  const words = error instanceof Error ? error.message : String(error);
+/**
+ * What failed, for git and the log: the error's words, which can quote a
+ * host's reply and so the sign-in, and its code, since a connection that
+ * fails at every address of a host has no words.
+ */
+function wordsOf(error: unknown, forms: readonly string[]): string {
+  const message = error instanceof Error ? error.message : String(error);
   const code = (error as NodeJS.ErrnoException | undefined)?.code;
-  if (!code || words.includes(code)) return words;
-  return words ? `${words}, ${code}` : code;
+  const words = [message, code && !message.includes(code) ? code : ""].filter(Boolean).join(", ");
+  // i18n-exempt: git's own replies and the health log, read by crewmates and in English
+  return holdsSignIn(words, forms) ? "an answer that carried the sign-in" : words;
 }
 
 async function readWhole(stream: NodeJS.ReadableStream, max: number): Promise<Buffer | undefined> {
@@ -676,6 +681,7 @@ export class GitEndpoint {
     method: string,
     target: string,
     headers: OutgoingHttpHeaders,
+    signal?: AbortSignal,
   ): { request: ReturnType<typeof httpRequest>; reply: Promise<IncomingMessage> } {
     const upstream = this.upstreamOf(host);
     const url = new URL(target, upstream.origin);
@@ -684,6 +690,7 @@ export class GitEndpoint {
       method,
       headers: { ...headers, host: url.host },
       ...(upstream.ca ? { ca: upstream.ca } : {}),
+      signal,
     });
     const reply = new Promise<IncomingMessage>((resolve, reject) => {
       outgoing.once("response", resolve);
@@ -782,7 +789,7 @@ export class GitEndpoint {
       } catch (error) {
         // i18n-exempt: git's own replies and the health log, read by crewmates and in English
         this.options.log(
-          `git endpoint: could not read ${host}'s push advertisement (${(error as Error).message})`,
+          `git endpoint: could not read ${host}'s push advertisement (${wordsOf(error, forms)})`,
         );
         // i18n-exempt: git's own replies and the health log, read by crewmates and in English
         return this.refuse(
@@ -819,7 +826,7 @@ export class GitEndpoint {
       } catch (error) {
         // i18n-exempt: git's own replies and the health log, read by crewmates and in English
         this.options.log(
-          `git endpoint: could not read ${host}'s Git LFS reply (${(error as Error).message})`,
+          `git endpoint: could not read ${host}'s Git LFS reply (${wordsOf(error, forms)})`,
         );
         // i18n-exempt: git's own replies and the health log, read by crewmates and in English
         return this.refuse(
@@ -927,34 +934,47 @@ export class GitEndpoint {
    * The repository's default branch, read from the host's fetch
    * advertisement. A broken connection says nothing about the repository, so
    * the read is tried again; any answer from the host ends it. Only a branch
-   * the host named is kept, so a push after a failed read asks the host again.
+   * the host named is kept, so a push after a failed read, or after an empty
+   * repository's first branch, asks the host again. The tries end with the
+   * push they are for: at `gone`, when git stopped waiting, and once its key
+   * is no longer `held`.
    */
   private async defaultBranch(
     host: string,
     signIn: GitSignIn,
     repository: string,
+    gone: AbortSignal,
+    held: () => boolean,
   ): Promise<RepositoryFacts["defaultBranch"]> {
     const key = repositoryKey(host, repository);
     const cached = this.heads.get(key);
     if (cached && Date.now() - cached.at < HEAD_TTL_MS) return cached.branch;
+    const { forMs, firstWaitMs } = this.options.headRead ?? HEAD_READ;
     const startedAt = Date.now();
-    for (let tries = 1, wait = BROKEN_READ_FIRST_WAIT_MS; ; tries += 1, wait *= 2) {
-      const read = await this.readDefaultBranch(host, signIn, repository);
+    const late = AbortSignal.timeout(forMs);
+    const signal = AbortSignal.any([gone, late]);
+    for (let tries = 1, wait = firstWaitMs; ; tries += 1, wait *= 2) {
+      const read = await this.readDefaultBranch(host, signIn, repository, signal);
+      gone.throwIfAborted();
       if ("branch" in read) {
-        this.heads.set(key, { branch: read.branch, at: Date.now() });
+        if (read.branch) this.heads.set(key, { branch: read.branch, at: Date.now() });
         return read.branch;
       }
       if ("unread" in read) return read;
       // i18n-exempt: git's own replies and the health log, read by crewmates and in English
+      const cause = late.aborted ? `no whole answer in ${forMs / 1000} s` : read.broken;
+      // i18n-exempt: git's own replies and the health log, read by crewmates and in English
       this.options.log(
-        `git endpoint: try ${tries} to read the default branch of ${host}/${repository} broke (${read.broken})`,
+        `git endpoint: try ${tries} to read the default branch of ${host}/${repository} broke (${cause})`,
       );
-      if (Date.now() - startedAt + wait > BROKEN_READ_RETRY_MS)
+      if (late.aborted || Date.now() - startedAt + wait > forMs)
         return {
           // i18n-exempt: git's own replies and the health log, read by crewmates and in English
-          unread: `the connection to ${host} broke (tries: ${tries}; last: ${read.broken}); push again`,
+          unread: `the connection to ${host} broke (tries: ${tries}; last: ${cause}); push again`,
         };
-      await (this.options.pause?.(wait) ?? sleep(wait, undefined, { ref: false }));
+      await sleep(wait, undefined, { ref: false, signal: gone }).catch(() => undefined);
+      gone.throwIfAborted();
+      if (!held()) return { unread: KEY_CLOSED };
     }
   }
 
@@ -963,7 +983,9 @@ export class GitEndpoint {
     host: string,
     signIn: GitSignIn,
     repository: string,
+    signal: AbortSignal,
   ): Promise<{ branch: string } | { unread: string } | { broken: string }> {
+    const forms = signInForms(signIn.user, signIn.token);
     let answer: IncomingMessage;
     let body: Buffer | undefined;
     try {
@@ -978,6 +1000,7 @@ export class GitEndpoint {
           "user-agent": "git/2 (Infinitary)",
           "accept-encoding": "identity",
         },
+        signal,
       );
       request.end();
       answer = await reply;
@@ -988,7 +1011,7 @@ export class GitEndpoint {
       }
       body = await readWhole(answer, READ_WHOLE_MAX);
     } catch (error) {
-      return { broken: brokenBy(error) };
+      return { broken: wordsOf(error, forms) };
     }
     // i18n-exempt: git's own replies and the health log, read by crewmates and in English
     if (!body) return { unread: `${host}'s list of refs is too large to read` };
@@ -1004,7 +1027,7 @@ export class GitEndpoint {
       return { unread: `${host} names none` };
     } catch (error) {
       // i18n-exempt: git's own replies and the health log, read by crewmates and in English
-      return { unread: `${host}'s answer is not one git reads (${(error as Error).message})` };
+      return { unread: `${host}'s answer is not one git reads (${wordsOf(error, forms)})` };
     }
   }
 
@@ -1066,6 +1089,11 @@ export class GitEndpoint {
           : owner.kind === "cleanup"
             ? `a stop task ${owner.taskId} left`
             : "a key that only fetches";
+    const gone = new AbortController();
+    // i18n-exempt: git's own replies and the health log, read by crewmates and in English
+    response.once("close", () => gone.abort(new Error("git stopped waiting")));
+    const key = basicKey(request.headers.authorization) ?? "";
+    const held = () => this.keys.owner(key) === owner;
     const read = await this.opening(request);
     if (typeof read === "string") {
       request.resume();
@@ -1076,6 +1104,11 @@ export class GitEndpoint {
       return;
     }
     const { opening, raw, rest } = read;
+    // Read before the rule's other facts, which would grow old while it waits.
+    const defaultBranch =
+      (owner.kind === "task" || owner.kind === "cleanup") && opening.commands.length > 0
+        ? await this.defaultBranch(host, signIn, repository, gone.signal, held)
+        : "";
     // Rights or working branches that cannot be read push nothing.
     const working = await Promise.resolve(this.options.workingBranches?.(host, repository) ?? [])
       .then((names) => new Set(names))
@@ -1083,11 +1116,9 @@ export class GitEndpoint {
     const rights: PushRights = working
       ? await this.rightsOf(owner, host, repository).catch((): PushRights => ({ kind: "fetch" }))
       : { kind: "fetch" };
+    gone.signal.throwIfAborted();
     const facts: RepositoryFacts = {
-      defaultBranch:
-        (rights.kind === "task" || rights.kind === "cleanup") && opening.commands.length > 0
-          ? await this.defaultBranch(host, signIn, repository)
-          : "",
+      defaultBranch: held() ? defaultBranch : { unread: KEY_CLOSED },
       workingBranches: working ?? new Set(),
     };
     const verdicts = pushVerdicts(opening.commands, rights, facts);

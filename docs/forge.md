@@ -517,10 +517,11 @@ No crewmate holds a code host's sign-in: every child the app starts, a crewmate'
   On a computer that runs work, a task owns the branch the home named for its working copy there, and the project's working branch is the one the home named with it, both kept in that computer's own data (`WorkingCopies`), never read from the repository, whose branch mark the crew can write.
   Working branches that cannot be read push nothing, and neither does a default branch that cannot.
 - **A default branch that cannot be read** (`defaultBranch` in `gitEndpoint.ts`):
-  a read whose connection breaks, or whose answer is cut off before its end, is tried again after 1, 2, 4 and more seconds for up to 40 seconds while git waits.
-  Any answer from the host ends the tries.
+  a read whose connection breaks, or whose answer is cut off before its end, is tried again after 1, 2, 4 and more seconds while git waits.
+  Every try and wait together take at most 45 seconds, and a read that hangs ends with them.
+  Any whole answer from the host ends the tries, and so do git leaving and the push's key closing.
   The refusal git prints names the cause: what broke the connection and after how many tries, or the host's answer.
-  Only a branch the host named is kept, for 30 seconds, so the next push after a failed read asks the host again.
+  Only a branch the host named is kept, for 30 seconds, so the next push after a failed read, or after an empty repository's first branch, asks the host again.
 - **Fetch**: a task fetches any repository the sign-in can read, as before.
 - **Health**: each refusal and failure, and each broken try to read a default branch, is a line in the code-host health log, and a host's 401 asks for a health read as an API refusal does.
 - **What it does not cover**:

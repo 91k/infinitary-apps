@@ -373,6 +373,7 @@ The statement check reads plans; a read that seeks through an index can still re
 Each read the app repeats on its main thread joins `tests/scale-check.test.ts` under the trigger that pays for it, including a cache refill and any follow-on reads.
 The check compares fresh records independently: 3,400 closed tasks with about 47 events each, four times that history, and the original history beside 1,487 live tasks (79 started), 3,202 tasks held by live work including itself, about 43 events per live task and 40 open cards.
 It also grows projects, a saved MCP server's actions and scratch Claude login folders, without connecting to a server or using a real sign-in.
+The open Observe pane reads every task, live or closed, so its read is compared on two records of its own, 3,400 tasks and four times that, with the same share of live work in each (`tests/helpers/scaleObserve.ts`).
 A count ends only once the work its read set off in later event-loop turns has finished, each part awaited by its own promise (the minute pass's passes through the ticker's steps, the closed-task file passes, the presentation refresh and a contact's roster read), never by a number of turns.
 It fails on growth in rows returned, statement runs and prepares, card evidence schema checks or catalog builds per shown row, not on a change to any one statement.
 It reports payload bytes and JSON parses alongside those counts: keys gain digits as history grows, and a process’s first read can parse module metadata too.

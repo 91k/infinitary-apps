@@ -36,6 +36,7 @@ import { freshDatabase } from "./helpers/database";
 import { fakeBinding, fakeSessionFactory } from "./helpers/fakeSession";
 import { type BatchSample, lineGrowth, measureBatches } from "./helpers/scaleBatches";
 import { seedClosedReadings, seedWaitingCrew, seedWaitingReviews } from "./helpers/scaleLooks";
+import { measureObserve } from "./helpers/scaleObserve";
 import { measureLogins, measureTracker } from "./helpers/scaleOutside";
 import { measureProjects } from "./helpers/scaleProjects";
 import { growth, liveDebt, scaleMeter } from "./helpers/scaleWork";
@@ -115,6 +116,18 @@ it("bounds repeated work per shown row as closed history and live work grow inde
     history: {},
     live: {},
   });
+});
+
+// A bug fixed: the open Observe pane reads the whole task record every two
+// seconds, and froze the window each time once the record was long.
+it("keeps the open Observe pane's work per session the same as the record grows", async () => {
+  const shorter = await measureObserve(CLOSED_TASKS);
+  const longer = await measureObserve(4 * CLOSED_TASKS);
+  console.info(
+    "scale Observe",
+    JSON.stringify([shorter, longer], (key, value) => (key === "statements" ? undefined : value)),
+  );
+  expect(growth(shorter, longer)).toEqual({});
 });
 
 // INF-17854's approved part "batch tests at real size": the batch code's work grows no faster

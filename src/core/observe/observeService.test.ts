@@ -5,7 +5,7 @@ import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import { FIRSTMATE_SESSION_ID } from "@shared/firstmateSession";
 import type { BackendId } from "@shared/providers";
 import type { WorkShape } from "@shared/routingPolicy";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { AntigravityRecord } from "../antigravity/antigravityRecord";
@@ -294,19 +294,28 @@ describe("ObserveService", () => {
     for (const [at, id] of ids.entries())
       seedTask(tasks, taskRow({ id, title: `task ${at}`, createdAt: 1_000 + at }));
 
-    let turns = 0;
-    let listing = true;
-    const work = () => {
-      turns += 1;
-      if (listing) setImmediate(work);
+    let turn = 0;
+    let counting = true;
+    const count = () => {
+      turn += 1;
+      if (counting) setImmediate(count);
     };
-    setImmediate(work);
-    const list = await service.list();
-    listing = false;
+    const pages: { turn: number; tasks: number }[] = [];
+    const getMany = tasks.getMany.bind(tasks);
+    vi.spyOn(tasks, "getMany").mockImplementation((page) => {
+      pages.push({ turn, tasks: page.length });
+      return getMany(page);
+    });
+    setImmediate(count);
+    const list = await service.list().finally(() => {
+      counting = false;
+    });
 
     expect(list.map((session) => session.id)).toEqual([FIRSTMATE_SESSION_ID, ...ids.reverse()]);
-    // Five pages of at most 50 tasks, each after a turn.
-    expect(turns).toBeGreaterThanOrEqual(5);
+    // Every task is loaded by these reads, at most 50 in one, each on a turn of its own.
+    expect(pages.reduce((sum, page) => sum + page.tasks, 0)).toBe(220);
+    expect(Math.max(...pages.map((page) => page.tasks))).toBeLessThanOrEqual(50);
+    expect(new Set(pages.map((page) => page.turn)).size).toBe(pages.length);
   });
 
   it("refuses list and detail when the gate is off", async () => {

@@ -1367,10 +1367,17 @@ describe("the recorder's memory reading", () => {
     });
     recorder.start();
     await expect.poll(() => readMemoryRecord(recordPath)).toHaveLength(1);
-    expect(readMemoryRecord(recordPath)[0]).toMatchObject({
+    const [reading] = readMemoryRecord(recordPath);
+    expect(reading).toMatchObject({
       pid: process.pid,
       footprintBytes: 1024 * 1024 * 1024,
     });
+    // docs/freeze-recorder.md: absent only where nothing follows the heap. This
+    // reading is taken in the turn the recorder starts in, before it can hear
+    // of any collection.
+    expect(reading?.heapPeakBytes).toBeGreaterThanOrEqual(
+      reading?.heapTotalBytes ?? Number.POSITIVE_INFINITY,
+    );
     expect(footprint).toHaveBeenCalledOnce();
   });
 

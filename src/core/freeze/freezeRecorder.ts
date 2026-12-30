@@ -618,6 +618,8 @@ export class FreezeRecorder {
     let heard: PerformanceEntry[] = [];
     this.collections = new GCProfiler();
     this.collections.start();
+    // A reading before the first collection has a peak too: the heap is followed from here.
+    this.memory?.heapReached(0);
     const collectionWatch = new PerformanceObserver((list) => {
       heard.push(...list.getEntries());
       this.noteHeapReached();

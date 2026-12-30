@@ -1244,6 +1244,34 @@ describe("the freeze recorder", () => {
     expect(second?.gc?.fullMs).toBeGreaterThan(0);
   });
 
+  // docs/freeze-recorder.md: a stall whose collections did not come in time is
+  // told from one with none. A timer as long as the heartbeat's and set after
+  // it runs right behind it, so its hold comes between the heartbeat that
+  // ended the first stall and the phase that sends that stall's collections.
+  it("marks a stall's collections unknown when they come too late, and never one that had none", async () => {
+    setFlagsFromString("--expose-gc");
+    const collect = runInNewContext("gc") as () => void;
+    const beats = watchBeats();
+    const lines = startRecording(join(scratchDir("infinitary-freeze-gc-late-"), "freezes.jsonl"));
+    await beats.next();
+    setTimeout(() => spinMainThread(1_500), HEARTBEAT_MS);
+    collect();
+    holdAfterRest(FREEZE_THRESHOLD_MS * 4);
+    const [first, second] = await vi.waitFor(
+      () =>
+        ["holdAfterRest", "spinMainThread"].map((name) => {
+          const line = lines.find((each) => each.frames.some((frame) => frame.name === name));
+          assert(line, `Expected the stall of ${name}`);
+          return line;
+        }),
+      { timeout: 5_000 },
+    );
+
+    expect(first).toMatchObject({ gcUnknown: true });
+    expect(first).not.toHaveProperty("gc");
+    expect(second).not.toHaveProperty("gcUnknown");
+  });
+
   // INF-15537's quiet-heartbeat part: a gap the watchdog could not see takes
   // its processor time from the heartbeat just before it, which the ending
   // heartbeat carries, never from an older message: counted from the

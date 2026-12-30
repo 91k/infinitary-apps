@@ -292,8 +292,10 @@ export const freezeLineSchema = z.object({
   waits: waitsSchema.optional(),
   // Optional for old records only.
   ready: readySchema.optional(),
-  // Optional for old records and stalls with no collection in them.
+  // Optional for old records, stalls with no collection in them, and those `gcUnknown` marks.
   gc: gcSchema.optional(),
+  // Only on a stall whose collections had not come when its line had to be written.
+  gcUnknown: z.literal(true).optional(),
   // Optional for old records, hosts with no such reading, and stalls before the first one.
   system: systemMemorySchema.optional(),
   // Optional for old records and hosts where scheduling/load readings are unavailable.

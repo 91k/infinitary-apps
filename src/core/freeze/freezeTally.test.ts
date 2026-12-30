@@ -153,6 +153,27 @@ describe("the per-version freeze tally", () => {
     ]);
   });
 
+  // docs/freeze-recorder.md: a sum that took unknown collections for none would
+  // say less of a location's time was collection than was.
+  it("leaves the collection time absent on a location with a stall whose collections are unknown", async () => {
+    const path = join(scratchDir("infinitary-freeze-tally-gc-unknown-"), "freeze-tally.json");
+    const tally = new FreezeTally(path, OLD, build(OLD));
+    tally.startRun();
+    tally.add({ ...stall(1, [], 412), gc: { ms: 96, fullMs: 88, count: 3 } });
+    tally.add({ ...stall(2, [], 301), gcUnknown: true });
+    tally.add({ ...stall(3, [], 260), gc: { ms: 41, fullMs: 0, count: 2 } });
+    tally.add({ ...stall(4, FEED, 180), gc: { ms: 12, fullMs: 0, count: 1 } });
+    tally.stop();
+    const next = new FreezeTally(path, NEXT);
+    const [summary] = await next.takeEarlier();
+    next.stop();
+    expect(summary?.locations).toMatchObject([
+      { frames: [], stalls: 3, stallMs: 973 },
+      { frames: FEED, stalls: 1, gcMs: 12 },
+    ]);
+    expect(summary?.locations[0]).not.toHaveProperty("gcMs");
+  });
+
   it("leaves the collection time absent on a location kept before it was counted", async () => {
     const path = join(scratchDir("infinitary-freeze-tally-gc-old-"), "freeze-tally.json");
     writeFileSync(

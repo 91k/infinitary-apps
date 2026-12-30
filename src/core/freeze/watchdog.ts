@@ -373,6 +373,8 @@ function write(done) {
   if (done.capturedAt !== undefined) line.capturedAt = new Date(done.capturedAt).toISOString();
   if (uncertain) line.uncertain = uncertain;
   noteContext(line, done);
+  // Without it, collections still to come would read as none.
+  if (awaitingCollections === done) line.gcUnknown = true;
   if (done.endedAt - msOf(done.beat) >= nativeAfterMs) sampleOf(done.beat).line = line;
   persist(line, line);
 }

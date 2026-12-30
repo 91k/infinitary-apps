@@ -180,7 +180,8 @@ right after the heartbeat that ended it,
 and counts only those that began between the two heartbeats.
 The watchdog keeps the finished line until they come, a second at most (`LATE_READS_MS`), as it does for a call path;
 it watches for the next stall meanwhile.
-A stall with no collection in it, one that another stall of a second or more follows at once, and an old line, leave `gc` absent.
+A stall with no collection in it and an old line leave `gc` absent.
+One whose collections did not come in that second, such as when another stall that long follows at once, has `gcUnknown` instead, so the time is never read as zero.
 The recorder never starts a V8 collection profile at each heartbeat:
 a stopped profile stays registered with V8 until it is itself collected,
 and each one writes the heap's statistics as the next collection begins.
@@ -556,7 +557,13 @@ Beside the record, the recorder keeps every stall each installed version had, ov
 The tally is `freeze-tally.json` in the app's data folder (`AppPaths.freezeTallyPath`, `src/core/freeze/freezeTally.ts`), kept and written only by a worker thread of its own, and the record's 500-line bound does not cut it short.
 The main thread only posts each run, minute and stall to it: writing the whole tally on the main thread held it up to 120 ms once the tally reached 8 MB on an efficiency core (INF-10149).
 For each version it holds the runs the recorder started, the time those runs were awake on the monotonic clock, which a sleeping computer stops, the completed stalls with their time between heartbeats and processor time in all, the unfinished ones, and every captured location with its count, time, processor time, garbage collection time (`gcMs`), longest stall, first and last seen and how many of its stalls were marked `waited` or `late`.
-A location's `gcMs` sums its stalls' `gc` readings and is part of its `stallMs` and `cpuMs`, never added to them; a location kept before it was counted leaves it absent, since its earlier stalls' collections are unknown (INF-14038, which could not tell whether 25.5 s of an alpha's stalls with no captured frames were collections).
+A location's `gcMs` sums its stalls' `gc` readings and is part of its `stallMs` and `cpuMs`,
+never added to them;
+a location kept before it was counted,
+or with a stall marked `gcUnknown`,
+leaves it absent,
+since not all its stalls' collections are known (INF-14038,
+which could not tell whether 25.5 s of an alpha's stalls with no captured frames were collections).
 A location is the exact captured call path; a stall with no frames captured has a location of its own.
 It also keeps the longest completed stall whole, or the newest unfinished one when none completed, as the summary's example.
 Beside the locations it keeps the native stacks of the version's sampled stalls ("The native sample"),

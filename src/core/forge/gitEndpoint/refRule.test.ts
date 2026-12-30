@@ -72,7 +72,13 @@ const REPOS: { name: string; facts: RepositoryFacts }[] = [
     facts: { defaultBranch: "main", workingBranches: new Set(["release"]) },
   },
   { name: "an empty repository", facts: { defaultBranch: "", workingBranches: new Set() } },
-  { name: "an unread default", facts: { defaultBranch: null, workingBranches: new Set() } },
+  {
+    name: "an unread default",
+    facts: {
+      defaultBranch: { unread: "the connection to github.com broke" },
+      workingBranches: new Set(),
+    },
+  },
 ];
 
 /** Sentences 1 to 3 for one ref alone, worked out from the sentences, not the module. */
@@ -80,7 +86,7 @@ function mayMoveAlone(command: RefCommand, rights: PushRights, repo: RepositoryF
   if (rights.kind === "fetch") return false;
   if (rights.kind === "app") return rights.refs === "any" || rights.refs.has(command.ref);
   if (!command.ref.startsWith("refs/heads/")) return false;
-  if (repo.defaultBranch === null) return false;
+  if (typeof repo.defaultBranch !== "string") return false;
   const branch = command.ref.slice("refs/heads/".length);
   if (branch === repo.defaultBranch || repo.workingBranches.has(branch)) return false;
   if (rights.kind === "cleanup")

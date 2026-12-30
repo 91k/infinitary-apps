@@ -13,6 +13,7 @@ import { request as httpsRequest } from "node:https";
 import type { AddressInfo } from "node:net";
 import { dirname } from "node:path";
 import { pipeline } from "node:stream/promises";
+import { setTimeout as sleep } from "node:timers/promises";
 import {
   brotliDecompressSync,
   createGunzip,
@@ -90,6 +91,8 @@ export type GitEndpointOptions = {
   onRejected?: (key: string) => void;
   /** Where a host's requests go: `https://<host>` unless a test names its own. */
   upstream?: (host: string) => { origin: string; ca?: string };
+  /** The wait between tries of a read whose connection broke: a timer unless a test names its own. */
+  pause?: (ms: number) => Promise<void>;
 };
 
 const LOOPBACK = "127.0.0.1";
@@ -101,6 +104,15 @@ const PUSH_OPENING_MAX = 8 * 1024 * 1024;
 const REPORT_COPY_MAX = 4 * 1024 * 1024;
 /** How long a repository's default branch, read for a push, is trusted. */
 const HEAD_TTL_MS = 30_000;
+/**
+ * How long a push's default-branch read whose connection broke is tried
+ * again. A tunnel can take 5 s to give up on each connection, so this holds
+ * about five tries, and it ends inside the minute a closed task's stop has
+ * for its own push (`STOP_TIME_MS`).
+ */
+const BROKEN_READ_RETRY_MS = 40_000;
+/** The wait before the second try; each later wait is twice the last. */
+const BROKEN_READ_FIRST_WAIT_MS = 1_000;
 const LINK_TTL_MS = 60 * 60_000;
 const LINK_PREFIX = ".infinitary-lfs/";
 
@@ -224,6 +236,14 @@ function decode(body: Buffer, encoding: string | undefined): Buffer {
   }
 }
 
+/** What broke a connection: Node's words and its code, since a failure at every address of a host has no words. */
+function brokenBy(error: unknown): string {
+  const words = error instanceof Error ? error.message : String(error);
+  const code = (error as NodeJS.ErrnoException | undefined)?.code;
+  if (!code || words.includes(code)) return words;
+  return words ? `${words}, ${code}` : code;
+}
+
 async function readWhole(stream: NodeJS.ReadableStream, max: number): Promise<Buffer | undefined> {
   const chunks: Buffer[] = [];
   let size = 0;
@@ -250,10 +270,7 @@ export class GitEndpoint {
     string,
     IssuedLink & { owner: KeyOwner; host: string; repository: string; expires: number }
   >();
-  private readonly heads = new Map<
-    string,
-    { facts: RepositoryFacts["defaultBranch"]; at: number }
-  >();
+  private readonly heads = new Map<string, { branch: string; at: number }>();
   private created: Created;
   private closed = false;
 
@@ -672,6 +689,9 @@ export class GitEndpoint {
       outgoing.once("response", resolve);
       outgoing.once("error", reject);
     });
+    // A caller still sending the body meets the same error there and never
+    // awaits the reply, whose rejection would count as unhandled.
+    reply.catch(() => undefined);
     return { request: outgoing, reply };
   }
 
@@ -903,16 +923,49 @@ export class GitEndpoint {
     };
   }
 
-  /** The repository's default branch, read from the host's fetch advertisement. */
+  /**
+   * The repository's default branch, read from the host's fetch
+   * advertisement. A broken connection says nothing about the repository, so
+   * the read is tried again; any answer from the host ends it. Only a branch
+   * the host named is kept, so a push after a failed read asks the host again.
+   */
   private async defaultBranch(
     host: string,
     signIn: GitSignIn,
     repository: string,
-  ): Promise<string | null> {
+  ): Promise<RepositoryFacts["defaultBranch"]> {
     const key = repositoryKey(host, repository);
     const cached = this.heads.get(key);
-    if (cached && Date.now() - cached.at < HEAD_TTL_MS) return cached.facts;
-    let facts: string | null = null;
+    if (cached && Date.now() - cached.at < HEAD_TTL_MS) return cached.branch;
+    const startedAt = Date.now();
+    for (let tries = 1, wait = BROKEN_READ_FIRST_WAIT_MS; ; tries += 1, wait *= 2) {
+      const read = await this.readDefaultBranch(host, signIn, repository);
+      if ("branch" in read) {
+        this.heads.set(key, { branch: read.branch, at: Date.now() });
+        return read.branch;
+      }
+      if ("unread" in read) return read;
+      // i18n-exempt: git's own replies and the health log, read by crewmates and in English
+      this.options.log(
+        `git endpoint: try ${tries} to read the default branch of ${host}/${repository} broke (${read.broken})`,
+      );
+      if (Date.now() - startedAt + wait > BROKEN_READ_RETRY_MS)
+        return {
+          // i18n-exempt: git's own replies and the health log, read by crewmates and in English
+          unread: `the connection to ${host} broke (tries: ${tries}; last: ${read.broken}); push again`,
+        };
+      await (this.options.pause?.(wait) ?? sleep(wait, undefined, { ref: false }));
+    }
+  }
+
+  /** One read of the default branch: the branch, why the host's answer names none, or what broke the connection. */
+  private async readDefaultBranch(
+    host: string,
+    signIn: GitSignIn,
+    repository: string,
+  ): Promise<{ branch: string } | { unread: string } | { broken: string }> {
+    let answer: IncomingMessage;
+    let body: Buffer | undefined;
     try {
       const { request, reply } = this.send(
         host,
@@ -927,25 +980,32 @@ export class GitEndpoint {
         },
       );
       request.end();
-      const answer = await reply;
-      if (answer.statusCode === 200) {
-        const whole = await readWhole(answer, READ_WHOLE_MAX);
-        if (whole) {
-          const { head, refs } = advertisedHead(
-            decode(whole, answer.headers["content-encoding"] as string | undefined),
-          );
-          facts = head?.startsWith("refs/heads/")
-            ? head.slice("refs/heads/".length)
-            : refs === 0
-              ? ""
-              : null;
-        }
-      } else answer.resume();
-    } catch {
-      facts = null;
+      answer = await reply;
+      if (answer.statusCode !== 200) {
+        answer.resume();
+        // i18n-exempt: git's own replies and the health log, read by crewmates and in English
+        return { unread: `${host} answered ${answer.statusCode}` };
+      }
+      body = await readWhole(answer, READ_WHOLE_MAX);
+    } catch (error) {
+      return { broken: brokenBy(error) };
     }
-    this.heads.set(key, { facts, at: Date.now() });
-    return facts;
+    // i18n-exempt: git's own replies and the health log, read by crewmates and in English
+    if (!body) return { unread: `${host}'s list of refs is too large to read` };
+    try {
+      const { head, refs, whole } = advertisedHead(
+        decode(body, answer.headers["content-encoding"] as string | undefined),
+      );
+      // i18n-exempt: git's own replies and the health log, read by crewmates and in English
+      if (!whole) return { broken: "the answer was cut off" };
+      if (head?.startsWith("refs/heads/")) return { branch: head.slice("refs/heads/".length) };
+      if (refs === 0) return { branch: "" };
+      // i18n-exempt: git's own replies and the health log, read by crewmates and in English
+      return { unread: `${host} names none` };
+    } catch (error) {
+      // i18n-exempt: git's own replies and the health log, read by crewmates and in English
+      return { unread: `${host}'s answer is not one git reads (${(error as Error).message})` };
+    }
   }
 
   /** Reads the push's opening from the request, which may come gzip'd; the bytes read stay as git sent them. */

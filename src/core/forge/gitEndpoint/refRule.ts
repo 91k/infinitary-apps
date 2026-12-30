@@ -39,10 +39,10 @@ export type PushRights =
 export type RepositoryFacts = {
   /**
    * The repository's default branch as the host names it; "" for an empty
-   * repository that names none yet; null where it could not be read, which
-   * refuses every crew ref.
+   * repository that names none yet; `unread` says why it could not be read,
+   * which refuses every crew ref.
    */
-  defaultBranch: string | null;
+  defaultBranch: string | { unread: string };
   /** The working branches of the projects the app manages, which only a merge moves. */
   workingBranches: ReadonlySet<string>;
 };
@@ -71,9 +71,9 @@ function refusalOf(
   // i18n-exempt: git's report for a refused ref, read by crewmates and in English
   if (!command.ref.startsWith(BRANCH)) return "refused: a crewmate pushes branches only";
   const branch = command.ref.slice(BRANCH.length);
-  if (repo.defaultBranch === null)
+  if (typeof repo.defaultBranch !== "string")
     // i18n-exempt: git's report for a refused ref, read by crewmates and in English
-    return "refused: the endpoint could not read this repository's default branch";
+    return `refused: the endpoint could not read this repository's default branch: ${repo.defaultBranch.unread}`;
   if (branch === repo.defaultBranch)
     return `refused: ${branch} is the default branch; changes reach it through the merge card`;
   if (repo.workingBranches.has(branch))

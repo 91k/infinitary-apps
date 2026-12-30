@@ -1,5 +1,10 @@
 import { spawn } from "node:child_process";
-import { createServer, type IncomingHttpHeaders, type Server } from "node:http";
+import {
+  createServer,
+  type IncomingHttpHeaders,
+  type IncomingMessage,
+  type Server,
+} from "node:http";
 import type { AddressInfo } from "node:net";
 
 /** One exchange as one side saw it. */
@@ -12,6 +17,8 @@ export type Exchange = {
   replyHeaders: IncomingHttpHeaders;
   reply: Buffer;
 };
+
+export type BrokenConnection = "unanswered" | "cut-off";
 
 export type GitHttpHost = {
   origin: string;
@@ -29,6 +36,13 @@ export type GitHttpHost = {
   redirects: Map<string, string>;
   /** The repositories it answers 404 for, as GitHub hides one the sign-in may not open; none until set. */
   hides: (hidden: (pathname: string, authorization: string | undefined) => boolean) => void;
+  /**
+   * The requests whose connection it breaks, as a network that drops one
+   * does; none until set. `unanswered` breaks before any answer; `cut-off`
+   * ends git's reply after its service line, with no length stated, so the
+   * client cannot tell the end from the whole.
+   */
+  breaks: (broken: (request: IncomingMessage) => BrokenConnection | undefined) => void;
   close: () => Promise<void>;
 };
 
@@ -67,7 +81,13 @@ export async function startGitHttpHost(
   const lfsObjects = new Map<string, Buffer>();
   const redirects = new Map<string, string>();
   let hidden: Parameters<GitHttpHost["hides"]>[0] = () => false;
+  let broken: Parameters<GitHttpHost["breaks"]>[0] = () => undefined;
   const server: Server = createServer(async (req, res) => {
+    const breaks = broken(req);
+    if (breaks === "unanswered") {
+      req.socket.destroy();
+      return;
+    }
     const body = await readAll(req);
     const record = (status: number, replyHeaders: Record<string, string>, reply: Buffer) => {
       seen.push({
@@ -189,7 +209,15 @@ export async function startGitHttpHost(
     // http-backend stamps its replies with the clock; two runs must match.
     delete headers.expires;
     delete headers.pragma;
-    record(status, headers, out.subarray(split + gap));
+    const reply = out.subarray(split + gap);
+    if (breaks === "cut-off") {
+      res.shouldKeepAlive = false;
+      res.useChunkedEncodingByDefault = false;
+      const flush = reply.indexOf("\n0000") + "\n0000".length;
+      record(status, headers, reply.subarray(0, flush));
+      return;
+    }
+    record(status, headers, reply);
   });
   server.keepAliveTimeout = 0;
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
@@ -204,6 +232,9 @@ export async function startGitHttpHost(
     },
     hides: (next) => {
       hidden = next;
+    },
+    breaks: (next) => {
+      broken = next;
     },
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   };

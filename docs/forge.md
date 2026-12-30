@@ -515,9 +515,14 @@ No crewmate holds a code host's sign-in: every child the app starts, a crewmate'
   A move of a started task carries that list to the endpoint where the task lands, in its pack's manifest (`created`, `src/core/workspace/workMove.ts`),
   so the task can still push to and delete them there; a move off a computer out of reach carries none.
   On a computer that runs work, a task owns the branch the home named for its working copy there, and the project's working branch is the one the home named with it, both kept in that computer's own data (`WorkingCopies`), never read from the repository, whose branch mark the crew can write.
-  Working branches that cannot be read push nothing.
+  Working branches that cannot be read push nothing, and neither does a default branch that cannot.
+- **A default branch that cannot be read** (`defaultBranch` in `gitEndpoint.ts`):
+  a read whose connection breaks, or whose answer is cut off before its end, is tried again after 1, 2, 4 and more seconds for up to 40 seconds while git waits.
+  Any answer from the host ends the tries.
+  The refusal git prints names the cause: what broke the connection and after how many tries, or the host's answer.
+  Only a branch the host named is kept, for 30 seconds, so the next push after a failed read asks the host again.
 - **Fetch**: a task fetches any repository the sign-in can read, as before.
-- **Health**: each refusal and failure is a line in the code-host health log, and a host's 401 asks for a health read as an API refusal does.
+- **Health**: each refusal and failure, and each broken try to read a default branch, is a line in the code-host health log, and a host's 401 asks for a health read as an API refusal does.
 - **What it does not cover**:
   SSH origins stay the person's own agent and keys;
   hosts the app does not sign in to keep the person's own credential helpers,
@@ -537,6 +542,7 @@ No crewmate holds a code host's sign-in: every child the app starts, a crewmate'
   the refusals,
   the app's own push and an API path;
   each git on the computer runs through the crew route itself,
+  a push whose default-branch read meets a broken or cut-off connection has cases of its own,
   and a renamed repository's redirect,
   a redirect to another host,
   a SHA-256 repository and Git LFS locks have their own cases;

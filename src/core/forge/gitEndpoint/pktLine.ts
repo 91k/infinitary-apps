@@ -206,15 +206,31 @@ export function narrowPushAdvertisement(body: Buffer): Buffer {
   return Buffer.concat(out);
 }
 
-/** The default branch a fetch advertisement names (`symref=HEAD:refs/heads/<name>`), if it names one. */
-export function advertisedHead(body: Buffer): { head: string | undefined; refs: number } {
+/**
+ * The default branch a fetch advertisement names
+ * (`symref=HEAD:refs/heads/<name>`), if it names one. `whole` is whether its
+ * closing flush arrived: a reply of no stated length that is cut off reads as
+ * a finished one, and without its refs as an empty repository's.
+ */
+export function advertisedHead(body: Buffer): {
+  head: string | undefined;
+  refs: number;
+  whole: boolean;
+} {
   const { pkts } = readPkts(body);
   let head: string | undefined;
   let refs = 0;
+  // The smart reply's service line has a flush of its own before the refs'.
+  let flushesLeft = 1;
   for (const packet of pkts) {
+    if (packet.kind === "flush") flushesLeft -= 1;
     if (packet.kind !== "data") continue;
     const text = packet.data.toString("utf8");
-    if (text.startsWith("# service=") || text.startsWith("version ")) continue;
+    if (text.startsWith("# service=")) {
+      flushesLeft += 1;
+      continue;
+    }
+    if (text.startsWith("version ")) continue;
     const nul = text.indexOf("\0");
     const ref = (nul >= 0 ? text.slice(0, nul) : text).trim().split(" ")[1];
     if (ref && ref !== "capabilities^{}") refs += 1;
@@ -225,7 +241,7 @@ export function advertisedHead(body: Buffer): { head: string | undefined; refs: 
         .split(" "))
         if (word.startsWith("symref=HEAD:")) head = word.slice("symref=HEAD:".length);
   }
-  return { head, refs };
+  return { head, refs, whole: flushesLeft <= 0 };
 }
 
 /**

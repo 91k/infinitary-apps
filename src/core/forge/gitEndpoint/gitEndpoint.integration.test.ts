@@ -8,8 +8,9 @@ import {
 } from "node:http";
 import type { AddressInfo } from "node:net";
 import { delimiter, join } from "node:path";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  type BrokenConnection,
   cleanGitEnv,
   type Exchange,
   type GitHttpHost,
@@ -25,6 +26,7 @@ import { packWork, unpackWork } from "../../workspace/workMove";
 import { operationRefs } from "./appOperation";
 import { GitEndpoint } from "./gitEndpoint";
 import { type GitRouteHandle, openGitRoute } from "./openGitRoute";
+import { pkt } from "./pktLine";
 
 /**
  * The app's git endpoint with real git and Git LFS (`docs/forge.md`, "Crew
@@ -737,6 +739,192 @@ describe("pushes the endpoint refuses, per ref and before the host", () => {
     expect(gitSync(["for-each-ref"], bare, run.env)).toBe(before);
     expect(logs.some((line) => line.startsWith("git endpoint: refused refs/"))).toBe(true);
     expect(logs.join("\n")).not.toContain(SIGN_IN);
+  });
+});
+
+// The task's goal: a dropped connection neither refuses a push at its first
+// try nor is kept for the next one, the refusal names what broke, and a
+// push to the default branch stays refused throughout.
+describe("a push whose read of the default branch meets a broken connection", () => {
+  const isRead = (request: { headers: IncomingHttpHeaders }) =>
+    request.headers["user-agent"] === "git/2 (Infinitary)";
+  const lines: string[] = [];
+  let endpoint: GitEndpoint;
+  /** Runs while the endpoint waits before another try, in the wait's place. */
+  let waiting: () => void = () => {};
+
+  beforeEach(async () => {
+    lines.length = 0;
+    waiting = () => {};
+    endpoint = await GitEndpoint.open({
+      keysDir: join(scratchDir("infinitary-broken-read-"), "keys"),
+      createdFile: join(scratchDir("infinitary-broken-read-"), "created.json"),
+      hosts: () => [HOST],
+      signInFor: async () => ({ user: PERSON, token: SIGN_IN }),
+      ownedBranches: () => [OWNED],
+      log: (line) => lines.push(line),
+      upstream: () => ({ origin: host.origin }),
+      pause: async () => waiting(),
+    });
+  });
+  afterEach(() => {
+    host.breaks(() => undefined);
+    host.hides(() => false);
+    endpoint.close();
+  });
+
+  function prepareBroken(name: string) {
+    const run = prepare(`broken read ${name}`, "endpoint");
+    gitSide.setTarget(endpoint.address);
+    const env = { ...run.env, INFINITARY_GIT_KEY: endpoint.taskKey(TASK) };
+    const bare = join(run.dir, "host", "o", "r.git");
+    return {
+      push: (refspec: string) => inClient({ ...run, env }, ["push", "origin", refspec]),
+      refs: () => gitSync(["for-each-ref", "--format=%(refname) %(objectname)"], bare, run.env),
+      head: gitSync(["rev-parse", "HEAD"], run.client, run.env),
+    };
+  }
+
+  /** Breaks the first `count` reads of the default branch and answers how many it broke. */
+  function breakReads(count: number, how: BrokenConnection = "unanswered"): () => number {
+    let broken = 0;
+    host.breaks((request) => {
+      if (!isRead(request) || broken >= count) return undefined;
+      broken += 1;
+      return how;
+    });
+    return () => broken;
+  }
+
+  it("goes through once a later try reads it, and the log names each broken one", async () => {
+    const run = prepareBroken("later try");
+    const broken = breakReads(2);
+    const push = await run.push("HEAD:refs/heads/inf/after-breaks");
+    expect(push.code, push.stderr).toBe(0);
+    expect(broken()).toBe(2);
+    expect(run.refs()).toContain(`refs/heads/inf/after-breaks ${run.head}`);
+    expect(lines).toEqual([
+      expect.stringMatching(/^git endpoint: try 1 to read the default branch of .*ECONNRESET/),
+      expect.stringMatching(/^git endpoint: try 2 to read the default branch of .*ECONNRESET/),
+    ]);
+  });
+
+  it("is refused with what broke when no try reads it, and the next push asks the host again", async () => {
+    const run = prepareBroken("no try");
+    const before = run.refs();
+    const broken = breakReads(Number.POSITIVE_INFINITY);
+    const refused = await run.push("HEAD:refs/heads/inf/while-broken");
+    const cause = new RegExp(
+      `default branch: the connection to ${HOST} broke \\(tries: ${broken()}; last: .*ECONNRESET\\); push again`,
+    );
+    expect(refused.code).not.toBe(0);
+    expect(refused.stderr).toMatch(cause);
+    expect(lines.at(-1)).toMatch(cause);
+    expect(`${refused.stderr}${lines.join("")}`).not.toContain(SIGN_IN);
+    expect(host.seen.some((e) => e.url.endsWith("/git-receive-pack"))).toBe(false);
+    expect(run.refs()).toBe(before);
+
+    host.breaks(() => undefined);
+    const again = await run.push("HEAD:refs/heads/inf/while-broken");
+    expect(again.code, again.stderr).toBe(0);
+    expect(run.refs()).toContain(`refs/heads/inf/while-broken ${run.head}`);
+  });
+
+  it("names the host's own answer, which it does not ask for again", async () => {
+    const run = prepareBroken("answered");
+    let reads = 0;
+    host.breaks((request) => {
+      if (isRead(request)) reads += 1;
+      host.hides(() => isRead(request));
+      return undefined;
+    });
+    const refused = await run.push("HEAD:refs/heads/inf/hidden");
+    expect(refused.stderr).toContain(`default branch: ${HOST} answered 404)`);
+    expect(reads).toBe(1);
+  });
+
+  it.each([
+    { how: "unanswered" as const, count: 2, says: "refused: main is the default branch" },
+    { how: "unanswered" as const, count: Number.POSITIVE_INFINITY, says: "could not read" },
+    // Read as a whole answer it lists no refs, as an empty repository's does, which has no default branch to keep.
+    { how: "cut-off" as const, count: 2, says: "refused: main is the default branch" },
+    { how: "cut-off" as const, count: Number.POSITIVE_INFINITY, says: "could not read" },
+  ])("never moves main: $count reads $how", async ({ how, count, says }) => {
+    const run = prepareBroken(`main ${how} ${count}`);
+    const before = run.refs();
+    breakReads(count, how);
+    const push = await run.push("HEAD:main");
+    expect(push.code).not.toBe(0);
+    expect(push.stderr).toContain(says);
+    expect(run.refs()).toBe(before);
+  });
+
+  it("never reaches the host when git stopped waiting between two tries", async () => {
+    const { head } = prepareBroken("git stopped");
+    breakReads(1);
+    const key = readFileSync(endpoint.taskKey(TASK), "utf8").trim();
+    const push = httpRequest(`${endpoint.address}/forge/${HOST}/o/r.git/git-receive-pack`, {
+      method: "POST",
+      headers: {
+        authorization: `Basic ${Buffer.from(`infinitary:${key}`).toString("base64")}`,
+        "content-type": "application/x-git-receive-pack-request",
+      },
+    });
+    push.on("error", () => {});
+    const stopped = new Promise((resolve) => push.once("close", resolve));
+    waiting = () => push.destroy();
+    push.end(
+      Buffer.concat([
+        pkt(`${"0".repeat(40)} ${head} refs/heads/inf/left-behind\0 report-status\n`),
+        Buffer.from("0000"),
+      ]),
+    );
+    await stopped;
+    // The broken try's line, then the one that ends the request.
+    await vi.waitFor(() => expect(lines.length).toBeGreaterThan(1));
+    expect(host.seen.some((e) => e.url.endsWith("/git-receive-pack"))).toBe(false);
+  });
+});
+
+// Outside issue #2650: the reply's own rejection, which nothing awaited, was logged as the app's fault.
+describe("a request whose connection breaks while git still sends it", () => {
+  it("fails once, in the endpoint's words, with no unhandled rejection", async () => {
+    prepare("broken while sending", "endpoint");
+    const unhandled: unknown[] = [];
+    const note = (reason: unknown) => unhandled.push(reason);
+    process.on("unhandledRejection", note);
+    host.breaks(() => "unanswered");
+    logs.length = 0;
+    try {
+      const key = readFileSync(route.endpoint.taskKey(TASK), "utf8").trim();
+      const status = await new Promise((resolve, reject) => {
+        const fetch = httpRequest(
+          `${route.endpoint.address}/forge/${HOST}/o/r.git/git-upload-pack`,
+          {
+            method: "POST",
+            headers: {
+              authorization: `Basic ${Buffer.from(`infinitary:${key}`).toString("base64")}`,
+            },
+          },
+        );
+        fetch.once("response", (answer) => {
+          answer.resume();
+          fetch.destroy();
+          resolve(answer.statusCode);
+        });
+        fetch.once("error", reject);
+        // The first packet of a longer body.
+        fetch.write("0032want ");
+      });
+      expect(status).toBe(502);
+      expect(logs).toEqual([
+        expect.stringMatching(/^git endpoint: a request failed \(.*(ECONNRESET|socket hang up)/),
+      ]);
+      expect(unhandled).toEqual([]);
+    } finally {
+      host.breaks(() => undefined);
+      process.off("unhandledRejection", note);
+    }
   });
 });
 

@@ -173,15 +173,20 @@ On macOS, `fileReads` count only file system bookkeeping read through the kernel
 On a Mac, then, many switches in a stall mostly off the processor is the main thread reading from the disk or a pipe, and few is a wait on something else; only a completion has `waits`, and an old line leaves it absent.
 A completion also notes `gc` when the main thread collected garbage between the heartbeat before the stall and the one that ended it (INF-4506, which found task closes of 589 to 735 ms in the record that took under 100 ms on a copy of the same saved record, and could not tell whether collections filled the rest).
 `ms` is the collections' whole time, `fullMs` the part in full collections (V8's mark-compact), and `count` how many ran.
-The main thread reads them from V8's collection profile in the heartbeat that ends a stall and sends them with it; their time is part of the stall's `wallMs` and `cpuMs`, never added to it.
-It starts a new profile only then and in the heartbeat after a collection, never at every heartbeat:
+Their time is part of the stall's `wallMs` and `cpuMs`, never added to it.
+Node times each collection as it runs but tells the main thread of it only later in that turn or in the next one,
+so the main thread sends a stall's collections in a message of their own,
+right after the heartbeat that ended it,
+and counts only those that began between the two heartbeats.
+The watchdog keeps the finished line until they come, a second at most (`LATE_READS_MS`), as it does for a call path;
+it watches for the next stall meanwhile.
+A stall with no collection in it, one that another stall of a second or more follows at once, and an old line, leave `gc` absent.
+The recorder never starts a V8 collection profile at each heartbeat:
 a stopped profile stays registered with V8 until it is itself collected,
 and each one writes the heap's statistics as the next collection begins.
-Started again at every heartbeat, half a minute's worth makes a collection of under a millisecond take about 50 ms.
+Half a minute's worth makes a collection of under a millisecond take about 50 ms.
 An alpha whose recorder did so held no call path and exactly one collection in 82 of its 105 stalls in eight hours.
-A collection that ran just before the heartbeat ahead of a stall can still count in `gc`,
-since the main thread hears of one a moment after it ran.
-A stall with no collection in it, and an old line, leave `gc` absent.
+It starts one again only after a collection, for the memory record's `heapPeakBytes`.
 Each line,
 started or completed,
 also carries `system`,

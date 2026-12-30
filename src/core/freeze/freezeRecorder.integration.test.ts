@@ -1214,6 +1214,36 @@ describe("the freeze recorder", () => {
     expect(seen.step?.ran?.map((each) => each.name)).toEqual(["board-push"]);
   });
 
+  // docs/freeze-recorder.md: `gc` holds the collections between the heartbeat
+  // before a stall and the one that ended it. A stall can follow a single
+  // heartbeat at once, before the main thread has heard of the collections
+  // that ran ahead of it. A collection in an immediate always runs so: Node
+  // tells of it in the next check phase, after the heartbeat it made due.
+  it("gives each of two stalls in a row only the collections that ran in it", async () => {
+    setFlagsFromString("--expose-gc");
+    const collect = runInNewContext("gc") as () => void;
+    const beats = watchBeats();
+    const lines = startRecording(join(scratchDir("infinitary-freeze-gc-row-"), "freezes.jsonl"));
+    await beats.next();
+    await new Promise((resolve) => setImmediate(resolve));
+    collect();
+    await beats.next();
+    holdAfterRest(FREEZE_THRESHOLD_MS * 4);
+    await beats.next();
+    collect();
+    spinMainThread(FREEZE_THRESHOLD_MS * 4);
+    const [first, second] = await vi.waitFor(() =>
+      ["holdAfterRest", "spinMainThread"].map((name) => {
+        const line = lines.find((each) => each.frames.some((frame) => frame.name === name));
+        assert(line, `Expected the stall of ${name}`);
+        return line;
+      }),
+    );
+
+    expect(first?.gc?.fullMs ?? 0).toBe(0);
+    expect(second?.gc?.fullMs).toBeGreaterThan(0);
+  });
+
   // INF-15537's quiet-heartbeat part: a gap the watchdog could not see takes
   // its processor time from the heartbeat just before it, which the ending
   // heartbeat carries, never from an older message: counted from the

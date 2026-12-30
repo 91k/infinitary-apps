@@ -21,8 +21,13 @@ import { SYSTEM_READER_SOURCE } from "./systemReader";
  * alpha's newest 500, 34 of them of 50 to 53 ms.
  */
 const ASK_EARLY_MS = 5;
-/** How long the watchdog waits for a call path after the stall ended before writing the line without one. */
-const LATE_NAMES_MS = 1_000;
+/**
+ * How long the watchdog waits, after a stall ended, for its call path and its
+ * collections before writing the line without what has not come. The main
+ * thread may send either only in its next turn, which another long stall can
+ * hold back.
+ */
+const LATE_READS_MS = 1_000;
 /** How often the whole computer's memory state is read (./systemReader.ts), besides once as each stall begins. */
 const SYSTEM_READING_MS = 5_000;
 /**
@@ -83,7 +88,8 @@ export function isFreezeRecorderEnabled(build: {
  * heartbeat arrives, with the call path asked before the line, if any.
  * Completion
  * also adds the main thread's garbage
- * collections that heartbeat says ran since the one before, and the
+ * collections since the heartbeat before, which the main thread sends a
+ * moment after the one that ended the stall, and the
  * process's page faults, resident memory, file system reads and voluntary
  * context switches across the stall. Each line notes the newest
  * time the computer slept, seen as its wall clock running on past the
@@ -193,6 +199,8 @@ let tickWall = Date.now();
 let lastSleep = null;
 let stall = null;
 let capturing = null;
+// The ended stall whose collections the main thread has still to send.
+let awaitingCollections = null;
 // The silence whose call path was asked for before it reached the line, by the
 // heartbeat it follows. It is a stall only once it reaches the line.
 let early = null;
@@ -390,14 +398,14 @@ function capture(target) {
     capturing = null;
     const read = !error && answer && !answer.exceptionDetails && answer.result ? answer.result.value : undefined;
     if (!read || !Array.isArray(read.frames) || typeof read.at !== "string") {
-      if (target.endedAt !== undefined) write(target);
+      if (target.endedAt !== undefined) writeOnceWhole(target);
       return;
     }
     target.capturedAt = Date.now();
     target.frames = read.frames;
     target.readAt = msOf(BigInt(read.at));
     if (read.frames.length) Atomics.store(record.beatClock, BEAT_SLOT.pathRead, target.beat);
-    if (target.endedAt !== undefined) write(target);
+    if (target.endedAt !== undefined) writeOnceWhole(target);
     else if (target === stall) persistStarted(target);
   });
 }
@@ -515,8 +523,6 @@ function end(done, at, message, probe) {
   // Read now: the next stall's readings take this one's place.
   done.ready = readyOf(readySlots, done.beat, readySupported);
   done.cpuAfter = message.cpu;
-  // The collections the main thread ran since its heartbeat before the stall.
-  if (message.gc) done.gc = message.gc;
   done.ran = ranOf(Array.isArray(message.ran) ? message.ran : []);
   done.memoryAfter = message.memory;
   if (typeof message.taskWrites === "number" && done.taskWritesBefore !== undefined) {
@@ -524,8 +530,25 @@ function end(done, at, message, probe) {
   }
   if (probe !== null) done.probeAfter = probe;
   done.completedAt = new Date().toISOString();
-  if (done.frames || capturing !== done) write(done);
-  else done.timer = setTimeout(() => write(done), lateMs);
+  if (message.collectionsFollow) awaitingCollections = done;
+  done.timer = setTimeout(() => write(done), lateMs);
+  writeOnceWhole(done);
+}
+
+// Writes an ended stall's line once neither its call path nor its collections
+// are still to come. The timer end() set writes it without them.
+function writeOnceWhole(done) {
+  if (awaitingCollections !== done && (done.frames || capturing !== done)) write(done);
+}
+
+// The main thread sends them before its next heartbeat, so they are always the
+// newest ended stall's. A heartbeat just short of the line ends none.
+function hearCollections({ gc }) {
+  const done = awaitingCollections;
+  if (!done) return;
+  awaitingCollections = null;
+  if (gc) done.gc = gc;
+  writeOnceWhole(done);
 }
 
 // Runs when this thread fails, before Node ends the threads it started.
@@ -548,13 +571,17 @@ parentPort.on("message", (message) => {
     setTimeout(watch, askMs());
     return;
   }
-  // A step mark or a finished pass is not a heartbeat.
+  // A step mark, a finished pass or a stall's collections are not a heartbeat.
   if (message.steps) {
     stepMark = message.steps;
     return;
   }
   if (message.pass) {
     writer.postMessage({ pass: message.pass });
+    return;
+  }
+  if (message.collections) {
+    hearCollections(message.collections);
     return;
   }
   const at = msOf(message.at);
@@ -653,7 +680,7 @@ function startWatchdog(wait: boolean): Worker | undefined {
       eval: true,
       workerData: {
         askEarlyMs: ASK_EARLY_MS,
-        lateMs: LATE_NAMES_MS,
+        lateMs: LATE_READS_MS,
         systemMs: SYSTEM_READING_MS,
         nativeAfterMs: NATIVE_SAMPLE_AFTER_MS,
         readyEveryMs: READY_SAMPLE_MS,

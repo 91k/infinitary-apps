@@ -302,7 +302,8 @@ describe("ObserveService", () => {
       turn += 1;
       if (counting) setImmediate(count);
     };
-    // Each read's turn and the tasks it named.
+    // Small reads are not enough: every page read in a row before the first
+    // turn would hold the window as long as the whole record at once.
     type Read = { turn: number; named: string | readonly string[] | undefined };
     const pages: { turn: number; named: readonly string[] }[] = [];
     const usage: Read[] = [];
@@ -337,11 +338,9 @@ describe("ObserveService", () => {
     });
 
     expect(list.map((session) => session.id)).toEqual([FIRSTMATE_SESSION_ID, ...ids.reverse()]);
-    // Every task is loaded by these reads, at most 50 in one, each on a turn of its own.
     expect(pages.reduce((sum, page) => sum + page.named.length, 0)).toBe(220);
     expect(Math.max(...pages.map((page) => page.named.length))).toBeLessThanOrEqual(50);
     expect(new Set(pages.map((page) => page.turn)).size).toBe(pages.length);
-    // A page's routing and usage are read on its turn, for its tasks alone.
     expect(routing).toEqual(pages);
     expect(usage).toEqual([...pages, { turn: expect.any(Number), named: [FIRSTMATE_SESSION_ID] }]);
   });

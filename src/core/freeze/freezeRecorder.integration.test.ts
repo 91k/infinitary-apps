@@ -424,22 +424,25 @@ describe("the freeze recorder", () => {
   // The captain's pick on INF-4224: "Stall record: note sleep, wake and
   // memory paged back in, so a stall like the 3-second one can be explained."
   // The hold brings 128 MB into the process, as paging memory back in does; a
-  // computer that stayed awake through it notes no sleep.
+  // computer that stayed awake through it notes no sleep. Resident memory is
+  // held to what the heartbeats on each side of the hold read, never to its
+  // growth: a Mac short of memory takes other pages from the process while the
+  // buffer fills, and one grew only 53 MB.
   it("notes the memory brought in during a stall and no sleep when the computer stayed awake", async () => {
     const recordPath = join(scratchDir("infinitary-freeze-paging-"), "freezes.jsonl");
     const bytes = 128 * 1024 * 1024;
     let held: Buffer | undefined;
+    const rss = vi.spyOn(process.memoryUsage, "rss");
     const seen = await recordStall(recordPath, () => {
       held = Buffer.allocUnsafe(bytes).fill(1);
       walkEveryRow(FREEZE_THRESHOLD_MS * 4);
     });
 
     const paging = seen.paging;
+    const [before, after] = rss.mock.results.map((read) => read.value);
     expect(held?.length).toBe(bytes);
     expect((paging?.majorFaults ?? 0) + (paging?.minorFaults ?? 0)).toBeGreaterThan(0);
-    expect((paging?.rssAfterBytes ?? 0) - (paging?.rssBeforeBytes ?? 0)).toBeGreaterThanOrEqual(
-      bytes / 2,
-    );
+    expect(paging).toMatchObject({ rssBeforeBytes: before, rssAfterBytes: after });
     expect(seen.sleep).toBeUndefined();
     const [written] = readFreezes(recordPath).filter((line) => line.incidentId === seen.incidentId);
     expect(written).toMatchObject({ paging });

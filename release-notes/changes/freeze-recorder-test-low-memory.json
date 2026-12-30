@@ -1,0 +1,8 @@
+{
+  "exclusions": [
+    {
+      "id": "freeze-recorder-test-low-memory",
+      "reason": "Test-only repair: the freeze recorder's paging case holds the resident memory recorded before and after a stall to what the heartbeats on each side of it read, instead of asking for 64 MB of growth, so a Mac short of memory no longer fails it. A wrong reading on either side still does, and no app behavior changes."
+    }
+  ]
+}

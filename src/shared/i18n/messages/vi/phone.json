@@ -381,25 +381,6 @@
   "phoneRecordDeliveryLocal": "Gộp cục bộ",
   "phoneRecordDeliveryPullRequest": "Pull request",
   "phoneRecordDeliveryRigor": "Độ kỹ lưỡng {care}",
-  "phoneRecordDropOpenCard": "Thẻ “{title}” của tác vụ vẫn đang chờ bạn trả lời và sẽ mất cùng tác vụ.",
-  "phoneRecordDropPartsPlanned": {
-    "plural": "count",
-    "other": "{count} phần của tác vụ này ({keys}) vẫn được giữ trong kế hoạch."
-  },
-  "phoneRecordDropPartsStarted": {
-    "plural": "count",
-    "other": "{count} phần đã khởi chạy ({keys}) vẫn tiếp tục làm việc."
-  },
-  "phoneRecordDropStarted": "Bỏ qua {key}? Việc này sẽ kết thúc tác vụ và giữ lại một bản sao công việc chưa hoàn thành.",
-  "phoneRecordDropUnderway": {
-    "plural": "count",
-    "other": "{count} tác vụ đang làm việc ({keys}) và sẽ không bị dừng."
-  },
-  "phoneRecordDropUnstarted": "Bỏ qua {key}? Tác vụ sẽ không khởi chạy và không có công việc dở dang nào cần giữ. Hồ sơ tác vụ vẫn được lưu.",
-  "phoneRecordDropWaiting": {
-    "plural": "count",
-    "other": "{count} tác vụ vẫn đang chờ công việc này ({keys}). Bỏ qua tác vụ này sẽ không khởi chạy chúng."
-  },
   "phoneRecordElapsedHours": "{hours} g {minutes} ph",
   "phoneRecordElapsedMinutes": "{minutes} ph {seconds} giây",
   "phoneRecordElapsedSeconds": "{seconds} giây",
@@ -550,7 +531,6 @@
   "phoneRowMoveDropDetail": "Hỏi một lần",
   "phoneRowMoveHeldNoDrag": "Tác vụ đang tạm giữ, nên kéo thả không thể khởi chạy. Nút Khởi chạy trong hồ sơ tác vụ có thể làm được.",
   "phoneRowMoveIsStarting": "Tác vụ đang khởi chạy.",
-  "phoneRowMoveKeyList": "{rest} và {last}",
   "phoneRowMoveMustFinishFirst": {
     "plural": "count",
     "other": "{waitsOn} phải xong trước. Phần phụ thuộc vẫn giữ nguyên."

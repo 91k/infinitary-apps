@@ -76,6 +76,7 @@ A person with only Claude on this Mac completes the first launch on it: the Clau
 
 The gate is **derived, never flagged**: `FirstRunService` (`src/core/ firstRun.ts`) reads it as "no routable model can answer the first mate" - its provider's role and an account the seat can stand on (`Flagship.servesFirstmate`), the exact pre-flight `resolveModel` (`firstmateModelPick.ts`) performs before a session can be built.
 The routing ladder it reads walks only the providers that can answer the first mate (`ModelSlots.firstmateRoutable`), so Antigravity, which runs crewmates only, never hides another subscription with its starter levels: an Antigravity account beside an OpenRouter key closes the gate on the key alone.
+It keeps its fallback whoever set the levels, so accounts the person set aside still let the first mate answer while the crew's work waits (`docs/routing.md`, "The fallback").
 It is true on a fresh install, false the moment an account that can serve the first mate signs in - Codex, Grok, Claude, Kimi Code, Copilot, OpenCode Go, OpenRouter with an API key, or Amazon Bedrock with your AWS sign-in (or a custom provider in the app's `models.json` exists, which is how dev and every other e2e run, or the dev-only local seat of `docs/local-orchestrator.md` is set) - and true again if the last such account is ever removed or cannot run (a Claude login with no Claude Code, which the stage names).
 A provider outside the catalog counts only when the app's `models.json` defines it or the app's auth file saves its key (`PiAuthService.customProviderModels`).
 Pi alone would also serve a built-in provider whose key it finds in the process environment, such as `OPENAI_API_KEY`.
@@ -222,6 +223,7 @@ The clock runs only while the crew can be seen (`figuresSeen` in `character/moti
 - **When it counts.**
   Only when shown in full: 6 s at full strength (fade in `--dur-med`, out `--dur-slow`) with the stage visible - the home view, no card over it, the window not hidden, someone at the computer.
   Any interruption (the crewmate closes or leaves, its color changes, a card opens, the summary opens on it, the window is hidden, nobody is at the computer or the clock stalls) cancels the showing, writes nothing, and the word is offered again on the next crewmate that qualifies.
+  A window parked past a display's edge counts as hidden here (`docs/renderer.md`).
   A crewmate idle for an instant before it is closed shows nothing and teaches nothing.
   The two words are independent.
 - **Record.**

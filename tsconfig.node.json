@@ -187,6 +187,7 @@
     "src/renderer/src/plugins/frames/frameLink.ts",
     "src/renderer/src/plugins/frames/frameSubscriptions.ts",
     "src/renderer/src/plugins/frames/namedCardFile.ts",
+    "src/renderer/src/plugins/frames/pageSettling.ts",
     "src/renderer/src/plugins/frames/storeSeen.ts",
     "src/panels/knowledge/graph.ts",
     // The stack the views draw, which the card places' bounded check compares

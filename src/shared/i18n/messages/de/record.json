@@ -356,8 +356,35 @@
   "recordDeliveryPullRequest": "Pull Request",
   "recordDropCancel": "Abbrechen",
   "recordDropOpenCard": "Ihre Karte „{title}“ wartet noch auf deine Antwort und verschwindet mit ihr.",
+  "recordDropOpenCards": {
+    "plural": "count",
+    "one": "Ihre {count} Karten ({titles}) warten noch auf deine Antwort und verschwinden mit ihr.",
+    "other": "Ihre {count} Karten ({titles}) warten noch auf deine Antwort und verschwinden mit ihr."
+  },
+  "recordDropPartsPlanned": {
+    "plural": "count",
+    "one": "Ihr Teil {keys} bleibt geplant.",
+    "other": "Ihre {count} Teile ({keys}) bleiben geplant."
+  },
+  "recordDropPartsStarted": {
+    "plural": "count",
+    "one": "Ihr Teil {keys} hat begonnen und arbeitet weiter.",
+    "other": "Ihre {count} begonnenen Teile ({keys}) arbeiten weiter."
+  },
   "recordDropReviewStale": "Diese Aufgabe hat sich geändert. Sieh sie dir noch einmal an, bevor du sie aufgibst.",
+  "recordDropStarted": "{key} aufgeben? Das beendet die Aufgabe und behält eine Kopie ihrer unfertigen Arbeit.",
   "recordDropTask": "Aufgabe aufgeben",
+  "recordDropUnderway": {
+    "plural": "count",
+    "one": "{keys} arbeitet schon und wird nicht gestoppt.",
+    "other": "{count} Aufgaben arbeiten schon ({keys}) und werden nicht gestoppt."
+  },
+  "recordDropUnstarted": "{key} aufgeben? Sie startet nicht, und es gibt keine unfertige Arbeit zu behalten. Ihr Protokoll bleibt.",
+  "recordDropWaiting": {
+    "plural": "count",
+    "one": "{keys} wartet noch auf diese Arbeit. Gibst du diese Aufgabe auf, wird sie dadurch nicht gestartet.",
+    "other": "{count} Aufgaben warten noch auf diese Arbeit ({keys}). Gibst du diese Aufgabe auf, werden sie dadurch nicht gestartet."
+  },
   "recordEffortKeep": "{running} behalten",
   "recordEffortKeepCurrent": "Aktuellen Denkaufwand behalten",
   "recordEffortNow": "Jetzt ändern",
@@ -580,6 +607,7 @@
   "recordNoteCrewRunWatchStartedUnnamed": "Beobachtung von Lauf {run} gestartet (Lauf {run}).",
   "recordNoteCrewRunWatchStopped": "Beobachtung von {name} beendet (Lauf {run}).",
   "recordNoteCrewRunWatchStoppedRead": "Beobachtung von {name} beendet (Lauf {run}): Das Crewmitglied hat sein Ergebnis gelesen.",
+  "recordNoteCrewRunbookSkillsUnstaged": "Diese Unterhaltung wurde ohne die Skills ihrer Leitfäden geöffnet, weil Infinitary sie nicht in seinen Datenordner schreiben konnte: {reason}. Mach diesen Ordner beschreibbar oder schaffe Platz auf dem Datenträger; die Skills werden bei jedem Öffnen der Unterhaltung neu geschrieben.",
   "recordNoteCrewSpeedConfirmed": "{lead}. Der Anbieter hat {confirmed} bestätigt.",
   "recordNoteCrewSpeedRequested": "Crew-Tempo: {speed} angefordert",
   "recordNoteCrewSpeedRequestedOn": "{model}: {speed} angefordert",
@@ -651,6 +679,7 @@
   "recordNoteHostOverrideForTask": "Wegen deiner Worte halten diese Punkte die Aufgabe für den Rest ihrer Laufzeit nicht mehr zurück: {holds}. Sie lauten: „{words}“",
   "recordNoteHostOverrideForVersion": "Wegen deiner Worte halten diese Punkte diese Version nicht mehr zurück: {holds}. Sie lauten: „{words}“",
   "recordNoteHostOverrideTakenBack": "Du hast deine Worte zurückgenommen, daher halten diese Punkte die Aufgabe wieder zurück: {holds}.",
+  "recordNoteHostProgramAskLevels": "kein Modell auf deinen Stufen ist verfügbar, daher blieb die Frage unbeantwortet",
   "recordNoteHostProgramAsked": "gefragt: {prompt}",
   "recordNoteHostProgramBound": "an ihrer Obergrenze von {bound} Teilen zurückgehalten",
   "recordNoteMergeApprovedApp": "Die App hat das Zusammenführen von {change} bei {head} bestätigt, weil diese Aufgabe selbst zusammenführt.",
@@ -988,6 +1017,8 @@
   "recordReviewPassedNewer": "bestanden in einer neueren Version",
   "recordReviewSameFilesCovers": "Es gilt auch für {head}, die angebotene Version: Die Dateien sind gleich.",
   "recordReviewSameFilesHere": "gleiche Dateien wie diese Version",
+  "recordRunsOnAutomatic": "Automatisch",
+  "recordRunsOnAutomaticReason": "Dein erster Offizier wählt einen Computer, wenn diese Aufgabe startet. Sie bleibt dort.",
   "recordRunsOnThisComputer": "Dieser Computer",
   "recordShowCard": "Karte anzeigen",
   "recordShowEarlier": {

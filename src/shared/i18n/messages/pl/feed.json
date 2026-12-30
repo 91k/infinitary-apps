@@ -251,6 +251,7 @@
   "feedProblem": "Problem: {problem}",
   "feedProblemClientStartShortage": "komputer nie miał miejsca, by uruchomić program członka załogi – spróbuj ponownie za chwilę",
   "feedProblemCrewConversationStopped": "rozmowa stała się za długa dla modelu, więc się zatrzymał – wiadomość lub „Ponaglij” zaczyna nową",
+  "feedProblemCrewWindowTooSmall": "okno kontekstu modelu jest za małe na instrukcje członka załogi – potrzebny jest model z większym oknem",
   "feedProblemFirstMateTold": "coś poszło nie tak – twój pierwszy oficer już wie",
   "feedProblemNamedFirstMateTold": "{problem} – twój pierwszy oficer już wie",
   "feedProblemRetriedOnItsOwn": "{problem} – aplikacja sama spróbuje ponownie",

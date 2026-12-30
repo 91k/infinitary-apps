@@ -628,6 +628,7 @@ export class CrewSupervisor {
       localRepair: (taskId, clash, actor) =>
         this.cardActions.merges.localRepair(taskId, clash, actor),
       answerDoneHeld: (card, stillAsks) => this.cardActions.tellAnswerDone(card, stillAsks),
+      appApprovalEnded: (taskId, ended, why) => this.crewmateCards.giveBack(taskId, ended, why),
       keptStopped: (taskId, wake) => {
         const still = this.options.tasks.get(taskId);
         if (!still || TaskService.isClosed(still)) return;
@@ -1446,6 +1447,7 @@ export class CrewSupervisor {
           ended,
           saidPart("recordNoteMergeWhyPolicyChanged"),
         );
+      if (edits.delivery === undefined) this.crewmateCards.giveBackAfterPolicy(taskId, ended);
     }
     // A native running turn hears the change now. Other sessions keep it on
     // their durable lane until work next continues, including after a quit.

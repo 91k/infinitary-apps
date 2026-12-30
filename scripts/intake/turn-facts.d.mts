@@ -17,7 +17,11 @@ export type PullFacts = {
   askedAt: number | null;
   /** Whether someone who can write approved its newest version. */
   approved: boolean;
-  /** Each comment of the two scripts that ask about a version or give it back (./outside.mjs). */
+  /** Whether the crew gave its newest version back beside a run card and no review asked for anything since. */
+  givenBack: boolean;
+  /** Whether a review asked for changes after the pull request was accepted, missing basics left out. */
+  askedSinceAccepted: boolean;
+  /** Each comment that asks about a version for missing basics or gives it back (./outside.mjs). */
   scripted: readonly { sha: string; asks: Basic[]; at: number }[];
 };
 export type TurnItem = { number: number; labels: string[]; head: string | null; pull?: PullFacts; facts: TurnFacts };

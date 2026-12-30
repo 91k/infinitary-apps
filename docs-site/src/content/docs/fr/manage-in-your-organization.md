@@ -47,6 +47,9 @@ Quand plusieurs endroits fixent la liste, seuls les types que chacun liste reste
 Un endroit illisible n’autorise aucun type.
 Une connexion d’un type qui sort de la liste se ferme aussitôt.
 
+`this-computer-users` ne résiste pas à une redirection : si quelqu’un fait passer par l’ordinateur géré une connexion venue d’un autre ordinateur, cet autre ordinateur compte comme un autre compte de l’ordinateur géré et peut recevoir du travail.
+Infinitary ne peut pas distinguer les deux de façon fiable ; là où aucun autre ordinateur ne doit exécuter de travail, omettez donc à la fois `work-computers` et `this-computer-users`.
+
 Chaque exemple contient la liste : dans le profil Mac, supprimez `disableRemoteAccess` et les deux lignes du commentaire qui entoure la liste ; sous Windows, activez **Allow only some kinds of remote access** (n’autoriser que certains types d’accès à distance) et mettez un type par ligne ; avec les fichiers, supprimez `disableRemoteAccess` de `managed-policy.json` et ajoutez `remote-access.json` à `managed-policy.d`.
 Sous Windows, régler cette stratégie sur **Désactivé**, ou l’activer sans aucune ligne, ne limite rien, comme **Non configuré** ; pour n’autoriser aucun type, activez **Turn off remote access** (`disableRemoteAccess`).
 

@@ -40,6 +40,8 @@ export type SavedPull = {
   forkOwner: string | null;
   /** Whether its author answered a request about its commits' account, so they are asked for nothing more. */
   commitsSettled: boolean;
+  /** Whether a review asked for changes since it was accepted, so its size is the next review's to judge. */
+  sizeSettled: boolean;
   /** Whether a review may read it once it lacks no basic. */
   reviewable: boolean;
   /** Whether its author may be asked for what it lacks. */

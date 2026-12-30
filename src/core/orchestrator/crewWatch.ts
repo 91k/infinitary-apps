@@ -10,7 +10,7 @@ import { unstepped } from "../freeze/passSteps";
 import { crewmateJobEndWake, type JobExit } from "../jobs/jobManager";
 import { capWithOverflow } from "../overflow";
 import { errorText } from "../personal/errorText";
-import { NotOpenThere } from "../placed/crewMachines";
+import { KeptUntilBack, NotOpenThere } from "../placed/crewMachines";
 import { ownInterval, type Repeat } from "../restClock";
 import type { Told } from "../session/conversationRules";
 import type { AnsweredRead } from "../session/openReads";
@@ -677,8 +677,10 @@ export class CrewWatch {
         );
         this.core.turns.noteKeptGuidance(taskId, ids);
       } catch (caught) {
+        // Kept for its computer's return, they reach this turn then: given, as a steer taken now.
+        if (caught instanceof KeptUntilBack) this.core.turns.noteKeptGuidance(taskId, ids);
         // A conversation that did not open there again: they go back unspent.
-        if (caught instanceof NotOpenThere) this.core.options.inbox.reparkUndelivered(ids);
+        else if (caught instanceof NotOpenThere) this.core.options.inbox.reparkUndelivered(ids);
         else if (caught instanceof OrderTooLongError) this.releaseTooLong(ids, caught);
         else this.core.options.inbox.release(ids);
       }

@@ -392,7 +392,10 @@ struct PhoneCards<Content: View>: View {
         }, began: {
             rebase(); began(); swipedFrom = card?.id; buildBeside(); row.settle(); row.grabbed = card?.id
             PhoneCardRowProbe.shared?.began(drawn: drawnBodies)
-        }, moved: { swiped($0) }, ended: { released($0, $1) }))
+        }, moved: { swiped(PhoneCardRowMotion.along($0, rightToLeft: isRightToLeft)) }, ended: {
+            released(PhoneCardRowMotion.along($0, rightToLeft: isRightToLeft),
+                     $1.map { PhoneCardRowMotion.along($0, rightToLeft: isRightToLeft) })
+        }))
     }
 
     /// INF-3460: the body of a card beside the shown one, loading behind its edge with its fact strip.
@@ -462,12 +465,11 @@ struct PhoneCards<Content: View>: View {
         let progress = min(1, abs(moved) / (row.width * PhoneCardRowMotion.slideOn))
         if reduceMotion {
             row.dim = PhoneCardRowMotion.dim * progress
-            row.heading = moved < 0 ? 1 : -1
+            row.heading = PhoneCardRowMotion.heading(moved)
             row.hint = (moved < 0 ? canPageNext : canPagePrevious) ? progress : progress * PhoneCardRowMotion.hintAtEnd
         } else {
             row.offset = moved
-            row.lean = PhoneCardRowMotion.lean * Double(max(-PhoneCardRowMotion.leanReach,
-                min(PhoneCardRowMotion.leanReach, moved / (row.width * PhoneCardRowMotion.slideOn))))
+            row.lean = PhoneCardRowMotion.leaning(moved, width: row.width)
         }
     }
 
@@ -476,7 +478,7 @@ struct PhoneCards<Content: View>: View {
     private func released(_ dx: CGFloat, _ speed: CGFloat?) {
         defer { swipedFrom = nil }
         let moved = travel(dx)
-        let toward = moved < 0 ? 1 : -1
+        let toward = PhoneCardRowMotion.heading(moved)
         let room = toward > 0 ? canPageNext : canPagePrevious
         let far = abs(moved) >= row.width * PhoneCardRowMotion.slideOn
         let flick = speed.map { abs($0) >= PhoneCardRowMotion.flick && ($0 < 0) == (moved < 0) && moved != 0 } ?? false

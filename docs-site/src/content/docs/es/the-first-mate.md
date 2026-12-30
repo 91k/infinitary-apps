@@ -62,6 +62,7 @@ Presiónalo, presiona ⌃C (Ctrl+C en Linux y Windows) en el cuadro de mensaje, 
 Se detiene en unos segundos y no deshace nada de lo que ya hizo, y lo que estabas escribiendo se queda.
 Tu mensaje muestra entonces **Interrumpido**, con **Reintentar** al lado, que se lo da otra vez a tu primer oficial.
 Cuando tu primer oficial lleva 3 minutos sin decir nada, una línea debajo del cuadro de mensaje lo indica, con un botón **Interrumpir**.
+Las apps de iPhone, iPad y Android tienen el mismo botón, la misma línea y **Reintentar**.
 
 ### Agregar imágenes y archivos {#add-pictures-and-files}
 

@@ -251,6 +251,7 @@
   "feedProblem": "Problém: {problem}",
   "feedProblemClientStartShortage": "počítač neměl místo ke spuštění programu člena posádky – zkuste to za chvíli znovu",
   "feedProblemCrewConversationStopped": "konverzace se pro model příliš prodloužila, a tak se zastavil – zpráva nebo „Nudge“ začne novou",
+  "feedProblemCrewWindowTooSmall": "kontextové okno modelu je pro pokyny člena posádky příliš malé – potřebuje model s větším oknem",
   "feedProblemFirstMateTold": "něco se pokazilo – váš první důstojník o tom ví",
   "feedProblemNamedFirstMateTold": "{problem} – váš první důstojník o tom ví",
   "feedProblemRetriedOnItsOwn": "{problem} – aplikace to sama zkouší znovu",

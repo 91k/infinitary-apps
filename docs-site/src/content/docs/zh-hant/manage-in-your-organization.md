@@ -47,6 +47,9 @@ description: 給管理員看的。透過 Mac 設定描述檔、Windows 群組原
 無法讀取的位置不允許任何類型。
 某種類型一旦不在清單中，它的連線會立即關閉。
 
+`this-computer-users` 防不住轉送：如果有人讓另一台電腦的連線經由受管理的電腦轉送，那台電腦就會被當作受管理的電腦上的另一個帳號，並且可以接手工作。
+Infinitary 無法可靠地分辨這兩種情況，因此如果不允許任何其他電腦執行工作，請把 `work-computers` 和 `this-computer-users` 都從清單中去掉。
+
 每個範例都帶有這份清單：在 Mac 描述檔中，刪除 `disableRemoteAccess` 以及清單前後那兩行註解；在 Windows 上，啟用 **Allow only some kinds of remote access**，每行填一種類型；使用檔案時，從 `managed-policy.json` 刪除 `disableRemoteAccess`，並把 `remote-access.json` 加到 `managed-policy.d`。
 在 Windows 上，把這項原則設為 **已停用**，或啟用它但不填任何一行，都不會限制任何連線，與 **尚未設定** 相同；若要不允許任何種類，請啟用 **Turn off remote access**（`disableRemoteAccess`）。
 

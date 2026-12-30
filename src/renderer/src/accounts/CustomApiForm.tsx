@@ -30,6 +30,7 @@ import "./customApi.css";
 import type { CustomFileDefinition, CustomHomeConnection } from "@shared/customApiFile";
 import { formatList, formatNumber } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
+import { fewNames } from "@shared/namedList";
 import { BUDGET_PERIOD_WORDS, typedBudgetUsd } from "../settings/BudgetSheet";
 import { FirstmateChoice } from "./CustomApiFirstmate";
 import { CustomApiFormHeaders, useCustomApiHeaders } from "./CustomApiFormHeaders";
@@ -807,10 +808,11 @@ export function CustomApiForm({
           const counts = budgetCounts(view.models);
           if (counts === "unpriced")
             found.budget = m.settingsBudgetNeedsPrices({
-              models: view.models
-                .filter((model) => model.unpriced)
-                .map((model) => model.name ?? model.id)
-                .join(", "),
+              models: fewNames(
+                view.models
+                  .filter((model) => model.unpriced)
+                  .map((model) => model.name ?? model.id),
+              ),
             });
           else if (counts === "free") found.budget = m.settingsBudgetAllFree();
           if (found.budget) return stop();

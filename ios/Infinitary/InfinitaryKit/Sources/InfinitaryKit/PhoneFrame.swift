@@ -13,6 +13,7 @@ struct PhoneFrame: Sendable {
         case computers([PhoneComputerPresence])
         case feed([ActivityLine])
         case conversation(PhoneConversationState)
+        case turn(PhoneFirstmateTurn?)
         case lastTurn(PhoneLastTurn?)
         case firstRun(PhoneFirstRun)
         case failed
@@ -103,6 +104,7 @@ struct PhoneFrame: Sendable {
             return decoded([PhoneComputerPresence].self, Payload.computers)
         case (PhoneContract.feed, false): return decoded([ActivityLine].self, Payload.feed)
         case (PhoneRequest.conversationState.rawValue, false): return decoded(PhoneConversationState.self, Payload.conversation)
+        case (PhoneContract.firstmateTurn, true): return decoded(PhoneFirstmateTurnPush.self) { .turn($0.turn) }
         case (PhoneRequest.lastTurn.rawValue, false): return decoded(PhoneLastTurn?.self, Payload.lastTurn)
         case (PhoneRequest.firstRun.rawValue, false): return decoded(PhoneFirstRun.self, Payload.firstRun)
         default: return nil
@@ -115,6 +117,7 @@ struct PhoneFrame: Sendable {
     func computers() throws -> [PhoneComputerPresence] { if case .computers(let value) = payload { return value }; throw PhoneError.invalidReply }
     func feed() throws -> [ActivityLine] { if case .feed(let value) = payload { return value }; throw PhoneError.invalidReply }
     func conversation() throws -> PhoneConversationState { if case .conversation(let value) = payload { return value }; throw PhoneError.invalidReply }
+    func turn() throws -> PhoneFirstmateTurn? { if case .turn(let value) = payload { return value }; throw PhoneError.invalidReply }
     func lastTurn() throws -> PhoneLastTurn? { if case .lastTurn(let value) = payload { return value }; throw PhoneError.invalidReply }
     func firstRun() throws -> PhoneFirstRun { if case .firstRun(let value) = payload { return value }; throw PhoneError.invalidReply }
 }

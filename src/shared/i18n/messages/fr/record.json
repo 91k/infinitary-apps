@@ -364,8 +364,40 @@
   "recordDeliveryPullRequest": "Demande de tirage",
   "recordDropCancel": "Annuler",
   "recordDropOpenCard": "Sa carte « {title} » attend encore votre réponse et disparaîtra avec elle.",
+  "recordDropOpenCards": {
+    "plural": "count",
+    "one": "Ses {count} cartes ({titles}) attendent encore votre réponse et disparaîtront avec elle.",
+    "many": "Ses {count} cartes ({titles}) attendent encore votre réponse et disparaîtront avec elle.",
+    "other": "Ses {count} cartes ({titles}) attendent encore votre réponse et disparaîtront avec elle."
+  },
+  "recordDropPartsPlanned": {
+    "plural": "count",
+    "one": "Sa partie {keys} reste planifiée.",
+    "many": "Ses {count} parties ({keys}) restent planifiées.",
+    "other": "Ses {count} parties ({keys}) restent planifiées."
+  },
+  "recordDropPartsStarted": {
+    "plural": "count",
+    "one": "Sa partie {keys} a démarré et continue de travailler.",
+    "many": "Ses {count} parties qui ont démarré ({keys}) continuent de travailler.",
+    "other": "Ses {count} parties qui ont démarré ({keys}) continuent de travailler."
+  },
   "recordDropReviewStale": "Cette tâche a changé. Regardez-la de nouveau avant de l’écarter.",
+  "recordDropStarted": "Écarter {key} ? Cela met fin à la tâche et conserve une copie de son travail inachevé.",
   "recordDropTask": "Écarter la tâche",
+  "recordDropUnderway": {
+    "plural": "count",
+    "one": "{keys} est déjà au travail et ne sera pas arrêtée.",
+    "many": "{count} tâches sont déjà au travail ({keys}) et ne seront pas arrêtées.",
+    "other": "{count} tâches sont déjà au travail ({keys}) et ne seront pas arrêtées."
+  },
+  "recordDropUnstarted": "Écarter {key} ? Elle ne démarrera pas, et il n’y a aucun travail inachevé à conserver. Sa fiche reste.",
+  "recordDropWaiting": {
+    "plural": "count",
+    "one": "{keys} attend encore ce travail. Écarter cette tâche ne la démarrera pas.",
+    "many": "{count} tâches attendent encore ce travail ({keys}). Écarter cette tâche ne les démarrera pas.",
+    "other": "{count} tâches attendent encore ce travail ({keys}). Écarter cette tâche ne les démarrera pas."
+  },
   "recordEffortKeep": "Garder {running}",
   "recordEffortKeepCurrent": "Garder le raisonnement actuel",
   "recordEffortNow": "Changer maintenant",
@@ -597,6 +629,7 @@
   "recordNoteCrewRunWatchStartedUnnamed": "Surveillance de l’exécution {run} démarrée (exécution {run}).",
   "recordNoteCrewRunWatchStopped": "Surveillance de {name} arrêtée (exécution {run}).",
   "recordNoteCrewRunWatchStoppedRead": "Surveillance de {name} arrêtée (exécution {run}) : l’équipier a lu son résultat.",
+  "recordNoteCrewRunbookSkillsUnstaged": "Cette conversation s’est ouverte sans les compétences de ses procédures, car Infinitary n’a pas pu les écrire dans son dossier de données : {reason}. Rendez ce dossier accessible en écriture ou libérez de l’espace disque ; les compétences sont réécrites à chaque ouverture de la conversation.",
   "recordNoteCrewSpeedConfirmed": "{lead}. Le fournisseur a confirmé {confirmed}.",
   "recordNoteCrewSpeedRequested": "Vitesse de l’équipage demandée : {speed}",
   "recordNoteCrewSpeedRequestedOn": "{model} : vitesse {speed} demandée",
@@ -670,6 +703,7 @@
   "recordNoteHostOverrideForTask": "Vos mots lèvent {holds} pour le reste de cette tâche : « {words} »",
   "recordNoteHostOverrideForVersion": "Vos mots lèvent {holds} pour cette version : « {words} »",
   "recordNoteHostOverrideTakenBack": "Vous avez retiré vos mots sur {holds} : la tâche y est de nouveau soumise.",
+  "recordNoteHostProgramAskLevels": "aucun modèle de vos niveaux n’est disponible, sa question est donc restée sans réponse",
   "recordNoteHostProgramAsked": "a demandé : {prompt}",
   "recordNoteHostProgramBound": "retenu à sa limite de {bound} parties",
   "recordNoteMergeApprovedApp": "L’app a approuvé la fusion de {change} à {head}, car cette tâche fusionne seule.",
@@ -1022,6 +1056,8 @@
   "recordReviewPassedNewer": "réussie sur une version plus récente",
   "recordReviewSameFilesCovers": "Elle couvre aussi {head}, la version proposée : les fichiers sont les mêmes.",
   "recordReviewSameFilesHere": "mêmes fichiers que cette version",
+  "recordRunsOnAutomatic": "Automatique",
+  "recordRunsOnAutomaticReason": "Votre second choisit un ordinateur au démarrage de cette tâche. Elle y reste.",
   "recordRunsOnThisComputer": "Cet ordinateur",
   "recordShowCard": "Afficher la carte",
   "recordShowEarlier": {

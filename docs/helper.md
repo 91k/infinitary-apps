@@ -79,7 +79,7 @@ Until it is made, Infinitary's work is read where it is, in Firstmate 3000's fol
 | `display.auth` | On Linux, the key to the work mode's own display (below, "No screen needed"), with `display.auth.<process>.part` beside it where a start ended between writing its key and removing that file; the files command refuses both (`docs/files.md`, "What is refused"), the one-time move leaves both behind, a first mate taking over keeps the key in place and sets the part files aside (`docs/devices.md`, "The work already there") and a removal takes both |
 | `chromium/` | What Electron itself writes, even with no window, kept out of the app's own userData; the task browsers' kept profile lives there, the built-in engine's partition and Chrome's `task-browser-chrome-kept` folder, holding the sites the captain signed in to on this computer (`docs/task-browser.md`, "Signed-in sites") |
 | `home-browser-engine.json` | The home's last answer to whether the crew's browser opens only in an installed Chrome or Edge, and to its five browser keys (`inf:work:browser-policy`), keyed to the grant's device so another home's answer never counts, which stands while the home is out of reach and across a restart, written by `ComputerBrowsers` (`src/core/helper/browsers.ts`), its one writer (`docs/task-browser.md`, "Under the organization's policy") |
-| `web-sign-ins/` | The list of those signed-in sites and the captain's rule for each, with no cookie or page storage in it, written by `WebSignIns` (`src/core/browser/webSignIns.ts`), its one writer; the files command refuses it (`docs/files.md`, "What is refused") |
+| `web-sign-ins/` | The list of those signed-in sites and the captain's rule for each, and the names of the sites that profile showed, with no cookie or page storage in it, written by `WebSignIns` (`src/core/browser/webSignIns.ts`), its one writer; the files command refuses it (`docs/files.md`, "What is refused") |
 | `sign-ins-made-since/` | What a start found made again at the main data folder's sign-in places as it took back a take of a first mate's sign-ins that an earlier run left part way, one entry per step (`takeSignInsLeftHere`, `src/core/homeMove/leavingSignIns.ts`; `docs/devices.md`, "The computer it leaves"); the files command refuses it |
 | `task-channel/` | One key per task whose crewmate here has its own browser, the home's integrations or the files command, which its `infinitary-browser-axi`, `infinitary-integrations-axi` and `infinitary-files-axi` reach them by (`docs/axi-commands.md`), emptied when the conversations start and stop |
 | `file-reach/` | A file of this computer's set aside while the home reads it for the files command, at 0600, let go once read and emptied when the run starts (`docs/files.md`) |
@@ -807,7 +807,9 @@ A panel must declare that read in its manifest; the frame controller and persona
 An authenticated paired view may read it, but a work connection cannot ask it.
 Its `computers` array contains the home (`computerId: null`) and each paired work computer, with a label and the shared `ComputerResourceReading` shape from `src/shared/resources.ts`.
 Each label is the computer's own name, the home's included, since every window and panel draws the same readings: a window on another computer would read this computer as itself (`startHomeDevices`, `src/core/devices/homeDevices.ts`).
-Control-only devices are absent; an unreachable or older work computer stays present with an explicit unknown reason.
+Control-only devices are absent;
+an unreachable or older work computer stays present with an explicit unknown reason,
+which windows and panels are given once its last good reading is ten seconds old (`docs/helper/last-good-reading.md`).
 A fresh reading carries receiver-owned `ageMs`, the one memory-used figure when the reading has one, CPU idle fraction and logical CPU count, and the OS's separate memory observations.
 A fresh reading’s optional `disks` lists only named startup and working-copy volumes that answered in the current round, never the disk watch’s retained warning evidence.
 Each entry carries `name`, `freeBytes` and `totalBytes`; a missing list or disk means unknown.
@@ -816,7 +818,7 @@ Viewers use the marker to translate that name locally, leaving other disk names 
 The existing mount walk identifies the startup root (including the Mac’s data volume and Windows system drive) and recognizes disk names under `/Volumes` on a Mac and per-user media folders on Linux.
 It never adds a probe: an unwatched startup disk, any other Windows drive letter or an arbitrary mount folder supplies no entry.
 A panel is handed installed memory, that figure, Mac pressure, known disks and graphics use, not the raw memory counts (`docs/personal-panels.md`).
-A failed refresh retains its refusal in memory, so a cached reader sees the same unknown reason as the reader that requested it.
+A failed refresh retains its refusal in memory, so a cached reader sees the same unknown reason as the reader that requested it, once no last good reading stands in for it.
 An expired refusal or observation reads stale; no raw history is kept.
 
 `ComputerResourceFeed` (`src/core/placed/computerResourceFeed.ts`) owns one demand-leased loop for all those consumers, over the existing `ComputerResources` receiver and sampler.
@@ -830,7 +832,9 @@ Four seconds stays inside the sampler's five-second reuse window, so each round 
 Every reading stays inside the ten-second freshness allowance, and each push carries its own receiver-owned age.
 A window sends the argument only to a home whose welcome lists `task-use-readings` (`taskUseReadArgsFor`, `src/main/view/taskUseReadings.ts`), both the window on the first mate's own computer and one controlling it from another computer, so an older home is read without it and keeps its two-second cadence, and an older window's plain read keeps two seconds on a newer home.
 Just before it asks for new readings it calls its `onSample` listeners, so what a listener notes there happened before every sample those readings carry; Automatic placement witnesses running tasks there (below, "Automatic starts").
-A contact change immediately publishes the invalidated state; old pending replies cannot fill a new connection's cache.
+A contact change immediately publishes the invalidated state to what decides on a reading,
+while windows and panels keep the last good reading for up to ten seconds (`docs/helper/last-good-reading.md`);
+old pending replies cannot fill a new connection's cache.
 A task change publishes only when it starts crew work or moves a computer's declared runs, so a run waiting in the line shows at once while other task writes send nothing (INF-2420).
 Each round sets the next one before it publishes and refreshes, so a task change heard inside it, such as the note that keeps an ended heavy run on its task, joins that round instead of starting a second loop; `src/core/placed/computerResourceFeed.rounds.test.ts` checks on the real feed, task record and loads that at most one round waits, one while anything asks, and every round asks every computer not sampled since it was due, in every order of its steps up to its bound.
 A slow computer cannot hold another computer's completed reading back.
@@ -1540,7 +1544,9 @@ The home's own working copies and each computer's that runs work go by the same 
   A crewmate there calls `read_workflow` as one here does (`inf:work:read-workflow`),
   and the home reads the run through the project's own forge:
   with `runId` alone the short read,
-  whose run watch wakes the crewmate there (`docs/forge.md`,
+  whose run watch of the task's own run,
+  or of another with `watch`,
+  wakes the crewmate there (`docs/forge.md`,
   "The run watch"),
   with several `runId`s each one's short read (`runIds`,
   which a home without `read-many-runs` is not asked),
@@ -2414,7 +2420,13 @@ The client's side of the paste-a-code path works with no terminal; a real code's
 ## Removed
 
 Once its home removed it - at once, when it is next in reach of a home that removed it while it was out of reach (`docs/devices.md`, "Remove"), or when a new command from that home says so (above, "Finding the home again") - or once it leaves a home that is gone (above, "Leaving a home that is gone"), it lets every conversation and sign-in go, then removes what Infinitary set up here (`cleanUp`, `src/core/helper/cleanUp.ts`): its sign-ins (`accounts/`, `forges/`), the conversations (`tasks/`, `pi-agent/`, `pi-base/`) and their tasks' command keys (`task-channel/`), closed tasks' kept working files (`kept-files/`), the home's personal instructions and skills (`personal/`), its clones and working copies, the pieces in flight (`bundles/`, `artifacts/`, the pool and the trash), a moving first mate's files (`home-arriving/`), a kept copy of the record (`standby/`), the copy of Infinitary in `app/`, and last the background agent, which ends this process when it is the agent's.
-It touches nothing the person put on this Mac: only `installed.json`'s agent and copy, the data folder's own folders, and the Claude logins Infinitary made here.
+It touches nothing the person put on this Mac:
+only `installed.json`'s agent and copy,
+the data folder's own folders,
+its Secrets runs,
+which a Mac keeps outside that folder (`docs/secrets.md`,
+"Where a run's folder is"),
+and the Claude logins Infinitary made here.
 
 **The Claude logins Infinitary made here** (above, "Its own sign-ins"), each account's own folder and a terminal login an earlier version made, are signed out with the vendor's own client before their account's folder goes, each own folder is removed, and a login that was here before Infinitary stays.
 Claude's client keeps those logins in this user's login session, where the saved passwords are, so only the work's own run, which launchd starts in that session, signs them out (`signOutClaude`, `signOutLeftClaude`).

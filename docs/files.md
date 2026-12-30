@@ -119,7 +119,12 @@ Every refusal says what to do, never an error code, and nothing is set aside for
 
 ## Another user on this Mac
 
-A computer that runs work as another macOS user on the home's own Mac (`DevicePairing.onThisMac`: as it joined, or for one listed before the list kept that, from where its connection dials from now) reaches the home's files only as that user, as the words for adding that user say: like every user on the Mac, it reads the captain's home folder outside private folders such as Desktop and Documents (`docs/devices.md`, "Asking the first mate" and "Threats and what meets them").
+A computer that runs work as another macOS user on the home's own Mac (`docs/files/another-user.md`,
+"How the home knows") reaches the home's files only as that user,
+as the words for adding that user say:
+like every user on the Mac,
+it reads the captain's home folder outside private folders such as Desktop and Documents (`docs/devices.md`,
+"Asking the first mate" and "Threats and what meets them").
 So a home file one of its tasks lists or copies is read on that computer, by its own `FileReach`, which runs as that user: the home asks it the same orders it asks any computer that runs work, with `~` named as the captain's home folder, and that user's own permissions decide what it reaches.
 The home refuses it, before asking and again on the path as that user resolved it, anything in the captain's Desktop, Documents, Library and `~/.ssh`, whatever their permissions and by whatever name (`privateFolders`), and the home's closed places (`FileReach.closedToAnotherUser`); a listing shows them as `protected`.
 The copy then travels as any other does, and its record line names the home.

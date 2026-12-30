@@ -670,6 +670,7 @@ A view knows the home answers them when its welcome lists `home-update` or speak
 The home offers only what its own Version row offers:
 a copy updated through Homebrew,
 one whose installation was not confirmed,
+one a Nix configuration installs, whose row says to replace the recipe there and rebuild,
 or one whose installer asks for a password says why in the row and offers nothing from afar (`createHomeUpdates`,
 `src/core/update/homeUpdate.ts`);
 an unconfirmed copy reads no version at all,

@@ -850,11 +850,16 @@ export class CardStore {
    * comes, newest first; `offered`, the card the plan's own offer names, comes
    * alone when it is one of them. A single card answered in words never comes
    * this way, so a prototype the captain chose still wins over a later note.
+   *
+   * `permission` names the cards that asked a permission of their own
+   * crewmate's (`asksPermission`): none comes, even when it is all there is,
+   * so no builder reads a yes that was never given to it.
    */
   answersForTask(
     taskId: string,
     answered?: (card: Card, ending: CardRowEnding) => boolean,
     offered?: string,
+    permission?: (card: Card) => boolean,
   ): Card[] {
     const rows = this.db
       .prepare(
@@ -864,7 +869,7 @@ export class CardStore {
     const cards = rows.flatMap((row) => {
       const card = fromRow(row);
       const { chosen_action: chosen } = row;
-      if (!card) return [];
+      if (!card || permission?.(card)) return [];
       const ending =
         chosen === null ? undefined : rowEnding({ ...row, chosen_action: chosen }, card.actions);
       return [{ card, ending, choice: ending && declaredChoice(ending, card.actions) }];

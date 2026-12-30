@@ -341,7 +341,17 @@ The first mate's `start_now` rests on the captain's words, this turn's or cited 
 A drag works as the Models board's does (`useTileDrag`): a press becomes a drag after 5 px, a ghost of the tile follows the pointer while the tile stays at 40%, Esc lets go and writes nothing, and the body scrolls while the pointer rests near one of its edges.
 While a tile is in the air, each lane that takes it is tinted, the one under the pointer has an accent hairline, and one that refuses has a warn hairline, with its reason on the live line.
 
-A move that asks once asks on the tile where it landed: the tile is drawn dashed in its destination column when the view draws that column, else on its own row or tile, its status unchanged, with the sentence, Cancel (focused), then Queue it, Start or Drop task; its lane turns to the page that holds it.
+A move that asks once asks on the tile where it landed:
+the tile is drawn dashed in its destination column when the view draws that column,
+else on its own row or tile,
+its status unchanged,
+with its sentences,
+a long list among them shortened with its rows to open (`docs/named-lists.md`),
+Cancel (focused),
+then Queue it,
+Start or Drop task;
+its lane turns to the page that holds it.
+Opening a list there brings the question back into view, and its buttons hold the bottom edge of the body while the rows scroll.
 Nothing is written before the confirm; Cancel or Esc puts the tile back.
 A live change to the task while it asks cancels the move, and the live line says so; the host checks the row again at write time all the same.
 Focus then goes at once to the task where the view draws it now, or else to the row now nearest where it stood, never later to its tile in a view drawn next.

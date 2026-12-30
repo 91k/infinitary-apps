@@ -208,6 +208,7 @@ so it is said only when Use on alone leaves the task no model,
 or none its levels hold,
 judged by the accounts that serve each model rather than by provider (`RouteResult.useOnOnly`,
 `AccountSelector.servesProject`).
+When the levels the person set hold no available model, the start says that wait instead (`docs/routing.md`, "The fallback").
 A review routes as a task of its builder's project before its own row is filed (`expectTaskProject`).
 A computer's own account is saved from home only once that computer's rows read the new Use on back (`DeviceSignIns.setUseOn`).
 The first mate's own account stays the captain's pick, whatever its Use on; its seat never moves by itself onto an account on Selected projects (`Flagship.sibling`).

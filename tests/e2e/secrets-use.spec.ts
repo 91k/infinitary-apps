@@ -421,6 +421,7 @@ test("a crewmate hears how its approved run ended when the app closed while it r
     join(cwd, "check.sh"),
     `#!/bin/sh
 [ "$SERVICE_TOKEN" = '${TOKEN}' ] || exit 1
+[ ! -d /proc/self/fd ] || ls -l /proc/self/fd > "$PWD/held"
 : > "$PWD/running"
 waited=0
 while [ ! -e "$PWD/go" ]; do
@@ -458,6 +459,13 @@ done
       "Enter",
     );
     await expect.poll(() => existsSync(join(cwd, "running"))).toBe(true);
+    // INF-12512: the program holds its three standard streams and nothing of the app's.
+    if (process.platform === "linux") {
+      const listed = readFileSync(join(cwd, "held"), "utf8").matchAll(/ (\d+) -> (.*)$/gm);
+      // The listing's own reading of the folder is the one more descriptor.
+      const held = [...listed].filter(([, , target]) => !target?.startsWith("/proc/"));
+      expect(held.map(([, fd]) => fd)).toEqual(["0", "1", "2"]);
+    }
     // The computer's custody outlives the app, so the relaunch opens the same Secrets.
     const slots = await app.evaluate(() =>
       [...(globalThis as SecretsJourneyGlobal).secretsJourney.custody.slots].map(

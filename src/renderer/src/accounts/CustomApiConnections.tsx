@@ -1,5 +1,6 @@
 import type { AccountView } from "@shared/accounts";
 import { CUSTOM_READS_PICTURES, CUSTOM_TOKEN_FAILURE, type CustomApiView } from "@shared/customApi";
+import { namedLine } from "@shared/namedList";
 import type { QuotaProviderView, QuotaSnapshotView } from "@shared/quota";
 import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -164,11 +165,12 @@ export function CustomConnection({
   const counts = budgetCounts(view.models);
   const budgetRefusal =
     counts === "unpriced"
-      ? m.settingsBudgetNeedsPrices({
-          models: unpriced.map((model) => model.name ?? model.id).join(", "),
-        })
+      ? namedLine(
+          unpriced.map((model) => model.name ?? model.id),
+          (models) => m.settingsBudgetNeedsPrices({ models }),
+        )
       : counts === "free"
-        ? m.settingsBudgetAllFree()
+        ? { text: m.settingsBudgetAllFree() }
         : undefined;
   // Prices a file or the first mate's computer sets are locked in Edit, so only a connection's own form offers them.
   const pricesHere = !onEdit && !approveAgain && !replaced && !fromHome && !view.file && !view.home;

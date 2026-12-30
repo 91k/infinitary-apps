@@ -123,6 +123,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | fold (where an iPhone Duo folds) | el pliegue | |
 | folder picker (the computer's own) | selector de carpetas | What Work in a folder on my computer opens: "el selector de carpetas de tu computadora". |
 | font (Settings → Appearance) | fuente | |
+| forward (another computer's connection passed on) | redirección | In the administrator guide's section on remote access by kind. |
 | frame (a frame inside a web page) | marco | In the administrator guide's section on the crew's browser. |
 | Full access | Acceso total | a Crew actions mode |
 | gate | control | The checks work passes before it merges: "Aquí nada pasa por un control." |
@@ -323,6 +324,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | user (another user account on this computer) | usuario | "as {user}" is "como {user}"; "Se ejecuta como {user}" for running as that user. |
 | version (replaces SHA, hash) | versión | Feminine: "la versión {version}", "una versión más nueva". |
 | video generation, video (Settings > Intelligence list) | generación de vídeos, vídeo | A video a crewmate makes as part of its work; a card's own recording keeps the demo words. |
+| virtual machine (Runs in) | máquina virtual | Tart and its systems keep their own names. |
 | vote (on a shared card's options) | voto, votar | Voting is "la votación". |
 | waiting on others (sub-line under Working) | esperando a otros | |
 | warm working copy | copia de trabajo ya preparada |  |

@@ -47,6 +47,10 @@ description: 관리자용. 관리하는 컴퓨터에서 선원들의 브라우�
 읽을 수 없는 위치는 어떤 종류도 허용하지 않아요.
 목록에서 빠진 종류의 연결은 바로 닫혀요.
 
+`this-computer-users`는 포워딩을 막지 못해요.
+누군가 다른 컴퓨터의 연결을 관리되는 컴퓨터를 거쳐 전달하면, 그 컴퓨터는 관리되는 컴퓨터의 다른 계정으로 취급되어 작업을 맡을 수 있어요.
+Infinitary는 이 둘을 확실하게 구별할 수 없으니, 다른 컴퓨터가 작업을 실행하면 안 되는 곳에서는 `work-computers`와 `this-computer-users`를 모두 목록에서 빼세요.
+
 각 샘플에 이 목록이 들어 있어요. Mac 프로파일에서는 `disableRemoteAccess`와 목록을 감싼 주석 두 줄을 삭제하고, Windows에서는 **Allow only some kinds of remote access**(일부 종류의 원격 접근만 허용)를 사용으로 설정한 뒤 한 줄에 종류를 하나씩 넣고, 파일을 쓸 때는 `managed-policy.json`에서 `disableRemoteAccess`를 삭제하고 `remote-access.json`을 `managed-policy.d`에 추가하세요.
 Windows에서 이 정책을 **사용 안 함**으로 설정하거나 줄 없이 사용하도록 설정하면 **구성되지 않음**과 같이 아무것도 제한하지 않아요. 어떤 종류도 허용하지 않으려면 **Turn off remote access**(`disableRemoteAccess`)를 사용하세요.
 

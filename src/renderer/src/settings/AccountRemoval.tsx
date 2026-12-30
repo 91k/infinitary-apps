@@ -1,9 +1,9 @@
 import type { ForgeSignInView } from "@shared/forges";
-import { formatList } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
+import { namedLine } from "@shared/namedList";
 import type { RepoView } from "@shared/repos";
 import { useState } from "react";
-import { Button } from "../design";
+import { Button, NamedLines } from "../design";
 
 /**
  * The projects that use one code-host account, as Remove reads them
@@ -61,12 +61,16 @@ export function AccountRemoval({
       data-account-removal={account.key ?? account.host}
       className="fm-integrations-renamed"
     >
-      <p>
-        {m.settingsIntegrationsAccountProjects({
-          account: name,
-          projects: formatList(projects.map((repo) => repo.name)),
-        })}
-      </p>
+      <div style={{ marginBlock: "1em" }}>
+        <NamedLines
+          lines={[
+            namedLine(
+              projects.map((repo) => repo.name),
+              (named) => m.settingsIntegrationsAccountProjects({ account: name, projects: named }),
+            ),
+          ]}
+        />
+      </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
         {others.map((other) => (
           <Button

@@ -39,7 +39,10 @@ function crossing(home: Partial<CrewmateToolDelegate>, homeChanges: readonly str
       const [request] = workRequests[channel as keyof typeof workRequests].request.parse([
         { task: TASK, ...fields },
       ]);
-      const home = { host: () => undefined } as unknown as CallbackReach;
+      const home = {
+        host: () => undefined,
+        asksRunWatch: () => true,
+      } as unknown as CallbackReach;
       return answerCall(home, placed, channel, request as Record<string, unknown>);
     },
     withDeadline: (_channel, run, toolSignal) => run(toolSignal ?? new AbortController().signal),
@@ -327,7 +330,8 @@ describe("a crewmate tool on a computer that runs work", () => {
     };
     const now = crossing(home, EVERY_CHANGE);
     expect(await now.computer.onReadWorkflow?.({ runId: [51, 52] })).toBe("=== run 51 ===");
-    expect(heard).toEqual([{ runId: 51, runIds: [51, 52] }]);
+    // `created` names the branches the task made there (`read-workflow-watch.md`): none here.
+    expect(heard).toEqual([{ runId: 51, runIds: [51, 52], created: [] }]);
 
     const older = crossing(home, []);
     expect(await older.computer.onReadWorkflow?.({ runId: [51, 52] })).toBe(
@@ -335,7 +339,7 @@ describe("a crewmate tool on a computer that runs work", () => {
     );
     expect(older.asked).toEqual([]);
     await older.computer.onReadWorkflow?.({ runId: [53] });
-    expect(heard.at(-1)).toEqual({ runId: 53 });
+    expect(heard.at(-1)).toEqual({ runId: 53, created: [] });
   });
 
   // fenced-reader.md: an unsafe data reader held on a computer that runs work

@@ -29,8 +29,16 @@ public struct PhoneLastTurn: Decodable, Sendable {
         /// The captain took the message back before any turn read it: the phone words the line itself
         /// (`shellLastTurnRevertedUnread`); `text` keeps the same words in English for a reader that words nothing.
         public var withdrawn: Bool? = nil
-        /// The line as the phone shows it: its own words for a message withdrawn unread.
-        public var shown: String { withdrawn == true ? PhoneMessages.shellLastTurnRevertedUnread() : text }
+        /// The captain interrupted the turn that read it, and the message waits for Try again: the phone words this line
+        /// too, and `text` keeps it in English.
+        public var interrupted: Bool? = nil
+        /// The line as the phone shows it: its own words for a message withdrawn unread or interrupted.
+        public var shown: String { Self.line(text, withdrawn: withdrawn, interrupted: interrupted) }
+
+        static func line(_ text: String, withdrawn: Bool?, interrupted: Bool?) -> String {
+            if withdrawn == true { return PhoneMessages.shellLastTurnRevertedUnread() }
+            return interrupted == true ? PhoneMessages.shellLastTurnInterrupted() : text
+        }
     }
 
     /// This newest round as the older one, once a newer message is sent.
@@ -838,6 +846,24 @@ extension PhoneTask.StartNotice {
         self.init(reason: PhoneWords.line(try notice.decode(String.self, forKey: .reason), said: nil, here: true,
                                           home: decoder.userInfo[.phoneHome] as? String),
                   retries: try notice.decodeIfPresent(Bool.self, forKey: .retries))
+    }
+}
+
+extension PhoneTask.RunsOn {
+    private enum Keys: String, CodingKey { case label, labelSaid, source, reason, reasonSaid }
+
+    /// Where a task runs is always the computer's own words: its label and reason are worded from the facts beside
+    /// them, and the computer's this computer names that computer, never the phone (`PhoneWords.line`).
+    public init(from decoder: Decoder) throws {
+        let runsOn = try decoder.container(keyedBy: Keys.self)
+        let home = decoder.userInfo[.phoneHome] as? String
+        let reason = try runsOn.decodeIfPresent(String.self, forKey: .reason)
+        self.init(
+            label: PhoneWords.line(try runsOn.decode(String.self, forKey: .label),
+                                   said: (try? runsOn.decodeIfPresent(PhoneSaid.self, forKey: .labelSaid)) ?? nil, here: true, home: home),
+            source: try runsOn.decode(String.self, forKey: .source),
+            reason: reason.map { PhoneWords.line($0, said: (try? runsOn.decodeIfPresent(PhoneSaid.self, forKey: .reasonSaid)) ?? nil,
+                                                 here: true, home: home) })
     }
 }
 

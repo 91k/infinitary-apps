@@ -227,6 +227,7 @@
   "feedProblem": "问题：{problem}",
   "feedProblemClientStartShortage": "电脑暂时没有余量启动船员的程序——请稍后重试",
   "feedProblemCrewConversationStopped": "对话对模型来说太长了，所以它停了下来——发一条消息或点“催促”即可开始新对话",
+  "feedProblemCrewWindowTooSmall": "模型的上下文窗口太小，装不下船员的指令——需要换一个窗口更大的模型",
   "feedProblemFirstMateTold": "出了点问题——已告知你的大副",
   "feedProblemNamedFirstMateTold": "{problem}——已告知你的大副",
   "feedProblemRetriedOnItsOwn": "{problem}——应用会自动重试",

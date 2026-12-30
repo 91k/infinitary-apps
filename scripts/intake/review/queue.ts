@@ -48,6 +48,7 @@ export function whyNot({ item, lacks, read, now }: { item: TurnItem; lacks: Find
   if (!pull.requiredPass) return "a required check has not passed";
   if (pull.passed || pull.passedByGitHub) return "a review passed this version";
   if (pull.approved) return "a maintainer approved this version";
+  if (pull.givenBack) return "a review gave this version back to the maintainers";
   if (whoseTurn(facts, now).turn !== "us") return "it is its author's turn";
   if (!lacks || lacks.head !== item.head) return "its missing basics are not read yet";
   if (Object.keys(lacks.missing).length > 0) return "it lacks a basic";

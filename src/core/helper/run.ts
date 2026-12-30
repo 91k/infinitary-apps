@@ -75,6 +75,7 @@ import { FileReach, protectedPlaces } from "../files/fileReach";
 import { type GitRouteHandle, openGitRoute } from "../forge/gitEndpoint/openGitRoute";
 import { HOME_ARRIVING_DIR, IncomingHomeMove } from "../homeMove/arriving";
 import { JOIN_SAVE_MS, joinNotedBeside } from "../homeMove/joinHere";
+import { takeKeptFilesLeftHere } from "../homeMove/leavingKeptFiles";
 import { takeSignInsLeftHere } from "../homeMove/leavingSignIns";
 import { setAsideWordsOnWork } from "../homeMove/outsideWordsSetAside";
 import { clearArrivingSignIns } from "../homeMove/ownSignIns";
@@ -254,6 +255,12 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     // i18n-exempt: a line of the work log, never shown
     log(`the sign-ins a first mate left here stay where they are: ${String(error)}`);
   }
+  // The kept working files it left, in the background (docs/task-retention.md, "Kept files on a computer a first mate leaves").
+  void takeKeptFilesLeftHere({ workDir: dataDir, homeKey: joined.grant.homeKey, log }).catch(
+    (error: unknown) =>
+      // i18n-exempt: a line of the work log, never shown
+      log(`the kept files a first mate left here stay where they are: ${String(error)}`),
+  );
   step("left-copies");
   // With the folder held, an agent or copy a move left behind goes.
   if (options.background)
@@ -1131,8 +1138,8 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
       }
       // Settings' marks on a project's Runs in (docs/worker-environments.md, "In the app").
       if (channel === CONTAINER_APPS_ORDER) {
-        containerAppOrders[CONTAINER_APPS_ORDER].request.parse(args);
-        return containerAppsHere(askRuntime);
+        const [guests] = containerAppOrders[CONTAINER_APPS_ORDER].request.parse(args);
+        return containerAppsHere(askRuntime, Boolean(guests));
       }
       if (channel === LEFT_BEHIND_ORDER) {
         leftBehindOrders[LEFT_BEHIND_ORDER].request.parse(args);

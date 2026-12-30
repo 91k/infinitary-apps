@@ -227,6 +227,7 @@
   "feedProblem": "문제: {problem}",
   "feedProblemClientStartShortage": "컴퓨터에 선원의 프로그램을 시작할 여유가 없었어요. 잠시 후 다시 시도하세요",
   "feedProblemCrewConversationStopped": "대화가 모델에 비해 너무 길어져서 멈췄어요. 메시지나 재촉하기로 새 대화를 시작해요",
+  "feedProblemCrewWindowTooSmall": "모델의 컨텍스트 창이 선원의 지시를 담기에 너무 작아요. 더 큰 창을 가진 모델이 필요해요",
   "feedProblemFirstMateTold": "문제가 생겼어요. 일등항해사에게 알렸어요",
   "feedProblemNamedFirstMateTold": "{problem}. 일등항해사에게 알렸어요",
   "feedProblemRetriedOnItsOwn": "{problem}. 앱이 자동으로 다시 시도해요",

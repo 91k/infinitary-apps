@@ -674,8 +674,8 @@ export function CrewOrbit({
       light.at = real;
       // Stopped while nothing can be seen, a step keeps the model, its cues
       // to the character and the label current, and draws nothing: it gives
-      // back both layers' pixels, or, while nobody is present with the page
-      // still drawn, keeps the frame they hold.
+      // back both layers' pixels, or, while nobody is present or the window is
+      // parked with the page still drawn, keeps the frame they hold.
       if (!paint && (pictureRef.current || figuresGiveBack(true))) {
         stageClock.target = stageRateTarget(null);
         for (const cue of model.takeCues()) {

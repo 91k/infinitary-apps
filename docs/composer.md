@@ -583,6 +583,8 @@ What the press does to the turn is `docs/firstmate-runaway-hardening.md`, "The p
 
 A window that may change nothing on its first mate's computer shows none of these.
 
+The iPhone, iPad and Android apps offer the same three in their own message box (`docs/ios.md`, "Talk and tasks"; `docs/android.md`, "The message box and the Conversation").
+
 ## At launch
 
 The window opens with the main message enabled and focused in its first frame, unless a card is in front (`docs/keyboard.md`, "Where focus lands"), so a person can type at once, in every preset.

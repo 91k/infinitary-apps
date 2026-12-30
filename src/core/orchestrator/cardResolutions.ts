@@ -3,6 +3,7 @@ import type { Card, CardAnswer, ChoiceCarriedRecord } from "@shared/cards";
 import { said } from "@shared/i18n/said";
 import { type CardRowEnding, declaredChoice, readsNote } from "../storage/cardRowEnding";
 import type { CardResolution, DuplicateResult, ResolutionHead } from "../storage/cardStore";
+import { asksPermission } from "./automaticChoice";
 import type { CardEvidence } from "./cardEvidence";
 import type { CardServiceHost } from "./cardStackTypes";
 import type { AnswerClose } from "./keepsOpen";
@@ -77,8 +78,9 @@ export class CardResolutions {
    * On an ANSWER task the captain's choice is also the CLOSE (Task B,
    * captain F2 A): the card was the deliverable, and answering it closes
    * the row `done/answered`, unless its crewmate declared the card
-   * `continues` (INF-1226) or another card on the task still asks
-   * (`cardHoldingAnswer`). Explicit Done also receipts a marked saved
+   * `continues` (INF-1226), the card asks a permission (`asksPermission`) or
+   * another card on the task still asks (`cardHoldingAnswer`). Explicit Done
+   * also receipts a marked saved
    * answer. The corner never ends work: aside and saved-answer reads send
    * no author notification. Only an ordinary read or duplicate closure
    * reaches the live author, through the separate `tellCardClosed` path;
@@ -131,6 +133,9 @@ export class CardResolutions {
       how,
       actor: by,
       ...(answers ? { answers } : {}),
+      ...(asksPermission(card.taskId ? tasks.get(card.taskId)?.delivery : undefined, card)
+        ? { permission: true as const }
+        : {}),
       ...(observation ? { observation } : {}),
       ...(carried ? { carried } : {}),
     };

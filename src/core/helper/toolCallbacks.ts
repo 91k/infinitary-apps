@@ -41,6 +41,7 @@ import {
   storyBodies,
 } from "./placedStoryMedia";
 import type { PlacedTasks } from "./placedTasks";
+import type { WorkingCopies } from "./workingCopies";
 
 /**
  * What a crewmate's tools and commands ask of its home from a computer that
@@ -73,6 +74,7 @@ export type ToolCallbackOptions = {
   typefaceProbe?: TypefaceProbe;
   homeVersion?: () => string | null;
   homeChanges?: () => readonly string[] | null;
+  copies?: Pick<WorkingCopies, "createdBranches">;
 };
 
 /** A follow-up's issue and start, which only the home's own unsafe data reader may give (`followup-build-rows.md`). */
@@ -566,7 +568,9 @@ export function toolCallbacks(
       : {}),
     onReadWorkflow: (input, signal) => {
       const [runId, ...more] = [input.runId].flat();
-      const read = { ...input, runId: runId as number };
+      // An older home's request schema drops `created`, as it drops any field it does not know.
+      const created = options.copies?.createdBranches(asks.task) ?? [];
+      const read = { ...input, runId: runId as number, created };
       if (more.length === 0) return words("inf:work:read-workflow", [read], signal);
       // An older home drops the other runs and would answer the first alone.
       if (!listsChange(options.homeChanges?.() ?? null, READ_MANY_RUNS))

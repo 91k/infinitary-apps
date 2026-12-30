@@ -15,6 +15,7 @@ import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Objects } from "../scripts/intake/basics";
 import { basicsComment } from "../scripts/intake/basics-post.mjs";
+import { handBackMark } from "../scripts/intake/outside.mjs";
 import { holds, MOST_TEXT, readChange } from "../scripts/intake/review/change";
 import { decideRun, needsSecond, summaryOf } from "../scripts/intake/review/gate";
 import { issuesGoFirst, prepare, readSaid } from "../scripts/intake/review/list";
@@ -112,6 +113,8 @@ describe("what was said before", () => {
     expect(read(asked(1), crew(2, asks))).toMatchObject({ asked: 2, lastRead: HEAD });
     const settled = { open: [], lastAsk: null, asked: 1 };
     expect(read(asked(1), crew(2, accepts))).toMatchObject({ ...settled, lastRead: null });
+    const givenBack = crew(2, handBackMark(HEAD), accepts);
+    expect(read(crew(1, asks), givenBack)).toMatchObject({ ...settled, lastRead: HEAD });
     expect(read(crew(1, asks), crew(2, passes))).toMatchObject({ ...settled, lastRead: HEAD });
   });
 
@@ -342,6 +345,8 @@ const item = (
       passedByGitHub: false,
       askedAt: null,
       approved: false,
+      givenBack: false,
+      askedSinceAccepted: false,
       scripted: [],
       ...pull,
     },
@@ -374,6 +379,9 @@ describe("which it reads", () => {
     expect(why(item({}, { passed: true }))).toBe("a review passed this version");
     expect(why(item({}, { passedByGitHub: true }))).toBe("a review passed this version");
     expect(why(item({}, { approved: true }))).toBe("a maintainer approved this version");
+    expect(why(item({}, { givenBack: true }))).toBe(
+      "a review gave this version back to the maintainers",
+    );
     expect(why(item({}, { forkOwner: null }))).toBe("the copy it comes from is gone");
     expect(why(item(), { lacks: undefined })).toBe("its missing basics are not read yet");
     expect(why(item(), { lacks: lacks({ conflict: { files: [FILE] } }) })).toBe("it lacks a basic");

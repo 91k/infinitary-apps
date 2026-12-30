@@ -14,7 +14,14 @@ import { readSavedData } from "./savedData";
 import { type AutomationEventsSeen, automationEvents } from "./scenarios/automationEvents";
 import { launchSecrets } from "./secretsHarness";
 import { settingsSection } from "./settings";
-import { focusOn, pressKey, runFromSearch, typeInto, untilFocused } from "./windowKeys";
+import {
+  focusOn,
+  pressKey,
+  runFromSearch,
+  typeInto,
+  typeToOption,
+  untilFocused,
+} from "./windowKeys";
 
 /**
  * Someone mentions you on X (INF-14405's approved plan, part x-mentions:
@@ -106,7 +113,7 @@ test("a rule saved by keys wakes the first mate once for a mention on X from the
       await typeInto(name, "Answer mentions from Ada");
       // A letter picks "When something happens", which starts at the first event listed.
       const when = sheet.locator("#automation-when");
-      await pressKey(when, "w");
+      await typeToOption(when, "event");
       await expect(when).toHaveValue("event");
       const what = sheet.locator("[data-automation-event]");
       // A letter picks the event by its words, "Someone mentions you in X".

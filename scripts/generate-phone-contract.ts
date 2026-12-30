@@ -59,6 +59,9 @@ const requests = {
   // `inf:star:opened`, so its visits record nothing.
   listingFind: "inf:settings:listings:find", listingAdd: "inf:settings:listings:add", star: "inf:star:get",
   listingsMine: "inf:settings:listings:mine", share: "inf:settings:share",
+  // INF-19745's plan, part phone-pages: a shared item's own page and its panel's picture, which the computer reads from
+  // GitHub and checks for the phone.
+  listingLook: "inf:settings:listings:look", listingPicture: "inf:settings:listings:picture",
   addedPanels: "inf:settings:added-panels:get", addedPanelRemove: "inf:settings:added-panels:remove",
   // INF-4012's direction 1: the computer's own update, read and started from the phone on any major (src/shared/homeUpdate.ts).
   homeUpdate: "inf:home-update:status", homeUpdateInstall: "inf:home-update:install", homeUpdateLater: "inf:home-update:later",
@@ -70,6 +73,8 @@ const requests = {
   devicesPhoneTailscale: "inf:devices:phone-tailscale",
   // INF-6763's plan, part 3: the revert icon takes back the newest message (docs/task-capture.md, "Taking back a message").
   takeBack: "inf:conversation:take-back",
+  // Interrupt in the message box, and Try again on the message it set aside (docs/composer.md, "Interrupting your first mate").
+  interruptFirstmate: "inf:firstmate:interrupt", tryAgain: "inf:firstmate:try-again",
   // A call with the first mate, held through the home (docs/live-voice.md, "From a phone").
   liveVoice: "inf:settings:live-voice",
   callShown: "inf:call:shown", callStart: "inf:call:start", callAudio: "inf:call:audio", callCard: "inf:call:card", callEnd: "inf:call:end",
@@ -260,6 +265,8 @@ try {
   const { CALL_TURNS_KEPT } = await runner.import<typeof import("../src/shared/callShare.ts")>(join(REPO_ROOT, "src/shared/callShare.ts"));
   const callLive = "inf:call:live";
   if (!contract.pushes[callLive]) throw new Error(`The home pushes no ${callLive}`);
+  const firstmateTurn = "inf:firstmate:turn";
+  if (!contract.pushes[firstmateTurn]) throw new Error(`The home pushes no ${firstmateTurn}`);
   // The phone asks for pictures at its own pace only of a home that lists the first, and lists the second itself, so
   // its home holds a page's dialog for the person's answer.
   const browserPicturesChange = "paced-browser-pictures";
@@ -294,9 +301,11 @@ try {
   const automationPreviewRuleChange = "automation-preview-rule";
   if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${automationPreviewRuleChange}.md`))) throw new Error(`No contract change ${automationPreviewRuleChange}`);
   // The phone finds shared runbooks and panels, and adds one, only through a home that lists the first; it reads what the
-  // person added and made, and changes either, only through one that lists the second.
+  // person added and made, and changes either, only through one that lists the second; it asks for an item's page only a
+  // home that lists the third, and for a panel's picture only one that lists the fourth.
   const communityFindChange = "community-find", communityTabsChange = "community-tabs";
-  for (const change of [communityFindChange, communityTabsChange])
+  const communityItemPagesChange = "community-item-pages", listedPicturesChange = "listed-pictures";
+  for (const change of [communityFindChange, communityTabsChange, communityItemPagesChange, listedPicturesChange])
     if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${change}.md`))) throw new Error(`No contract change ${change}`);
   // The phone lists it, so its home sends the rules a repository's own files declare, with Apply (docs/project-files.md).
   const projectFileRulesChange = "project-file-rules";
@@ -319,6 +328,7 @@ try {
   const outputReportChange = "output-report";
   if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${outputReportChange}.md`))) throw new Error(`No contract change ${outputReportChange}`);
   const { CARD_LINK_ALLOWANCE, HIDDEN_WORDS_MAX, HIDDEN_WORD_MAX, LINK_PREVIEW_WAIT_MS } = await runner.import<typeof import("../src/shared/cardLinks.ts")>(join(REPO_ROOT, "src/shared/cardLinks.ts"));
+  const { NAMES_IN_SENTENCE } = await runner.import<typeof import("../src/shared/namedList.ts")>(join(REPO_ROOT, "src/shared/namedList.ts"));
   const { SHARED_NAME_MAX } = await runner.import<typeof import("../src/shared/share/noteLimits.ts")>(join(REPO_ROOT, "src/shared/share/noteLimits.ts"));
   const cardLinksChange = "card-links";
   const cardLinkInputChange = "card-link-input";
@@ -490,6 +500,7 @@ public enum PhoneContract {
     public static let callEndLimited = ${JSON.stringify(callEndLimitedChange)}
     public static let voiceCardActs: Set<String> = ${JSON.stringify(voiceMoves.VOICE_CARD_ACTS)}
     public static let callLive = ${JSON.stringify(callLive)}
+    public static let firstmateTurn = ${JSON.stringify(firstmateTurn)}
 ${Object.entries(browserFacts).map(([name, value]) => `    public static let ${name} = ${JSON.stringify(value)}`).join("\n")}
     public static let callAudioInRate = ${CALL_AUDIO_IN_RATE}
     public static let callAudioOutRate = ${CALL_AUDIO_OUT_RATE}
@@ -502,6 +513,8 @@ ${Object.entries(browserFacts).map(([name, value]) => `    public static let ${n
     public static let automationPreviewRule = ${JSON.stringify(automationPreviewRuleChange)}
     public static let communityFind = ${JSON.stringify(communityFindChange)}
     public static let communityTabs = ${JSON.stringify(communityTabsChange)}
+    public static let communityItemPages = ${JSON.stringify(communityItemPagesChange)}
+    public static let listedPictures = ${JSON.stringify(listedPicturesChange)}
     public static let projectFileRules = ${JSON.stringify(projectFileRulesChange)}
     public static let integrationUseOn = ${JSON.stringify(integrationUseOnChange)}
     public static let sentPictures = ${JSON.stringify(sentPicturesChange)}
@@ -527,6 +540,7 @@ ${Object.entries(browserFacts).map(([name, value]) => `    public static let ${n
     public static let shareHiddenWord = ${HIDDEN_WORD_MAX}
     public static let shareName = ${SHARED_NAME_MAX}
     public static let sharePreviewWaitMs = ${LINK_PREVIEW_WAIT_MS}
+    public static let namesInSentence = ${NAMES_IN_SENTENCE}
     public static let takeBackWindowMs: Double = ${TAKE_BACK_WINDOW_MS}
     public static let cards = ${JSON.stringify(reads.cards)}
     public static let feed = ${JSON.stringify(reads.feed)}
@@ -788,10 +802,11 @@ ${Object.entries(browserFacts).map(([name, value]) => `    public static let ${n
     ktConst("connectionPort", CONNECTION_PORT),
     ...Object.entries({
       callsOffered: callsOfferedChange, liveVoiceSources: liveVoiceSourcesChange, callVoiceMoves: callVoiceMovesChange,
-      callVoiceHeldPresses: callVoiceHeldPressesChange, callOutput: callOutputChange, callVoiceCardIds: callVoiceCardIdsChange, callVoiceSections: callVoiceSectionsChange, callBetweenParts: callBetweenPartsChange, callTurns: callTurnsChange, callTurnsKept: CALL_TURNS_KEPT, callEndLimited: callEndLimitedChange, callLive, callAudioInRate: CALL_AUDIO_IN_RATE, callAudioOutRate: CALL_AUDIO_OUT_RATE,
+      callVoiceHeldPresses: callVoiceHeldPressesChange, callOutput: callOutputChange, callVoiceCardIds: callVoiceCardIdsChange, callVoiceSections: callVoiceSectionsChange, callBetweenParts: callBetweenPartsChange, callTurns: callTurnsChange, callTurnsKept: CALL_TURNS_KEPT, callEndLimited: callEndLimitedChange, callLive, firstmateTurn, callAudioInRate: CALL_AUDIO_IN_RATE, callAudioOutRate: CALL_AUDIO_OUT_RATE,
       takeBackMessage: takeBackChange, ownThemesWorked: ownThemesChange, themeLooks: themeLooksChange, crewGrouping: crewGroupingChange, crewGroupingNone: crewGroupingNoneChange,
       automationSeveralTimes: automationSeveralTimesChange, automationPreviewRule: automationPreviewRuleChange,
       communityFind: communityFindChange, communityTabs: communityTabsChange,
+      communityItemPages: communityItemPagesChange, listedPictures: listedPicturesChange,
       projectFileRules: projectFileRulesChange, integrationUseOn: integrationUseOnChange,
       sentPictures: sentPicturesChange, sentFiles: sentFilesChange,
       pictureSets: pictureSetsChange, crewmateTabFiles: crewmateTabFilesChange,
@@ -809,6 +824,7 @@ ${Object.entries(browserFacts).map(([name, value]) => `    public static let ${n
     `    const val shareHiddenWord = ${HIDDEN_WORD_MAX}`,
     `    const val shareName = ${SHARED_NAME_MAX}`,
     `    const val sharePreviewWaitMs: Long = ${LINK_PREVIEW_WAIT_MS}`,
+    `    const val namesInSentence = ${NAMES_IN_SENTENCE}`,
     `    const val takeBackWindowMs: Double = ${ktDouble(TAKE_BACK_WINDOW_MS)}`,
     ktConst("cards", reads.cards),
     ktConst("feed", reads.feed),
@@ -990,7 +1006,7 @@ async function phoneCardWords(runner: Awaited<ReturnType<typeof openModuleRunner
   const answers = await load<typeof import("../src/renderer/src/cards/answersLine.ts")>("src/renderer/src/cards/answersLine.ts");
   const revised = await load<typeof import("../src/renderer/src/cards/revisedLine.ts")>("src/renderer/src/cards/revisedLine.ts");
   const notes = await load<typeof import("../src/shared/cardNotes.ts")>("src/shared/cardNotes.ts");
-  const formats = await load<typeof import("../src/shared/i18n/format.ts")>("src/shared/i18n/format.ts");
+  const named = await load<typeof import("../src/shared/namedList.ts")>("src/shared/namedList.ts");
   const text = (words: string) => swiftWords(words);
   /** The owner's words with each sample swapped for the Swift value it stands for; a sample must appear exactly once. */
   const fill = (words: string, samples: Record<string, string> | [string, string][]) =>
@@ -1023,9 +1039,9 @@ async function phoneCardWords(runner: Awaited<ReturnType<typeof openModuleRunner
     return `        Dimension(id: ${JSON.stringify(dimension)}, label: ${text(words.label)}, levels: [${levels}]),`;
   }).join("\n");
   const tones = risk.RISK_LEVELS.map((level) => `${JSON.stringify(level)}: ${JSON.stringify(risk.riskTone(level))}`).join(", ");
-  // The crew's wait line: how many keys, and the keys joined as the phone's language lists them.
-  const waitKeys = ["KEY-A", "KEY-B", "KEY-C", "KEY-D", "KEY-E", "KEY-F", "KEY-G"];
-  const waitWords = fill(afterMerge.afterMergeWaitWords(waitKeys), { 7: "keys.count", [formats.formatList(waitKeys)]: "PhoneFormats.list(keys)" });
+  // The crew's wait line: how many keys, and the first of them named as the phone's language lists them.
+  const waitKeys = ["KEY-A", "KEY-B", "KEY-C"];
+  const waitWords = fill(afterMerge.afterMergeWaitLine(waitKeys).text, { 3: "keys.count", [named.fewNames(waitKeys)]: "PhoneFormats.fewNames(keys)" });
   const table = (record: Record<string, string>) => `[${Object.entries(record).map(([key, words]) => `${JSON.stringify(key)}: ${text(words)}`).join(", ")}]`;
   return `// Generated by scripts/generate-phone-contract.ts from src/shared/cards.ts, src/shared/risk.ts, src/shared/taskBrowser.ts,
 // src/shared/afterMerge.ts, src/shared/cardNotes.ts and src/renderer/src/cards/
@@ -1145,7 +1161,7 @@ async function phoneCardWordsKotlin(runner: Awaited<ReturnType<typeof openModule
   const answers = await load<typeof import("../src/renderer/src/cards/answersLine.ts")>("src/renderer/src/cards/answersLine.ts");
   const revised = await load<typeof import("../src/renderer/src/cards/revisedLine.ts")>("src/renderer/src/cards/revisedLine.ts");
   const notes = await load<typeof import("../src/shared/cardNotes.ts")>("src/shared/cardNotes.ts");
-  const formats = await load<typeof import("../src/shared/i18n/format.ts")>("src/shared/i18n/format.ts");
+  const named = await load<typeof import("../src/shared/namedList.ts")>("src/shared/namedList.ts");
   const text = (words: string) => kotlinWords(words);
   const fill = (words: string, samples: Record<string, string> | [string, string][]) =>
     kotlinWords(words, Array.isArray(samples) ? Object.fromEntries(samples) : samples);
@@ -1178,8 +1194,8 @@ async function phoneCardWordsKotlin(runner: Awaited<ReturnType<typeof openModule
     return `            Dimension(${kt(dimension)}, ${text(words.label)}, mapOf(${levels})),`;
   }).join("\n");
   const tones = risk.RISK_LEVELS.map((level) => `${kt(level)} to ${kt(risk.riskTone(level))}`).join(", ");
-  const waitKeys = ["KEY-A", "KEY-B", "KEY-C", "KEY-D", "KEY-E", "KEY-F", "KEY-G"];
-  const waitWords = fill(afterMerge.afterMergeWaitWords(waitKeys), { 7: "keys.size", [formats.formatList(waitKeys)]: "PhoneWords.list(keys)" });
+  const waitKeys = ["KEY-A", "KEY-B", "KEY-C"];
+  const waitWords = fill(afterMerge.afterMergeWaitLine(waitKeys).text, { 3: "keys.size", [named.fewNames(waitKeys)]: "PhoneFormats.fewNames(keys)" });
   const contributor = (host: boolean, clarification: boolean) =>
     fill(thread.contributorWords({ host, label: "LABEL-1", ...(clarification ? { clarification } : {}) }), { "LABEL-1": "label" });
   const lines = [
@@ -1270,6 +1286,7 @@ async function phoneCardWordsKotlin(runner: Awaited<ReturnType<typeof openModule
     `    val riskTone: Map<String, String> = mapOf(${tones})`,
   ];
   return `${ktHeader("scripts/generate-phone-contract.ts", "src/shared/cards.ts, src/shared/risk.ts, src/shared/taskBrowser.ts, src/shared/afterMerge.ts, src/shared/cardNotes.ts and src/renderer/src/cards/", "app")}
+import com.getinfinitary.kit.PhoneFormats
 import com.getinfinitary.kit.PhoneMessages
 import com.getinfinitary.kit.PhoneWords
 

@@ -56,7 +56,6 @@
   "nowPanelBoardEmptyWorking": "لا شيء قيد العمل",
   "nowPanelBoardFindLabel": "البحث في لوح المهام",
   "nowPanelBoardFindPlaceholder": "البحث عن مهمة",
-  "nowPanelBoardKeyList": "{keys} و{last}",
   "nowPanelBoardLabel": "لوح المهام",
   "nowPanelBoardLandedAsks": "أُفلتت البطاقة وتسأل مرة واحدة. الإلغاء يعيدها.",
   "nowPanelBoardLaneDropped": "أُسقطت · 7 أيام",

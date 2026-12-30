@@ -47,6 +47,9 @@ Cuando varios lugares establecen la lista, solo siguen permitidos los tipos que 
 Un lugar que no se puede leer no permite ningún tipo.
 Una conexión de un tipo que sale de la lista se cierra de inmediato.
 
+`this-computer-users` no resiste una redirección: si alguien pasa una conexión de otra computadora a través de la computadora administrada, esa otra computadora cuenta como otra cuenta de ella y puede recibir trabajo.
+Infinitary no puede distinguir los dos casos de forma fiable, así que, donde ninguna otra computadora deba ejecutar trabajo, deja fuera tanto `work-computers` como `this-computer-users`.
+
 Cada ejemplo incluye la lista: en el perfil de Mac, elimina `disableRemoteAccess` y las dos líneas del comentario que rodea la lista; en Windows, habilita **Allow only some kinds of remote access** y pon un tipo en cada línea; con archivos, elimina `disableRemoteAccess` de `managed-policy.json` y agrega `remote-access.json` a `managed-policy.d`.
 En Windows, poner esa directiva en **Deshabilitada**, o habilitarla sin ninguna línea, no limita nada, igual que **No configurada**; para no permitir ningún tipo allí, habilita **Turn off remote access** (`disableRemoteAccess`).
 

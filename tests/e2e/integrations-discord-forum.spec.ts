@@ -42,6 +42,7 @@ import {
   pressWindowKey,
   runFromSearch,
   typeInto,
+  typeToOption,
   untilFocused,
 } from "./windowKeys";
 
@@ -141,7 +142,7 @@ test("one yes for a Discord forum lets any task answer its posts, and a post in 
       await pressKey(create, "Enter");
       const sheet = automation.locator('[data-automation-sheet="new"]');
       const when = sheet.locator("#automation-when");
-      await pressKey(when, "w");
+      await typeToOption(when, "event");
       await expect(when).toHaveValue("event");
       const what = sheet.locator("[data-automation-event]");
       await what.selectOption({

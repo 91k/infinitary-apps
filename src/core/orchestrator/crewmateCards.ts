@@ -1291,6 +1291,16 @@ export class CrewmateCards {
     this.merges.mergeOpenCards(taskId);
   }
 
+  /** An approval the app gave itself ended before its merge (`CrewmateCardMerges.giveBack`). */
+  giveBack(...args: Parameters<CrewmateCardMerges["giveBack"]>): void {
+    this.merges.giveBack(...args);
+  }
+
+  /** A policy edit turned merging on its own off (`CrewmateCardMerges.giveBackAfterPolicy`). */
+  giveBackAfterPolicy(...args: Parameters<CrewmateCardMerges["giveBackAfterPolicy"]>): void {
+    this.merges.giveBackAfterPolicy(...args);
+  }
+
   /**
    * The completion card as the host finishes it (contract v3.6, captain lock
    * 3 of 2026-09-19 on the visual-density audit, 4.4b row 2). Until v3.5 the

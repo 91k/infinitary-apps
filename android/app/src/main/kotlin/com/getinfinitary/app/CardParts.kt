@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.getinfinitary.kit.PhoneAsked
 import com.getinfinitary.kit.PhoneCard
+import com.getinfinitary.kit.PhoneContract
 import com.getinfinitary.kit.PhoneFormats
 import com.getinfinitary.kit.PhoneMessages
 import com.getinfinitary.kit.PhoneRecord
@@ -108,8 +109,7 @@ internal fun CardSteps(card: PhoneCard, beforeBody: Boolean) {
                     StepEntry((step["key"].text?.let { "$it " } ?: "") + (step["title"].text ?: ""), listOfNotNull(
                         step["goal"].text,
                         waits.takeIf { it.isNotEmpty() }?.let(PhoneCardWords::afterMergeWait),
-                        PhoneCardWords.afterMergeDoer[step["doer"].text ?: "crewmate"],
-                    ))
+                    ), waits.takeIf { it.size > PhoneContract.namesInSentence }.orEmpty(), PhoneCardWords.afterMergeDoer[step["doer"].text ?: "crewmate"])
                 }
             }
         }
@@ -124,12 +124,15 @@ private fun StepGroup(lead: String, color: Color, tag: String, rows: @Composable
     }
 }
 
+/** `waits` are the keys the wait line, the last of `lines`, leaves some of out; `last` follows them. */
 @Composable
-private fun StepEntry(title: String, lines: List<String>) {
+private fun StepEntry(title: String, lines: List<String>, waits: List<String> = emptyList(), last: String? = null) {
     val palette = LocalPalette.current
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(title, style = PhoneFonts.callout.ownDirectionFromLeading(), color = palette.text)
         for (line in lines) Text(line, style = PhoneFonts.caption.ownDirectionFromLeading(), color = palette.secondary)
+        if (waits.isNotEmpty()) NamesMore(waits, "after-merge-waits")
+        last?.let { Text(it, style = PhoneFonts.caption.ownDirectionFromLeading(), color = palette.secondary) }
     }
 }
 

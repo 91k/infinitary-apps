@@ -16,6 +16,7 @@ import { text } from "node:stream/consumers";
 import type { LoadDemand } from "@shared/load";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  closeHere,
   containersHere,
   freePort,
   gitRouteHere,
@@ -26,7 +27,6 @@ import { ContainerDriver } from "../../../worker-environments/drivers/container/
 import { Questions, RUNTIMES } from "../../../worker-environments/drivers/container/runtimes.ts";
 import { carryServices } from "../../../worker-environments/lib/carry.ts";
 import { sweepHomeContainers } from "../homeMove/joinedContainers";
-import { configureGitRoute } from "../hostEnv";
 import { LoadLine } from "../placed/loadLine";
 import { readProcesses } from "../placed/processResources";
 import { computerEnvironments, endEveryContainer } from "./computerEnvironments";
@@ -71,10 +71,9 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  for (const one of opened) one.dispose();
   vi.unstubAllEnvs();
-  configureGitRoute(undefined);
   endpoint.closeAllConnections();
+  await closeHere(opened);
   await new Promise((done) => endpoint.close(done));
 });
 
@@ -230,7 +229,7 @@ describe.skipIf(process.platform === "win32")("a task's container", () => {
   it("gives a command no shell on this computer while its container is not open", async () => {
     const one = task("t1");
     const here = environments({ runsInside: (taskId) => taskId === "t1" });
-    const notHere = "This task's container is gone";
+    const notHere = "This task's container or virtual machine is gone";
     expect(() => here.enterOf("t1")).toThrow(notHere);
     const { enter } = await here.open(one);
     expect(here.enterOf("t1")).toBe(enter);

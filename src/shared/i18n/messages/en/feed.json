@@ -235,6 +235,7 @@
   "feedProblem": "Problem: {problem}",
   "feedProblemClientStartShortage": "the computer had no room to start the crewmate's program - try again shortly",
   "feedProblemCrewConversationStopped": "the conversation grew too long for the model, so it stopped - a message or Nudge starts a new one",
+  "feedProblemCrewWindowTooSmall": "the model's context window is too small for the crewmate's instructions - it needs a model with a larger window",
   "feedProblemFirstMateTold": "something went wrong - your first mate is told",
   "feedProblemNamedFirstMateTold": "{problem} - your first mate is told",
   "feedProblemRetriedOnItsOwn": "{problem} - the app tries again on its own",

@@ -3,11 +3,12 @@ import { type AccountBudget, type BudgetPeriod, SPEND_PERIODS } from "@shared/bu
 import { takesBudget } from "@shared/budgetProviders";
 import { budgetSpentWords, budgetWords } from "@shared/budgetWords";
 import * as m from "@shared/i18n/messages.generated";
+import type { NamedLine } from "@shared/namedList";
 import type { QuotaProviderView } from "@shared/quota";
 import { useId, useState } from "react";
 import { create } from "zustand";
 import type { RowMenuItem } from "../design";
-import { Button, Input } from "../design";
+import { Button, Input, NamedLines } from "../design";
 import { SettingError } from "./settingRows";
 import "./budgetSheet.css";
 import { useHereAs } from "../devices/useFirstMatePlace";
@@ -104,7 +105,7 @@ export function BudgetSheet({
   account: { id: string; label: string; budget?: AccountBudget };
   save: (budget: AccountBudget | null) => Promise<unknown>;
   /** Why a budget cannot be saved yet, such as a model with no price; Save stays off. */
-  refusal?: string;
+  refusal?: NamedLine;
 }) {
   const [amount, setAmount] = useState(account.budget ? String(account.budget.usd) : "");
   const [period, setPeriod] = useState<BudgetPeriod>(account.budget?.period ?? "month");
@@ -145,9 +146,9 @@ export function BudgetSheet({
       <div className="fm-budget-title">{m.settingsBudgetTitle({ account: account.label })}</div>
       <p className="fm-budget-intro">{m.settingsBudgetIntro()}</p>
       {refusal && (
-        <p className="fm-budget-refusal" role="status" data-budget-refusal="">
-          {refusal}
-        </p>
+        <div className="fm-budget-refusal" role="status" data-budget-refusal="">
+          <NamedLines lines={[refusal]} />
+        </div>
       )}
       <form
         className="fm-budget-form"

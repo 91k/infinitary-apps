@@ -175,8 +175,8 @@ struct PhoneAfterMerge: View {
                             let waits = step["waitsFor"].list.compactMap(\.text)
                             entry(key + (step["title"].text ?? ""), [
                                 step["goal"].text, waits.isEmpty ? nil : PhoneCardWords.afterMergeWait(waits),
-                                PhoneCardWords.afterMergeDoer[step["doer"].text ?? "crewmate"],
-                            ].compactMap { $0 })
+                            ].compactMap { $0 }, waits: waits.count > PhoneContract.namesInSentence ? waits : [],
+                                last: PhoneCardWords.afterMergeDoer[step["doer"].text ?? "crewmate"])
                         }
                     }
                 }
@@ -206,12 +206,15 @@ struct PhoneAfterMerge: View {
         return [tag, event].compactMap { $0 }.map { PhoneMessages.planStepAsksAfter(need: $0) }
     }
 
-    private func entry(_ title: String, _ lines: [String]) -> some View {
+    /// `waits` are the keys the wait line, the last of `lines`, leaves some of out; `last` follows them.
+    private func entry(_ title: String, _ lines: [String], waits: [String] = [], last: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(PhoneFont.callout).foregroundStyle(PhoneTheme.text)
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                 Text(line).font(PhoneFont.caption).foregroundStyle(PhoneTheme.secondary)
             }
+            if !waits.isEmpty { PhoneNamesMore(rows: waits, id: "after-merge-waits") }
+            if let last { Text(last).font(PhoneFont.caption).foregroundStyle(PhoneTheme.secondary) }
         }
     }
 }

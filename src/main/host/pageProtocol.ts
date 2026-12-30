@@ -267,6 +267,12 @@ export type ProtocolPage = {
    * (`pickerGuard`). Absent in an engine that holds each new window itself.
    */
   windowsReady?: () => Promise<unknown>;
+  /**
+   * The protocol attaches to the page's frames alone, never to its workers:
+   * for an engine that hears a worker's requests another way. Absent in one
+   * that asks the core about them over the protocol.
+   */
+  framesOnly?: true;
 };
 
 /** What a clipboard holds, in the forms a page pastes and copies: the picture is a PNG in base64, and an absent form is empty. */

@@ -176,7 +176,7 @@ struct PhoneShareSheet: View {
         VStack(alignment: .leading, spacing: PhoneTheme.space2) {
             PhoneSectionLabel(PhoneMessages.cardShareStaysHeading())
             PhoneNoteLine(PhoneMessages.cardShareStays())
-            if !preview.files.isEmpty { PhoneNoteLine(PhoneMessages.cardShareStaysFiles(names: preview.files.joined(separator: ", "))) }
+            if !preview.files.isEmpty { PhoneNamesFold(label: PhoneMessages.cardShareStaysFiles(), names: preview.files, id: "share-files") }
             if preview.recordings { PhoneNoteLine(PhoneMessages.cardShareStaysRecordings()) }
         }
         .accessibilityElement(children: .contain).accessibilityIdentifier("share-stays")

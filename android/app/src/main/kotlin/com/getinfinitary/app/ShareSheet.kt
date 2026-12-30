@@ -447,7 +447,7 @@ internal fun ShareSheetBody(
             }
             state.post?.let { PostSection(it, state.postOn, state.owed, actions.switchPosts) }
             Section("share-stays", PhoneMessages.`cardShareStaysHeading`(), PhoneMessages.`cardShareStays`()) {
-                if (preview.files.isNotEmpty()) Quiet(PhoneMessages.`cardShareStaysFiles`(`names` = preview.files.joinToString(", ")))
+                if (preview.files.isNotEmpty()) NamesFold(PhoneMessages.`cardShareStaysFiles`(), preview.files, "share-files")
                 if (preview.recordings) Quiet(PhoneMessages.`cardShareStaysRecordings`())
             }
             if (link == null) ShareDays(allowance ?: preview.allowance, choices.days) { actions.change(choices.copy(days = it)) }

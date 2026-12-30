@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { presentationBodyLimit, presentationCommentLimit } from "../../src/core/forge/presentation";
 import { fileAnswer } from "./githubStubFiles";
 import { appLimits } from "./githubStubLimits";
+import { runningRuns } from "./githubStubRuns";
 import {
   type GitHubStub,
   STUB_REVIEW_REFUSAL,
@@ -155,6 +156,7 @@ export async function startGitHubStub(
     { name: "linux-checks", status: "completed", conclusion: "success" },
   ];
   let evidenceHead: string | undefined;
+  const evidenceRuns = runningRuns();
   let workflowReadFailure: { status: number; message: string } | undefined;
   const pullReadFailures = new Map<number, { status: number; message: string }>();
   const pullReadHolds = new Map<number, { asked: number; released: Promise<void> }>();
@@ -719,6 +721,7 @@ export async function startGitHubStub(
             conclusion: "failure",
             html_url: `https://${webHost}/${owner}/${name}/actions/runs/10`,
           };
+          if (evidenceRuns.answer(rest, run, send)) return;
           const job = {
             id: 20,
             run_id: 10,
@@ -1553,8 +1556,9 @@ export async function startGitHubStub(
     },
     reruns: () => [...reruns],
     cancelledCheckRuns: () => [...cancelledCheckRuns],
-    serveWorkflowEvidence: (headSha) => {
+    serveWorkflowEvidence: (headSha, running) => {
       evidenceHead = headSha;
+      evidenceRuns.set(running);
     },
     rejectSignIn: () => {
       rejected = true;

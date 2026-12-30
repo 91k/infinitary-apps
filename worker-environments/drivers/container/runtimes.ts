@@ -1,8 +1,15 @@
 import { spawn } from "node:child_process";
 import { arch, totalmem } from "node:os";
-import { type Isolation, type Platform, providerFailed, refused } from "../../lib/protocol.ts";
+import {
+  type Capabilities,
+  type Isolation,
+  type Platform,
+  providerFailed,
+  refused,
+} from "../../lib/protocol.ts";
 
 export type RuntimeName = "docker" | "podman" | "container";
+export type Size = { cpus: number; memoryMiB: number };
 
 /** What the runtime's computer has, and which limits it can hold a container to. */
 export type RuntimeHost = {
@@ -11,6 +18,10 @@ export type RuntimeHost = {
   memoryMiB: number;
   limitsCpus: boolean;
   limitsMemory: boolean;
+  /** The guests' systems, the first for a spec that names none; absent, Linux alone. */
+  systems?: Platform["os"][];
+  /** Where it differs from what every container runtime here can do. */
+  capabilities?: Partial<Capabilities>;
 };
 
 export type Mount = { source: string; path: string };
@@ -18,6 +29,7 @@ export type Mount = { source: string; path: string };
 export type NewContainer = {
   name: string;
   image: string;
+  os: Platform["os"];
   arch: Platform["arch"];
   cpus: number;
   memoryMiB: number;
@@ -36,14 +48,18 @@ export type Found = {
   handle: string;
   labels: Record<string, string>;
   running: boolean;
+  /** Its memory and its programs are kept, and nothing runs. */
+  paused?: boolean;
   startedAt?: string;
 };
 
 /** The few operations of a container runtime the driver needs. None of them stops or changes the shared runtime. */
 export interface Runtime {
-  readonly name: RuntimeName;
+  readonly name: RuntimeName | "tart";
   readonly isolation: Isolation;
   readonly wholeCpus: boolean;
+  /** The size of a guest whose spec names none, and the least it can have; absent, a container's. */
+  sizeOf?(os: Platform["os"]): { usual: Size; least: Size };
   host(): Promise<RuntimeHost>;
   create(container: NewContainer): Promise<void>;
   start(handle: string): Promise<void>;
@@ -51,6 +67,11 @@ export interface Runtime {
   list(label: string, value: string): Promise<Found[]>;
   run(handle: string, script: string, args?: readonly string[]): Promise<Output>;
   remove(handle: string): Promise<void>;
+  /** Makes the workspace folder after each start or resume; absent, one script does it in every container. */
+  prepare?(handle: string, path: string): Promise<void>;
+  /** Two calls can arrive at once, so each leaves a machine that is already so as it is. */
+  pause?(handle: string): Promise<void>;
+  resume?(handle: string): Promise<void>;
 }
 
 export type Output = { code: number; stdout: string; stderr: string };
@@ -129,11 +150,13 @@ export class Questions {
   }
 }
 
-async function call(
+export async function call(
   command: string,
   args: readonly string[],
   env?: RuntimeEnv,
   questions?: Questions,
+  /** Milliseconds after which it is ended, for a question that can go unanswered. */
+  timeout?: number,
 ): Promise<Output> {
   questions?.refuseEnded();
   // Podman asks other programs, such as dpkg-query, so what it started ends only with its group.
@@ -142,6 +165,7 @@ async function call(
     stdio: ["ignore", "pipe", "pipe"],
     windowsHide: true,
     detached: ownGroup,
+    ...(timeout !== undefined && { timeout, killSignal: "SIGKILL" }),
     ...(env && { env: env() }),
   });
   const answer = new Promise<Output>((resolve, reject) => {
@@ -164,7 +188,7 @@ async function call(
   return questions.follow(answer, kill, command === "podman" && process.platform === "linux");
 }
 
-const lastLine = (text: string) => text.trim().split("\n").at(-1) ?? "";
+export const lastLine = (text: string) => text.trim().split("\n").at(-1) ?? "";
 
 const ABSENT = /no such (?:container|object)|not found/i;
 const NO_IMAGE =

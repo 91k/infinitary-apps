@@ -53,6 +53,20 @@ export class NotOpenThere extends Error {
 }
 
 /**
+ * A steer asked of a computer that went out of reach before it answered: the
+ * order is kept and goes once that computer is back (`PlacedSession.reached`),
+ * so its words are on their way and must not be sent again. Its caller stops
+ * waiting here rather than until the computer wakes, which can be hours.
+ */
+export class KeptUntilBack extends Error {
+  constructor(taskId: string) {
+    // i18n-exempt: an internal signal the steer's caller catches; no person reads it.
+    super(`Task ${taskId}'s computer went out of reach, so its words go once it is back.`);
+    this.name = "KeptUntilBack";
+  }
+}
+
+/**
  * A turn the computer there ended before its model took it, because the
  * account its conversation holds there leaves the task's project out of its
  * Use on (docs/subscriptions-tab.md, "Use on"), which this home has not heard

@@ -381,25 +381,6 @@
   "phoneRecordDeliveryLocal": "本地合并",
   "phoneRecordDeliveryPullRequest": "拉取请求",
   "phoneRecordDeliveryRigor": "{care}把关",
-  "phoneRecordDropOpenCard": "它的卡片“{title}”仍在等你回答，会随任务一起消失。",
-  "phoneRecordDropPartsPlanned": {
-    "plural": "count",
-    "other": "它的 {count} 个部分（{keys}）保持已计划状态。"
-  },
-  "phoneRecordDropPartsStarted": {
-    "plural": "count",
-    "other": "它已开始的 {count} 个部分（{keys}）会继续工作。"
-  },
-  "phoneRecordDropStarted": "放弃 {key}？这会结束任务，并保留它未完成工作的副本。",
-  "phoneRecordDropUnderway": {
-    "plural": "count",
-    "other": "{count} 个任务已在工作（{keys}），不会被停止。"
-  },
-  "phoneRecordDropUnstarted": "放弃 {key}？它不会开始，也没有未完成的工作需要保留。它的记录会保留。",
-  "phoneRecordDropWaiting": {
-    "plural": "count",
-    "other": "{count} 个任务仍在等待这项工作（{keys}）。放弃这个任务不会让它们开始。"
-  },
   "phoneRecordElapsedHours": "{hours} 小时 {minutes} 分",
   "phoneRecordElapsedMinutes": "{minutes} 分 {seconds} 秒",
   "phoneRecordElapsedSeconds": "{seconds} 秒",
@@ -550,7 +531,6 @@
   "phoneRowMoveDropDetail": "询问一次",
   "phoneRowMoveHeldNoDrag": "它处于暂缓状态，所以拖动无法开始它。它记录中的“开始”可以。",
   "phoneRowMoveIsStarting": "它正在开始。",
-  "phoneRowMoveKeyList": "{rest} 和 {last}",
   "phoneRowMoveMustFinishFirst": {
     "plural": "count",
     "other": "{waitsOn} 必须先完成。依赖关系保持不变。"

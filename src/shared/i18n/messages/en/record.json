@@ -356,8 +356,35 @@
   "recordDeliveryPullRequest": "Pull request",
   "recordDropCancel": "Cancel",
   "recordDropOpenCard": "Its card \"{title}\" still waits for your answer and goes away with it.",
+  "recordDropOpenCards": {
+    "plural": "count",
+    "one": "Its {count} cards ({titles}) still wait for your answer and go away with it.",
+    "other": "Its {count} cards ({titles}) still wait for your answer and go away with it."
+  },
+  "recordDropPartsPlanned": {
+    "plural": "count",
+    "one": "Its part {keys} stays planned.",
+    "other": "Its {count} parts ({keys}) stay planned."
+  },
+  "recordDropPartsStarted": {
+    "plural": "count",
+    "one": "Its part {keys} has started and keeps working.",
+    "other": "Its {count} parts that started ({keys}) keep working."
+  },
   "recordDropReviewStale": "This task changed. Review it again before dropping it.",
+  "recordDropStarted": "Drop {key}? It ends the task and keeps a copy of its unfinished work.",
   "recordDropTask": "Drop task",
+  "recordDropUnderway": {
+    "plural": "count",
+    "one": "{keys} is already working and will not be stopped.",
+    "other": "{count} tasks are already working ({keys}) and will not be stopped."
+  },
+  "recordDropUnstarted": "Drop {key}? It won't start, and there is no unfinished work to keep. Its record stays.",
+  "recordDropWaiting": {
+    "plural": "count",
+    "one": "{keys} is still waiting on this work. Dropping this task will not start it.",
+    "other": "{count} tasks are still waiting on this work ({keys}). Dropping this task will not start them."
+  },
   "recordEffortKeep": "Keep {running}",
   "recordEffortKeepCurrent": "Keep current reasoning",
   "recordEffortNow": "Change now",
@@ -580,6 +607,7 @@
   "recordNoteCrewRunWatchStartedUnnamed": "Started watching Run {run} (run {run}).",
   "recordNoteCrewRunWatchStopped": "Stopped watching {name} (run {run}).",
   "recordNoteCrewRunWatchStoppedRead": "Stopped watching {name} (run {run}): the crewmate read its outcome.",
+  "recordNoteCrewRunbookSkillsUnstaged": "This conversation opened without its runbooks' skills, because Infinitary could not write them to its data folder: {reason}. Make that folder writable or free some disk space; they are written again each time the conversation opens.",
   "recordNoteCrewSpeedConfirmed": "{lead}. Provider confirmed {confirmed}.",
   "recordNoteCrewSpeedRequested": "Crew speed: {speed} requested",
   "recordNoteCrewSpeedRequestedOn": "{model}: {speed} requested",
@@ -651,6 +679,7 @@
   "recordNoteHostOverrideForTask": "Your words pass {holds} for the rest of this task: \"{words}\"",
   "recordNoteHostOverrideForVersion": "Your words pass {holds} for this version: \"{words}\"",
   "recordNoteHostOverrideTakenBack": "You took back your words on {holds}: they hold again.",
+  "recordNoteHostProgramAskLevels": "no model in your levels is available, so its question got no answer",
   "recordNoteHostProgramAsked": "asked: {prompt}",
   "recordNoteHostProgramBound": "held at its bound of {bound} parts",
   "recordNoteMergeApprovedApp": "The app approved merging {change} at {head}, because this task merges on its own.",
@@ -988,6 +1017,8 @@
   "recordReviewPassedNewer": "passed at a newer version",
   "recordReviewSameFilesCovers": "It also covers {head}, the version on offer: the files are the same.",
   "recordReviewSameFilesHere": "same files as this version",
+  "recordRunsOnAutomatic": "Automatic",
+  "recordRunsOnAutomaticReason": "Your first mate chooses a computer when this task starts. It stays there.",
   "recordRunsOnThisComputer": "This computer",
   "recordShowCard": "Show the card",
   "recordShowEarlier": {

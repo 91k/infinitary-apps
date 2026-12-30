@@ -64,6 +64,7 @@ import type { ReleaseNotesView } from "@shared/releaseTracking";
 import { remoteAllowed } from "@shared/remoteAccess";
 import { app, BrowserWindow, dialog, Menu, nativeTheme, powerMonitor, session } from "electron";
 import { hostDesktop, hostPlatform, hostSystemVersion } from "../core/platform";
+import { giveProgramsOnlyTheirDescriptors } from "../core/programDescriptors";
 import { relaunchInstalledCopy } from "./appImageRestart";
 import { nameAppMenu } from "./appMenu";
 import {
@@ -101,6 +102,7 @@ import {
   startAtLoginFor,
 } from "./host/electronHost";
 import { createElectronKeychainFile } from "./host/electronKeychain";
+import { readFoldersInUtilityProcess } from "./host/folderReadProcess";
 import {
   approverCustodyForMoves,
   type NativeApprover,
@@ -293,6 +295,8 @@ export async function startApp(
     viewApprover?: NativeApprover;
   } = {},
 ): Promise<void> {
+  // On already where ./index.ts started this; the isolated Secrets start comes straight here.
+  giveProgramsOnlyTheirDescriptors();
   const windowless = run !== null;
   const options = run ? runOptions(run.args) : {};
   if (!options) {
@@ -312,6 +316,7 @@ export async function startApp(
     });
   }
   const rendererSource = defaultRendererSourceOptions(mainDir);
+  readFoldersInUtilityProcess(mainDir);
 
   // Privileged schemes must be registered before the app is ready, all in
   // one call: the voice model's and the plugin frames' (./schemes.ts).

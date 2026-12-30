@@ -395,33 +395,6 @@
   "phoneRecordDeliveryLocal": "Mesclagem local",
   "phoneRecordDeliveryPullRequest": "Solicitação de pull",
   "phoneRecordDeliveryRigor": "Cuidado {care}",
-  "phoneRecordDropOpenCard": "O cartão “{title}” dela ainda aguarda sua resposta e some junto com ela.",
-  "phoneRecordDropPartsPlanned": {
-    "plural": "count",
-    "one": "A parte {keys} dela continua planejada.",
-    "many": "As {count} partes dela ({keys}) continuam planejadas.",
-    "other": "As {count} partes dela ({keys}) continuam planejadas."
-  },
-  "phoneRecordDropPartsStarted": {
-    "plural": "count",
-    "one": "A parte {keys} dela já começou e continua trabalhando.",
-    "many": "As {count} partes dela que começaram ({keys}) continuam trabalhando.",
-    "other": "As {count} partes dela que começaram ({keys}) continuam trabalhando."
-  },
-  "phoneRecordDropStarted": "Abandonar {key}? Isso encerra a tarefa e guarda uma cópia do trabalho inacabado dela.",
-  "phoneRecordDropUnderway": {
-    "plural": "count",
-    "one": "{keys} já está trabalhando e não vai ser parada.",
-    "many": "{count} tarefas já estão trabalhando ({keys}) e não vão ser paradas.",
-    "other": "{count} tarefas já estão trabalhando ({keys}) e não vão ser paradas."
-  },
-  "phoneRecordDropUnstarted": "Abandonar {key}? Ela não vai iniciar e não há trabalho inacabado para guardar. O registro dela continua.",
-  "phoneRecordDropWaiting": {
-    "plural": "count",
-    "one": "{keys} ainda aguarda este trabalho. Abandonar esta tarefa não vai iniciá-la.",
-    "many": "{count} tarefas ainda aguardam este trabalho ({keys}). Abandonar esta tarefa não vai iniciá-las.",
-    "other": "{count} tarefas ainda aguardam este trabalho ({keys}). Abandonar esta tarefa não vai iniciá-las."
-  },
   "phoneRecordElapsedHours": "{hours} h {minutes} min",
   "phoneRecordElapsedMinutes": "{minutes} min {seconds} s",
   "phoneRecordElapsedSeconds": "{seconds} s",
@@ -586,7 +559,6 @@
   "phoneRowMoveDropDetail": "Pergunta uma vez",
   "phoneRowMoveHeldNoDrag": "Ela está retida, então arrastar não pode iniciá-la. O Iniciar do registro dela pode.",
   "phoneRowMoveIsStarting": "Ela está iniciando.",
-  "phoneRowMoveKeyList": "{rest} e {last}",
   "phoneRowMoveMustFinishFirst": {
     "plural": "count",
     "one": "{waitsOn} precisa terminar antes. A dependência continua.",

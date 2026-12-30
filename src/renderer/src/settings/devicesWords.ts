@@ -1,5 +1,6 @@
-import { formatDate, formatList, formatTime } from "@shared/i18n/format";
+import { formatDate, formatTime } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
+import { type NamedLine, namedLine } from "@shared/namedList";
 import { workSetupWords } from "@shared/workSetupWords";
 import type { DeviceMake } from "../../../shared/deviceArrival";
 import { aDevice, chipWords } from "../../../shared/deviceNames";
@@ -417,21 +418,25 @@ export function deviceSummary(device: DeviceView, signIns: DeviceSignIns | undef
  * "Saving work before an update"): being saved, naming the tasks it waits
  * for, or resuming once the update is over; null while it does neither.
  */
-export function updateWorkLine(device: DeviceView): string | null {
+export function updateWorkLines(device: DeviceView): NamedLine[] | null {
   const work = deviceRunsWork(device.kind) ? device.updateWork : undefined;
   if (!work) return null;
   const name = wordedDeviceLabel(device);
-  if (work.state === "resuming") return m.devicesUpdateResuming({ device: name });
+  if (work.state === "resuming") return [{ text: m.devicesUpdateResuming({ device: name }) }];
   const saving = [
-    m.devicesUpdateSaving({ device: name }),
-    work.tasks.length > 0 ? m.devicesUpdateWaitingFor({ tasks: formatList(work.tasks) }) : null,
+    { text: m.devicesUpdateSaving({ device: name }) },
+    work.tasks.length > 0
+      ? namedLine(work.tasks, (tasks) => m.devicesUpdateWaitingFor({ tasks }))
+      : null,
     work.until !== undefined
-      ? m.devicesUpdateSavingUntil({
-          time: formatTime(work.until, { hour: "numeric", minute: "2-digit" }),
-        })
+      ? {
+          text: m.devicesUpdateSavingUntil({
+            time: formatTime(work.until, { hour: "numeric", minute: "2-digit" }),
+          }),
+        }
       : null,
   ];
-  return saving.filter((line) => line !== null).join(" ");
+  return saving.filter((line) => line !== null);
 }
 
 /**

@@ -121,6 +121,8 @@ import type { WorkDevices } from "./workDevices";
  * `placedOutside.ts`.
  */
 
+/** A crewmate there asks for the watch of a run not its own (`read-workflow-watch.md`). */
+const READ_WORKFLOW_WATCH = contractChange("read-workflow-watch");
 /** Uses of this Mac's Secrets whose programs run on that computer (`secret-uses-elsewhere.md`). */
 const SECRET_USES_ELSEWHERE = contractChange("secret-uses-elsewhere");
 /** Asks to keep a secret raised on this Mac for a task there (`secret-asks-elsewhere.md`). */
@@ -377,6 +379,8 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
       browsers: () => options.browsers?.(),
       takesSharedCards: (deviceId) => this.takesSharedCards(deviceId),
       takesCheckDeclarations: (deviceId) => this.takesCheckDeclarations(deviceId),
+      asksRunWatch: (deviceId) =>
+        listsChange(this.options.devices.version(deviceId)?.changes, READ_WORKFLOW_WATCH),
     };
     this.outsideReach = {
       devices: options.devices,

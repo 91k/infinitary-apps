@@ -288,6 +288,8 @@ whatever they were:
 after the first refusal it says the crewmate goes on in a new conversation,
 and after the second that it stopped and that a message or Nudge starts a new one (`crewProblem`,
 `conversationSpent`);
+a model whose window cannot hold the crewmate's instructions, tools and output limit (`windowTooSmall`) opens no fresh conversation, since one fails the same way,
+and its line and the first mate's wake say the task needs a model with a larger window;
 the stall card's Nudge sentence says Nudge starts it again in a new conversation with its saved work.
 The first mate's own failure line keeps "try again", since its full conversation stays.
 Each fresh conversation waits for something to wake it, so a brief that alone overflows fails once per wake, never in a loop.

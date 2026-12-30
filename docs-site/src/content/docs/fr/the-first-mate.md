@@ -62,6 +62,7 @@ Appuyez dessus, appuyez sur ⌃C (Ctrl+C sous Linux et Windows) dans la zone de 
 Il s’arrête en quelques secondes et ne défait rien de ce qu’il a déjà fait, et ce que vous étiez en train d’écrire reste en place.
 Votre message affiche alors **Interrompu**, avec **Réessayer** à côté, qui le redonne à votre second.
 Quand votre second n’a rien dit depuis 3 minutes, une ligne sous la zone de message l’indique, avec un bouton **Interrompre**.
+Les apps iPhone, iPad et Android ont le même bouton, la même ligne et **Réessayer**.
 
 ### Ajouter des images et des fichiers {#add-pictures-and-files}
 

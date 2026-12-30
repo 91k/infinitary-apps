@@ -100,6 +100,11 @@ A task lane has nowhere else to go, exactly as the first mate's lane has none.
   A model with no known window is not measured.
 - A turn that failed on the model's context limit (`contextOverflow`) takes no honest retry: its conversation would only fail again, with its rows appended once more each time.
   Its crewmate continues once in a fresh conversation, and a second such failure there wakes the first mate instead, and the task's next wake opens a new conversation (`docs/firstmate-runaway-hardening.md`, "Conversation length").
+  A model whose window cannot hold the crewmate's instructions,
+  tools and output limit (`windowTooSmall`,
+  `docs/custom-api.md`) gets no fresh conversation,
+  since one fails the same way:
+  the first mate is woken at once to move the task to a model with a larger window.
 - A provider error Pi retries inside the same prompt is not a `turn_failed` until that retry fails or is cancelled (`holdingRecoverableAttempt`, `src/core/pi/failedTurns.ts`).
   A retry that succeeds is a clean turn: its report is kept, and the guidance is acknowledged.
   Each attempt's measured usage is recorded either way; only the provisional failure and its closing text are withheld.

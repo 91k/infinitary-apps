@@ -1031,6 +1031,10 @@ export const HOST_ACTION_EXCEPTIONS: Partial<Record<HostInvokeChannel, ActionExc
   "inf:keyboard:letter-ran": ["window", "The window confirms it ran a single-letter shortcut"],
   "inf:keyboard:record": ["window", "Keyboard settings recording the person's own presses"],
   "inf:window:control": ["window", "The window's own minimize, maximize and close buttons"],
+  "inf:window:solid": [
+    "window",
+    "The window drops its see-through material under a page that covers it; Window wash is the setting behind it",
+  ],
   "inf:window:browser-menu": [
     "window",
     "The window's own Copy, Paste and Select all for a right click on a task's page; only the person's pick acts",

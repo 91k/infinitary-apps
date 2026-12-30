@@ -279,7 +279,8 @@ export const insideCrew =
       {
         name: "bash",
         args: {
-          command: `echo "== picture"; head -c 4 ${quoted(`${evidence}/page.png`)} | od -An -tx1; echo "== end"`,
+          // xargs leaves one space between the bytes, where macOS's od writes two.
+          command: `echo "== picture"; head -c 4 ${quoted(`${evidence}/page.png`)} | od -An -tx1 | xargs; echo "== end"`,
         },
       },
       appCommand(

@@ -3,7 +3,7 @@ import { type BrowserRules, NO_BROWSER_RULES } from "@shared/browserRules";
 import { HERE } from "@shared/deviceNames";
 import * as m from "@shared/i18n/messages.generated";
 import { type Said, said } from "@shared/i18n/said";
-import { listsPrivateSite } from "@shared/privateSites";
+import { listsPrivateSite, privateSitesOnBoth } from "@shared/privateSites";
 import {
   type OfferedSignIn,
   SAVED_SIGN_INS_PER_TASK,
@@ -72,6 +72,7 @@ import { captainEngineRefusal } from "./engineRefusal";
 import { saveDownload } from "./evidenceFiles";
 import { onGoogleRefusal } from "./googleRefusal";
 import { HiddenKeys } from "./hiddenKeys";
+import { HomeAnswers } from "./homeAnswers";
 import { RefBook } from "./outline";
 import { PageActions } from "./pageActions";
 import { answerProbeOf } from "./pageAnswers";
@@ -295,6 +296,7 @@ export class TaskBrowsers {
   private readonly keys: HiddenKeys;
   /** The private sites list as last read: what the guard and the policy check a name against. */
   private sites: readonly string[] = [];
+  private readonly siteAnswers = new HomeAnswers();
   /**
    * The kept profile's one connection guard (docs/task-browser.md,
    * "Signed-in sites"): every kept page shares the engine's one profile,
@@ -373,20 +375,34 @@ export class TaskBrowsers {
    * which a computer that runs work starts empty, so it refuses as before.
    */
   private async readSites(taskId: string): Promise<void> {
-    if (!this.options.privateSites) return;
+    const read = this.options.privateSites;
+    if (!read) return;
     try {
-      this.sites = [...(await this.options.privateSites(taskId))];
+      await this.siteAnswers.newest(
+        taskId,
+        async () => read(taskId),
+        (sites) => this.takeSites(sites),
+        (sites) => this.takeSites(privateSitesOnBoth(this.sites, sites)),
+      );
     } catch {
       // The home out of reach, or one without the list: the last read stands.
     }
   }
 
   /**
-   * The captain changed the private sites list: the guard and the policy
-   * check every name against it from now on, and a connection a removed
-   * site's listing let through ends at once.
+   * The captain changed the private sites list. On a computer that runs work
+   * this word can arrive after an answer the home gave later, so it only takes
+   * sites away, at once; a site it adds is reached once the list is read again.
    */
   privateSitesChanged(sites: readonly string[]): void {
+    this.siteAnswers.changed();
+    this.takeSites(privateSitesOnBoth(this.sites, sites));
+    const [task = this.siteAnswers.askedFor] = this.browsers.keys();
+    if (task !== undefined) void this.readSites(task);
+  }
+
+  /** Checks every name against `sites` from now on, and ends each connection to one no longer listed. */
+  private takeSites(sites: readonly string[]): void {
     this.sites = [...sites];
     for (const browser of this.browsers.values()) browser.guard?.recheck?.();
     void this.keptGuard?.then((guard) => guard?.recheck?.());
@@ -1305,6 +1321,7 @@ export class TaskBrowsers {
           port: guard.port,
           username: guard.username,
           password: guard.password,
+          checkSignIn: guard.checkSignIn,
         },
         ...(kept ? { kept: true as const } : {}),
         ...(!kept && browser.contained ? { guardsLoopback: true as const } : {}),
@@ -1353,6 +1370,7 @@ export class TaskBrowsers {
             return false;
           }
           if ("reach" in decision) browser.reached.add(decision.reach);
+          if (kept && (request.topLevel || request.frame)) this.grants.shownKept(request);
           page("opened");
           return true;
         },

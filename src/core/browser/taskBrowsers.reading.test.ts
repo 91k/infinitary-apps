@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   type FakePage,
   formNodes,
@@ -174,6 +174,32 @@ describe("a task's own browser", () => {
     );
     expect(guards[0]?.listed?.("wiki.corp.example")).toBe(false);
     expect(guards[0]?.rechecks).toBe(1);
+  });
+
+  // The review of INF-22134 found it: a browser reads the list once before its
+  // engine starts, so a site the captain adds meanwhile needs the list read again.
+  it("reaches a private site added while the first browser is starting", async () => {
+    let sites = ["chat.corp.example"];
+    let start = () => {};
+    let engine: Promise<void> | undefined;
+    const { browsers, pages } = harness({
+      privateSites: () => sites,
+      holdOpen: () => {
+        engine = new Promise((resolve) => {
+          start = resolve;
+        });
+        return engine;
+      },
+    });
+    const opening = browsers.forTask("t1").navigate({ url: "https://example.com/" });
+    await vi.waitFor(() => expect(engine).toBeDefined());
+    sites = [...sites, "wiki.corp.example"];
+    browsers.privateSitesChanged(sites);
+    start();
+    await opening;
+    expect(pages[0]?.opened.allow({ url: "http://wiki.corp.example/", topLevel: false })).toBe(
+      true,
+    );
   });
 
   // The captain's choice on the Chrome engine's review: an engine that sends

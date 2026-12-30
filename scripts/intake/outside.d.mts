@@ -14,10 +14,12 @@ export type Basic = "conflict" | "size" | "releaseNote" | "languages" | "commits
 export const BASICS: readonly Basic[];
 /** The first line of the script's one comment on a version. */
 export function basicsMark(sha: string, asks: readonly Basic[]): string;
-/** The first line of the timer's comment that gives a reviewed version back to the maintainers. */
+/** The line that gives a reviewed version back to the maintainers. */
 export function handBackMark(sha: string): string;
 /** The version either of those comments speaks of, and what it asks for. */
 export function readScriptMark(body: string | null | undefined): { sha: string; asks: Basic[] } | null;
+/** The version a crew comment gives back, or null. */
+export function readHandBack(body: string | null | undefined): string | null;
 /** Whether a comment is a reply GitHub's side of intake posted. */
 export function isBotCrewReply(comment: Account & { body?: string | null }, crewmateLine: string): boolean;
 /** Whether the collaborator permission of an item's or comment's author has to be read to know if they can write. */

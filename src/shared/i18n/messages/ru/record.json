@@ -372,8 +372,45 @@
   "recordDeliveryPullRequest": "Пул-реквест",
   "recordDropCancel": "Отменить",
   "recordDropOpenCard": "Её карточка «{title}» всё ещё ждёт вашего ответа и исчезнет вместе с ней.",
+  "recordDropOpenCards": {
+    "plural": "count",
+    "one": "Её карточки, всего {count} ({titles}), всё ещё ждут вашего ответа и исчезнут вместе с ней.",
+    "few": "Её карточки, всего {count} ({titles}), всё ещё ждут вашего ответа и исчезнут вместе с ней.",
+    "many": "Её карточки, всего {count} ({titles}), всё ещё ждут вашего ответа и исчезнут вместе с ней.",
+    "other": "Её карточки, всего {count} ({titles}), всё ещё ждут вашего ответа и исчезнут вместе с ней."
+  },
+  "recordDropPartsPlanned": {
+    "plural": "count",
+    "one": "Её {count} часть ({keys}) остаётся запланированной.",
+    "few": "Её {count} части ({keys}) остаются запланированными.",
+    "many": "Её {count} частей ({keys}) остаются запланированными.",
+    "other": "Её {count} части ({keys}) остаются запланированными."
+  },
+  "recordDropPartsStarted": {
+    "plural": "count",
+    "one": "Её {count} часть ({keys}) уже запущена и продолжает работу.",
+    "few": "Её {count} запущенные части ({keys}) продолжают работу.",
+    "many": "Её {count} запущенных частей ({keys}) продолжают работу.",
+    "other": "Её {count} запущенные части ({keys}) продолжают работу."
+  },
   "recordDropReviewStale": "Эта задача изменилась. Посмотрите её ещё раз, прежде чем снимать.",
+  "recordDropStarted": "Снять задачу {key}? Она будет завершена, а копия её незавершённой работы сохранится.",
   "recordDropTask": "Снять задачу",
+  "recordDropUnderway": {
+    "plural": "count",
+    "one": "{count} задача ({keys}) уже в работе и не будет остановлена.",
+    "few": "{count} задачи ({keys}) уже в работе и не будут остановлены.",
+    "many": "{count} задач ({keys}) уже в работе и не будут остановлены.",
+    "other": "{count} задачи ({keys}) уже в работе и не будут остановлены."
+  },
+  "recordDropUnstarted": "Снять задачу {key}? Она не запустится, а незавершённой работы, которую нужно сохранить, нет. Её журнал останется.",
+  "recordDropWaiting": {
+    "plural": "count",
+    "one": "{count} задача ({keys}) всё ещё ждёт этой работы. Снятие этой задачи её не запустит.",
+    "few": "{count} задачи ({keys}) всё ещё ждут этой работы. Снятие этой задачи их не запустит.",
+    "many": "{count} задач ({keys}) всё ещё ждут этой работы. Снятие этой задачи их не запустит.",
+    "other": "{count} задачи ({keys}) всё ещё ждут этой работы. Снятие этой задачи их не запустит."
+  },
   "recordEffortKeep": "Оставить {running}",
   "recordEffortKeepCurrent": "Оставить текущие рассуждения",
   "recordEffortNow": "Сменить сейчас",
@@ -614,6 +651,7 @@
   "recordNoteCrewRunWatchStartedUnnamed": "Начато наблюдение за рабочим процессом «Выполнение {run}» (выполнение {run}).",
   "recordNoteCrewRunWatchStopped": "Остановлено наблюдение за рабочим процессом {name} (выполнение {run}).",
   "recordNoteCrewRunWatchStoppedRead": "Остановлено наблюдение за рабочим процессом {name} (выполнение {run}): член экипажа прочитал его результат.",
+  "recordNoteCrewRunbookSkillsUnstaged": "Этот разговор открылся без навыков своих руководств, потому что Infinitary не смог записать их в свою папку данных: {reason}. Разрешите запись в эту папку или освободите место на диске; навыки записываются заново при каждом открытии разговора.",
   "recordNoteCrewSpeedConfirmed": "{lead}. Провайдер подтвердил скорость {confirmed}.",
   "recordNoteCrewSpeedRequested": "Запрошена скорость экипажа {speed}",
   "recordNoteCrewSpeedRequestedOn": "{model}: запрошена скорость {speed}",
@@ -689,6 +727,7 @@
   "recordNoteHostOverrideForTask": "Ваши слова снимают задержки ({holds}) до конца этой задачи: «{words}»",
   "recordNoteHostOverrideForVersion": "Ваши слова снимают задержки ({holds}) для этой версии: «{words}»",
   "recordNoteHostOverrideTakenBack": "Вы отозвали свои слова о задержках ({holds}): они снова действуют.",
+  "recordNoteHostProgramAskLevels": "ни одна модель на ваших уровнях не доступна, поэтому вопрос остался без ответа",
   "recordNoteHostProgramAsked": "задан вопрос: {prompt}",
   "recordNoteHostProgramBound": "задержана: достигнут предел частей ({bound})",
   "recordNoteMergeApprovedApp": "Приложение одобрило слияние {change} на версии {head}, потому что эта задача сливается сама.",
@@ -1056,6 +1095,8 @@
   "recordReviewPassedNewer": "пройдено на более новой версии",
   "recordReviewSameFilesCovers": "Оно распространяется и на предложенную версию {head}: файлы те же.",
   "recordReviewSameFilesHere": "те же файлы, что и в этой версии",
+  "recordRunsOnAutomatic": "Автоматически",
+  "recordRunsOnAutomaticReason": "Ваш старпом выберет компьютер, когда эта задача запустится. Задача останется там.",
   "recordRunsOnThisComputer": "Этот компьютер",
   "recordShowCard": "Показать карточку",
   "recordShowEarlier": {

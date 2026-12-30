@@ -110,6 +110,16 @@
   "uiLogReaderUnreachable": "This log could not be read. Try again when your computer is in reach.",
   "uiLogReaderUnreadable": "This log could not be read. Your computer may no longer keep it.",
   "uiLogReaderUntitled": "Card log",
+  "uiNamesMore": {
+    "plural": "count",
+    "one": "{count} more",
+    "other": "{count} more"
+  },
+  "uiNamesShowAll": {
+    "plural": "count",
+    "one": "Show all {count}",
+    "other": "Show all {count}"
+  },
   "uiPercentLeft": "{percent}% left",
   "uiPictureViewerActualSize": "Actual size",
   "uiPictureViewerClose": "Close the viewer",

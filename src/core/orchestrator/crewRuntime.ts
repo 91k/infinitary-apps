@@ -484,6 +484,8 @@ export type TaskRuntime = {
   lastTurnCutOff?: CutOff;
   /** `lastTurnError` is the model's context limit, as the backend typed it. */
   lastTurnContextOverflow?: true;
+  /** Beside `lastTurnContextOverflow`: no conversation on this model has room (`turn_failed`'s `windowTooSmall`). */
+  lastTurnWindowTooSmall?: true;
   /** `lastTurnError` is the system refusing to start its client for want of room (`ClientStartShortage`). */
   lastTurnStartShortage?: true;
   /** `lastTurnError` is its computer's link refusing the prompt as longer than one frame. */

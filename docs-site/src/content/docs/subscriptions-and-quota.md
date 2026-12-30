@@ -203,6 +203,10 @@ For every account, it names each model that is new on the **Models** board and w
 An account signed in on another of your computers that runs work offers the same item on that computer's tab, and the check runs on that computer.
 If that computer's Infinitary is older, the item says to update Infinitary there first.
 
+Once you change a model's level in **Models** yourself, a model under **Not in use** is never picked on its own.
+When no model in your levels is available, because its accounts are paused, disconnected or signed out, crew work and reviews wait and say why until one is back, and Infinitary's decision questions go unanswered.
+A model you name for a task still runs.
+
 ## Crew speed
 
 Codex and Grok models can run your crew faster for a higher cost.

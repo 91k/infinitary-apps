@@ -62,6 +62,7 @@ Nhấn vào nút đó, nhấn ⌃C (Ctrl+C trên Linux và Windows) trong ô tin
 Thuyền phó dừng trong vài giây và không hoàn tác những gì đã làm, còn nội dung bạn đang gõ vẫn giữ nguyên.
 Tin nhắn của bạn khi đó ghi **Đã ngắt**, bên cạnh là **Thử lại**, nút này đưa tin nhắn cho thuyền phó một lần nữa.
 Khi thuyền phó không nói gì trong 3 phút, một dòng dưới ô tin nhắn sẽ cho biết, kèm nút **Ngắt**.
+Ứng dụng iPhone, iPad và Android có cùng nút, cùng dòng báo đó và **Thử lại**.
 
 ### Thêm ảnh và tệp {#add-pictures-and-files}
 

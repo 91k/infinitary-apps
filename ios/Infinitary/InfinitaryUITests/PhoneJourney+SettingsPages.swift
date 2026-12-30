@@ -429,8 +429,17 @@ extension PhoneJourney {
         try await settingsKeeps("runbooks.standup-notes", "nil")
     }
 
+    /// How far down an element may stand to be tapped. The iPad's sheet ends above the screen's foot, and a tap past its
+    /// edge closes Settings.
+    private func settingsFoot(over element: XCUIElement) -> CGFloat {
+        let screen = app.frame.maxY - 40, id = element.identifier
+        guard !id.isEmpty else { return screen }
+        let page = app.scrollViews.containing(NSPredicate(format: "identifier == %@", id)).firstMatch
+        return page.exists ? min(screen, page.frame.maxY) : screen
+    }
+
     func settingsScroll(to element: XCUIElement) {
-        for _ in 0..<12 where !element.exists || element.frame.maxY > app.frame.maxY - 40 { app.swipeUp(velocity: .slow) }
+        for _ in 0..<12 where !element.exists || element.frame.maxY > settingsFoot(over: element) { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(element.waitForPresence(timeout: 10), app.debugDescription)
     }
 

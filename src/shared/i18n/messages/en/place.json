@@ -37,6 +37,7 @@
   "placeHoursWaitTuesdayHere": "Waiting for the hours this computer takes work the app sends it, which next open on Tuesday at {time}. Existing work stays where it started.",
   "placeHoursWaitWednesday": "Waiting for the hours {computer} takes work the app sends it, which next open on Wednesday at {time}. Existing work stays where it started.",
   "placeHoursWaitWednesdayHere": "Waiting for the hours this computer takes work the app sends it, which next open on Wednesday at {time}. Existing work stays where it started.",
+  "placeLevelsWait": "Waiting: no model in your levels is available where this task runs. In Settings → Intelligence, bring back an account that serves one, or put another model in a level.",
   "placeModelWait": "Waiting for a computer with a model that can take this task. Existing work stays where it started.",
   "placeNamedModelWait": "Waiting for a computer whose sign-ins serve {model}, the model you asked for. Existing work stays where it started.",
   "placeOn": "on {computer}",

@@ -123,6 +123,16 @@ class PhoneSession(
      * iPhone's `firstmateObserved` does; an older computer that sends neither keeps it unknown.
      */
     val firstmateObserved: StateFlow<Boolean> = _firstmateObserved.asStateFlow()
+    private val _firstmateTurn = MutableStateFlow<PhoneFirstmateTurn?>(null)
+    /** What the message box can interrupt, or null while there is nothing. */
+    val firstmateTurn: StateFlow<PhoneFirstmateTurn?> = _firstmateTurn.asStateFlow()
+    private var firstmate = PhoneFirstmateWords()
+        set(words) {
+            field = words
+            _firstmateBusy.value = words.busy ?: false
+            _firstmateObserved.value = words.busy != null
+            _firstmateTurn.value = words.turn
+        }
     private val _computers = MutableStateFlow<List<PhoneComputerPresence>>(emptyList())
     /** The joined home's computers and whether each is in reach, read where the home offers scene observations. */
     val computers: StateFlow<List<PhoneComputerPresence>> = _computers.asStateFlow()
@@ -327,6 +337,9 @@ class PhoneSession(
      */
     var homeFindsShared = false; private set
     var homeKeepsOwn = false; private set
+    /** Whether the computer answers a shared item's own page, and a shared panel's picture; Community asks an older one for neither. */
+    var homeShowsItems = false; private set
+    var homeDrawsPictures = false; private set
 
     /**
      * A sign-in page the computer would open for its view, heard live, and a sign-in there that stopped waiting, heard
@@ -490,7 +503,8 @@ class PhoneSession(
 
     private class HeldCatchUp(val cards: List<PhoneCard>, var boardSeq: Int) {
         var cardsChanged = false
-        var busy: Boolean? = null
+        /** The first mate as the replayed pushes leave it. */
+        var firstmate: PhoneFirstmateWords? = null
         var computers: List<PhoneComputerPresence>? = null
         /** Board deltas not yet applied: a run on one base folds with one sort (`PhoneBoard.applying(run)`). */
         val deltas = mutableListOf<PhoneBoardDelta>()
@@ -550,7 +564,7 @@ class PhoneSession(
         finishLeave(PhoneError.Unavailable)
         failCalls()
         attention.withdrawNotice()
-        _access.value = "read"; _firstmateBusy.value = false; _firstmateObserved.value = false; refreshChangesOff()
+        _access.value = "read"; firstmate = PhoneFirstmateWords(); refreshChangesOff()
         socket?.cancel(1001); socket = null; serving = null
         // A deliberate close has nothing to be patient about: a reopen reads Reaching until its dial is in reach.
         heard = null; heardAwake = null
@@ -566,7 +580,7 @@ class PhoneSession(
             failCalls()
             pending.clear(); waitingSince.clear(); order.clear(); ready.clear(); boardDeltasWaiting.clear()
             _catchingUp.value = null
-            _access.value = "read"; _firstmateBusy.value = false; _firstmateObserved.value = false; refreshChangesOff()
+            _access.value = "read"; firstmate = PhoneFirstmateWords(); refreshChangesOff()
             // Out of reach stays while later rounds try again on their own; a reopen says it is reaching.
             if (attempt == 0 || woken) setContact(PhoneReach.Reaching)
             woken = false
@@ -745,7 +759,7 @@ class PhoneSession(
             showHeld()
         }
         owed += pending.values
-        failCalls(); _firstmateBusy.value = false; _firstmateObserved.value = false
+        failCalls(); firstmate = PhoneFirstmateWords()
         socket.cancel(1001)
         if (current != generation) return reached
         if (doubted === socket) endDoubt()
@@ -957,6 +971,8 @@ class PhoneSession(
         homePreviewsRule = PhoneContract.automationPreviewRule in changes
         homeFindsShared = PhoneContract.communityFind in changes
         homeKeepsOwn = PhoneContract.communityTabs in changes
+        homeShowsItems = PhoneContract.communityItemPages in changes
+        homeDrawsPictures = PhoneContract.listedPictures in changes
         panels.welcomed(changes, folded, reload = catchUp == "reload", full = _access.value == "full")
         homeTakesSignInReturn = folded || PhoneGoogleWords.signInReturn in changes
         update.welcomed(frame["protocolVersion"].text, changes)
@@ -1060,6 +1076,7 @@ class PhoneSession(
                 channel == "inf:card-links" && homeSharesCards -> PhoneCardLinks.View.read(payload)?.let { _cardLinks.value = it }
                 channel == "inf:browser:private-sites" && payload != null -> sites.heard(payload)
                 channel == "inf:card-link-input" && homeCountsLinkInput -> PhoneCardLinks.counts(payload)?.let { _cardLinkCounts.value = it }
+                channel == PhoneContract.firstmateTurn -> hear(holding) { it.heard(PhoneFirstmateTurn.read(payload["turn"])) }
                 channel == "inf:computers:presence" && sceneObservations -> PhoneComputerPresence.list(payload)?.let { list ->
                     if (holding) held?.computers = list else _computers.value = list
                     if (!replayed && !holding) supersede(PhoneRequest.`computers`.raw)
@@ -1077,12 +1094,24 @@ class PhoneSession(
         }
     }
 
+    /** The first mate as a push says it, shown at once or with the replay it came in. */
+    private fun hear(holding: Boolean, change: (PhoneFirstmateWords) -> PhoneFirstmateWords) {
+        val words = change(held?.firstmate?.takeIf { holding } ?: firstmate)
+        if (holding) held?.firstmate = words else tell(words)
+        if (words.whole && sceneObservations) supersede(PhoneRequest.`conversationState`.raw)
+    }
+
+    private fun tell(words: PhoneFirstmateWords) {
+        val began = words.turn != null && words.turn.id != firstmate.turn?.id
+        firstmate = words
+        if (began && waitsForTryAgain(syncedTurn)) readTurn()
+    }
+
     private suspend fun event(event: JsonElement, replayed: Boolean, holding: Boolean, socket: PhoneSocket, feedChanged: Boolean) {
         val type = event["type"].text ?: return
         asks.heard(type)
         if (type == "firstmate_state") event["busy"].bool?.let { busy ->
-            if (holding) held?.busy = busy else { _firstmateBusy.value = busy; _firstmateObserved.value = true }
-            if (sceneObservations) supersede(PhoneRequest.`conversationState`.raw)
+            hear(holding) { it.heard(busy) }
         }
         if (contact == PhoneReach.InReach && !replayed) {
             PhoneSceneSignal.read(event)?.let { _sceneSignals.tryEmit(it) }
@@ -1139,7 +1168,7 @@ class PhoneSession(
                 val board = folded ?: answer
                 syncedBoard = board; saw(PhoneSnapshot.Board(board))
             }
-            PhoneRequest.`conversationState`.raw -> value["busy"].bool?.let { _firstmateBusy.value = it; _firstmateObserved.value = true }
+            PhoneRequest.`conversationState`.raw -> tell(firstmate.answered(value["busy"].bool, PhoneFirstmateTurn.read(value["turn"])))
             PhoneRequest.`computers`.raw -> PhoneComputerPresence.list(value)?.let { _computers.value = it }
             PhoneRequest.`lastTurn`.raw -> { syncedTurn = value.takeUnless { it is JsonNull }; saw(PhoneSnapshot.Turn(syncedTurn)) }
             PhoneRequest.`firstRun`.raw -> _firstRun.value = PhoneFirstRun.read(value)
@@ -1209,7 +1238,7 @@ class PhoneSession(
         foldHeldBoard()
         val catchUp = held ?: return
         held = null
-        catchUp.busy?.let { _firstmateBusy.value = it; _firstmateObserved.value = true }
+        catchUp.firstmate?.let(::tell)
         catchUp.computers?.let { _computers.value = it }
         if (catchUp.cardsChanged) {
             if (drafts.cards(syncedCards)) readDrafts()
@@ -1348,6 +1377,29 @@ class PhoneSession(
 
     /** Takes back the newest message (`PhoneSessionTapChanges.takeBack`). */
     suspend fun takeBack(ask: String) = tapChanges.takeBack(ask)
+
+    /**
+     * Interrupts the turn this phone shows, by its id: one that ended meanwhile is left alone. The home's own push says
+     * what came of it, so a press that failed leaves the button to press again.
+     */
+    suspend fun interruptFirstmate() {
+        val turn = _firstmateTurn.value
+        if (turn == null || turn.stopping) return
+        asked(PhoneRequest.`interruptFirstmate`, "turnId", turn.id)
+    }
+
+    /**
+     * Puts an interrupted message back to the first mate. Pressed on another screen first, it is gone from there too, so
+     * either answer reads the last turn again.
+     */
+    suspend fun tryAgain(ask: String) {
+        if (asked(PhoneRequest.`tryAgain`, "askId", ask)) readTurn()
+    }
+
+    /** Whether the home answered a change its own pushes report. */
+    private suspend fun asked(channel: PhoneRequest, name: String, id: String): Boolean =
+        try { ask(channel, listOf(PhoneJson.obj(name to JsonPrimitive(id)))); true }
+        catch (error: CancellationException) { throw error } catch (_: Exception) { false }
 
     private val reports = PhoneSessionReports(isSample, { contact }, { _homeTakesReports.value }, { _access.value },
         { channel, args -> ask(channel, args) })

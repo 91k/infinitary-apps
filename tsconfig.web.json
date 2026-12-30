@@ -78,6 +78,8 @@
     "tests/helpers/cardDraftStandIn.ts",
     "tests/helpers/loadClock.ts",
     "tests/helpers/architectureMap.ts",
+    // The held promise the window's solid switch test settles step by step.
+    "tests/helpers/deferred.ts",
     // A small library and engine a card names, which the frame controller's test asks for.
     "tests/helpers/cardLibraryFixture.ts",
     // The phone's generated files, whose contract the reads test compares with what each read hears.
@@ -106,6 +108,7 @@
     // The panel picture document, which the browser layer draws to read the
     // colors each picture takes (tests/browser/panel-capture-colors.test.ts).
     "src/main/host/panelCaptureDocument.ts",
+    "src/main/host/panelCaptureScripts.ts",
     // The main process's draft relay, which the window's bounded check runs beside the window's own side
     // (src/renderer/src/app/lendDraft.interleavings.bounded.test.ts).
     "src/main/overlayDraft.ts",

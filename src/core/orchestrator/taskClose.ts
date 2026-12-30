@@ -30,7 +30,7 @@ import type { KeptApproval } from "./keptApproval";
 import { keepLostQuestions, openQuestionsOf } from "./lostQuestions";
 import { endedAuthorization, standingAuthorization } from "./mergeAuthorization";
 import { refreshPlanCard } from "./planCritiques";
-import { adviceAfterClose } from "./reviewAdvices";
+import { adviceAfterClose, adviceCardUp } from "./reviewAdvices";
 import type { SettleServiceHost } from "./settleHost";
 import type { SettleLocks } from "./settleLocks";
 import {
@@ -712,10 +712,10 @@ export class TaskClosing {
    */
   async retireDeliveryChildren(parentId: string, parentTitle?: string): Promise<void> {
     const { graph } = this.host.tasks;
-    // Advice on a reviewer's findings outlives its review's passing close, as
+    // Advice on a reviewer's findings outlives its review's passing close while
     // the card it reads does, and goes when the builder that card asks about does.
-    const passed = this.host.tasks.get(parentId);
-    const keepsAdvice = passed?.shape?.kind === "review" && passed.status === "done";
+    const closed = this.host.tasks.get(parentId);
+    const passed = closed?.shape?.kind === "review" && closed.status === "done";
     const live = graph
       .children(parentId)
       .flatMap((child) =>
@@ -724,7 +724,12 @@ export class TaskClosing {
           : [child],
       )
       .filter((child) => !TaskService.isClosed(child) && TaskService.isDeliveryChild(child))
-      .filter((child) => !keepsAdvice || !isReviewAdvice(child.shape));
+      .filter(
+        (child) =>
+          !passed ||
+          !isReviewAdvice(child.shape) ||
+          !adviceCardUp(this.host.tasks, this.host.cards, closed, child.id),
+      );
     for (const child of live) {
       await this.closeTask(child.id, {
         status: "dropped",

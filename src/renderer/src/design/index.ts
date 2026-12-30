@@ -31,6 +31,7 @@ export {
   type ListTask,
   listEdges,
 } from "@shared/dependencyVisual";
+export { fewNames, type NamedLine, namedLine, namedLinesText } from "@shared/namedList";
 export {
   countsAsWorking,
   NOW_GROUP_LABELS,
@@ -56,6 +57,7 @@ export {
   dropConfirmLead,
   dropOpenCardsLine,
   dropPartsLine,
+  dropQuestionOf,
   dropReviewKeys,
   dropUnderwayLine,
   dropWaitingLine,
@@ -139,6 +141,14 @@ export { Empty, type EmptyProps } from "./panel/Empty";
 export { FeedLine, type FeedLineProps, type FeedLineTone } from "./panel/FeedLine";
 export { Fold, type FoldProps } from "./panel/Fold";
 export { MicroLabel, type MicroLabelProps } from "./panel/MicroLabel";
+export {
+  NamedLines,
+  type NamedLinesProps,
+  NameRows,
+  type NameRowsProps,
+  NamesFold,
+  type NamesFoldProps,
+} from "./panel/NamedLines";
 export { PanelExpandChevron } from "./panel/PanelExpandChevron";
 export { Row, type RowProps } from "./panel/Row";
 export { ShowMore, type ShowMoreProps } from "./panel/ShowMore";

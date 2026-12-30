@@ -65,7 +65,7 @@ The host enables native replacement only for an installed release Mac, not a dev
 - **An administrator's lock.**
   An organization's policy can lock the channel (`updateChannel`, `docs/managed-policy.md`, "The update channel"): every copy reads the locked channel, the person's saved choice stays saved for later, and changing the channel is refused.
   A copy on an alpha locked to Stable waits for a newer stable, never an older one, and an app open on another computer locked to Stable does not follow a home on an alpha.
-  A Homebrew copy names the cask it follows, and a Linux copy from a recipe shows its update command, beside the lock.
+  A Homebrew copy names the cask it follows, and a Linux copy from a recipe shows its update command, where it has one, beside the lock.
 - **Switching invalidates pending work.**
   A channel change saves first, invalidates prior checks and offers, and cancels an unfinished download.
   Native staging locks the channel until restart.
@@ -80,6 +80,8 @@ The host enables native replacement only for an installed release Mac, not a dev
   A failed check with nothing found says so beside Try again and Open the releases page; it never says the copy is up to date.
   A version available offers Update and restart (Install on Linux) or, where a package manager installs it (Homebrew, Arch, NixOS), shows its command with Copy command, each beside Check for updates, since a newer version may be out; the line says when it last checked ("Version 0.6.5 is available.
   Checked 3h ago."), and the version in it opens that version's release page.
+  A Nix copy outside the person's own profile has no command, so it offers Check for updates alone.
+  Where a Nix configuration installs that copy, the line says to replace its recipe there and rebuild.
   While that check reads, the line and the next step hold still and only the button says Checking….
   A failed check keeps a version already found ("Updates could not be checked.
   Version 0.6.5 is still available."), and the quiet read keeps it without a word, on every system.
@@ -168,7 +170,9 @@ A Linux installation updates through the one update reader (`src/core/update/upd
   The new file is started from this process once this process has ended, not through the shell's relaunch helper, which would start it without the privileges its mount needs.
   An AppImage in a folder the person cannot write is refused in plain words.
 - **Arch, Omarchy and NixOS.**
-  Their packages update through their own package manager, so the notice names the command: for Arch and Omarchy, fetch the channel's recipe, check its checksum and `makepkg -si`; for NixOS, `nix-env -iE` with the recipe's address and checksum.
+  Their packages update through their own package manager, so the notice names the command, except for a Nix copy outside the person's own profile, which has none.
+  For Arch and Omarchy, it fetches the channel's recipe, checks its checksum and runs `makepkg -si`.
+  For NixOS, it takes the recipe's address and checksum, and suits the Nix profile that holds the copy (`docs/linux-packages.md`, "Updating a Nix copy").
   Each recipe writes its channel marker beside the app, so an alpha installation that takes a stable version stays on alpha.
   The recipes publish on the configured public release; nothing publishes to the Arch User Repository.
 - **When installing cannot finish.**
@@ -913,8 +917,12 @@ The captain's words "promote the current alpha" start one, and its crewmate firs
 
 A release crewmate sends `"return_run_details": true` with its GitHub dispatch; an accepted answer with `workflow_run_id` starts the app's minute watch automatically.
 It confirms the run's version through `github_read` and ends its turn when the answer says the watch stands.
-If the accepted answer supplies no run number, it finds the run through `github_read`, confirms its version, and calls `read_workflow` with `runId` alone.
-That short read saves the app's minute watch while the run goes on: end the turn, never sleep or loop on run reads.
+If the accepted answer supplies no run number, it finds the run through `github_read`, confirms its version, and calls `read_workflow` with `runId` and `watch: true`.
+That short read saves the app's minute watch while the run goes on,
+although the run is on the default branch rather than the task's own (`docs/forge.md`,
+"The run watch"):
+end the turn,
+never sleep or loop on run reads.
 The app wakes the crewmate on the first failed job,
 which in an alpha can be a first try whose second is still to run ("Failed alpha checks" above),
 and when the run ends,

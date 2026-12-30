@@ -1,4 +1,4 @@
-The panel primitives: the five looks every side panel is built from - `Row`, `FeedLine`, `MicroLabel`, `Empty`, `Disclosure` - and three for what is long in a card: `Fold`, `ShowMore`, `CheckList`.
+The panel primitives: the five looks every side panel is built from - `Row`, `FeedLine`, `MicroLabel`, `Empty`, `Disclosure` - and five for what is long in a card: `Fold`, `ShowMore`, `CheckList`, `NamedLines`, `NamesFold`.
 They are the now panel's and the activity feed's own vocabulary, named and separated so a panel that is neither can still read like both.
 The app is the reference implementation (`src/renderer/src/design/panel/`), and it is what `@infinitary/ui` serves to a personal panel; `components/now/NowPanel` and `components/mate/ActivityFeed` remain the composed specs these came out of.
 
@@ -37,6 +37,13 @@ A list shows five rows before it, and it draws nothing for a list of five or few
 **CheckList** - checks that did not pass, by name, never a comma list: the failed ones first behind a `--danger` dot, the cancelled ones under their own heading, each name short with the whole one on rest.
 Six names or more are grouped by kind with a count, and a group opens to its checks.
 
+**NamedLines** - a sentence that names some of a list: up to three names whole, past that three "and 32 more", never a comma list of all.
+"Show all 35" stands under the sentence that leaves names out and opens every one as a row; "Show fewer" folds them again.
+A sentence that leaves none out reads as plain text.
+
+**NamesFold** - a list of files or models: a `Fold` whose row says what they are and how many, opening to one per row, in mono for file names and model ids.
+Three or fewer start open.
+
 ```jsx
 <MicroLabel count={3}>Working</MicroLabel>
 <Row title="Refactor the auth middleware" tone="warn" trailing="FM3K-9" />
@@ -45,6 +52,8 @@ Six names or more are grouped by kind with a count, and a group opens to its che
 <Disclosure label="Landed" count={7}>{...}</Disclosure>
 <Fold label="Changes" trailing="23">{...}</Fold>
 <ShowMore more={17} open={open} onToggle={setOpen} />
+<NamedLines lines={[namedLine(keys, (few) => m.taskWaitOn({ on: few }))]} />
+<NamesFold label="Files" names={files} mono />
 <FeedLine kind="report" tone="ok" time="4m" taskKey="FM3K-9">Test matrix green across three machines</FeedLine>
 ```
 

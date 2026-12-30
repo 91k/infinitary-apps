@@ -388,29 +388,6 @@
   "phoneRecordDeliveryLocal": "Local merge",
   "phoneRecordDeliveryPullRequest": "Pull request",
   "phoneRecordDeliveryRigor": "{care} rigor",
-  "phoneRecordDropOpenCard": "Its card \"{title}\" still waits for your answer and goes away with it.",
-  "phoneRecordDropPartsPlanned": {
-    "plural": "count",
-    "one": "Its part {keys} stays planned.",
-    "other": "Its {count} parts ({keys}) stay planned."
-  },
-  "phoneRecordDropPartsStarted": {
-    "plural": "count",
-    "one": "Its part {keys} has started and keeps working.",
-    "other": "Its {count} parts that started ({keys}) keep working."
-  },
-  "phoneRecordDropStarted": "Drop {key}? It ends the task and keeps a copy of its unfinished work.",
-  "phoneRecordDropUnderway": {
-    "plural": "count",
-    "one": "{keys} is already working and will not be stopped.",
-    "other": "{count} tasks are already working ({keys}) and will not be stopped."
-  },
-  "phoneRecordDropUnstarted": "Drop {key}? It won't start, and there is no unfinished work to keep. Its record stays.",
-  "phoneRecordDropWaiting": {
-    "plural": "count",
-    "one": "{keys} is still waiting on this work. Dropping this task will not start it.",
-    "other": "{count} tasks are still waiting on this work ({keys}). Dropping this task will not start them."
-  },
   "phoneRecordElapsedHours": "{hours}h {minutes}m",
   "phoneRecordElapsedMinutes": "{minutes}m {seconds}s",
   "phoneRecordElapsedSeconds": "{seconds}s",
@@ -568,7 +545,6 @@
   "phoneRowMoveDropDetail": "Asks once",
   "phoneRowMoveHeldNoDrag": "It is held, so a drag cannot start it. Its record's Start can.",
   "phoneRowMoveIsStarting": "It is starting.",
-  "phoneRowMoveKeyList": "{rest} and {last}",
   "phoneRowMoveMustFinishFirst": {
     "plural": "count",
     "one": "{waitsOn} must finish first. The dependency stays.",

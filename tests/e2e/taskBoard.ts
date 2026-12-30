@@ -207,6 +207,7 @@ export function boardConfirm(page: Page, key: string, panel = BOARD_PANEL) {
   );
   return {
     card,
+    text: card.locator("[data-board-confirm-text]"),
     cancel: card.locator('[data-board-confirm-act="cancel"] button'),
     go: card.locator('[data-board-confirm-act="go"] button'),
   };

@@ -800,9 +800,14 @@ The window asks its first mate for the step with `JoinAtOptions.reach`, and besi
 
 Whether a computer joins from this Mac itself is this Mac's own finding, never the device's word (`onThisMac`, below, "The saved list").
 A connection forwarded through SSH reaches this Mac from its own loopback, so for a Mac added by its address the socket cannot tell; the look tells instead, before the link exists (`placeLocalityChallenge`, `src/core/devices/locality.ts`).
-This Mac leaves a fresh token in a file of its own under `/tmp`, which only this Mac has and which every user on this Mac can read, and the look reads that path there.
+This Mac leaves a fresh token in a file of its own under `/tmp`,
+or a Windows PC in its shared app data folder (`everyUsersFolder`,
+`src/core/platform.ts`),
+which only this computer has and which every user on it can read,
+and the look reads that path there.
 The token read back means the other end is this Mac, as the captain's user or another one; anything else is another Mac.
 The file goes once the look ends, holds no secret, and nothing names this Mac's hardware.
+The files command leaves the same folder for a computer that runs work to list (`docs/files/another-user.md`, "How the home knows").
 The link carries what the look found (`locality`), and pairing reads it in place of where the device's socket dialed from.
 So the user Infinitary runs as on this Mac is still refused (`same-user`), another user here is still this Mac, and another Mac whose user has the same number joins.
 It guards a mistake, as `same-user` always has: code already running as the captain could answer either way.
@@ -1101,6 +1106,15 @@ An address the welcome no longer offers is dropped then, and the grant is writte
 Each dial tries the address that answered last alone, then every address the grant keeps at once, then, when none answered with this Mac's key, every address heard announcing Infinitary on the local network at once beside the one that answered last (`dialHome`, `src/core/devices/dial.ts`; above, "Announcing to devices").
 Listening asks the system's Bonjour - macOS's own `dns-sd -B` then `-L`, Avahi's `avahi-browse --resolve` on Linux, Windows' own network browsing on Windows (below), or a development run's `INFINITARY_DNS_SD` stand-in - and sends nothing (`homeFinder`, `src/core/devices/findHome.ts`); a computer with none of them has no last way to try.
 A dial that stops - its connection closed, as when the app quits, or another address came - ends the listening with it and stops each run it started, so none outlives the app (`DialOptions.find`, `HomeLink.close`).
+Each run of a listening program has ten seconds of its own (`RUN_LIMIT_MS`,
+`src/core/devices/findHome.ts`),
+since the next try waits for the listening to end and `avahi-browse --terminate` never ends when a home takes its announcement back,
+as it does when it quits,
+while its address is being looked up.
+A run that passes them is stopped and what it heard until then is dialed;
+on a Mac or Linux one that ignores the stop is killed a second later (`runDnsSd`,
+`src/core/devices/dnsSd.ts`),
+and on Windows the stop itself ends it.
 The first address that answers with this Mac's key wins and the others are closed; one that answers with another key is refused with `HomeKeyMismatchError` and nothing of it is kept, as at the address that answered last, so another computer that took this Mac's old address or announces Infinitary under its name is never taken for it.
 The address that answered is kept as `at`, dialed first from then on.
 How often a device tries again stays as it was (`HomeLink`'s retry steps).
@@ -1565,6 +1579,11 @@ A computer an earlier version moved the first mate away from is taken the same w
 No sign-in's contents are read: only the account list's rows, which hold none, and the work log names only counts.
 Every change on disk is noted first in the work folder's `taking-sign-ins.json` (`HandOverJournal`): a failure takes all of it back at once, and a run that ended part way takes it back at its next start before it tries again, so the work half starts with all of them or with its own.
 What that next start finds made again where it puts a sign-in back goes to the work folder's `sign-ins-made-since/`, and the files command refuses it, as it refuses the work half's signed-in sites (`docs/files.md`, "What is refused").
+The kept working files the first mate left in the main data folder come into the work folder's `kept-files/` at the same start,
+by the same rules,
+so Settings still lists them and the chosen time and Remove still end them (`takeKeptFilesLeftHere`;
+`docs/task-retention.md`,
+"Kept files on a computer a first mate leaves").
 
 After a move,
 it also keeps the jobs the first mate ran itself there running,
@@ -2198,7 +2217,15 @@ Every route of `Computers.update` - over Remote Login, over the connection and M
   The task's Activity says it paused, and the feed says once that it paused while Infinitary there is updated and carries on once that computer is back.
   No interrupt is recorded, so a kept merge approval stands, and idle, paused or other computers' tasks are not touched.
 - **Settings -> Devices.**
-  While it saves, the row reads "Updating Infinitary on Mac mini…" and, once that computer's own save says what it waits for, one strip says it is saving work there and names each task it waits for, beside a small secondary "Update later", reached with Tab (`updateWork`, `saving`), and says when the limit cuts what still runs (`until`).
+  While it saves,
+  the row reads "Updating Infinitary on Mac mini…" and,
+  once that computer's own save says what it waits for,
+  one strip says it is saving work there and names up to three tasks it waits for and how many more,
+  with a button that opens each on its own row (`docs/named-lists.md`),
+  beside a small secondary "Update later",
+  reached with Tab (`updateWork`,
+  `saving`),
+  and says when the limit cuts what still runs (`until`).
   A computer whose turns are stopped from here shows no strip, since letting the update go could not keep its work running.
   Update later (`inf:devices:update-later`, `Computers.updateLater`) lets the update go before anything there is replaced: the feed says once that the computer was not updated and its work carries on, the computer lets its save go, a turn it had not stopped yet goes on as if never asked, and a turn it stopped carries on as below.
   After the update, until each turn it stopped has started again, the row adds that the computer is resuming work the update paused (`updateWork`, `resuming`; `CrewUpdates.resumingByComputer`, read once for the whole list from the inbox's `turn-resumed` rows alone, `InboxStore.allOfKind`, which keeps them until the next inbox write, since the list is read again on each task write while a task resumes).
@@ -3181,7 +3208,11 @@ A link that expires with nothing paired stops the listener.
 - `src/core/devices/nearby.test.ts`: Macs nearby against dns-sd's own lines in memory - each Mac asked its name once, four at a time, this Mac left out and nothing listed before its names are read, a Mac gone from every interface taken off, macOS's policy-denied answer said and a Mac that answers after listed, another error or an ended run said as could not look, a browse that ran its time followed by another with no blink, and nothing running once stopped or a minute after the last ask, and the short browse a move's reach check reads macOS's refusal from, anything else reading as not refused; `src/core/devices/dnsSd.test.ts` the same through a stand-in program, every run gone once stopped.
   `src/shared/nearbyMacs.test.ts`: the address a Mac fills in and which Macs read as on your list; `src/renderer/src/settings/DevicesTab.test.tsx`: the list, its states and its keys.
 - `src/core/devices/homeRoutes.test.ts`: against the real pairing and connection on loopback, a device keeps every address the welcome offers and comes back at one once its own is gone, a computer that runs work finds its home by the announcement once no address it keeps answers, and a route answering with another key is refused whether kept or heard, and nothing of it is kept.
-- `src/core/devices/findHome.test.ts`: what dns-sd's browse and lookup and Avahi's resolved lines say of where each computer announcing Infinitary can be reached, and nothing when macOS does not let it look.
+- `src/core/devices/findHome.test.ts`:
+  what dns-sd's browse and lookup and Avahi's resolved lines say of where each computer announcing Infinitary can be reached,
+  nothing when macOS does not let it look,
+  and a program that never ends stopped with what it heard kept;
+  `src/core/devices/dnsSd.test.ts` a run that ignores its stop ended all the same.
 - `tests/e2e/view-home-moved.spec.ts`: a Mac controlling another finds it at its new address by its announcement and refuses another computer announcing Infinitary (`docs/view.md`).
 - `src/core/devices/announce.test.ts`: this Mac announces itself over Bonjour while a phone or a computer that dials it at an address is on the list, or a direct invitation is open, never for one on this computer or on its own SSH, once, under its own name at the connection's port, stops when neither remains, starts again after a run that ended by itself, and starts nothing once disposed, and a Linux home asks `avahi-publish` for the same; `src/core/devices/dnsSd.test.ts` the held run ending dns-sd when stopped.
   `src/core/devices/pairing.test.ts`: a phone joins as a `view` by a link for a Mac or an older `view`, is refused a link for another user here, finds the home again, and is never a computer that runs work.

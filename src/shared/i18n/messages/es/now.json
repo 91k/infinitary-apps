@@ -50,7 +50,6 @@
   "nowPanelBoardEmptyWorking": "Nada en marcha",
   "nowPanelBoardFindLabel": "Buscar en el tablero de tareas",
   "nowPanelBoardFindPlaceholder": "Buscar una tarea",
-  "nowPanelBoardKeyList": "{keys} y {last}",
   "nowPanelBoardLabel": "Tablero de tareas",
   "nowPanelBoardLandedAsks": "La ficha se soltó y pregunta una vez. Cancelar la devuelve.",
   "nowPanelBoardLaneDropped": "abandonadas · 7 d",

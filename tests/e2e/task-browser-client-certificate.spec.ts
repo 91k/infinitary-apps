@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import type { BrowserAnswer } from "../../src/core/browser/crewmateCommands";
 import type { CrewmateBrowser, TaskBrowsers } from "../../src/core/browser/taskBrowsers";
+import { importMetaOf } from "../helpers/cjsBundle";
 import { clientCertificateSite, holdStandInCertificate } from "../helpers/clientCertificateSite";
 import { scratchDir } from "../helpers/scratchDirs";
 import { launchApp } from "./launch";
@@ -36,6 +37,7 @@ test("a site that asks for a client certificate is refused in words and the brow
     bundle: true,
     platform: "node",
     format: "cjs",
+    define: importMetaOf(bundle),
     external: ["electron"],
     tsconfig: "tsconfig.node.json",
     outfile: bundle,

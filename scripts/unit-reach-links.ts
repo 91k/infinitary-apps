@@ -234,6 +234,12 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
       path === "tests/helpers/reachTimings.json" || path === "tests/helpers/shardTimings.json",
     readers: ["tests/unit-repeats.test.ts"],
   },
+  // The selector's owner cases prove the links that read what a module imports, but the reader of
+  // those imports is a third import away from them.
+  {
+    owns: (path) => path === "scripts/module-imports.ts",
+    readers: ["tests/unit-reach-owners.test.ts"],
+  },
   // INF-7820's audit, the captain's pick "Four reach rows": a renamed job failed cut-stop.test.ts
   // in the merge batch, and these tests hold the same job-name assertions through
   // tests/helpers/ciJobNames.ts. Several read ci.yml or release.yml in no recorded scenario, so
@@ -414,10 +420,12 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
   },
   // A placed computer's working copy is published through the delivery that
   // tests/helpers/placedHome.ts builds: an address guard refused its stand-in.
+  // The same delivery watches a run the crewmate there reads.
   {
     owns: (path) =>
       path === "src/core/orchestrator/changePublication.ts" ||
-      path === "src/core/orchestrator/changeContext.ts",
+      path === "src/core/orchestrator/changeContext.ts" ||
+      path === "src/core/orchestrator/workflowEvidence.ts",
     readers: ["src/core/placed/placedWorkingCopies.test.ts"],
   },
   // Entry folders a test loads by listing them (scripts/entries.ts), which the

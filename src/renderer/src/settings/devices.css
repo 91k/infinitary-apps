@@ -806,6 +806,11 @@ select.fm-runs-on {
   color: var(--fg-1);
 }
 
+/* Beside an opened list the button stays at its sentence, not halfway down the names. */
+.fm-devices-notice:has([data-name-rows]) {
+  align-items: flex-start;
+}
+
 .fm-devices-notice:last-child {
   padding-bottom: 0;
 }

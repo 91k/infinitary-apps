@@ -1648,7 +1648,7 @@ It runs every 30 minutes and after each push, reads every open outside pull requ
 | Missing | Found when |
 | --- | --- |
 | `main` | the version conflicts with `main`; the comment names the files |
-| a smaller size | it changes more than the 2,100 lines of "Which pull requests reach the review", counted the same way |
+| a smaller size | it changes more than the 2,100 lines of "Which pull requests reach the review", counted the same way, and no review asked for changes since it was accepted |
 | a release note | it adds no note or exclusion, or `main`'s check of the notes finds a problem in one it adds |
 | a language | merged with `main`, `main`'s check of the catalogs finds a language it left incomplete |
 | a commit's account | GitHub links one of its newest 100 commits to no account, or its address is one `creditable` (`src/shared/creditable.ts`) refuses |
@@ -1663,15 +1663,27 @@ Its post job, the only one that may write, reads GitHub again and leaves one com
 - the pull request is open, targets `main`, comes from another copy of the project that still exists, is labeled `accepted` and is no draft;
 - the version it read is still the newest, and neither the crew pushed it nor a maintainer approved it;
 - it is the crew's turn ("Whose turn it is"), and the author did not answer a request about this same version, which a person reads;
-- no such comment names this version yet, so a version never gets two.
+- no such comment names this version yet, so a version never gets two;
+- no review gave this version back with its run card ("The review").
 
 When a conflict is all that is left, the comment asks its author to bring `main` in.
 After the maintainer's merge click the crew still does that ("Carrying it to the merge").
 An author who answered a request about their commits' account is not asked for it again.
 A run writes at most 30 comments and leaves the rest to the next, half an hour later.
 
+**A review that is reading the version** does not stop the comment, since nothing on GitHub shows the script that one is under way.
+For that review's one reply, the comment does not count as the crew's:
+the reply goes out though the comment came after the author's newest act,
+and says which of the comment's requests still stand.
+
+**The size limit decides which pull requests get in**, and sends none back for growing as a review asked.
+Once a review asked an `accepted` pull request for changes, the script asks for no split, since it cannot tell which lines were asked for.
+The next review reads the version whole, and asks for a split only when lines nobody asked for took it past the limit.
+A request to split that no longer holds is taken back by that review's reply,
+or by its pass with `<!-- infinitary-triage v1 disposition=accepted -->` on the line above the pass's own.
+
 The run's artifact, `missing-basics`, holds what each version lacks and, under `ready`, the versions a review can read next:
-they lack nothing the script would ask for, no review passed them and no maintainer approved them.
+they lack nothing the script would ask for, no review passed them or gave them back with its run card, and no maintainer approved them.
 Setting `GITHUB_ASKS_BASICS` in `scripts/intake/sending.mjs` to false on `main` stops the comments, and the round asks again.
 Started by hand, it only shows what it would ask unless `dry_run` is turned off.
 
@@ -2000,6 +2012,7 @@ While runs wait, it reads the whole change against `main` before any check runs,
 If it would ask for clear changes, it sends one `changes-requested` reply naming each change, with the intake direction's id as `allowance` ("The intake direction").
 Use the same reply and claim checks as "The send task", including `draft-check.mjs`; reread the pull request's newest version, state, labels and comments before sending.
 Send only on the reviewed version, only while the grounds still hold, and never repeat a reply.
+A request for missing basics that GitHub's script left on that version meanwhile does not hold the reply back, and a split it asks for is the review's to judge ("Missing basics").
 It reports the version, what it asked for and whether GitHub accepted the write, then waits for the author's new version with neither a pass nor a run card for the rejected one.
 If a reply needs the maintainer's own choice, such as a departure from a plan they approved, show the exact reply and recommendation on one card instead and use only its kept yes for that version.
 With no covering yes, a changed version or a failed check of the draft, do not send it.
@@ -2032,7 +2045,7 @@ Its actions are Run its checks (the default), Ask for changes and Not now.
 The maintainer's click on Run its checks is the yes for those runs: the crewmate approves each run waiting on the version the card showed (`POST /repos/{owner}/{repo}/actions/runs/{run_id}/approve`) and nothing else, and a newer push needs a new review and a new card.
 While a run of the project's own batch (a branch named `infinitary-batch/...`), of `main.yml` or of its alpha release (`release.yml`) is queued or in progress,
 and is no lost run ("Check starts"),
-the crewmate watches that run with `read_workflow` and approves only once it ends,
+the crewmate watches that run with `read_workflow` and `watch: true`, since the run is not its own task's (`docs/forge.md`, "The run watch"), and approves only once it ends,
 so those checks still finish first.
 It then waits for the runs: once every check passed it shows a merge card with `asks_first`; a check that fails because of the change sends the pull request back to its author ("Check starts"), and the crewmate reports that and stops.
 GitHub reruns a failed or cancelled check up to 3 times before that,
@@ -2047,6 +2060,16 @@ it approves and sends nothing,
 and reports the version it showed;
 the proposer reads that report with `tasks` and asks for no review of that same version again before the next day's first round;
 the list asks for none of a pull request whose review ended the same day.
+
+Just before it shows a run card, this one or that of "A version that conflicts with main",
+it posts one comment with `github_write`, with the intake direction's id as `allowance`,
+so the author knows that nothing waits on them and GitHub's script does not ask them for `main` while the card waits:
+the crewmate line,
+"A review of version `<first 7 characters>` is done, and nothing waits on you.
+A maintainer starts its checks, and brings `main` in if it conflicts.",
+and alone on the last two lines `<!-- infinitary-hand-back v1 sha=<version's full commit id> -->` and `<!-- infinitary-triage v1 disposition=accepted -->`.
+It holds back no later reply of the review on that version, such as after Ask for changes.
+With no covering yes for the comment, it shows the card without it.
 
 Each time the review shows a merge card,
 it asks the first mate for the pull request's waiting task with a `For the first mate: waiting task for ADDRESS, tag PATTERN` line,
@@ -2364,7 +2387,14 @@ It checks each draft:
     by `release-holds.mjs` and one `github_read` ("The thank-you send task").
 - **A rerun**: the write is `POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun-failed-jobs` on a run of `ci`, `contributors` or `docs-site` for the newest version of a pull request from another copy of the project, labeled `accepted` and not `waiting on author`; that run finished with a failed job; the hidden first line of the failed-check note's comment names that version and `waits=main` (`docs/public-ci.md`, "The failed-check note"); and `main`'s newest finished run of `main.yml` that checked something concluded `success` ("What a round reads").
   A rerun answers no outside act, so the one-reply test under every write applies to replies only.
-  A batch or alpha run queued or in progress ("The review") is a wait, not a question: the send task watches that run with `read_workflow`, ends its turn, and checks and sends the rerun once the run ends, asking nothing; a rerun still unsent when the watch ends is named in its report, and the next round drafts it again.
+  A batch or alpha run queued or in progress ("The review") is a wait,
+  not a question:
+  the send task watches that run with `read_workflow` and `watch: true`,
+  ends its turn,
+  and checks and sends the rerun once the run ends,
+  asking nothing;
+  a rerun still unsent when the watch ends is named in its report,
+  and the next round drafts it again.
   A lost run is no wait ("Check starts"):
   one listed as `queued` whose `updated_at` is more than 24 hours old holds no rerun,
   so the send task reads both fields before it watches a queued run.
@@ -2935,7 +2965,7 @@ so it hands each over with its draft and posts nothing.
    whose later replies may carry no mark to take a hand-off label off:
    a local round lists that one by itself.
    The run's token cannot see a private organization membership, so a crew account that has committed reads as `CONTRIBUTOR` there; the list reads a contributor's collaborator permission too, so its replies still count as the crew's.
-   An item GitHub left unanswered stays owed: it is read once a Pacific day for each outside act, and again only after a new one or when its batch did not finish.
+   An item GitHub left unanswered stays owed: it is read once a Pacific day for each outside act, and again only after a new one, or once more when its batch did not finish or the digest left it out.
    It starts at most 25 batches in one run, and in a day no more than what 60 full batches of 20 use of the plan; the rest wait for a later run.
    A run starts on each new issue,
    so most batches hold one or two:
@@ -2944,10 +2974,17 @@ so it hands each over with its draft and posts nothing.
    so 250 issues that each come alone fit in a day.
    The count is kept in a run artifact that names each attempt it counts.
    When it has batches to start, it installs Claude Code and checks that it starts with each role's settings, holding no token (`start-check.mjs`); a failed check fails the run there, before any batch is counted or read.
-   The run's last job, which starts even when a batch failed, keeps the window and the items read in a run artifact (`cursor.mjs`): an item counts as read once its batch went through steps 2 to 6.
+   The run's last job,
+   which starts even when a batch failed,
+   keeps the window and the items read in a run artifact (`cursor.mjs`):
+   an item counts as read once its batch went through steps 2 to 6 and its digest was kept.
    When a step of a batch fails, gives no usable answer or is stopped at its time limit, the batch's items are read once more by a later run the same day, and no other batch is read again with them.
+   An item the digest left out of a finished batch is read once more in the same way, without the rest of its batch.
    A post job that failed or was stopped counts as every batch of the run not finishing, and an issue it already answered or labeled is owed nothing more.
-   After a second failure at the same outside act they are left unread until a new one or the next Pacific day, so a batch that always fails cannot use up the day's batches.
+   After a second failure at the same outside act such an item is left unread until a new one or the next Pacific day,
+   so a batch that always fails,
+   or an answer that is always refused,
+   cannot use up the day's batches.
    The window stays where it was after a manual start and after a run that left batches waiting or items to read once more, or whose post job failed, since a later window would not list them.
 2. **Read**,
    one job per batch:
@@ -2958,10 +2995,13 @@ so it hands each over with its draft and posts nothing.
    with an issue whose body is empty read from its title, labels and comments like any other,
    and each item it cannot read named with its reason;
    `digest.mjs` keeps only the digest's fields,
-   puts `[link]` in place of each link in a quoted error and cuts an error longer than 600 characters,
+   puts `[link]` in place of each link in a quoted error,
    since an error is the item's own text,
-   and leaves out an item whose other fields hold a link or whose fields break the schema,
-   which is read again after a new outside act or on the next Pacific day.
+   cuts any text past its field's limit and keeps the first 20 entries of a longer list,
+   so no length costs an issue its place,
+   and leaves out an item whose other fields hold a link, even past a cut,
+   or have a wrong type or an unknown choice;
+   a later run the same Pacific day reads such an item once more (step 1).
    The scripts, never the reader, store with each digest when the author or another outside account last acted on the item as it was read; every later step decides about that act.
 3. **Draft**: a drafter sees the digest, the project's files on `main` and its published releases, never an item's words, and drafts only replies whose claims rest on the item, a file or a release; a reply resting on the crew's tasks is left to the local round.
    Beside each issue's draft it names every answer that fits the issue ("Every answer that fits").

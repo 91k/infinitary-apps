@@ -372,8 +372,45 @@
   "recordDeliveryPullRequest": "Pull request",
   "recordDropCancel": "Zrušit",
   "recordDropOpenCard": "Jeho karta „{title}“ stále čeká na vaši odpověď a zmizí spolu s ním.",
+  "recordDropOpenCards": {
+    "plural": "count",
+    "one": "Jeho karty, celkem {count} ({titles}), stále čekají na vaši odpověď a zmizí spolu s ním.",
+    "few": "Jeho karty, celkem {count} ({titles}), stále čekají na vaši odpověď a zmizí spolu s ním.",
+    "many": "Jeho karty, celkem {count} ({titles}), stále čekají na vaši odpověď a zmizí spolu s ním.",
+    "other": "Jeho karty, celkem {count} ({titles}), stále čekají na vaši odpověď a zmizí spolu s ním."
+  },
+  "recordDropPartsPlanned": {
+    "plural": "count",
+    "one": "Jeho část {keys} zůstává naplánovaná.",
+    "few": "Jeho {count} části ({keys}) zůstávají naplánované.",
+    "many": "Jeho {count} části ({keys}) zůstává naplánováno.",
+    "other": "Jeho {count} částí ({keys}) zůstává naplánováno."
+  },
+  "recordDropPartsStarted": {
+    "plural": "count",
+    "one": "Jeho část {keys} už byla spuštěna a pracuje dál.",
+    "few": "Jeho {count} spuštěné části ({keys}) pracují dál.",
+    "many": "Jeho {count} spuštěné části ({keys}) pracuje dál.",
+    "other": "Jeho {count} spuštěných částí ({keys}) pracuje dál."
+  },
   "recordDropReviewStale": "Tento úkol se změnil. Než ho vzdáte, projděte si ho znovu.",
+  "recordDropStarted": "Vzdát úkol {key}? Úkol tím skončí a kopie jeho nedokončené práce zůstane zachována.",
   "recordDropTask": "Vzdát úkol",
+  "recordDropUnderway": {
+    "plural": "count",
+    "one": "Úkol {keys} už běží a nezastaví se.",
+    "few": "{count} úkoly už běží ({keys}) a nezastaví se.",
+    "many": "{count} úkolu už běží ({keys}) a nezastaví se.",
+    "other": "{count} úkolů už běží ({keys}) a nezastaví se."
+  },
+  "recordDropUnstarted": "Vzdát úkol {key}? Nespustí se a nezůstane po něm žádná nedokončená práce. Jeho záznam zůstane.",
+  "recordDropWaiting": {
+    "plural": "count",
+    "one": "Úkol {keys} na tuto práci stále čeká. Vzdáním tohoto úkolu se nespustí.",
+    "few": "{count} úkoly na tuto práci stále čekají ({keys}). Vzdáním tohoto úkolu se nespustí.",
+    "many": "{count} úkolu na tuto práci stále čeká ({keys}). Vzdáním tohoto úkolu se nespustí.",
+    "other": "{count} úkolů na tuto práci stále čeká ({keys}). Vzdáním tohoto úkolu se nespustí."
+  },
   "recordEffortKeep": "Ponechat úroveň {running}",
   "recordEffortKeepCurrent": "Ponechat aktuální uvažování",
   "recordEffortNow": "Změnit hned",
@@ -614,6 +651,7 @@
   "recordNoteCrewRunWatchStartedUnnamed": "Zahájeno sledování: Běh {run} (běh {run}).",
   "recordNoteCrewRunWatchStopped": "Ukončeno sledování: {name} (běh {run}).",
   "recordNoteCrewRunWatchStoppedRead": "Ukončeno sledování: {name} (běh {run}): člen posádky si přečetl jeho výsledek.",
+  "recordNoteCrewRunbookSkillsUnstaged": "Tato konverzace se otevřela bez dovedností svých postupů, protože je Infinitary nemohl zapsat do své složky s daty: {reason}. Povolte do této složky zápis nebo uvolněte místo na disku; dovednosti se zapíší znovu při každém otevření konverzace.",
   "recordNoteCrewSpeedConfirmed": "{lead}. Poskytovatel potvrdil: {confirmed}.",
   "recordNoteCrewSpeedRequested": "Rychlost posádky: požadováno {speed}",
   "recordNoteCrewSpeedRequestedOn": "{model}: požadováno {speed}",
@@ -689,6 +727,7 @@
   "recordNoteHostOverrideForTask": "Vaše slova po zbytek tohoto úkolu propouštějí: {holds} – „{words}“",
   "recordNoteHostOverrideForVersion": "Vaše slova pro tuto verzi propouštějí: {holds} – „{words}“",
   "recordNoteHostOverrideTakenBack": "Vaše slova byla vzata zpět: {holds} – znovu platí.",
+  "recordNoteHostProgramAskLevels": "žádný model na vašich úrovních není dostupný, takže dotaz zůstal bez odpovědi",
   "recordNoteHostProgramAsked": "dotaz: {prompt}",
   "recordNoteHostProgramBound": "zadržen na své mezi – části: {bound}",
   "recordNoteMergeApprovedApp": "Aplikace schválila sloučení změny {change} ve verzi {head}, protože se tento úkol slučuje sám.",
@@ -1056,6 +1095,8 @@
   "recordReviewPassedNewer": "prošlo v novější verzi",
   "recordReviewSameFilesCovers": "Platí i pro nabízenou verzi {head}: soubory jsou stejné.",
   "recordReviewSameFilesHere": "stejné soubory jako tato verze",
+  "recordRunsOnAutomatic": "Automaticky",
+  "recordRunsOnAutomaticReason": "Váš první důstojník vybere počítač, až se tento úkol spustí. Úkol tam zůstane.",
   "recordRunsOnThisComputer": "Tento počítač",
   "recordShowCard": "Zobrazit kartu",
   "recordShowEarlier": {

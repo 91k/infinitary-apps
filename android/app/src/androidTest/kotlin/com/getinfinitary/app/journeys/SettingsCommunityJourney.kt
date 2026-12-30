@@ -144,7 +144,7 @@ class SettingsCommunityJourney : SettingsJourney() {
         choose(sides, "Mine")
         fact("Mine says how each item the person made stands") {
             for ((id, words) in listOf(
-                "release-checklist" to "Shared as version 1.1.0.", "weekly-budget" to "Not shared.", "trip-planner" to "You took it back.",
+                "release-checklist" to "Shared as version 1.1.0, added 30 times.", "weekly-budget" to "Not shared.", "trip-planner" to "You took it back.",
                 "garden-log" to "Its files are gone from your repository", "inbox-sweeper" to "Withdrawn from Community as harmful.",
             )) requireWordsIn(By.res("community-item-mine-runbook-$id"), words, whole = false)
         }

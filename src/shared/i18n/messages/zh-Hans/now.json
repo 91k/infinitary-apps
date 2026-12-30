@@ -46,7 +46,6 @@
   "nowPanelBoardEmptyWorking": "没有进行中的任务",
   "nowPanelBoardFindLabel": "在任务看板中查找",
   "nowPanelBoardFindPlaceholder": "查找任务",
-  "nowPanelBoardKeyList": "{keys} 和 {last}",
   "nowPanelBoardLabel": "任务看板",
   "nowPanelBoardLandedAsks": "任务已放下，会询问一次。取消会把它放回原处。",
   "nowPanelBoardLaneDropped": "已放弃 · 7 天",

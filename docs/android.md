@@ -865,7 +865,7 @@ The `move-reach` part (`MoveReachJourney`) has the test home's computers a move 
 | Ctrl+Alt+U | Mute or unmute yourself during a call |
 | Ctrl+backslash | Turn the shown card over to its thread, or back to its face |
 | Ctrl+Z on Home | Undo a choice Swipe to decide holds |
-| Ctrl+C in the Crewmate tab | Stop |
+| Ctrl+C | Stop in the Crewmate tab, and Interrupt in the message box with nothing selected (`docs/android/interrupt.md`) |
 | Context-menu key on a row | Open record, Pin and the row's moves |
 | Arrow keys on the theme tiles | Pick a theme |
 | Left and right arrows on a Settings page's choice | Step the choice, such as Usage's period or a project's rigor |
@@ -873,7 +873,7 @@ The `move-reach` part (`MoveReachJourney`) has the test home's computers a move 
 | Ctrl+[ | Back: from a task's record to Tasks, from a record over Home, and from a Settings page to its list |
 | Escape | Close the record or the sheet on top; with a record's drop question open, Cancel |
 
-The Meta key works in place of Ctrl, except for Stop, and every control is reached with Tab and pressed with Enter or Space.
+The Meta key works in place of Ctrl, except for Stop and Interrupt, and every control is reached with Tab and pressed with Enter or Space.
 One table holds each command's keys and words (`PhoneKeyCommand`, `PhoneKeyCommands.kt`): the workspace matches presses against it, and the activity gives Android's own shortcut list, which Meta+/ or a keyboard's shortcut key opens, the same rows in the app's language (`onProvideKeyboardShortcuts`).
 A command never takes a key a text field needs: the new chords all hold Ctrl with Shift or Alt, which no field types, and Ctrl+Z stays the field's own undo while a field holds the focus.
 Tab leaves a field of several lines, such as a card's reply on its face or back, a note's comment, the message box or the Steer box, for the next control rather than typing a tab, and Shift+Tab leaves it for the one before (`TabLeavesField.kt`).

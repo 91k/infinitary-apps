@@ -243,6 +243,7 @@
   "feedProblem": "Problema: {problem}",
   "feedProblemClientStartShortage": "la computadora no tenía espacio para iniciar el programa del tripulante: inténtalo de nuevo en un momento",
   "feedProblemCrewConversationStopped": "la conversación se volvió demasiado larga para el modelo, así que se detuvo: un mensaje o Empujar inicia una nueva",
+  "feedProblemCrewWindowTooSmall": "la ventana de contexto del modelo es demasiado pequeña para las instrucciones del tripulante: necesita un modelo con una ventana más grande",
   "feedProblemFirstMateTold": "algo salió mal: tu primer oficial ya lo sabe",
   "feedProblemNamedFirstMateTold": "{problem}: tu primer oficial ya lo sabe",
   "feedProblemRetriedOnItsOwn": "{problem}: la app lo vuelve a intentar sola",

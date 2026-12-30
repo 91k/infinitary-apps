@@ -381,25 +381,6 @@
   "phoneRecordDeliveryLocal": "ローカルマージ",
   "phoneRecordDeliveryPullRequest": "プルリクエスト",
   "phoneRecordDeliveryRigor": "慎重さ：{care}",
-  "phoneRecordDropOpenCard": "カード「{title}」はまだあなたの回答を待っており、タスクと一緒になくなります。",
-  "phoneRecordDropPartsPlanned": {
-    "plural": "count",
-    "other": "{count}件のパート（{keys}）は計画されたまま残ります。"
-  },
-  "phoneRecordDropPartsStarted": {
-    "plural": "count",
-    "other": "開始済みの{count}件のパート（{keys}）は作業を続けます。"
-  },
-  "phoneRecordDropStarted": "{key} を取りやめますか？タスクは終了し、未完了の作業のコピーは保存されます。",
-  "phoneRecordDropUnderway": {
-    "plural": "count",
-    "other": "{count}件のタスク（{keys}）はすでに作業中で、停止されません。"
-  },
-  "phoneRecordDropUnstarted": "{key} を取りやめますか？開始されず、保存する未完了の作業もありません。記録は残ります。",
-  "phoneRecordDropWaiting": {
-    "plural": "count",
-    "other": "{count}件のタスク（{keys}）がまだこの作業を待っています。このタスクを取りやめても、それらは開始されません。"
-  },
   "phoneRecordElapsedHours": "{hours}時間{minutes}分",
   "phoneRecordElapsedMinutes": "{minutes}分{seconds}秒",
   "phoneRecordElapsedSeconds": "{seconds}秒",
@@ -550,7 +531,6 @@
   "phoneRowMoveDropDetail": "一度だけ確認",
   "phoneRowMoveHeldNoDrag": "保留中のため、ドラッグでは開始できません。記録の「開始」なら開始できます。",
   "phoneRowMoveIsStarting": "開始しています。",
-  "phoneRowMoveKeyList": "{rest}、{last}",
   "phoneRowMoveMustFinishFirst": {
     "plural": "count",
     "other": "先に {waitsOn} が完了する必要があります。依存関係はそのまま残ります。"

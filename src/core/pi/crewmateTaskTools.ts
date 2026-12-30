@@ -154,7 +154,6 @@ export const REPORT_TOOL_DESCRIPTION = [
   "For new outcomes, lead with the result in a few plain sentences.",
   `Not progress (${appTool("note_progress")}) or repeated reports.`,
   "Autonomy on: at green, show the merge card as with autonomy off; the app merges from it unless a standing exception passes asks_first, citing the direction.",
-  `needs_firstmate, waiting_for and a waiting reason deliver up to ${DELIVERED_ASK_LIMIT} characters each; a longer one arrives cut with its counts; your report keeps it whole.`,
 ].join(" ");
 
 /** INF-2796: where work that needs a crewmate's own merge first goes now. */
@@ -511,8 +510,7 @@ export const REPORT_TOOL = crewmateTool({
     ),
     needs_firstmate: Type.Optional(
       Type.String({
-        description:
-          "Relay captain-approved builds by reply, merges, discards, stronger models or unrelated work (exact words/spec), or unrunnable checks/other-computer work (computer, need, destination). Wakes the first mate even with a card or wait; authorizes nothing. Requested answers use responses, not progress or news.",
+        description: `Relay captain-approved builds by reply, merges, discards, stronger models or unrelated work (exact words/spec), or unrunnable checks/other-computer work (computer, need, destination). Wakes the first mate even with a card or wait; authorizes nothing. Requested answers use responses, not progress or news. needs_firstmate, waiting_for and a waiting reason deliver up to ${DELIVERED_ASK_LIMIT} characters each; a longer one arrives cut with its counts; your report keeps it whole.`,
       }),
     ),
     captain_words_from: Type.Optional(

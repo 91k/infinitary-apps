@@ -41,6 +41,7 @@ import { newVapidKeys } from "../browsers/webPush";
 import { startHomeNotifier } from "../homeNotifier";
 import { initOverflowDir } from "../overflow";
 import { lintCardShape } from "../pi/cardLint";
+import type { RouteResult } from "../routing/router";
 import type { TaskRecord } from "../storage/taskRecords";
 import { graphFor, type LiveFacts, viewOf } from "../tasks/taskView";
 import { seedProject } from "../workspace/seedProject";
@@ -969,6 +970,21 @@ describe("Critique on a ready plan card", () => {
     expect(h.shown()?.body).toContain(m.cardPlanCritiqueNoModel());
     expect(h.shown()?.actions.filter((action) => action.critique)).toHaveLength(1);
     expect(stacked(h.shown())).toBe(true);
+  });
+
+  // The captain: while none of a person's placed models is available, no model Not in use reads the plan.
+  it("says no model can take the critique, over the runtime's own, while the person's levels hold none", async () => {
+    const routeResult: RouteResult = { ...UNROUTED.routeResult };
+    const h = await planned(PLAN, { routeResult, accountlessServes: () => true });
+    routeResult.levelsWait = true;
+    h.press();
+    await tick();
+    expect(h.critiques()).toEqual([]);
+    expect(h.tasks.get(h.taskId)?.delivery?.planCritique?.run).toMatchObject({
+      state: "not-run",
+      notRun: "no-model",
+    });
+    expect(h.shown()?.body).toContain(m.cardPlanCritiqueNoModel());
   });
 
   it("names the model the critique ran on when routing chose none", async () => {

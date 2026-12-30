@@ -434,6 +434,41 @@ describe("the record's attention sentence", () => {
     expect(waiting?.title).toContain("start time was due");
   });
 
+  // The ask: a long Waiting on line shows a few and a count, and opens to one per row
+  // (docs/named-lists.md). A start time or an allowance is never lost among the tasks.
+  it("names three of a long line of tasks and counts the rest, opening only the list it cut", () => {
+    const blockedBy = [41, 42, 43, 44, 45].map((at) => `WEB-${at}`);
+    expect(say(task({ blockedBy }))).toMatchObject({
+      title: "Waiting on WEB-41, WEB-42, WEB-43 and 2 more",
+      rows: blockedBy,
+    });
+    const waits: NonNullable<TaskDetail["waits"]> = [
+      ...blockedBy.map((key) => ({
+        id: `dependency:${key}`,
+        kind: "dependency" as const,
+        label: key,
+        taskKeys: [key],
+        since: now - 60_000,
+      })),
+      {
+        id: "start",
+        kind: "start",
+        label: "Scheduled start",
+        next: { kind: "start", at: now - 30_000 },
+      },
+    ];
+    const said = say(task({ blockedBy, waits }));
+    expect(said?.title).toMatch(
+      /^Waiting on WEB-41, WEB-42, WEB-43 and 2 more; Scheduled start · start time was due /,
+    );
+    // Three named and 2 more are the five rows; the start time was told whole, so it is no row.
+    expect(said?.rows).toHaveLength(5);
+    blockedBy.forEach((key, at) => {
+      expect(said?.rows?.[at]).toMatch(new RegExp(`^${key} · wait recorded `));
+    });
+    expect(say(task({ blockedBy: blockedBy.slice(0, 3) }))).not.toHaveProperty("rows");
+  });
+
   // INF-13309's finding 3: the bar's Could not start notice says a failed start's reason, and that it
   // starts again by itself, so the attention sentence says neither its wait line nor Waiting for Start.
   it("leaves a failed start's wait line and Waiting for Start to the bar's notice", () => {

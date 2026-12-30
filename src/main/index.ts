@@ -1,6 +1,7 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { hostPlatform } from "../core/platform";
+import { giveProgramsOnlyTheirDescriptors } from "../core/programDescriptors";
 import { computerTrustSettled, trustComputerRootsInBackground } from "../core/trustedRoots";
 import { appExecutable } from "./appExecutable";
 import { keepFaultSignalsFatal } from "./faultSignals";
@@ -45,6 +46,9 @@ installMainProcessErrorHandlers();
 // loaded later listens for its signal (./faultSignals.ts): a listener would
 // freeze it at full processor use instead.
 keepFaultSignalsFatal();
+
+// Before any mode below starts a program (../core/programDescriptors.ts).
+giveProgramsOnlyTheirDescriptors();
 
 // Every mode below, the app, its windowless run and the work mode included,
 // makes its TLS contexts after this line, and each reads the default when it

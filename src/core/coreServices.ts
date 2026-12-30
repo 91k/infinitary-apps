@@ -418,7 +418,10 @@ export type CoreServices = {
   /** What a window shows and does about the questions macOS asks on each Mac (docs/macos-privacy.md). */
   macQuestions: MacQuestions;
   /** How the container apps of the home (null) or a computer that runs work are now (docs/worker-environments.md). */
-  containerApps: (deviceId: string | null) => Promise<RuntimeFact[] | null>;
+  containerApps: (
+    deviceId: string | null,
+    guests?: { guests: true },
+  ) => Promise<RuntimeFact[] | null>;
   /** The freeze recorder (docs/freeze-recorder.md); null outside an alpha build. Stopped at dispose. */
   freezeRecorder: FreezeRecorder | null;
   /**

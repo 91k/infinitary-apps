@@ -91,6 +91,7 @@ async function missing(head: string, pull: Partial<SavedPull> = {}): Promise<Mis
     maintainerEdits: true,
     forkOwner: "User",
     commitsSettled: false,
+    sizeSettled: false,
     reviewable: true,
     askable: true,
     ...pull,
@@ -210,7 +211,10 @@ describe("what a version lacks", () => {
       commit(left, { ...exclusion("large"), "src/core/large.ts": lines(count), ...generated });
     // The exclusion is one line of its own.
     expect((await missing(at(2_099), { lines: 9_000 })).size).toBeUndefined();
-    expect((await missing(at(2_100), { lines: 9_000 })).size).toEqual({ lines: 2_101 });
+    const over = at(2_100);
+    expect((await missing(over, { lines: 9_000 })).size).toEqual({ lines: 2_101 });
+    // A review asked for changes since it was accepted, so its size is the next one's to judge.
+    expect((await missing(over, { lines: 9_000, sizeSettled: true })).size).toBeUndefined();
   });
 
   // #1556, whose commit df576db was made as infinitary@localhost.
@@ -245,6 +249,7 @@ describe("what a version lacks", () => {
       maintainerEdits: true,
       forkOwner: "User",
       commitsSettled: false,
+      sizeSettled: false,
       reviewable: true,
       askable: true,
     });

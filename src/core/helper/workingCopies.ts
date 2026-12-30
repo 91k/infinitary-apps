@@ -169,7 +169,7 @@ export type WorkingCopiesOptions = Pick<WorkspaceServiceOptions, "pnpm" | "pool"
    * through it, which a move carries both ways (`packWork`'s `created`).
    * Absent, as with no endpoint, a move carries none.
    */
-  gitCreated?: Pick<GitEndpoint, "createdBy" | "carryCreated">;
+  gitCreated?: Pick<GitEndpoint, "createdBy" | "createdBranchesOf" | "carryCreated">;
   /** What a container runtime here says of itself, needed only for a task that runs in one. */
   runtimeFact?: (runtime: ContainerRuntime) => Promise<RuntimeFact>;
 };
@@ -295,6 +295,11 @@ export class WorkingCopies {
   /** The branch the home named for the task's working copy here, or null without one. */
   async branchOf(task: string): Promise<string | null> {
     return (await this.branchNote(task))?.branch ?? null;
+  }
+
+  /** The branches the task created through this computer's git endpoint, in every repository. */
+  createdBranches(task: string): string[] {
+    return this.gitCreated?.createdBranchesOf(task) ?? [];
   }
 
   /** The account the task's project uses, as the home named it; absent while its host held one. */

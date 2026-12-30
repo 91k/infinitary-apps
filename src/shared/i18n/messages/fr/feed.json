@@ -243,6 +243,7 @@
   "feedProblem": "Problème : {problem}",
   "feedProblemClientStartShortage": "l’ordinateur n’avait pas la place de lancer le programme de l’équipier – réessayez dans un instant",
   "feedProblemCrewConversationStopped": "la conversation est devenue trop longue pour le modèle, donc il s’est arrêté – un message ou Relancer en commence une nouvelle",
+  "feedProblemCrewWindowTooSmall": "la fenêtre de contexte du modèle est trop petite pour les instructions de l’équipier – il lui faut un modèle avec une fenêtre plus grande",
   "feedProblemFirstMateTold": "un problème est survenu – votre second est prévenu",
   "feedProblemNamedFirstMateTold": "{problem} – votre second est prévenu",
   "feedProblemRetriedOnItsOwn": "{problem} – l’app réessaie automatiquement",

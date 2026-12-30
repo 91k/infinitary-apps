@@ -203,6 +203,10 @@ Bei jedem Konto nennt sie jedes Modell, das auf der Modelltafel neu ist, und wo 
 Ein Konto, das auf einem anderen deiner Computer angemeldet ist, der Arbeit ausführt, bietet denselben Eintrag unter dem Namen dieses Computers an, und die Prüfung läuft auf diesem Computer.
 Ist Infinitary auf diesem Computer älter, sagt der Eintrag, dass du Infinitary dort zuerst aktualisieren sollst.
 
+Sobald du in **Modelle** selbst die Stufe eines Modells änderst, wird ein Modell unter **Nicht in Gebrauch** nie mehr von selbst gewählt.
+Ist kein Modell auf deinen Stufen verfügbar, weil seine Konten pausiert, getrennt oder abgemeldet sind, warten Crew-Arbeit und Reviews und nennen den Grund, bis eines zurück ist, und die Entscheidungsfragen von Infinitary bleiben unbeantwortet.
+Ein Modell, das du für eine Aufgabe nennst, läuft weiterhin.
+
 ## Crew-Tempo {#crew-speed}
 
 Codex- und Grok-Modelle können deine Crew gegen höhere Kosten schneller arbeiten lassen.

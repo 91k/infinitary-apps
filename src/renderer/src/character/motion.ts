@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { windowSeen } from "../ambient/windowSeen";
 import { characterBehindCards, onCharacterBehindCardsChange } from "./behindCards";
+import { onWindowParkedChange, windowParked } from "./parkedWindow";
 import { onReducedMotionChange, prefersReducedMotion } from "./reducedMotion";
 
 export type AnimationLoopOptions = {
@@ -10,18 +11,23 @@ export type AnimationLoopOptions = {
 
 /**
  * Whether a figure's drawing can be seen: its window can
- * (../ambient/windowSeen.ts) and the card stack does not hide it.
+ * (../ambient/windowSeen.ts), it is not parked past a display's edge with a
+ * thin strip still on it, where Chromium keeps the page visible
+ * (src/main/parkedWindow.ts), and the card stack does not hide it.
  */
 export function figuresSeen(followsCards: boolean): boolean {
-  return windowSeen.now() && !(followsCards && characterBehindCards());
+  if (!windowSeen.now() || windowParked()) return false;
+  return !(followsCards && characterBehindCards());
 }
 
 /** Hears each change of a fact `figuresSeen` reads; returns the unsubscribe. */
 export function onFiguresSeenChange(followsCards: boolean, listener: () => void): () => void {
   const unbindWindow = windowSeen.onChange(listener);
+  const unbindParked = onWindowParkedChange(listener);
   const unbindCards = followsCards ? onCharacterBehindCardsChange(listener) : () => undefined;
   return () => {
     unbindWindow();
+    unbindParked();
     unbindCards();
   };
 }
@@ -31,7 +37,9 @@ export function onFiguresSeenChange(followsCards: boolean, listener: () => void)
  * hidden or, for the home character, it is behind the card stack. While
  * nobody is present alone the page is still drawn on screen, and the
  * presence reading can reach the page up to 2 s after someone is back
- * (src/main/presenceWatch.ts), so the picture stays.
+ * (src/main/presenceWatch.ts), so the picture stays; a parked window's page
+ * is still drawn too, and its window can be back on the display before the
+ * page hears of it, so its picture stays as well.
  */
 export function figuresGiveBack(followsCards: boolean): boolean {
   return document.hidden || (followsCards && characterBehindCards());

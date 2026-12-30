@@ -118,6 +118,18 @@
   "uiLogReaderUnreachable": "Impossible de lire ce journal. Réessayez quand votre ordinateur sera joignable.",
   "uiLogReaderUnreadable": "Impossible de lire ce journal. Votre ordinateur ne le conserve peut-être plus.",
   "uiLogReaderUntitled": "Journal de la carte",
+  "uiNamesMore": {
+    "plural": "count",
+    "one": "{count} autre",
+    "many": "{count} autres",
+    "other": "{count} autres"
+  },
+  "uiNamesShowAll": {
+    "plural": "count",
+    "one": "Tout afficher ({count})",
+    "many": "Tout afficher ({count})",
+    "other": "Tout afficher ({count})"
+  },
   "uiPercentLeft": "{percent} % restant",
   "uiPictureViewerActualSize": "Taille réelle",
   "uiPictureViewerClose": "Fermer la visionneuse",

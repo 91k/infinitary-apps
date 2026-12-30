@@ -110,6 +110,16 @@
   "uiLogReaderUnreachable": "Dieses Log konnte nicht gelesen werden. Versuche es erneut, wenn dein Computer erreichbar ist.",
   "uiLogReaderUnreadable": "Dieses Log konnte nicht gelesen werden. Dein Computer bewahrt es möglicherweise nicht mehr auf.",
   "uiLogReaderUntitled": "Karten-Log",
+  "uiNamesMore": {
+    "plural": "count",
+    "one": "{count} weitere",
+    "other": "{count} weitere"
+  },
+  "uiNamesShowAll": {
+    "plural": "count",
+    "one": "Alle {count} anzeigen",
+    "other": "Alle {count} anzeigen"
+  },
   "uiPercentLeft": "{percent} % übrig",
   "uiPictureViewerActualSize": "Originalgröße",
   "uiPictureViewerClose": "Betrachter schließen",

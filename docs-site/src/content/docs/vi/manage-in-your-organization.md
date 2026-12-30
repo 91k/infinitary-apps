@@ -47,6 +47,9 @@ Khi nhiều nơi đặt danh sách, chỉ những loại mà nơi nào cũng li�
 Nơi không đọc được thì không cho phép loại nào.
 Kết nối thuộc một loại bị bỏ khỏi danh sách sẽ đóng ngay.
 
+`this-computer-users` không chặn được việc chuyển tiếp: nếu ai đó chuyển tiếp một kết nối từ máy tính khác qua máy tính được quản lý, máy tính khác đó được tính là một tài khoản khác trên máy được quản lý và có thể nhận công việc.
+Infinitary không thể phân biệt hai trường hợp này một cách đáng tin cậy, nên ở nơi không máy tính nào khác được phép chạy công việc, hãy bỏ cả `work-computers` lẫn `this-computer-users` khỏi danh sách.
+
 Mỗi mẫu đều có danh sách này: trong hồ sơ Mac, xóa `disableRemoteAccess` và hai dòng chú thích bao quanh danh sách; trên Windows, bật **Allow only some kinds of remote access** và ghi mỗi loại trên một dòng; với tệp, xóa `disableRemoteAccess` khỏi `managed-policy.json` và thêm `remote-access.json` vào `managed-policy.d`.
 Trên Windows, đặt chính sách đó thành **Disabled**, hoặc bật nó mà không có dòng nào, không giới hạn gì, giống như **Not Configured**; để không cho phép loại nào, hãy bật **Turn off remote access** (`disableRemoteAccess`).
 

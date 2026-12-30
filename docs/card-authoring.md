@@ -73,7 +73,7 @@ When the footer's count, Decline and the choices would not fit one row, the coun
 Pressing it records the captain's answer "none of these choices" through the choice path under the reserved id `app-decline` (`DECLINE_ACTION_ID` in `src/shared/cardLeave.ts`), and its author gets the one card-choice message (`DECLINE_WORDS`) saying the captain's typed words, if any, say why: settled elsewhere (read that work and go on from it without redoing or undoing it), no longer applies (drop the question), or otherwise go on without these choices.
 On an answer task Decline closes the task as answered,
 as any choice does,
-unless the card is marked `continues` or another card on the task still asks the captain (`docs/task-capture.md`,
+unless the card is marked `continues`, asks a permission or another card on the task still asks the captain (`docs/task-capture.md`,
 "How a message ends").
 On a card for a step only the captain can do, Decline drops that step's task and closes the card, and the first mate hears it with the steps still waiting on it (`docs/required-actions.md`, "Confirmation and deferral"), moving each waiting step's wait onto the task the captain's words name when they name the task doing the step.
 An available crewmate shows its own findings and decisions on its own card, rather than reporting only for the first mate to relay them.
@@ -1557,7 +1557,13 @@ Nothing in a draft is sent to anyone until the captain presses a button or sends
 On a task whose deliverable is an ANSWER (`WorkShape.deliverable`, Task B of the crew-posture rationalization; `docs/delivery-rigor.md`), the card is the whole shipment: the brief says so, the task commits nothing, and a card carrying a `settle` effect is refused at the boundary the way the personal workspace's is.
 The captain's choice on it CLOSES the task `done/answered`, because the deliverable was produced and the captain answered it.
 A card whose choice the crewmate goes on from rather than its answer, such as a consent before it uses something sensitive, is not the deliverable, and the crewmate declares it `continues` (INF-1226: INF-1220's "Allow signing on the Mac mini" closed its task before anything was signed).
-The captain's choice on a `continues` card reaches the crewmate like a choice on any crewmate card, and the task goes on; the host reads only that declaration, never the card's words (`DeclaredCloses.closeAnsweredTask`).
+The captain's choice on a `continues` card reaches the crewmate like a choice on any crewmate card,
+and the task goes on;
+the host reads that declaration,
+never the card's words (`DeclaredCloses.closeAnsweredTask`).
+A card that asks a permission through `allows` or `validation_request` goes back the same way without the declaration,
+unless it is marked `answering` or offers the plan's parts (`docs/delivery-rigor.md`,
+"Whose choice a permission card's is").
 `asking` is not that declaration: a planner declares its question card `asking`, and the captain's choice on it still closes the plan.
 The declaration is optional and stored as `Card.continues` in `cards.continues`; a revision without it removes it.
 A card that asks to send a kept write is never the deliverable either, whatever it declares.
@@ -1777,6 +1783,10 @@ another end,
 a direction retired or no longer in the captain's words,
 a merge question turned off,
 or a task set to ask first.
+When such an end leaves the version on offer to the captain,
+the note gets its merge card's buttons back and ends with why the app's approval ended,
+so it is a merge card again and reaches the stack (`docs/delivery-rigor.md`,
+"Changing policy on open work").
 The crewmate's merge card for the newer version revises the held note under its own id (`CrewmateCards.heldNote`):
 approved,
 it stays off the stack for its merge;
@@ -2247,7 +2257,10 @@ Findings it settled itself are listed in a fold, and again on the builder's merg
 Its head names the review task, as every crewmate card's does, and the card's strip beside the buttons names the builder's change alone - its project, change, lines and care - with none of its states (`taskFactsPartOf`, `src/shared/cards.ts`).
 The checks, their causes and the review's own verdict bear on the merge, so they stay on the builder's merge card and never pull the eye from the card's question.
 The captain's choice goes to the builder the review reads, and a reply under the card goes to the reviewer.
-The question is the builder's: it outlives the review's passing close, keeps the builder's merge from closing the task while it stands, and leaves with the builder.
+A card that asks a permission for the reviewer's own stopped call carries the label too,
+but its choice goes back to the reviewer and it leaves with its review (`docs/delivery-rigor.md`,
+"Whose choice a permission card's is").
+Any other question is the builder's: it outlives the review's passing close, keeps the builder's merge from closing the task while it stands, and leaves with the builder.
 The host adds Advise beside its default,
 which asks another model whether each finding is right and which option to pick;
 the reviewer then revises this same card,

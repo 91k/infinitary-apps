@@ -46,7 +46,6 @@
   "nowPanelBoardEmptyWorking": "作業中のものはありません",
   "nowPanelBoardFindLabel": "タスクボードで検索",
   "nowPanelBoardFindPlaceholder": "タスクを検索",
-  "nowPanelBoardKeyList": "{keys} と {last}",
   "nowPanelBoardLabel": "タスクボード",
   "nowPanelBoardLandedAsks": "タイルをドロップしました。一度だけ確認します。キャンセルすると元に戻ります。",
   "nowPanelBoardLaneDropped": "取りやめ · 7日",

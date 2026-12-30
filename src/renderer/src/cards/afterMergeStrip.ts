@@ -1,11 +1,12 @@
 import {
   AFTER_MERGE_DOER_WORDS,
   type AfterMergeShown,
-  afterMergeWaitWords,
+  afterMergeWaitLine,
 } from "@shared/afterMerge";
 import { mergeEffectOf } from "@shared/cardActionEffects";
 import type { Card, CardAction } from "@shared/cards";
 import * as m from "@shared/i18n/messages.generated";
+import type { NamedLine } from "@shared/namedList";
 import type { RequiredAction } from "@shared/requiredActions";
 import { escapeHtml } from "./prototypeSrcdoc";
 
@@ -56,9 +57,7 @@ export function afterMergeStrip(
           const doer = step.doer ?? "crewmate";
           const key = step.key ? `<span class="inf-mono">${text(step.key)}</span> ` : "";
           const goal = step.goal ? `<p>${text(step.goal)}</p>` : "";
-          const waits = step.waitsFor?.length
-            ? `<p>${text(afterMergeWaitWords(step.waitsFor))}</p>`
-            : "";
+          const waits = step.waitsFor?.length ? waitLine(afterMergeWaitLine(step.waitsFor)) : "";
           // What the captain's own merge click allows this step (INF-4574).
           const uses = step.uses
             ? `<p data-inf-after-merge-uses="">${text(m.cardAfterMergeUses({ uses: step.uses }))}</p>`
@@ -68,6 +67,16 @@ export function afterMergeStrip(
         .join("")}</ul></section>`
     : "";
   return `<div class="inf-panel" data-inf-after-merge="${place}">${yours}${crews}</div>`;
+}
+
+/** What a step waits for; the body's own fold opens every key where the line leaves some out. */
+function waitLine({ text, rows }: NamedLine): string {
+  const line = `<p>${escapeHtml(text)}</p>`;
+  if (!rows) return line;
+  const summary = `<summary><span>${escapeHtml(m.uiNamesShowAll({ count: rows.length }))}</span><span>${escapeHtml(m.uiListShowFewer())}</span></summary>`;
+  const names = `<ul>${rows.map((row) => `<li>${escapeHtml(row)}</li>`).join("")}</ul>`;
+  // i18n-exempt: not shown (markup); its words are the catalog's
+  return `${line}<details data-inf-after-merge-names="">${summary}${names}</details>`;
 }
 
 /**

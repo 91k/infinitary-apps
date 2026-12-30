@@ -48,7 +48,6 @@
   "nowPanelBoardEmptyWorking": "Nothing working",
   "nowPanelBoardFindLabel": "Find on task board",
   "nowPanelBoardFindPlaceholder": "Find a task",
-  "nowPanelBoardKeyList": "{keys} and {last}",
   "nowPanelBoardLabel": "Task board",
   "nowPanelBoardLandedAsks": "The tile landed and asks once. Cancel returns it.",
   "nowPanelBoardLaneDropped": "dropped · 7d",

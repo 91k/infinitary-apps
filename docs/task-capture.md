@@ -248,13 +248,20 @@ One module owns the walk (`src/core/tasks/askThreads.ts`, `AskThreads`): the thr
 - **A card that can answer it.**
   A card about its work that its author marked `answering`, a merge card's merge, the app's merge line on a story note, or a card the first mate showed for the message; it counts only when it was shown since the message.
 - **Accepted.**
-  The captain's choice on a decision about its work that is not still asking (`asking`, `continues`), or Done or Got it on a note that can answer it (`CardService` reports each response through `captainResponded`).
+  The captain's choice on a decision about its work that is not still asking (`asking`,
+  `continues`,
+  or a permission its task keeps on it),
+  or Done or Got it on a note that can answer it (`CardService` reports each response through `captainResponded`).
   A reply waiting under the note keeps that reply's message open; Got it and Done still accept the note for every other message it can answer.
   A choice, a sign-off or a settled line while a reply waits accepts nothing.
   Putting a taskless note or an already-completed task's note away as read also acknowledges the message when the note qualifies as its answer; this ends no work.
   Reading an active task's note accepts nothing: a saved answer still waits for explicit Done.
   An explicitly answering crewmate card on an active answer-deliverable task also counts when its admitted choice qualifies to close that task, even with `asking` set.
-  Ask acceptance and task completion for that admitted answer-task choice share `taskResultResponse`; continuing cards, held writes, browser handoffs and pending replies do not qualify.
+  Ask acceptance and task completion for that admitted answer-task choice share `taskResultResponse`;
+  continuing cards,
+  permission cards,
+  held writes,
+  browser handoffs and pending replies do not qualify.
   The author judges whether the requested result is supplied, including a ready plan that offers further work, rather than a prerequisite question or consent.
   The host checks attribution, the admitted choice and offer freshness, never card meaning or button wording.
   CardService saves choice acceptance through TaskService in the resolution transaction before task closure, preserving the original offer and submitted answers.
@@ -279,7 +286,7 @@ One module owns the walk (`src/core/tasks/askThreads.ts`, `AskThreads`): the thr
   After any other last card,
   such as an app approval,
   the first mate's own question,
-  a card marked `continues` or a withdrawn card,
+  a card marked `continues` or asking a permission, or a withdrawn card,
   the first mate closes it as answered once nothing on it asks and its crewmate has finished.
   The captain's response is accepted per message: for each message whose work or ties include the card's task, or for which the first mate showed the card.
   A choice counts whether it lands before or after the reply that showed the card finishes: `captainResponded` also reads the threads whose reply is still running.

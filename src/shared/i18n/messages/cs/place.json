@@ -37,6 +37,7 @@
   "placeHoursWaitTuesdayHere": "Čeká na dobu, kdy tento počítač přijímá práci, kterou mu aplikace posílá; znovu začne v úterý v {time}. Rozpracovaná práce zůstává tam, kde začala.",
   "placeHoursWaitWednesday": "Čeká na dobu, kdy počítač {computer} přijímá práci, kterou mu aplikace posílá; znovu začne ve středu v {time}. Rozpracovaná práce zůstává tam, kde začala.",
   "placeHoursWaitWednesdayHere": "Čeká na dobu, kdy tento počítač přijímá práci, kterou mu aplikace posílá; znovu začne ve středu v {time}. Rozpracovaná práce zůstává tam, kde začala.",
+  "placeLevelsWait": "Čeká: žádný model na vašich úrovních není dostupný tam, kde tento úkol běží. V Nastavení → Inteligence obnovte účet, který některý z nich nabízí, nebo zařaďte na úroveň jiný model.",
   "placeModelWait": "Čeká na počítač s modelem, který tento úkol zvládne. Rozpracovaná práce zůstává tam, kde začala.",
   "placeNamedModelWait": "Čeká na počítač, jehož přihlášení obslouží vámi požadovaný model {model}. Rozpracovaná práce zůstává tam, kde začala.",
   "placeOn": "na počítači {computer}",

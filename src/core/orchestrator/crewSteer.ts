@@ -13,7 +13,7 @@ import { keepFiles, keepImages } from "../attachments";
 import { seatTool } from "../axi/appToolWords";
 import { OrderTooLongError } from "../connection/orderFrame";
 import { capWithOverflow, type MessageFile, withPastedFiles } from "../overflow";
-import { NotOpenThere } from "../placed/crewMachines";
+import { KeptUntilBack, NotOpenThere } from "../placed/crewMachines";
 import type { LiveRunFacts } from "../placed/graphicsRunNotice";
 import type { SecretAnswerFacts, SecretUseConsent } from "../secrets/requesters";
 import type { EndedUseReceipt } from "../secrets/requests";
@@ -1168,6 +1168,12 @@ export class CrewSteer {
             return "mid-turn";
           })
           .catch((caught: unknown): SteerDelivery => {
+            // Its computer went out of reach before it answered: the order is kept and goes once
+            // it is back, so the row stays given, as the out-of-reach hold above would keep it.
+            if (caught instanceof KeptUntilBack) {
+              this.recordSteer(taskId, message, source, "recorded-held", id);
+              return "recorded-held";
+            }
             // A conversation that did not open there again: it goes back unspent.
             if (caught instanceof NotOpenThere) this.core.options.inbox.reparkUndelivered([id]);
             else if (caught instanceof OrderTooLongError)
@@ -1420,9 +1426,12 @@ export class CrewSteer {
       else if (order) await session.steer(text, undefined, order);
       else await session.steer(text);
     } catch (caught) {
-      undo();
-      task.unreadSteers = task.unreadSteers.filter((steer) => steer !== handed);
-      task.handedInputs = task.handedInputs?.filter((given) => given !== input);
+      // A kept steer still reaches this turn once its computer is back: its rows stay the turn's.
+      if (!(caught instanceof KeptUntilBack)) {
+        undo();
+        task.unreadSteers = task.unreadSteers.filter((steer) => steer !== handed);
+        task.handedInputs = task.handedInputs?.filter((given) => given !== input);
+      }
       throw caught;
     } finally {
       for (const id of ids) this.steeringRows.delete(id);
@@ -1458,7 +1467,9 @@ export class CrewSteer {
     // before going on; Pi's plain steer awaits before queueing, so its retry
     // after a fold could start without it.
     const steer = session.steerFirst ? session.steerFirst(text) : session.steer(text);
-    steer.catch(() => {
+    steer.catch((caught: unknown) => {
+      // Kept for its computer's return, it is still on its way.
+      if (caught instanceof KeptUntilBack) return;
       // Not taken: no read can witness it, so the next input tells it.
       if (task.foldSteer !== text) return;
       task.foldSteer = undefined;
@@ -1488,6 +1499,12 @@ export class CrewSteer {
       filesAt < 0
         ? message
         : message.slice(0, filesAt) + message.slice(filesAt + 1 + (source.filesBlock?.length ?? 0));
+    const { cards } = this.core;
+    // A card its author ended keeps its reply field (INF-3071).
+    const under =
+      source.via === "thread" && source.cardId
+        ? (cards.get(source.cardId) ?? cards.ended.get(source.cardId))
+        : undefined;
     try {
       this.core.options.tasks.turns.recordSteer(taskId, {
         text,
@@ -1497,6 +1514,7 @@ export class CrewSteer {
         via: source.via,
         decision: source.decision,
         cardId: source.cardId,
+        ...(under && cards.asksOwnPermission(under) ? { permission: true } : {}),
         inboxId,
         ...(source.panel ? { panel: source.panel } : {}),
         ...(source.words ? { words: source.words } : {}),

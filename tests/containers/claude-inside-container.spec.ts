@@ -5,7 +5,8 @@ import { launchClaudeCrew } from "../e2e/claudeCrew";
 import type { LaunchedApp } from "../e2e/launch";
 import { SPAWN_PROMPT_MARKER } from "../e2e/mockProvider";
 import { promptInput } from "../e2e/prompt";
-import { reportLine, taskKey } from "../e2e/rails";
+import { pressRow, recordBar, reportLine, taskKey } from "../e2e/rails";
+import { pressKey, runFromSearch } from "../e2e/windowKeys";
 import { cleanGitEnv } from "../helpers/gitHttpHost";
 import {
   CLAUDE_INSIDE_COMMIT,
@@ -79,7 +80,7 @@ test("a Claude crewmate's own file and command tools work in a container that sh
           .map(mountCount),
       ).toEqual([0]);
       const [first = "", read = "", edited = "", shell = ""] = answered;
-      expect(reading(first, "os")).toBe("Linux");
+      expect(reading(first, "os")).toBe(RUNTIME === "tart-macos" ? "Darwin" : "Linux");
       expect(read).toContain("<p>Draft</p>");
       expect(edited).toContain("has been updated successfully");
       expect(reading(shell, "page")).toBe(CLAUDE_INSIDE_PAGE.trim());
@@ -100,6 +101,15 @@ test("a Claude crewmate's own file and command tools work in a container that sh
       expect(git(repo.path, "rev-parse", `${tip}~1`)).toBe(base);
       expect(git(repo.path, "show", `${tip}:page.html`)).toBe(CLAUDE_INSIDE_PAGE.trim());
       expect(git(repo.path, "rev-parse", "HEAD")).toBe(base);
+    });
+
+    // INF-18976's goal: "close removes only that container". A quit of the app keeps it.
+    await test.step("closing the task removes its container", async () => {
+      const { app, page } = launched as LaunchedApp;
+      await pressRow(page, key);
+      await runFromSearch(app, page, "task.close-done");
+      await pressKey(recordBar(page).locator("[data-record-close-done-confirm]"), "Enter");
+      await expect.poll(containers, { timeout: 90_000 }).toEqual(before);
     });
   } finally {
     await launched?.close();

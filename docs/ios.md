@@ -448,6 +448,12 @@ The first 10 points decide: travel at least 1.5 times as far sideways as up or d
 A finger that rests half a second before it moves selects text, two fingers never swipe, and a past card stays put.
 The row reads the rest and the travel from the touch's own samples (`PhoneTouchTrail`): the rest ends at the first sample 10 points from where the finger landed, and the row follows the finger's travel from the landing less those first 10 points, which move nothing, so a swipe the app hears late, all at once after a busy moment or after the system hands the touch over late, still moves the row as far as the finger went.
 Letting go past 35 percent of the card's width, or faster than 500 points a second, slides to the next card, swiping left bringing the one after and right the one before; anything less glides back.
+In a right-to-left language the row is mirrored,
+the card after resting at the left,
+so swiping right brings the one after and left the one before:
+the row turns the finger's travel and speed around as it takes them (`PhoneCardRowMotion.along`),
+since SwiftUI mirrors the `offset` and `rotationEffect` that draw its travel and lean,
+and so in either direction the row moves and leans with the finger and the card it brings in comes from the side the finger leaves (INF-16968).
 The count changes the moment the finger lifts, and the row glides the rest of the way on a spring with no bounce that starts at the finger's speed and settles over the page time (`--dur-page`), never overshooting (`PhoneCardRowGlide`); a release that glides back follows the same spring.
 The app moves the row frame by frame through the glide, as the drag moves it, so it moves in the first frame after the lift (`PhoneCardRowDriver`); the glide's clock counts drawn frames, so a late frame slows the glide for that frame and never makes it jump.
 The lift only starts the glide: the row is built again around the new card once the glide ends, or as soon as a finger touches it, and a page turn while it glides carries on from where the row stands.
@@ -456,7 +462,10 @@ While the keyboard is up the swipe waits, and the chevrons still change cards; a
 The chevrons and Shift-Command-[ and ] slide the row one card, as a swipe does, and go round past either end, as the Mac's arrows do; while two or more cards are on Home the chevrons are never greyed out.
 Option-Shift-Command-] shows the next new card, as `cards.next-new` does on the Mac.
 "N new" shows each new card besides the shown one once, in the stack's order, and goes away once it has shown them all, whether or not their sightings reached the computer, rather than going round again; before it goes, it comes back once to each card it passed before that card's body drew while shown at rest, in reach or not; a card update that arrives later is new to it again (INF-7399).
-Under Reduce Motion the row stays still: the shown card dims as the finger moves and a chevron brightens at the side it heads to, and a page turn fades the new row in over `--dur-fade`.
+Under Reduce Motion the row stays still:
+the shown card dims as the finger moves and a chevron at the side it heads to brightens,
+pointing forward or backward as the row runs,
+and a page turn fades the new row in over `--dur-fade`.
 With **Swipe to decide** on under Settings → Appearance (INF-9611's approved plan, off by default, saved on this device alone in `PhoneSwipeToDecide`, never sent to the computer), Home draws the cards as a deck: up to two peeking card edges show 8 points apart above the shown card at 97% scale, and the chevrons, the count's menu and Shift-Command-[ and ] change cards.
 The deck has one order (`PhoneCardDeckOrder`,
 INF-11143):
@@ -1410,6 +1419,17 @@ so no label breaks and every value starts at one edge (INF-17253):
 at least the desktop's 66 points,
 and at most a third of the row,
 where a longer label ends in an ellipsis (`PhoneFactRow`).
+Progress keeps its count,
+the dot and the plan's age whole and gives the step's name the rest of its line while the name keeps at least its first four letters and an ellipsis there,
+or the whole of a shorter name;
+where it cannot,
+as at the largest text sizes,
+the name and the age take a line of their own under the count,
+so a name is never drawn through a letter,
+the age goes under the name where the name would not keep those letters beside it,
+and the skipped count goes under the count where the two do not fit side by side,
+each wrapping between its words when wider than the row (`PhonePlanProgress`,
+INF-17890).
 `PhoneTaskFacts` in the shared package ports the desktop's facts (`taskFactsOf`, its status, checks and plan), and `PhoneTaskFactsTests` replays the desktop's own readings, recorded by `scripts/generate-phone-scene.ts`.
 The sheet closes the standard way, by a tap beside it, a swipe down or Escape, with no close mark; while it is open the scene stands still where it is, and the crewmate it describes wears the desktop's corner brackets.
 A running part, a blocker, the task a review checks or a part's program shows its own summary in the same sheet, and Open task swaps the sheet for the existing native task record, or on a foldable's pages closes it and opens the record in the Tasks panel's place.
@@ -1689,6 +1709,16 @@ Edit puts the message's words in the box, in front of anything typed, marked Rep
 A mark already shown stays even if the minute ends while the captain edits, as on the Mac (`docs/task-capture.md`, "Taking back a message"), and goes once that message is no longer the newest or is taken back (`PhoneTakeBack.replaces`).
 The send carries `replaces`, so the computer takes the old message back as it keeps the new one, and the strip shows both at the tap.
 A message taken back reads Reverted before its faint bubble, its words struck, on the strip and in the Conversation, and a replacement folds the words it replaced under Edited in the Conversation; a reply withdrawn before any turn read the message reads Reverted before your first mate read it.
+While the first mate works, the box offers Interrupt (`PhoneInterrupt.swift`; `docs/composer.md`, "Interrupting your first mate"), as the computer says in `inf:firstmate:turn`.
+A computer too old to say so shows none, and neither does a phone that may change nothing.
+The button is a neutral circle with a filled rounded square (`interrupt-first-mate`), just before Call or Send, and before the button that puts the keyboard down while it is up.
+In an empty box it takes the field's end, so the hint stays where it was, or takes a shorter form that fits whole.
+A press names the turn the phone shows (`ReadOnlySession.interruptFirstmate`) and keeps the draft, its photos and its Replaces your last message mark.
+The button then rests and the first mate's line reads Interrupting… until the turn ends; a call goes on.
+Control-C on a hardware keyboard does the same while the box holds focus, before the button shows too, and a held key presses once.
+After three minutes without a word, a line under the box says for how long, with its own Interrupt, below any other notice there.
+Try again stands beside Interrupted on the strip and in the Conversation (`PhoneConversationRound.waitsAsk`), and the phone reads the last turn again after the press.
+When it was pressed on another screen, the next turn's start brings that read.
 Command-Return sends from either message field; native controls retain hardware-keyboard focus, VoiceOver and Dynamic Type.
 Send, and Command-Return through its shortcut, sends only what the button would, so a press that arrives before the emptied box draws, as a repeated key can, sends nothing (INF-7097).
 
@@ -2224,6 +2254,8 @@ Its rows and words come from the same script as the pages above (`phoneCommunity
 
 - **Find** asks the computer's one search (`inf:settings:listings:find`), 20 rows an ask, one kind at a time once a kind is picked.
   It asks only once the side opens, since the first ask reaches the public list on GitHub from the computer.
+  Order under the search opens on Newest and takes the computer's other orders, and while words are typed Best match takes Newest's place.
+  Panels are tiles of their pictures, two across on an iPhone and more on an iPad, or one where the text is set large; a panel with no picture shows its name in the picture's place.
   Add sends `inf:settings:listings:add`, and the computer raises the consent card every add raises.
 - **Added** lists what the person added, with Update, Turn back on for one that was stopped, and Remove, which asks first.
 - **Mine** lists what the person made and how it is shared (`docs/listing-share.md`, "Mine"), with Share, Share new version and Take back.
@@ -2231,15 +2263,27 @@ Its rows and words come from the same script as the pages above (`phoneCommunity
   The side is read again as the board's work changes while it shows.
 
 A press that raises a card closes Settings on that card on Home, unless the person left the page first.
-A press the computer refuses says why on its row.
-An item's files, license, repository and report stay in a computer's window.
+A press the computer refuses says why on its row, and on the item's page.
+
+A shared item opens on its own page over the side it was opened from, which Back names and returns to with its words and place kept (`PhoneCommunityItemPage.swift`, `phoneCommunityItem.ts`).
+It holds what the desktop page holds (`docs/personal-panels.md`, "An item's page"), Report included: the app stores ask for a report on content other people made.
+A skill, card part or file opens over the page as plain text that never runs, and another item by the same person opens in the page's place.
+Report and the repository open in the phone's browser.
+
+The computer reads every page and picture (`inf:settings:listings:look`,
+`inf:settings:listings:picture`) and hands over a picture only once its fingerprint is the one listed,
+so a phone never asks GitHub or the add counter.
+An add from a phone is that computer's own, which counts it once.
+A picture is asked for as its tile comes into view, in the phone's theme alone, and the 60 read last are kept until the phone changes computer.
+A late answer never covers a newer one or an item opened since.
 
 A computer without `community-find` in its welcome is never asked for Find, nor one without `community-tabs` for Added and Mine; each side then says to update that computer in place of its rows.
+Without `community-item-pages` an item's page keeps what its row said and says to update that computer in place of what is in it, and without `listed-pictures` every panel shows its name.
 Out of reach the rows last read stay under a line that says why nothing can be changed,
 and a phone the computer lets only read shows them with every press off;
 neither sends one (`PhoneCommunityTests`).
 The links are fixed addresses the phone opens in its own browser, so they need no computer and show on the sample too.
-The settings-community part of the phone check drives the page on the same home as the settings-pages part.
+The settings-community part of the phone check drives the three sides and the settings-items part Find's orders and the item pages, both on the same home as the settings-pages part.
 The GitHub row reads the star (`inf:star:get`) and a press there records nothing, as What's new's ask on a phone records nothing (`docs/release-notes.md`, "The star ask").
 
 ## Installing on a phone
@@ -2643,6 +2687,8 @@ INF-3563),
 `settings-community` (Settings' Community with Find,
 Added and Mine,
 INF-19239),
+`settings-items` (Find's orders and a shared item's own page,
+INF-19745),
 `panels` (the Panels tab from a fixture panel on the test home's real core,
 then that panel's title-row buttons,
 its cards on Home and its taps that open a task,

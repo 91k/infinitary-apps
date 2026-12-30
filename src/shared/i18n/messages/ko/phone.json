@@ -381,25 +381,6 @@
   "phoneRecordDeliveryLocal": "로컬 병합",
   "phoneRecordDeliveryPullRequest": "끌어오기 요청",
   "phoneRecordDeliveryRigor": "주의 수준: {care}",
-  "phoneRecordDropOpenCard": "이 작업의 카드 “{title}”은(는) 아직 답을 기다리고 있고, 작업과 함께 사라져요.",
-  "phoneRecordDropPartsPlanned": {
-    "plural": "count",
-    "other": "부분 {keys}은(는) 계획된 상태로 남아요."
-  },
-  "phoneRecordDropPartsStarted": {
-    "plural": "count",
-    "other": "이미 시작한 부분 {keys}은(는) 계속 작업해요."
-  },
-  "phoneRecordDropStarted": "{key}을(를) 중단할까요? 작업이 끝나고, 끝나지 않은 작업 내용은 사본으로 남아요.",
-  "phoneRecordDropUnderway": {
-    "plural": "count",
-    "other": "{keys}은(는) 이미 작업 중이며 멈추지 않아요."
-  },
-  "phoneRecordDropUnstarted": "{key}을(를) 중단할까요? 시작되지 않고, 남길 작업 내용도 없어요. 작업 기록은 그대로 남아요.",
-  "phoneRecordDropWaiting": {
-    "plural": "count",
-    "other": "{keys}이(가) 아직 이 작업을 기다리고 있어요. 이 작업을 중단해도 그 작업은 시작되지 않아요."
-  },
   "phoneRecordElapsedHours": "{hours}시간 {minutes}분",
   "phoneRecordElapsedMinutes": "{minutes}분 {seconds}초",
   "phoneRecordElapsedSeconds": "{seconds}초",
@@ -550,7 +531,6 @@
   "phoneRowMoveDropDetail": "한 번 물어봄",
   "phoneRowMoveHeldNoDrag": "보류 중이라 끌어다 놓아서는 시작할 수 없어요. 작업 기록의 시작으로는 할 수 있어요.",
   "phoneRowMoveIsStarting": "시작하는 중이에요.",
-  "phoneRowMoveKeyList": "{rest} 및 {last}",
   "phoneRowMoveMustFinishFirst": {
     "plural": "count",
     "other": "{waitsOn}이(가) 먼저 끝나야 해요. 기다리는 관계는 그대로예요."

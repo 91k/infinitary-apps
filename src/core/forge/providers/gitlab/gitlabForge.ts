@@ -32,7 +32,7 @@ import { GITLAB_READ_MAX_BYTES, GitLabClient, type GitLabOptions } from "./clien
 import { GitLabContributions } from "./contributions";
 import { GitLabProjects } from "./projects";
 import { gitlabDraftAsks, gitlabReview, gitlabRulesRequire } from "./reviews";
-import { GitLabWorkflows } from "./workflows";
+import { GitLabWorkflows, MERGE_REQUEST_REF } from "./workflows";
 
 /**
  * GitLab over its REST API (`docs/forge.md`, "GitLab merge requests"), on
@@ -155,9 +155,6 @@ const TEAM_QUEUE_FILES: Record<string, readonly string[]> = {
 
 /** A pipeline's statuses past cancelling: finished, or already being cancelled. */
 const PIPELINE_ENDED = new Set(["success", "failed", "canceled", "canceling", "skipped"]);
-
-/** A merge request's own refs: its head, its merged result, its merge train. */
-const MERGE_REQUEST_REF = /^refs\/merge-requests\/(\d+)\/(head|merge|train)$/;
 
 /**
  * The pipeline sources GitLab counts toward a ref's status (its `ci_sources`):

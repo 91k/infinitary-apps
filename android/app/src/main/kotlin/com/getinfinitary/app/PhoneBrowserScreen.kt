@@ -543,10 +543,11 @@ private fun PhoneBrowserSurface(
     val site = state.fact?.site.orEmpty()
     val label = if (state.held) PhoneMessages.`cardBrowserPageYours`(`site` = site) else PhoneMessages.`cardBrowserPageWatching`(`site` = site)
     var view by remember { mutableStateOf<PhoneBrowserGlassView?>(null) }
+    var asked by remember { mutableStateOf(0) }
     AndroidView(
         factory = { PhoneBrowserGlassView(it, page, takesInput = true).also { made -> view = made } },
         update = {
-            it.onKeyboard = onKeyboard; it.onZoomed = onZoomed; it.onShortcut = { event -> onShortcut(KeyEvent(event)) }
+            it.onKeyboard = { wanted -> if (wanted) asked++; onKeyboard(wanted) }; it.onZoomed = onZoomed; it.onShortcut = { event -> onShortcut(KeyEvent(event)) }
             it.contentDescription = label
             it.take(held, keyboard)
             if (!zoomed) it.fit()
@@ -555,32 +556,30 @@ private fun PhoneBrowserSurface(
         modifier = modifier,
     )
     LaunchedEffect(view) { snapshotFlow { ime.getBottom(density) }.collect { view?.keyboardReaches(it) } }
-    KeyboardLeaves(up = keyboardUp, wanted = held && keyboard) { onKeyboard(false) }
+    KeyboardLeaves(up = keyboardUp, wanted = held && keyboard, asked = asked) { onKeyboard(false) }
 }
 
-/** How long a keyboard asked for while the last one was still closing may take to come. It comes within 0.7 s on a slow tablet. */
+/**
+ * How long a wanted keyboard that left may take to come back. The slowest on a hosted tablet emulator took 1.8 s,
+ * and one whose keyboard app had been frozen for 3 s took longer.
+ */
 internal const val KEYBOARD_RETURNS_MS = 2_000L
 
 /**
  * Tells [left] once the person hid the wanted keyboard, with Back or the keyboard's own key: that hide reaches the app
- * only as the keyboard leaving. The app's own hide is heard the same way, and late, so with the keyboard asked for again
- * by then its leaving is that hide's end, and only a keyboard that does not come back counts as left.
+ * only as the keyboard leaving. Two others read the same: the app's own hide, heard after the keyboard was asked for
+ * again, and Android calling a keyboard hidden for a moment while it opens. So only one that does not come back left,
+ * and [asked], which changes with every ask for the keyboard, gives it the whole wait again.
  */
 @Composable
-internal fun KeyboardLeaves(up: Boolean, wanted: Boolean, left: () -> Unit) {
-    val wants by rememberUpdatedState(wanted)
+internal fun KeyboardLeaves(up: Boolean, wanted: Boolean, asked: Int, left: () -> Unit) {
     val tell by rememberUpdatedState(left)
     var wasUp by remember { mutableStateOf(false) }
-    var closing by remember { mutableStateOf(false) }
-    LaunchedEffect(wanted) { if (!wanted && up) closing = true }
-    LaunchedEffect(up) {
-        val leaves = wasUp && !up
-        wasUp = up
-        if (!leaves) return@LaunchedEffect
-        val ours = closing
-        closing = false
-        if (ours && wants) delay(KEYBOARD_RETURNS_MS)
-        if (wants) tell()
+    LaunchedEffect(up, wanted, asked) {
+        if (up || !wanted) { wasUp = up; return@LaunchedEffect }
+        if (!wasUp) return@LaunchedEffect
+        delay(KEYBOARD_RETURNS_MS)
+        tell()
     }
 }
 

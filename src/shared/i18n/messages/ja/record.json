@@ -348,8 +348,30 @@
   "recordDeliveryPullRequest": "プルリクエスト",
   "recordDropCancel": "キャンセル",
   "recordDropOpenCard": "カード「{title}」はまだあなたの回答を待っており、タスクと一緒になくなります。",
+  "recordDropOpenCards": {
+    "plural": "count",
+    "other": "カード{count}枚（{titles}）はまだあなたの回答を待っており、タスクと一緒になくなります。"
+  },
+  "recordDropPartsPlanned": {
+    "plural": "count",
+    "other": "{count}件のパート（{keys}）は計画されたまま残ります。"
+  },
+  "recordDropPartsStarted": {
+    "plural": "count",
+    "other": "開始済みの{count}件のパート（{keys}）は作業を続けます。"
+  },
   "recordDropReviewStale": "このタスクは変更されました。取りやめる前にもう一度確認してください。",
+  "recordDropStarted": "{key} を取りやめますか？タスクは終了し、未完了の作業のコピーは保存されます。",
   "recordDropTask": "タスクを取りやめ",
+  "recordDropUnderway": {
+    "plural": "count",
+    "other": "{count}件のタスク（{keys}）はすでに作業中で、停止されません。"
+  },
+  "recordDropUnstarted": "{key} を取りやめますか？開始されず、保存する未完了の作業もありません。記録は残ります。",
+  "recordDropWaiting": {
+    "plural": "count",
+    "other": "{count}件のタスク（{keys}）がまだこの作業を待っています。このタスクを取りやめても、それらは開始されません。"
+  },
   "recordEffortKeep": "{running} のままにする",
   "recordEffortKeepCurrent": "今の推論のままにする",
   "recordEffortNow": "今すぐ変える",
@@ -563,6 +585,7 @@
   "recordNoteCrewRunWatchStartedUnnamed": "実行 {run}（実行 {run}）の監視を開始しました。",
   "recordNoteCrewRunWatchStopped": "{name}（実行 {run}）の監視を終了しました。",
   "recordNoteCrewRunWatchStoppedRead": "{name}（実行 {run}）の監視を終了しました：乗組員が結果を読み取りました。",
+  "recordNoteCrewRunbookSkillsUnstaged": "Infinitary がデータフォルダーにランブックのスキルを書き込めなかったため、この会話はそれらのスキルがないまま始まりました：{reason}。そのフォルダーを書き込み可能にするか、ディスクの空き容量を増やしてください。スキルは会話が開くたびに書き込み直されます。",
   "recordNoteCrewSpeedConfirmed": "{lead}。プロバイダーが {confirmed} を確認しました。",
   "recordNoteCrewSpeedRequested": "乗組員の速度：{speed} を依頼",
   "recordNoteCrewSpeedRequestedOn": "{model}：{speed} を依頼",
@@ -632,6 +655,7 @@
   "recordNoteHostOverrideForTask": "あなたの言葉により、このタスクは残りの期間、{holds}の保留を越えて進めます：「{words}」",
   "recordNoteHostOverrideForVersion": "あなたの言葉により、このバージョンは{holds}の保留を越えて進めます：「{words}」",
   "recordNoteHostOverrideTakenBack": "{holds}についてのあなたの言葉を取り消しました。これらの保留は再び有効です。",
+  "recordNoteHostProgramAskLevels": "レベルに置いたモデルがどれも使えないため、問い合わせに回答がありませんでした",
   "recordNoteHostProgramAsked": "問い合わせ：{prompt}",
   "recordNoteHostProgramBound": "パートの上限{bound}件で保留中",
   "recordNoteMergeApprovedApp": "このタスクは自動でマージするため、アプリが {change} のバージョン {head} のマージを承認しました。",
@@ -954,6 +978,8 @@
   "recordReviewPassedNewer": "新しいバージョンで合格",
   "recordReviewSameFilesCovers": "提示中のバージョン {head} にも適用されます。ファイルが同じです。",
   "recordReviewSameFilesHere": "このバージョンと同じファイル",
+  "recordRunsOnAutomatic": "自動",
+  "recordRunsOnAutomaticReason": "このタスクが始まるときに一等航海士がコンピューターを選びます。タスクはそこにとどまります。",
   "recordRunsOnThisComputer": "このコンピューター",
   "recordShowCard": "カードを表示",
   "recordShowEarlier": {

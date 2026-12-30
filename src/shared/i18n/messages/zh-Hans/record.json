@@ -348,8 +348,30 @@
   "recordDeliveryPullRequest": "拉取请求",
   "recordDropCancel": "取消",
   "recordDropOpenCard": "它的卡片“{title}”仍在等你回答，会随任务一起消失。",
+  "recordDropOpenCards": {
+    "plural": "count",
+    "other": "它的 {count} 张卡片（{titles}）仍在等你回答，会随任务一起消失。"
+  },
+  "recordDropPartsPlanned": {
+    "plural": "count",
+    "other": "它的 {count} 个部分（{keys}）保持已计划状态。"
+  },
+  "recordDropPartsStarted": {
+    "plural": "count",
+    "other": "它已开始的 {count} 个部分（{keys}）会继续工作。"
+  },
   "recordDropReviewStale": "此任务已有变化。放弃前请再审查一次。",
+  "recordDropStarted": "放弃 {key}？这会结束任务，并保留它未完成工作的副本。",
   "recordDropTask": "放弃任务",
+  "recordDropUnderway": {
+    "plural": "count",
+    "other": "{count} 个任务已在工作（{keys}），不会被停止。"
+  },
+  "recordDropUnstarted": "放弃 {key}？它不会开始，也没有未完成的工作需要保留。它的记录会保留。",
+  "recordDropWaiting": {
+    "plural": "count",
+    "other": "{count} 个任务仍在等待这项工作（{keys}）。放弃这个任务不会让它们开始。"
+  },
   "recordEffortKeep": "保留 {running}",
   "recordEffortKeepCurrent": "保留当前推理",
   "recordEffortNow": "立即更改",
@@ -563,6 +585,7 @@
   "recordNoteCrewRunWatchStartedUnnamed": "已开始关注运行 {run}（运行 {run}）。",
   "recordNoteCrewRunWatchStopped": "已停止关注 {name}（运行 {run}）。",
   "recordNoteCrewRunWatchStoppedRead": "已停止关注 {name}（运行 {run}）：船员已读取它的结果。",
+  "recordNoteCrewRunbookSkillsUnstaged": "这个对话打开时缺少它的操作手册技能，因为 Infinitary 无法把它们写入自己的数据文件夹：{reason}。请让该文件夹可写，或腾出一些磁盘空间；每次对话打开时都会重新写入这些技能。",
   "recordNoteCrewSpeedConfirmed": "{lead}。服务商确认为 {confirmed}。",
   "recordNoteCrewSpeedRequested": "船员速度：已请求 {speed}",
   "recordNoteCrewSpeedRequestedOn": "{model}：已请求 {speed}",
@@ -632,6 +655,7 @@
   "recordNoteHostOverrideForTask": "你的话让这个任务在余下的时间里越过{holds}的暂缓：“{words}”",
   "recordNoteHostOverrideForVersion": "你的话让这个版本越过{holds}的暂缓：“{words}”",
   "recordNoteHostOverrideTakenBack": "你收回了越过{holds}的话：这些暂缓重新生效。",
+  "recordNoteHostProgramAskLevels": "你的级别中没有可用的模型，因此提问没有得到回答",
   "recordNoteHostProgramAsked": "已提问：{prompt}",
   "recordNoteHostProgramBound": "已在 {bound} 个部分的上限处暂缓",
   "recordNoteMergeApprovedApp": "应用已批准合并 {change}（版本 {head}），因为此任务会自动合并。",
@@ -954,6 +978,8 @@
   "recordReviewPassedNewer": "已在更新的版本中通过",
   "recordReviewSameFilesCovers": "它也涵盖待合并的版本 {head}：文件相同。",
   "recordReviewSameFilesHere": "与此版本文件相同",
+  "recordRunsOnAutomatic": "自动",
+  "recordRunsOnAutomaticReason": "这个任务开始时，你的大副会选择一台电脑。任务会留在那里。",
   "recordRunsOnThisComputer": "这台电脑",
   "recordShowCard": "显示卡片",
   "recordShowEarlier": {

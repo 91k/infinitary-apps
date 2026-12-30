@@ -82,6 +82,7 @@ import { restBuilder } from "./restingBuilder";
 import { noteSkippedProjectFiles } from "./skippedProjectFiles";
 import { ModelWaitError, NotAcceptedError, notAccepted, OpenedNothingError } from "./taskMoves";
 import { conversationRestartWake } from "./turnWakes";
+import { noteUnstagedRunbookSkills } from "./unstagedRunbookSkills";
 import { accountLeftOut, boundLeftOutWait, openUnderApproval, sayLeftOutOnce } from "./useOnHold";
 
 /** A story's card sections (`story-sections.md`). */
@@ -340,6 +341,7 @@ export class CrewSessions {
     }
     if (this.core.disposed()) throw new Error("This computer is stopping.");
     spec.projectFilesSkipped = (files) => noteSkippedProjectFiles(this.core, task.id, files);
+    spec.runbookSkillsUnstaged = (reason) => noteUnstagedRunbookSkills(this.core, task.id, reason);
     beforeOpen?.(spec.model);
     const session = await factory.open(await opening());
     if (spec.personalResources)

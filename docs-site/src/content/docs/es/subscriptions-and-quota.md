@@ -203,6 +203,10 @@ En cualquier cuenta, nombra cada modelo nuevo en el tablero de modelos y dónde 
 Una cuenta con sesión iniciada en otra de tus computadoras que ejecuta trabajo ofrece la misma opción bajo el nombre de esa computadora, y la comprobación se hace en esa computadora.
 Si el Infinitary de esa computadora es más antiguo, la opción dice que primero actualices Infinitary allí.
 
+En cuanto cambias tú mismo el nivel de un modelo en **Modelos**, un modelo en **Sin usar** nunca se elige por sí solo.
+Cuando no hay ningún modelo de tus niveles disponible, porque sus cuentas están en pausa, desconectadas o con la sesión cerrada, el trabajo de la tripulación y las revisiones esperan e indican el motivo hasta que uno vuelva, y las preguntas de decisión de Infinitary quedan sin respuesta.
+Un modelo que nombras para una tarea sigue funcionando.
+
 ## Velocidad de la tripulación {#crew-speed}
 
 Los modelos de Codex y Grok pueden hacer que tu tripulación trabaje más rápido a un costo mayor.

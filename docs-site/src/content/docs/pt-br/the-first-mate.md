@@ -62,6 +62,7 @@ Pressione-o, pressione ⌃C (Ctrl+C no Linux e no Windows) na caixa de mensagem,
 Ele para em poucos segundos e não desfaz nada do que já fez, e o que você estava digitando continua lá.
 Sua mensagem mostra então **Interrompida**, com **Tentar de novo** ao lado, que a entrega de novo ao seu imediato.
 Quando seu imediato fica 3 minutos sem dizer nada, uma linha abaixo da caixa de mensagem avisa, com um botão **Interromper**.
+Os apps de iPhone, iPad e Android têm o mesmo botão, a mesma linha e **Tentar de novo**.
 
 ### Adicionar imagens e arquivos {#add-pictures-and-files}
 

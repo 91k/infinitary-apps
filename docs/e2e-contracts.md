@@ -442,8 +442,13 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   Those temp dirs are removed when the Playwright worker exits (`close()` keeps them: a relaunch reads the same userData after quit).
   `close()` asks the app to quit and waits for its process to end; the quit itself takes milliseconds, and the rest is Chromium's own shutdown, which a loaded Mac can stretch to seconds (`docs/architecture.md`, the sharp edges).
   After 20 seconds the helper kills the process and says so on the log, so a quit that never ends costs a warning rather than a file's `afterAll`; `close()` then answers `killed`, and otherwise `quit`, which a journey whose intent is a prompt quit asserts (the Secrets restart journey in `secrets.spec.ts`).
-  Playwright's own close also waits for every pipe to the process to close and for the app's debugging connection to drop, and on Linux a program the app starts inherits the app's descriptors, those pipes and that connection among them.
-  So once the process has ended, the helper gives Playwright 2 more seconds, then closes its ends of the pipes, says so on the log and answers `quit`: a program the app leaves running, such as an approved Secrets run, does not hold the close until it ends.
+  Playwright's own close also waits for every pipe to the process to close and for the app's debugging connection to drop.
+  A program the app starts on Linux holds neither (`docs/architecture.md`, "The descriptors every child holds").
+  Should another process still hold one once the app's has ended,
+  the helper gives Playwright 2 more seconds,
+  then closes its ends of the pipes,
+  says so on the log and answers `quit`,
+  so nothing the app leaves running holds the close until it ends.
   On a Mac such a program keeps the app's crash handler alive instead,
   which holds the pipes alone,
   so there the helper closes its ends a quarter of a second after the process has ended,

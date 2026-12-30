@@ -47,6 +47,10 @@ Setzen mehrere Orte die Liste, bleiben nur die Arten erlaubt, die jeder von ihne
 Ein Ort, der nicht gelesen werden kann, erlaubt keine Art.
 Eine Verbindung einer Art, die aus der Liste fällt, schließt sich sofort.
 
+`this-computer-users` hält einer Weiterleitung nicht stand: Leitet jemand eine Verbindung von einem anderen Computer über den verwalteten Computer weiter, zählt dieser andere Computer als weiteres Konto dort und kann Arbeit übernehmen.
+Infinitary kann beides nicht zuverlässig unterscheiden.
+Darf kein anderer Computer Arbeit ausführen, lass deshalb sowohl `work-computers` als auch `this-computer-users` weg.
+
 Jedes Beispiel enthält die Liste: Lösche im Mac-Profil `disableRemoteAccess` und die beiden Zeilen des Kommentars um die Liste herum; aktiviere unter Windows **Allow only some kinds of remote access** und schreib eine Art in jede Zeile; lösche bei Dateien `disableRemoteAccess` aus `managed-policy.json` und füge `remote-access.json` zu `managed-policy.d` hinzu.
 Unter Windows schränkt **Deaktiviert** für diese Richtlinie nichts ein, ebenso wenig wie **Aktiviert** ohne eine Zeile, genau wie **Nicht konfiguriert**; um dort keine Art zu erlauben, aktiviere **Turn off remote access** (`disableRemoteAccess`).
 

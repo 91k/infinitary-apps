@@ -19,6 +19,7 @@ import { panelChannels } from "./channels/panels";
 import { secretsChannels } from "./channels/secrets";
 import { settingsChannels } from "./channels/settings";
 import {
+  parkedWindowSchema,
   presenceSchema,
   shellChannels,
   windowFenceSchema,
@@ -485,6 +486,8 @@ export const pushContract = {
   "inf:composer:kept": { payload: z.object({}), surface: "host" },
   // The window filled the screen or stopped filling it.
   "inf:window:state": { payload: windowStateSchema, surface: "host" },
+  // The window was parked past a display's edge or came back (src/main/parkedWindow.ts).
+  "inf:window:parked": { payload: parkedWindowSchema, surface: "host" },
   // Someone came back to this computer or left it (src/main/presence.ts).
   "inf:window:presence": { payload: presenceSchema, surface: "host" },
   // A card's capture in this window ended here: the computer locked or slept, or another window started one.

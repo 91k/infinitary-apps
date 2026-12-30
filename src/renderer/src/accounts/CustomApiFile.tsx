@@ -1,9 +1,10 @@
 import type { CustomApiView } from "@shared/customApi";
 import type { CustomApiFileView, CustomFileConnection } from "@shared/customApiFile";
 import * as m from "@shared/i18n/messages.generated";
+import { namedLine } from "@shared/namedList";
 import { useState } from "react";
 import { useShellStore } from "../app/store";
-import { Button, Input } from "../design";
+import { Button, Input, NamedLines, NamesFold } from "../design";
 import { useCutWords } from "../design/core/overflowTitle";
 import { isView } from "../devices/viewWords";
 import { CustomApiDialog, CustomApiForm } from "./CustomApiForm";
@@ -168,9 +169,13 @@ export function FileWarnings({
     <div data-custom-file-warnings>
       {keyed && <p className="fm-custom-hint">{m.accountsCustomApiFileKey()}</p>}
       {unused.length > 0 && (
-        <p className="fm-custom-hint">
-          {m.accountsCustomApiFileUnused({ keys: [...new Set(unused)].join(", ") })}
-        </p>
+        <div className="fm-custom-hint">
+          <NamedLines
+            lines={[
+              namedLine([...new Set(unused)], (keys) => m.accountsCustomApiFileUnused({ keys })),
+            ]}
+          />
+        </div>
       )}
       {tight.map((warning) => (
         <p className="fm-custom-hint" key={warning.model ?? ""}>
@@ -217,10 +222,12 @@ export function FileConnectionRow({
         <p className="fm-custom-hint">{REFUSAL_WORDS[connection.refused](connection.name)}</p>
       ) : (
         <>
-          {definition && (
-            <p className="fm-custom-hint fm-custom-mono">
-              {definition.models.map((model) => model.id).join(", ")}
-            </p>
+          {definition && definition.models.length > 0 && (
+            <NamesFold
+              label={m.accountsCustomApiModelsTitle()}
+              names={definition.models.map((model) => model.id)}
+              mono
+            />
           )}
           <FileWarnings connection={connection} />
         </>

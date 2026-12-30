@@ -757,8 +757,12 @@ it.each(["github", "gitlab", "bitbucket"] as const)(
       2,
     );
     used.used = 0;
+    // These runs are on main, so a short read watches them only when it asks.
     const watched = [GOING, GOING + 1];
-    for (const run of watched) expect((await readRun("task-1", run)).answered).toBe(true);
+    for (const run of watched)
+      expect(await evidence.read("task-1", { runId: run, watch: true })).toContain(
+        "The app watches this run",
+      );
     for (let run = 1; run <= 101; run++) await readRun("task-1", run);
     used.used = Math.max(used.used, host.waitsFrom - 1);
     await read("task-2", host.other);

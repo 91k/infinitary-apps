@@ -55,12 +55,14 @@ import {
   withDeliveryLine,
 } from "./intentBrief";
 import { unnamedBackgroundWork } from "./jobWakes";
+import { heldForLevels, LevelsWait } from "./levelsHold";
 import { lostComputer, lostStartLine, lostTwiceReason, type StartStep } from "./lostStarts";
 import { namedModelDiffers, namedModelServed } from "./namedModel";
 import { heldForPremium, PremiumUnasked, stopUnaskedPremium } from "./premiumHold";
 import { heldForGo, keepAskedGo } from "./readyGo";
 import { ReasoningHolds } from "./reasoningHolds";
 import { RequestedStarts } from "./requestedStarts";
+import { reviewAvoids } from "./reviewAvoids";
 import { readsVersion } from "./reviewCopy";
 import { RoomRetries } from "./roomRetries";
 import { sourceCommitHere, sourcesPutAway } from "./sourceCommit";
@@ -547,13 +549,15 @@ export class CrewStarts {
         const pending = await this.core.options.prepareContribution?.(taskId);
         if (pending) throw new Error(pending);
       }
+      // Before the runtime's own default could stand in for the person's levels.
+      if (spec.routed?.levelsWait) throw new LevelsWait();
       // Without a routed model or a model the local runtime serves in its
       // own right, do not open a session that cannot take the task.
       if (
         spec.routed &&
         !spec.routed.choice &&
         !placed &&
-        this.core.options.accountlessServes?.() === false
+        (spec.routed.ownLevels || this.core.options.accountlessServes?.() === false)
       ) {
         throw noModelHere(spec.routed);
       }
@@ -704,12 +708,13 @@ export class CrewStarts {
       cwd ??= task.workspace?.cwd ?? "";
       const routed = spec.routed;
       const routedModel = routed?.choice;
-      // Routing placed it on no model here: a model its user named that this
-      // Mac's account-less runtime serves is the one it runs on.
+      // Routing placed it on no model here: a model its user named, or placed
+      // in a level, that this Mac's account-less runtime serves is the one it
+      // runs on.
       const namedHere = record?.shape?.override_model_id?.trim();
       const accountless = namedHere
         ? this.core.placement.accountlessNamed(namedHere, machine, routed)
-        : undefined;
+        : routed?.runtimeModel;
       // Never silently downgrade intelligence (P7): a task served from a
       // lesser bucket than it called for says so in the feed.
       if (routed?.servedBucket && isDowngrade(routed.bucket, routed.servedBucket)) {
@@ -1023,7 +1028,12 @@ export class CrewStarts {
         caught instanceof ForgeAuthRequiredError || caught instanceof OrganizationBlocksError;
       // Its answer named the task, or the captain started it from the
       // backlog: the working copy stays for the start that tries again.
-      const held = caught instanceof PremiumUnasked || caught instanceof SourceNotHome;
+      const held =
+        caught instanceof PremiumUnasked ||
+        caught instanceof SourceNotHome ||
+        caught instanceof LevelsWait
+          ? caught
+          : undefined;
       const keep = !forge && !held && (spec.asked || spec.backlog);
       if (spec.fresh && !forge && !keep && !backInLine && !held && !updateFirst) {
         await this.core.sessions.cleanupFailedSpawn(task);
@@ -1041,16 +1051,14 @@ export class CrewStarts {
         this.core.options.tasks.starts.returnStart(taskId, {
           kind: "retry",
           text: message,
-          ...((caught instanceof PremiumUnasked || caught instanceof SourceNotHome) &&
-          caught.wait.said
-            ? { said: caught.wait.said }
-            : {}),
+          ...(held.wait.said ? { said: held.wait.said } : {}),
         });
         const now = this.core.options.tasks.get(taskId);
         if (now && caught instanceof SourceNotHome)
           heldForSourceHome(this.core, taskId, now, false, caught.wait);
         else if (now && caught instanceof PremiumUnasked)
           heldForPremium(this.core, taskId, now, false, caught.wait);
+        else if (now) heldForLevels(this.core, now, spec.routed, false);
         return { taskId, crewmate: "queued" };
       }
       if (updateFirst) {
@@ -1492,7 +1500,11 @@ export class CrewStarts {
       const routed =
         selected?.routed ??
         (ready
-          ? await this.core.placement.routeTask(taskId, record.prompt, shape, target, { images })
+          ? await this.core.placement.routeTask(taskId, record.prompt, shape, target, {
+              images,
+              // A review put back in line still prefers another provider than its builder's (R9).
+              ...reviewAvoids(this.core.options.router, { shape, parentId: record.parentId }),
+            })
           : undefined);
       // From here to the claim nothing waits; a quit that came meanwhile starts nothing.
       if (this.core.disposed()) return;
@@ -1528,6 +1540,7 @@ export class CrewStarts {
       if (
         routed &&
         !routed.choice &&
+        !routed.runtimeModel &&
         !selected &&
         target === null &&
         !this.core.tasks.has(taskId) &&
@@ -1536,6 +1549,7 @@ export class CrewStarts {
         this.core.facts.broadcastCrewCounts();
         return;
       }
+      if (heldForLevels(this.core, record, routed, ignoreAsk)) return;
       // A wait it said before, such as for the named model, is over.
       if (!selected) this.core.options.tasks.placement.setPlacementWait(taskId, null);
       if (!ignoreAsk && routed && requiresReasoningWait(shape, routed)) {

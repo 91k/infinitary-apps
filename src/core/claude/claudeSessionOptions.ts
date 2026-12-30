@@ -523,6 +523,7 @@ export function claudeSessionOptions(input: ClaudeSessionOptionsInput): Options 
                 ? [claudeProjectInstructionsText(project.instructions)]
                 : []),
               ...(project?.skippedText ? [project.skippedText] : []),
+              ...(project?.unstagedText ? [project.unstagedText] : []),
               ...(project?.personalInstructions ? [project.personalInstructions] : []),
             ].join("\n\n"),
           }

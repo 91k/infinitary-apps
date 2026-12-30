@@ -433,7 +433,7 @@ export async function missingFrom(objects: Objects, main: Main, pull: SavedPull)
     }
   }
 
-  if (pull.lines > MOST_LINES) {
+  if (pull.lines > MOST_LINES && !pull.sizeSettled) {
     const lines = await countedLines(objects, base, head, segments);
     if (lines > MOST_LINES) missing.size = { lines };
   }

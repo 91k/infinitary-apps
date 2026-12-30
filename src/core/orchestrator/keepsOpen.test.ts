@@ -289,16 +289,22 @@ describe("a builder briefed from a task whose cards were answered one by one", (
     expect(brief).not.toContain("Make it private");
   });
 
-  it("hands over each card with its own choice when the plan offered no parts", async () => {
-    const { key, cards } = await briefOn(await planThenQuestion({}));
-    const [newest = "", other = ""] = cards;
-    expect(newest).toContain('by choosing "Make it private"');
-    expect(newest).not.toContain('by choosing "Approve and build"');
-    expect(handedCard(newest).body).toContain("You asked me to make it private.");
-    expect(other).toContain('by choosing "Approve and build"');
-    expect(handedCard(other).file).toContain(`${key}-2.html`);
-    expect(handedCard(other).body).toContain("Part 1 adds the guard.");
-  });
+  it.each([
+    { offered: "nothing", declared: {} },
+    { offered: "an empty list of steps", declared: { required_actions: [] } },
+  ])(
+    "hands over each card with its own choice when the plan offered $offered",
+    async ({ declared }) => {
+      const { key, cards } = await briefOn(await planThenQuestion(declared));
+      const [newest = "", other = ""] = cards;
+      expect(newest).toContain('by choosing "Make it private"');
+      expect(newest).not.toContain('by choosing "Approve and build"');
+      expect(handedCard(newest).body).toContain("You asked me to make it private.");
+      expect(other).toContain('by choosing "Approve and build"');
+      expect(handedCard(other).file).toContain(`${key}-2.html`);
+      expect(handedCard(other).body).toContain("Part 1 adds the guard.");
+    },
+  );
 
   it("hands over both cards they answered in words", async () => {
     const { cards } = await briefOn(await planThenQuestion({}, true));

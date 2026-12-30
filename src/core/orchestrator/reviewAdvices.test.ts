@@ -16,6 +16,7 @@ import * as m from "@shared/i18n/messages.generated";
 import { REVIEW_ADVICE_ACTION, REVIEW_ADVICE_SOURCE } from "@shared/reviewAdvice";
 import { workPostureLabel } from "@shared/workPostureWords";
 import { describe, expect, it, vi } from "vitest";
+import { askFirstGate, PUBLISH_CALL } from "../../../tests/helpers/askFirstGate";
 import {
   endTurn,
   fakeCrewTimersEachTest,
@@ -34,6 +35,7 @@ import {
 } from "../../../tests/helpers/findingBench";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { initOverflowDir } from "../overflow";
+import { actionKey } from "../policy/actionOrder";
 import { automaticChoice } from "./automaticChoice";
 import { JOB_BOUND_MS } from "./idleLadder";
 import { REVIEW_ADVICE_OPENING } from "./reviewAdviceWords";
@@ -326,6 +328,56 @@ describe("Advise on a Review finding card", () => {
     await tick();
     expect(h.advices().map((advice) => advice.status)).toEqual(["dropped"]);
     expect(h.builder.promptCalls.at(-1)).toContain("Send my choice");
+  });
+
+  /** Advice running on a permission the reviewer asked for itself, a call the action gate stopped. */
+  async function advisedPermission() {
+    const h = await reviewedFinding();
+    // A new card waits for the end of the turn that shows it, so the reviewer works again first.
+    await h.supervisor.steer.steerCrewmate(h.reviewId, "Try the published package.", "firstmate");
+    await tick();
+    await askFirstGate(h.tasks).decide(h.reviewId, "local", PUBLISH_CALL);
+    const title = "Publish the test package once?";
+    await h.emit({
+      id: "publish-once",
+      title,
+      body: "<p>The finding needs the package on the registry.</p>",
+      actions: [
+        { id: "yes", label: "Publish it once", default: true },
+        { id: "no", label: "Leave it unpublished" },
+      ],
+      allows: {
+        action: "yes",
+        covers: "Publishing the test package once",
+        gate: actionKey(PUBLISH_CALL),
+      },
+    });
+    await endTurn(h.reviewer, h.reviewId, "The command waits on your yes.");
+    const permission = h.supervisor.cards.snapshot().find((card) => card.title === title);
+    if (!permission) throw new Error("the permission card did not go up");
+    h.supervisor.cardActions.act(permission.id, REVIEW_ADVICE_ACTION, "chrome", { answers: [] });
+    await h.briefed();
+    expect(h.advices().map((advice) => advice.status)).toEqual(["active"]);
+    return { ...h, permissionId: permission.id };
+  }
+
+  // The rule both follow is docs/delivery-rigor.md's: an answered card has nothing
+  // left to advise on, and the card a permission is on leaves with its review (#3264).
+  it("stops the advice on a permission the reviewer asked for, once it is answered", async () => {
+    const h = await advisedPermission();
+    h.supervisor.cards.showOpenCard(h.permissionId);
+    await tick();
+    h.supervisor.cardActions.act(h.permissionId, "yes", "chrome", { answers: [] });
+    await tick();
+    expect(h.advices().map((advice) => advice.status)).toEqual(["dropped"]);
+    expect(h.reviewer.promptCalls.at(-1)).toContain("Publish it once");
+  });
+
+  it("stops the advice on a permission the reviewer asked for, once its review closed", async () => {
+    const h = await advisedPermission();
+    await h.closeReview();
+    expect(h.advices().map((advice) => advice.status)).toEqual(["dropped"]);
+    expect(h.supervisor.cards.get(h.permissionId)).toBeUndefined();
   });
 
   it("goes with the builder, whose close ends advice under a closed review too", async () => {

@@ -222,6 +222,35 @@ describe("the head above the goal", () => {
     );
   });
 
+  // The ask: a long Waiting on line shows a few and a press for the rest, on a failure's reason
+  // too, and the rows of facts under it say no more (docs/named-lists.md).
+  it("offers the rest of a long wait where the wait is said, and shortens the facts' keys", () => {
+    const blockedBy = [31, 32, 33, 34, 35].map((at) => `DEMO-${at}`);
+    const draw = (patch: Partial<TaskDetail>) =>
+      renderToStaticMarkup(
+        <RecordAttention detail={task({ blockedBy, ...patch })} onOpenChange={() => {}} />,
+      );
+    const title = find(draw({}), "data-record-attention-title");
+    expect(textOf(title)).toBe("Waiting on DEMO-31, DEMO-32, DEMO-33 and 2 moreShow all 5");
+    const waits = blockedBy.map((key) => ({
+      id: `dependency:${key}`,
+      kind: "dependency" as const,
+      label: key,
+      taskKeys: [key],
+      since: now - 60_000,
+    }));
+    const failed = draw({ activity: "interrupted", problem: "The connection dropped.", waits });
+    expect(textOf(find(failed, "data-record-attention-title"))).toBe("Work was interrupted");
+    expect(textOf(find(failed, "data-record-attention-guidance"))).toBe(
+      "The connection dropped. Waiting on DEMO-31, DEMO-32, DEMO-33 and 2 moreShow all 5",
+    );
+    const facts = renderToStaticMarkup(
+      <RecordRelations detail={task({ blockedBy })} parentKey={undefined} />,
+    );
+    expect(facts).toContain("DEMO-33");
+    expect(facts).not.toContain("DEMO-34");
+  });
+
   // INF-3169's plan, piece 3: "the facts on the record" - each delivery fact
   // the close as done recorded with how it is known, in the record's own
   // labelled rows (the captain: the first drawing was "too inconsistent with

@@ -203,6 +203,10 @@ Với mọi tài khoản, hàng nêu từng mô hình mới trên bảng Mô hì
 Một tài khoản đã đăng nhập trên một máy tính khác của bạn chạy công việc cũng có mục đó dưới tên máy tính đó, và việc kiểm tra chạy trên máy tính đó.
 Nếu Infinitary trên máy tính đó cũ hơn, mục này nhắc bạn cập nhật Infinitary ở đó trước.
 
+Khi bạn đã tự đổi mức của một mô hình trong **Mô hình**, mô hình trong mục **Không dùng** không bao giờ tự động được chọn.
+Khi không có mô hình nào ở các mức của bạn dùng được, vì tài khoản của chúng đang tạm dừng, đã ngắt kết nối hoặc đã đăng xuất, công việc của thủy thủ đoàn và các lượt rà soát sẽ chờ và nêu lý do cho đến khi có một mô hình trở lại, còn các câu hỏi quyết định của Infinitary chưa được trả lời.
+Mô hình bạn nêu tên cho một nhiệm vụ vẫn chạy.
+
 ## Tốc độ thủy thủ đoàn {#crew-speed}
 
 Các mô hình Codex và Grok có thể giúp thủy thủ đoàn làm việc nhanh hơn với chi phí cao hơn.

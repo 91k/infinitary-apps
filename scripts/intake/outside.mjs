@@ -31,7 +31,11 @@ export const BASICS = Object.freeze(["conflict", "size", "releaseNote", "languag
 
 /** The first line of the script's one comment on a version, naming the version and what it asks for. */
 export const basicsMark = (sha, asks) => `<!-- infinitary-basics v1 sha=${sha} asks=${asks.join(",")} -->`;
-/** The first line of the timer's comment that gives a reviewed version back to the maintainers (scripts/waiting-on-author.mjs). */
+/**
+ * Gives a reviewed version back to the maintainers: the first line of the timer's comment
+ * (scripts/waiting-on-author.mjs), and the line above the last of the crew's own beside its
+ * run card (docs/outside-intake.md, "The review").
+ */
 export const handBackMark = (sha) => `<!-- infinitary-hand-back v1 sha=${sha} -->`;
 
 /** The version either of those comments speaks of, and what it asks for, or null for any other comment. */
@@ -40,6 +44,12 @@ export function readScriptMark(body) {
   const [, name, sha, asks = ""] =
     /^<!-- infinitary-(basics|hand-back) v1 sha=([0-9a-f]{40})(?: asks=([A-Za-z,]+))? -->$/.exec(first) ?? [];
   return name ? { sha, asks: asks.split(",").filter((ask) => BASICS.includes(ask)) } : null;
+}
+
+/** The version a crew comment gives back, or null. The mark counts only alone on the line above the last, so a comment quoting one gives nothing back. */
+export function readHandBack(body) {
+  const line = String(body ?? "").trimEnd().split("\n").at(-2)?.trimEnd() ?? "";
+  return /^<!-- infinitary-hand-back v1 sha=([0-9a-f]{40}) -->$/.exec(line)?.[1] ?? null;
 }
 
 /**

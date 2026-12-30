@@ -1,16 +1,11 @@
-import type { PanelProps } from "@infinitary/contracts";
 import type { TaskBoard } from "@shared/tasks";
-import { flushSync } from "react-dom";
-import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, test, vi } from "vitest";
-import boardCss from "../../src/panels/now/board.css?raw";
-import TaskBoardCard from "../../src/panels/now/cards/board";
-import { panelStylesheet } from "../../src/renderer/src/plugins/frames/frameStylesheet";
 import { presentBoard } from "../../src/shared/taskWaiting";
+import { mountBoard, unmountBoard } from "./boardCard";
 import { seededHome } from "./freshHome";
 
 // The panel's build reads its stylesheet as text (src/panels/stylesheet.d.ts);
-// this page lays it out from the same file, read as text below.
+// `mountBoard` lays the page out from the same file.
 vi.mock("../../src/panels/now/board.css", () => ({ default: "" }));
 
 /**
@@ -29,48 +24,7 @@ const TITLES = {
   filed: "Retry the export when the disk is full",
 };
 
-let mounted: { host: HTMLElement; style: HTMLStyleElement; root: Root } | null = null;
-
-afterEach(() => {
-  mounted?.root.unmount();
-  mounted?.host.remove();
-  mounted?.style.remove();
-  mounted = null;
-});
-
-function mount(board: TaskBoard): HTMLElement {
-  const style = document.createElement("style");
-  style.textContent = `${panelStylesheet()}\n${boardCss}`;
-  document.head.append(style);
-  const host = document.createElement("div");
-  host.style.width = "760px";
-  document.body.append(host);
-  const root = createRoot(host);
-  mounted = { host, style, root };
-  const props = {
-    reads: {
-      // `subscribe(name, listener)` or `subscribe(name, args, listener)`.
-      subscribe: (name: string, ...rest: unknown[]) => {
-        const listener = rest.find((each) => typeof each === "function") as (v: unknown) => void;
-        // The app answers a subscription on its own turn, after the view mounts.
-        if (name === "tasks.board") queueMicrotask(() => listener(board));
-        return () => {};
-      },
-    },
-    point: {
-      aim: async () => {},
-      peekTask: () => {},
-      openTask: async () => true,
-      showCard: async () => true,
-      focusProject: async () => true,
-    },
-    tasks: { run: async () => ({ ok: true }) },
-    view: { focusedProjectId: null, openTaskIds: [], shownTaskId: null },
-    keys: {},
-  } as unknown as PanelProps;
-  flushSync(() => root.render(<TaskBoardCard {...props} />));
-  return host;
-}
+afterEach(unmountBoard);
 
 /** The room drawn before and after the first middle dot of a tile's status, px. */
 function dotRoom(host: HTMLElement, key: string): { before: number; after: number } {
@@ -107,7 +61,7 @@ test("a board tile's wait reads with a space on both sides of its dot", async ()
     if (!key) throw new Error(`The seeded board lists no "${title}"`);
     return key;
   };
-  const host = mount(board);
+  const host = mountBoard(board);
   for (const title of [TITLES.asked, TITLES.filed]) {
     const key = keyOf(title);
     await expect

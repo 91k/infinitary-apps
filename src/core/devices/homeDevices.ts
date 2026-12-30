@@ -583,9 +583,9 @@ export async function startHomeDevices(options: {
     load: (computerId) => computerLoads.read(computerId),
     refreshLoad: (computerId) => computerLoads.refresh(computerId),
     onContact: (listener) => workDevices.onWorkDevice(listener),
-    emit: (view) => {
-      emit("inf:computers:resources", view);
-      observePressure(view);
+    emit: (drawn, current) => {
+      emit("inf:computers:resources", drawn);
+      observePressure(current);
     },
     ...(options.step ? { step: options.step } : {}),
   });

@@ -283,6 +283,16 @@
       "launches": 1
     }
   },
+  "settings-items": {
+    "iphone": {
+      "reads": 794,
+      "launches": 1
+    },
+    "ipad": {
+      "reads": 692,
+      "launches": 1
+    }
+  },
   "take-over": {
     "iphone": {
       "reads": 1193,

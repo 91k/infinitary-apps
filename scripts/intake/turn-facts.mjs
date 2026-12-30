@@ -11,7 +11,7 @@ import { readNote } from "../failed-checks.mjs";
 import { readMark } from "../triage-mark.mjs";
 import { discordAuthor, relayedFor } from "./discord-mark.mjs";
 import { readMethodTemplates } from "./draft-check.mjs";
-import { isBotCrewReply, leftAlone, mayWrite, readScriptMark, WORKFLOW_BOT, WRITES } from "./outside.mjs";
+import { isBotCrewReply, leftAlone, mayWrite, readHandBack, readScriptMark, WORKFLOW_BOT, WRITES } from "./outside.mjs";
 
 /** Items to a query: GitHub gives up on one after 10 seconds, and a pull request reads more than an issue. */
 export const PAGE = Object.freeze({ issues: 50, pullRequests: 25 });
@@ -141,8 +141,12 @@ async function factsOf(node, { canWrite, crewmateLine, comments, editsOf }) {
   let passedByGitHub = null;
   /** When a review last asked its author for something no later pass or mark settled. */
   let askedAt = null;
-  /** What the two scripts' comments said of each version (./outside.mjs). */
+  /** What the two scripts' comments, and the crew's beside a run card, said of each version (./outside.mjs). */
   const scripted = [];
+  /** The version the crew gave back beside its run card, unless a review asked for something since. */
+  let givenBack = null;
+  let acceptedOnce = false;
+  let askedSinceAccepted = false;
   /** The author's edits of a text of theirs. GitHub names only its newest editor, so the edits before a maintainer's take a read of their own. */
   const edited = async (text) => {
     if (!text.lastEditedAt) return;
@@ -179,6 +183,10 @@ async function factsOf(node, { canWrite, crewmateLine, comments, editsOf }) {
     // marked reply is the crew's and never its author's.
     if (disposition) marks.push({ disposition, at: time(comment.createdAt), url: comment.url });
     const script = from.user.type === "Bot" ? readScriptMark(comment.body) : null;
+    const back = from.user.type === "Bot" ? null : readHandBack(comment.body);
+    if (back) scripted.push({ sha: back, asks: [], at: time(comment.createdAt) });
+    acceptedOnce ||= disposition === "accepted";
+    askedSinceAccepted ||= acceptedOnce && !script && disposition === "changes-requested";
     if (script) scripted.push({ ...script, at: time(comment.createdAt) });
     else if (ASKS.has(disposition)) askedAt = time(comment.createdAt);
     else if (disposition || pass) askedAt = null;
@@ -187,8 +195,9 @@ async function factsOf(node, { canWrite, crewmateLine, comments, editsOf }) {
       if (disposition && disposition !== "accepted") passed = null;
       else if (pass) passed = pass;
     }
-    if (disposition && disposition !== "accepted" && !script) passedByGitHub = null;
+    if (disposition && disposition !== "accepted" && !script) passedByGitHub = givenBack = null;
     else if (pass && from.user.type === "Bot") passedByGitHub = pass;
+    if (back) givenBack = back;
     updates.push(...marked.map(({ to }) => ({ to, at: time(comment.createdAt) })));
   }
   await edited(node);
@@ -224,6 +233,8 @@ async function factsOf(node, { canWrite, crewmateLine, comments, editsOf }) {
       passedByGitHub: passedByGitHub === head,
       askedAt,
       approved,
+      givenBack: givenBack === head,
+      askedSinceAccepted,
       scripted,
     },
     facts: {

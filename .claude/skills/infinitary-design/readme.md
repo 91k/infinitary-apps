@@ -366,7 +366,7 @@ The artwork source is `packaging/build/dmg-background.svg`, with literal colors 
 - `components/cards/` — ResponseCard, CardStack, TaskRecord (the record card's body), TaskCrewmate (a task's Crewmate tab: its crewmate's session as a transcript, and a prompt that steers it), TaskBrowser (a task's own browser on the stage), PanelCard (one of a panel's cards on the stack)
 - `components/now/` — NowPanel (the right rail's now panel: rows, group headers, the counts line)
 - `components/knowledge/` — KnowledgeBrowser: the Knowledge panel and its browser, a 3D concept graph, Concepts and Findings, and one inspector (all builds; prompt page only)
-- `components/panel/` — the five panel primitives every side panel is built from (`Panel.prompt.md`): Row, FeedLine, MicroLabel, Empty, Disclosure; and Fold, ShowMore and CheckList for what is long in a card
+- `components/panel/` — the five panel primitives every side panel is built from (`Panel.prompt.md`): Row, FeedLine, MicroLabel, Empty, Disclosure; and Fold, ShowMore, CheckList, NamedLines and NamesFold for what is long in a card
 - `components/quota/` — QuotaMeter, QuotaMicroMeter, SubscriptionCard, SlotBadge
 - `components/devices/` — DevicesTab, JoinAnotherMac, SetUpThere, RemoteControl, AddAMac, SignInOnAMac, RunsOn, FinishSetup: Your devices, controlling the first mate from another computer, running its work there, and finishing a computer's setup (prompt pages only)
 - `components/machines/` — MachineRow, a device's row in Your devices

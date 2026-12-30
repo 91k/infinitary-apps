@@ -102,6 +102,14 @@
   "uiLogReaderUnreachable": "このログを読み込めませんでした。コンピューターと連絡がつくときにもう一度お試しください。",
   "uiLogReaderUnreadable": "このログを読み込めませんでした。お使いのコンピューターにもう保存されていない可能性があります。",
   "uiLogReaderUntitled": "カードのログ",
+  "uiNamesMore": {
+    "plural": "count",
+    "other": "ほか{count}件"
+  },
+  "uiNamesShowAll": {
+    "plural": "count",
+    "other": "{count}件すべて表示"
+  },
   "uiPercentLeft": "残り{percent}%",
   "uiPictureViewerActualSize": "実際のサイズ",
   "uiPictureViewerClose": "ビューアを閉じる",

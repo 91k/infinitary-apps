@@ -402,37 +402,6 @@
   "phoneRecordDeliveryLocal": "Lokálně sloučeno",
   "phoneRecordDeliveryPullRequest": "Pull request",
   "phoneRecordDeliveryRigor": "Důkladnost: {care}",
-  "phoneRecordDropOpenCard": "Jeho karta „{title}“ stále čeká na vaši odpověď a zmizí spolu s ním.",
-  "phoneRecordDropPartsPlanned": {
-    "plural": "count",
-    "one": "Jeho část {keys} zůstává naplánovaná.",
-    "few": "Jeho {count} části ({keys}) zůstávají naplánované.",
-    "many": "Jeho {count} části ({keys}) zůstává naplánováno.",
-    "other": "Jeho {count} částí ({keys}) zůstává naplánováno."
-  },
-  "phoneRecordDropPartsStarted": {
-    "plural": "count",
-    "one": "Jeho část {keys} už byla spuštěna a pracuje dál.",
-    "few": "Jeho {count} spuštěné části ({keys}) pracují dál.",
-    "many": "Jeho {count} spuštěné části ({keys}) pracuje dál.",
-    "other": "Jeho {count} spuštěných částí ({keys}) pracuje dál."
-  },
-  "phoneRecordDropStarted": "Vzdát úkol {key}? Úkol tím skončí a kopie jeho nedokončené práce zůstane zachována.",
-  "phoneRecordDropUnderway": {
-    "plural": "count",
-    "one": "Úkol {keys} už běží a nezastaví se.",
-    "few": "{count} úkoly už běží ({keys}) a nezastaví se.",
-    "many": "{count} úkolu už běží ({keys}) a nezastaví se.",
-    "other": "{count} úkolů už běží ({keys}) a nezastaví se."
-  },
-  "phoneRecordDropUnstarted": "Vzdát úkol {key}? Nespustí se a nezůstane po něm žádná nedokončená práce. Jeho záznam zůstane.",
-  "phoneRecordDropWaiting": {
-    "plural": "count",
-    "one": "Úkol {keys} na tuto práci stále čeká. Vzdáním tohoto úkolu se nespustí.",
-    "few": "{count} úkoly na tuto práci stále čekají ({keys}). Vzdáním tohoto úkolu se nespustí.",
-    "many": "{count} úkolu na tuto práci stále čeká ({keys}). Vzdáním tohoto úkolu se nespustí.",
-    "other": "{count} úkolů na tuto práci stále čeká ({keys}). Vzdáním tohoto úkolu se nespustí."
-  },
   "phoneRecordElapsedHours": "{hours} h {minutes} min",
   "phoneRecordElapsedMinutes": "{minutes} min {seconds} s",
   "phoneRecordElapsedSeconds": "{seconds} s",
@@ -604,7 +573,6 @@
   "phoneRowMoveDropDetail": "Jednou se zeptá",
   "phoneRowMoveHeldNoDrag": "Je zadržen, takže ho přetažením nespustíte. Tlačítko „Spustit“ v jeho záznamu ano.",
   "phoneRowMoveIsStarting": "Právě se spouští.",
-  "phoneRowMoveKeyList": "{rest} a {last}",
   "phoneRowMoveMustFinishFirst": {
     "plural": "count",
     "one": "Nejdřív musí skončit {waitsOn}. Závislost zůstává.",

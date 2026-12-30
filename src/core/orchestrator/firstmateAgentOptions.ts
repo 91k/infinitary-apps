@@ -140,7 +140,7 @@ export type FirstmateAgentOptions = {
   offeredModels?: () => Pick<ModelSlotsView, "models" | "byName">;
   /**
    * Whether routing stands on the person's own placements
-   * (`ModelSlots.routable().rung`) or a fallback rung when nothing placed is
+   * (`ModelSlots.routable().rung`), waits for one, or stands on a fallback rung when nothing placed is
    * available; omitted reads as placed (tests).
    */
   routingRung?: () => RoutingRung;

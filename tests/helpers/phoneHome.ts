@@ -1879,9 +1879,9 @@ export async function startPhoneHome(
         case "POST carried-past":
           result = await showCarriedPast(core, cardIDs.carried);
           break;
-        // A computer from before a change: this build's home whose welcome leaves it out.
         case "POST carried-older-home":
         case "POST browser-older-home":
+        case "POST community-older-home":
           await connection.close();
           connection = connect(PROTOCOL_VERSION, true, undefined, olderHome(command));
           await connection.settled();

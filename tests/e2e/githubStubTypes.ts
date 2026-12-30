@@ -272,8 +272,12 @@ export type GitHubStub = {
   reruns: () => string[];
   /** Every check run's workflow run (`setChecks` `run`) the app cancelled, in order. */
   cancelledCheckRuns: () => number[];
-  /** A completed measurement workflow on this exact disposable project version. */
-  serveWorkflowEvidence: (headSha: string) => void;
+  /**
+   * A completed measurement workflow on this exact disposable project version, or with
+   * `running` one still running on the default branch, with run 11 running beside it on
+   * the branch `running.ownBranch` names when GitHub is asked for it.
+   */
+  serveWorkflowEvidence: (headSha: string, running?: { ownBranch: () => string }) => void;
   /** GitHub no longer accepts the sign-in: every API request answers 401. */
   rejectSignIn: () => void;
   acceptSignIn: () => void;

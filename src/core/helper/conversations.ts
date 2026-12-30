@@ -32,6 +32,7 @@ import { createPiSessionFactory } from "../pi/sessionFactory";
 import { diskPausesAt } from "../placed/diskPauses";
 import { type AccountPool, AccountSelector } from "../routing/accountRouter";
 import { exaFreeUrl } from "../search/exaSearch";
+import { workSecretRunsDir, workSecretRunsLeft } from "../secrets/runFolder";
 import type { SessionBinding, SessionFactories } from "../session/session";
 import { grokVideoStandIns, readStandIns } from "../standIns";
 import { placedLeftovers } from "../tasks/leftoverPrograms";
@@ -444,12 +445,13 @@ export async function startConversations(options: {
           return undefined;
         })
       : undefined;
-  // The private copies a Secrets use binds here, in this app's own folder:
-  // those an earlier run of this app left go before any use binds again.
-  const secretRunsDir = join(options.dataDir, "secret-runs");
-  await rm(secretRunsDir, { recursive: true, force: true }).catch((error: unknown) =>
-    log(`could not remove the Secrets runs an earlier start left: ${messageOf(error)}`),
-  );
+  // The private copies a Secrets use binds here: those an earlier run of this
+  // app left go before any use binds again.
+  const secretRunsDir = workSecretRunsDir(options.dataDir);
+  for (const left of workSecretRunsLeft(options.dataDir, secretRunsDir))
+    await rm(left, { recursive: true, force: true }).catch((error: unknown) =>
+      log(`could not remove the Secrets runs an earlier start left: ${messageOf(error)}`),
+    );
   await removeEarlierCommandOutput().catch((error: unknown) =>
     // i18n-exempt: a line in this computer's own log, read in English like its others
     log(`could not remove the command output an earlier version left: ${messageOf(error)}`),

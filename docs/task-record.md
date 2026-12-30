@@ -1041,7 +1041,8 @@ A task's cards leave with it, so a close can take down a question nobody answere
   An approval card also counts while such an ask waits its turn behind it, past the eight it lists, since that ask's own card is not up yet.
   A card the captain put off counts like one still up, since the close lets it go (`docs/card-authoring.md`, "Not until").
   A merge card counts when the task stops without merging, never after a merge.
-  A reviewer's open question stays up when its review ends as done, so that close names nothing.
+  A reviewer's open question about the change stays up when its review ends as done, so that close names nothing.
+  A permission the reviewer asked for itself leaves with the review, so any close of it names that question (`docs/delivery-rigor.md`, "Whose choice a permission card's is").
   A note, a step only the captain can do, a page to open and a call that only reads do not count, and a card the captain answered has already left the stack.
 - **What the record keeps.**
   `TaskClosing.closeAndPurge` reads the open questions before the close, since the close strips the asks an approval card listed, and writes one news `note` for each in the same commit.
@@ -1137,6 +1138,8 @@ The record's Info tab is shaped like the crew summary a task's circle shows on h
 The window draws its overview from the shared task facts (`TaskFactRows`, `TaskFactStrip`, `src/renderer/src/design/core/TaskFacts.tsx`), in this order:
 
 1. The attention sentence, when something is wrong or the task waits: a failure, an interruption, a hold or a wait (`recordAttentionOf`, `src/shared/recordAttention.ts`), with a charted filing's Why and a closed task's one line (`recordClosedLineOf`) beside it (`RecordAttention`, `src/renderer/src/cards/RecordHead.tsx`).
+   A sentence waiting on more than three tasks names three and how many more, and a button under it opens those tasks, one a row (`docs/named-lists.md`).
+   A start time or an allowance among them keeps its own words.
    A task whose start failed leaves the sentence to the bar's Could not start notice, which says why and, for a want of room, that it starts again by itself: neither its wait line nor its Waiting for Start shows there or beside the pill (`recordAttentionWaits`, `taskWaitStatus`), as its board tile hides them.
    A backlog parent with open parts, one that waits for your Start and runs no program of its own, neither blocked nor waiting on a dropped task, says what its parts wait on: its last part by name (`Its last part waits for your Start`, `Its last part is waiting on you`, `Waiting for its last part`), or how many are open with each status counted, most pressing first, and that the parent closes by itself once its parts close; the status pill shows no reason beside it.
    The open work under its finished parts, the record's `partsUnderFinished` (down each line from a finished part, the nearest open task), is counted the same way after the open parts (`Under its finished parts: 1 working`), and alone under `Waiting for the work under its finished parts` when no part of its own is open, so the sentence names the work its pill reads (INF-13436).

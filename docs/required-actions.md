@@ -250,6 +250,9 @@ The opener writes a fixed wrapper, the command embedded as data, into a fresh pr
   A command that needs elevation carries it in its own text, such as `Start-Process -Verb RunAs`.
   The terminal gets no module path, so Windows PowerShell builds its own, the person's own module folders included, as when they open it themselves; one handed down from PowerShell 7 would name PowerShell 7's own copies of the modules both ship, and Windows PowerShell cannot load its Security module from there (`docs/windows.md`, "Windows PowerShell").
   The wrapper starts with a UTF-8 byte-order mark, sets its console to UTF-8 and appends the output as UTF-8, since Windows PowerShell 5.1 reads a script without the mark in the system's code page.
+  Both ways of opening wait up to 30 seconds for the wrapper to write its pid or its status; with neither, the app reports that no terminal opened and the step's card comes back.
+  A stricter execution policy that stops PowerShell before the wrapper runs is one such case.
+  A PowerShell window that starts after that wait cannot write its pid into the folder and ends without running the command.
 
 The wrapper is one function called on its last line, so the shell has read all of it before anything runs (`posixWrapper`, `powershellWrapper`).
 It prints the step's title, folder and version, refuses a folder that is missing, at another commit or with uncommitted edits before asking anything, prints the command and runs exactly that text in the person's login shell only after Return.

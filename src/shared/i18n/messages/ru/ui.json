@@ -126,6 +126,20 @@
   "uiLogReaderUnreachable": "Не удалось прочитать этот лог. Попробуйте снова, когда ваш компьютер будет в зоне досягаемости.",
   "uiLogReaderUnreadable": "Не удалось прочитать этот лог. Возможно, ваш компьютер его больше не хранит.",
   "uiLogReaderUntitled": "Лог карточки",
+  "uiNamesMore": {
+    "plural": "count",
+    "one": "ещё {count}",
+    "few": "ещё {count}",
+    "many": "ещё {count}",
+    "other": "ещё {count}"
+  },
+  "uiNamesShowAll": {
+    "plural": "count",
+    "one": "Показать все {count}",
+    "few": "Показать все {count}",
+    "many": "Показать все {count}",
+    "other": "Показать все {count}"
+  },
   "uiPercentLeft": "осталось {percent} %",
   "uiPictureViewerActualSize": "Фактический размер",
   "uiPictureViewerClose": "Закрыть просмотр",

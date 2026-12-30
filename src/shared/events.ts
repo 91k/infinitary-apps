@@ -221,6 +221,13 @@ export const turnFailedSchema = z.object({
   /** The backend exhausted its own context-length recovery. */
   contextOverflow: z.literal(true).optional(),
   /**
+   * Beside `contextOverflow`: the model's window cannot hold the session's
+   * instructions, tool schemas and output limit together, so a new
+   * conversation on it fails the same way and only a model with a larger
+   * window can help (`window-too-small.md`). Absent on an older side.
+   */
+  windowTooSmall: z.literal(true).optional(),
+  /**
    * The model refused the conversation (the API's `stop_reason`
    * `refusal`), with the provider's category when it named one. Absent
    * from a backend that reports prose only, and on an older side.

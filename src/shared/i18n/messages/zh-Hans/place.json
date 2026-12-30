@@ -37,6 +37,7 @@
   "placeHoursWaitTuesdayHere": "等待这台电脑接应用发给它的工作的时段，下次在星期二 {time} 开始。已有的工作留在开始的地方。",
   "placeHoursWaitWednesday": "等待 {computer} 接应用发给它的工作的时段，下次在星期三 {time} 开始。已有的工作留在开始的地方。",
   "placeHoursWaitWednesdayHere": "等待这台电脑接应用发给它的工作的时段，下次在星期三 {time} 开始。已有的工作留在开始的地方。",
+  "placeLevelsWait": "等待中：你的级别中没有可在此任务运行位置使用的模型。在 设置 → 智能 中恢复提供其中某个模型的账户，或把另一个模型放入某个级别。",
   "placeModelWait": "等待一台有模型能接手此任务的电脑。已有的工作留在开始的地方。",
   "placeNamedModelWait": "等待一台登录可提供 {model}（你要求的模型）的电脑。已有的工作留在开始的地方。",
   "placeOn": "在 {computer} 上",

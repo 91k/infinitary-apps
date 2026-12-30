@@ -40,7 +40,7 @@ const inRows = (list) => [...list.slice(0, NAMED).map(quoted), ...rest(list)].ma
 const SAYS = {
   conflict: ({ files }) => [`**Bring \`main\` in.** This version conflicts with it in ${inLine(files)}.`],
   size: ({ lines }) => [
-    `**Split it.** It changes ${plural(lines, "line")}, not counting generated files and translations, and a review reads at most 2,100. Please send parts that each work on their own.`,
+    `**Split it.** It changes ${plural(lines, "line")}, not counting generated files and translations, and a first review reads at most 2,100. Please send parts that each work on their own.`,
   ],
   releaseNote: ({ problems }, project) =>
     problems.length === 0
@@ -106,10 +106,14 @@ export function basicsComment({ head, missing, project, passed = false, unanswer
 const commitsSettled = ({ facts, pull }) =>
   pull.scripted.some((said) => said.asks.includes("commits") && facts.authorWords.some((at) => at >= said.at));
 
-/** The findings without what the author settled after they were read. */
+/** The findings without what was settled after they were read. */
 function stillAsked(missing, item) {
-  const { commits, ...others } = missing;
-  return commits && !commitsSettled(item) ? missing : others;
+  const { commits, size, ...others } = missing;
+  return {
+    ...others,
+    ...(commits && !commitsSettled(item) ? { commits } : {}),
+    ...(size && !item.pull.askedSinceAccepted ? { size } : {}),
+  };
 }
 
 /** What GitHub says of a pull request now, as `askVerdict` judges it, about the version `head`. */
@@ -162,6 +166,7 @@ const reviewable = (item, now) =>
   item.pull.requiredPass &&
   !item.pull.passed &&
   !item.pull.approved &&
+  !item.pull.givenBack &&
   whoseTurn(item.facts, now).turn === "us";
 
 /** The commits of each pull request whose author GitHub links to no account, twenty-five to a query. */
@@ -201,6 +206,7 @@ export async function basicsPulls({ github, context, core, crewmateLine, now = D
       maintainerEdits: item.pull.maintainerEdits,
       forkOwner: item.pull.forkOwner,
       commitsSettled: commitsSettled(item),
+      sizeSettled: item.pull.askedSinceAccepted,
       reviewable: reviewable(item, readAt),
       askable: askVerdict({ ...askFacts({ on: true, item, head: item.head, missing: {}, now: readAt }), lacks: true }) === null,
     })),

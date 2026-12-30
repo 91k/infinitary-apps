@@ -1453,6 +1453,8 @@ export class TaskCapture {
       actor?: TaskEventActor;
       /** The captain's answers to the body's own questions (contract 4.22). */
       answers?: CardAnswer[];
+      /** The card asked a permission of its own crewmate's (`asksPermission`); `besidesPermissions` says who else reads the answer. */
+      permission?: true;
       /**
        * The card evidence's observation of the same choice or close: the
        * explicit alias the unified timeline folds this event into.
@@ -1477,6 +1479,7 @@ export class TaskCapture {
           action: input.action,
           ...(input.how ? { how: input.how } : {}),
           ...(input.answers ? { answers: input.answers } : {}),
+          ...(input.permission ? { permission: true } : {}),
           ...(input.observation ? { observation: input.observation } : {}),
           ...(input.carried ? { carried: input.carried } : {}),
         },

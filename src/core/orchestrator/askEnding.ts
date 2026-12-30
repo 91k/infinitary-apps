@@ -5,6 +5,7 @@ import type { TaskCoverageFields } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
 import { actionTookEffect, noticeAskId } from "./answerDelivery";
 import { answerTaskChoice } from "./answerTaskResponse";
+import { asksPermission } from "./automaticChoice";
 import { closedWithoutClick, hasMergeLine } from "./settleWords";
 import { TAKEN_BACK_NAMED } from "./takeBack";
 
@@ -551,8 +552,8 @@ export class AskEnding {
    * answers each message the card is about, as a choice does.
    * `settled` is the captain's line under a decision that its author marked
    * as settling it (#454, `CardThreads.settle`): it answers as the
-   * captain's choice on that card would, so a decision that continues or
-   * still asks mid-work answers nothing yet.
+   * captain's choice on that card would, so a decision that continues,
+   * asks a permission or still asks mid-work answers nothing yet.
    */
   captainResponded(
     card: Card,
@@ -574,7 +575,9 @@ export class AskEnding {
         : response === "choice" && answerTaskChoice(card, record(), action));
     if (
       (response === "choice" || response === "settled") &&
-      (card.continues || (card.asking && !terminalAnswer))
+      (card.continues ||
+        (card.asking && !terminalAnswer) ||
+        asksPermission(record()?.delivery, card))
     )
       return;
     for (const thread of this.openThreads(true)) {

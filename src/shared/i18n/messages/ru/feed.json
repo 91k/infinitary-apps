@@ -251,6 +251,7 @@
   "feedProblem": "Проблема: {problem}",
   "feedProblemClientStartShortage": "на компьютере не было места, чтобы запустить программу члена экипажа — попробуйте снова чуть позже",
   "feedProblemCrewConversationStopped": "разговор стал слишком длинным для модели, поэтому он остановился — сообщение или «Nudge» начинает новый",
+  "feedProblemCrewWindowTooSmall": "контекстное окно модели слишком мало для инструкций члена экипажа — нужна модель с окном побольше",
   "feedProblemFirstMateTold": "что-то пошло не так — ваш старпом в курсе",
   "feedProblemNamedFirstMateTold": "{problem} — ваш старпом в курсе",
   "feedProblemRetriedOnItsOwn": "{problem} — приложение повторит попытку само",

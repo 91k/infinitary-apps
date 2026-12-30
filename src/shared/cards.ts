@@ -715,7 +715,8 @@ export const cardSchema = z.strictObject({
    * but something it goes on from, such as a consent before it uses
    * something sensitive (INF-1226): on a task that only answers, the choice
    * reaches the crewmate and the task stays open. Absent means it did not;
-   * the host does not infer it. Kept in `cards.continues`.
+   * the host does not infer it, and reads a card that asks a permission from
+   * its task's record instead (`asksPermission`). Kept in `cards.continues`.
    */
   continues: z.literal(true).optional(),
   /**

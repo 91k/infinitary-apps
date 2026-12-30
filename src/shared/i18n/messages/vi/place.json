@@ -37,6 +37,7 @@
   "placeHoursWaitTuesdayHere": "Đang chờ khung giờ máy tính này nhận công việc ứng dụng gửi cho nó, mở lại vào Thứ Ba lúc {time}. Công việc hiện có vẫn giữ nguyên ở nơi đã bắt đầu.",
   "placeHoursWaitWednesday": "Đang chờ khung giờ {computer} nhận công việc ứng dụng gửi cho nó, mở lại vào Thứ Tư lúc {time}. Công việc hiện có vẫn giữ nguyên ở nơi đã bắt đầu.",
   "placeHoursWaitWednesdayHere": "Đang chờ khung giờ máy tính này nhận công việc ứng dụng gửi cho nó, mở lại vào Thứ Tư lúc {time}. Công việc hiện có vẫn giữ nguyên ở nơi đã bắt đầu.",
+  "placeLevelsWait": "Đang chờ: không có mô hình nào ở các mức của bạn đang dùng được ở nơi tác vụ này chạy. Trong Cài đặt → Trí tuệ, hãy bật lại một tài khoản có mô hình đó hoặc đặt một mô hình khác vào một mức.",
   "placeModelWait": "Đang chờ một máy tính có mô hình nhận được tác vụ này. Công việc hiện có vẫn giữ nguyên ở nơi đã bắt đầu.",
   "placeNamedModelWait": "Đang chờ một máy tính có đăng nhập dùng được {model}, mô hình bạn đã yêu cầu. Công việc hiện có vẫn giữ nguyên ở nơi đã bắt đầu.",
   "placeOn": "trên {computer}",

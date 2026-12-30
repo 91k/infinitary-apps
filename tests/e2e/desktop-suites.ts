@@ -267,6 +267,7 @@ export const DESKTOP_SUITES = [
   "project-panels.spec.ts",
   "project-runbooks.spec.ts",
   "quiet-messages.spec.ts",
+  "rail-panel-refresh.spec.ts",
   "rail-panels.spec.ts",
   "reader-integrations.spec.ts",
   "reader-record-words.spec.ts",

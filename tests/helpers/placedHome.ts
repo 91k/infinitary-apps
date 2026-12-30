@@ -217,7 +217,12 @@ export function startPlacedHome(options: {
    * with `home` the folder `~` names on this Mac and `name` this Mac's own.
    * Absent, the crew has no files command.
    */
-  files?: { home: string; name: string };
+  files?: {
+    home: string;
+    name: string;
+    /** Leaves the folder that tells whether a computer reads this one's disk; absent, the home's own way. */
+    shared?: Parameters<typeof startHomeFiles>[0]["shared"];
+  };
   /** The program process the crew's programs run in; absent, no crewmate here is served start_program. */
   programProcess?: import("../../src/core/orchestrator/crewSupervisorOptions").CrewSupervisorOptions["programProcess"];
   /** Metadata-only command reach for the home's tasks, and with `elsewhere` its uses from a computer that runs work. */
@@ -568,6 +573,7 @@ export function startPlacedHome(options: {
         homeName: () => options.files?.name,
         machines: placed,
         onThisMac: (deviceId) => options.pairing().onThisMac(deviceId),
+        ...(options.files.shared ? { shared: options.files.shared } : {}),
         work: devices,
         tasks,
         crew: (): CrewSupervisor => supervisor,

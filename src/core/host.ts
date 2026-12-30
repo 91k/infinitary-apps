@@ -356,7 +356,25 @@ export type HostBrowserRefusal =
  * this Mac's own loopback: its connection guard, and the sign-in the
  * session answers it with (`src/core/browser/connectionGuard.ts`).
  */
-export type HostBrowserProxy = { host: string; port: number; username: string; password: string };
+export type HostBrowserProxy = {
+  host: string;
+  port: number;
+  username: string;
+  password: string;
+  /** Watch for the opening browser's own sign-in; absent where a stand-in guard has none. */
+  checkSignIn?: () => HostSignInCheck;
+};
+
+/**
+ * One browser's sign-in to its guard, watched by the guard: the browser asks
+ * for `url`, which no other caller knows, and `answer` says whether it was
+ * asked for signed in, asked for only without the sign-in, or never.
+ */
+export type HostSignInCheck = {
+  url: string;
+  answer: () => "signed-in" | "unanswered" | "never-asked";
+  end: () => void;
+};
 
 /**
  * What the core asks of a browser it opens (docs/task-browser.md). Policy
@@ -445,12 +463,15 @@ export type HostKeptProfiles = {
   /**
    * In each kept profile, remove the cookies `pick` chooses from all it
    * holds, and clear the local storage, page databases and caches of each
-   * of `origins`. A profile whose engine is not on this computer is left
-   * alone.
+   * of `origins`, on its own pages and inside any other site's. `shownIn`
+   * holds the origins of the pages the profiles showed, for an engine that
+   * clears what a site kept inside another's page only by naming that page's
+   * site. A profile whose engine is not on this computer is left alone.
    */
   forget: (
     pick: (cookies: readonly HostCookie[]) => HostCookie[],
     origins: readonly string[],
+    shownIn: readonly string[],
   ) => Promise<void>;
   /**
    * Empty each kept profile: every cookie and every origin's site data,
@@ -622,14 +643,20 @@ export type HostBrowserPage = {
 /**
  * Why an installed engine could not be used for a task browser:
  * `debugging-off` when that browser's own managed policy sets
- * RemoteDebuggingAllowed to false, `extension-missing` when an extension its
- * policy force-installs did not start in time.
+ * RemoteDebuggingAllowed to false, `sign-in-off` when the browser answers no
+ * sign-in its connection guard offers, as a policy on BasicAuthOverHttpEnabled
+ * or AuthSchemes makes it, `guard-bypassed` when its requests never
+ * reach that guard, as a policy that sets its proxy makes it (ProxySettings,
+ * ProxyMode), `extension-missing` when an extension its policy
+ * force-installs did not start in time.
  */
 export type HostChromeFallback =
   | "not-installed"
   | "too-old"
   | "would-not-start"
   | "debugging-off"
+  | "sign-in-off"
+  | "guard-bypassed"
   | "extension-missing";
 export type InstalledBrowser = "chrome" | "edge";
 

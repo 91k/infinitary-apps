@@ -138,6 +138,12 @@ export type TypedFailure = {
    */
   conversationSpent?: true;
   /**
+   * Beside `contextOverflow`: the model's window cannot hold the crewmate's
+   * instructions, tools and output limit (`turn_failed`'s `windowTooSmall`),
+   * so no new conversation is opened and only a larger-window model helps.
+   */
+  windowTooSmall?: true;
+  /**
    * The system had no room to start the crewmate's client for now
    * (`ClientStartShortage`): no model read its words, and the app tries again.
    */
@@ -598,7 +604,8 @@ const MODEL_REFUSAL =
  * conversation; and the model's context limit says the crewmate goes on in
  * a new conversation, since its full one is never prompted again, or, when
  * the limit came again in that new one, that it stopped and what it is sent
- * next starts another (`conversationSpent`). Only a
+ * next starts another (`conversationSpent`), or, for a window that cannot
+ * hold any conversation, that it needs a larger one (`windowTooSmall`). Only a
  * crewmate's turn reads it: the first mate's own failure, which keeps its
  * full conversation after a second overflow, and a forge's answer keep
  * `plainProblem`'s words.
@@ -616,9 +623,11 @@ export function crewProblemSaid(
   // Many providers word the limit in ways no rule below names (Pi's
   // `isContextOverflow` reads dozens), and a 400 beside them would read as a refusal.
   if (typed?.contextOverflow)
-    return typed.conversationSpent
-      ? saidPart("feedProblemCrewConversationStopped")
-      : CREW_CONVERSATION_FULL_LINE;
+    return typed.windowTooSmall
+      ? saidPart("feedProblemCrewWindowTooSmall")
+      : typed.conversationSpent
+        ? saidPart("feedProblemCrewConversationStopped")
+        : CREW_CONVERSATION_FULL_LINE;
   if (typed?.startShortage) return saidPart("feedProblemClientStartShortage");
   if (typed?.refused && !typed.cutOff && !typed.bypassWithheld) return PROVIDER_REFUSED_LINE;
   const line = plainProblemSaid(error, typed);
@@ -787,6 +796,7 @@ export function typedFailureOf(
     ...typed,
     ...(replyRefused ? { replyRefused } : {}),
     ...(data.contextOverflow === true ? { contextOverflow: true as const } : {}),
+    ...(data.windowTooSmall === true ? { windowTooSmall: true as const } : {}),
     // The full conversation's resume token, which `TaskTurns.conversationFull` compares.
     ...(typeof data.conversationSpent === "string" ? { conversationSpent: true as const } : {}),
     ...(data.startShortage === true ? { startShortage: true as const } : {}),

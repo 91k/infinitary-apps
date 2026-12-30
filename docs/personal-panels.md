@@ -38,8 +38,9 @@ FI3-1014 piece 6 added what a panel that draws tasks draws them with, so its row
 | `useInPlaceReveal` | The drift a group's rows open with |
 | `foldForSearch` | A task's key or title folded the way the app's own search folds it |
 | `feedRelativeAge` | A feed line's age in the Activity panel's words, in the app's language (`3m`, `3 Min.`): draw it, and compare times, never its words |
-| `DROP_WORDS.task` (current language), `DROP_TASK_LABEL` (English), `dropConfirmLead`, `dropPartsRefusal`, `dropReviewKeys`, `dropUnderwayLine`, `dropWaitingLine` | Drop task's question, in the task record's own sentences |
+| `DROP_WORDS.task` (current language), `DROP_TASK_LABEL` (English), `dropConfirmLead`, `dropQuestionOf`, `dropReviewKeys`, `dropUnderwayLine`, `dropWaitingLine` | Drop task's question, in the task record's own sentences: `dropQuestionOf` gives them as lines for `NamedLines`, the others one sentence as text |
 | `startAnywayAsk` | What Start now asks once on a task that waits for room, from its row's `queueWait.startNow`: the computer and what it is short of |
+| `NamedLines`, `NamesFold`, `NameRows`, `namedLine`, `namedLinesText`, `fewNames` | A long list: a sentence that names three and counts the rest, with a button opening every name as a row, and a list of files or models as a count that opens (docs/named-lists.md) |
 | `PanelExpandChevron` | The chevron a group or a strip opens with |
 
 ### Fields that send
@@ -742,7 +743,7 @@ It names the order too, and reading on keeps that order whatever the next questi
 A key typed is answered from the list as last read; opening the page, Try again and a closed share task ask for the newest first, and the first mate's read when the kept one is a day old.
 Nothing counts or keeps what is searched for.
 
-The phone apps ask the same search (`docs/ios.md`, "Community").
+The phone apps ask the same search, and the same computer for an item's page and pictures (`docs/ios.md`, "Community").
 Windows and phone apps from before it still get the whole list over `inf:settings:listings:get`.
 
 ### How many adds

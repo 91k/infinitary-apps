@@ -20,7 +20,7 @@ import {
 } from "./cloneSettings";
 import { fetchFailureKind } from "./fetchFailure";
 import { cleanUp, GitCleanups } from "./gitCleanup";
-import { HOOKS_OFF, searchPathHooksOff } from "./gitHooksOff";
+import { fileHooksOff, HOOKS_OFF, searchPathHooksOff } from "./gitHooksOff";
 import { removeLeftOverLocks } from "./gitLeftOverLocks";
 import { runGitProcess } from "./gitProcess";
 import { gitStarts } from "./gitStarts";
@@ -641,6 +641,7 @@ async function startGit(
   // and a host the app signs in to answers only through its git endpoint (`hostEnv.ts`).
   const parameters = [
     ...(options.ownSigning ? [] : ["'commit.gpgsign=false'"]),
+    fileHooksOff(),
     ...HOOKS_OFF,
     ...hooksOff,
     // A person's own settings can ask for these, and each would act on a clone by its own.

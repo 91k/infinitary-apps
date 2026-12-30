@@ -348,8 +348,30 @@
   "recordDeliveryPullRequest": "Pull request",
   "recordDropCancel": "Hủy",
   "recordDropOpenCard": "Thẻ “{title}” của tác vụ vẫn đang chờ bạn trả lời và sẽ mất cùng tác vụ.",
+  "recordDropOpenCards": {
+    "plural": "count",
+    "other": "{count} thẻ của tác vụ ({titles}) vẫn đang chờ bạn trả lời và sẽ mất cùng tác vụ."
+  },
+  "recordDropPartsPlanned": {
+    "plural": "count",
+    "other": "{count} phần của tác vụ này ({keys}) vẫn được giữ trong kế hoạch."
+  },
+  "recordDropPartsStarted": {
+    "plural": "count",
+    "other": "{count} phần đã khởi chạy ({keys}) vẫn tiếp tục làm việc."
+  },
   "recordDropReviewStale": "Tác vụ này đã thay đổi. Hãy xem lại trước khi bỏ qua.",
+  "recordDropStarted": "Bỏ qua {key}? Việc này sẽ kết thúc tác vụ và giữ lại một bản sao công việc chưa hoàn thành.",
   "recordDropTask": "Bỏ qua tác vụ",
+  "recordDropUnderway": {
+    "plural": "count",
+    "other": "{count} tác vụ đang làm việc ({keys}) và sẽ không bị dừng."
+  },
+  "recordDropUnstarted": "Bỏ qua {key}? Tác vụ sẽ không khởi chạy và không có công việc dở dang nào cần giữ. Hồ sơ tác vụ vẫn được lưu.",
+  "recordDropWaiting": {
+    "plural": "count",
+    "other": "{count} tác vụ vẫn đang chờ công việc này ({keys}). Bỏ qua tác vụ này sẽ không khởi chạy chúng."
+  },
   "recordEffortKeep": "Giữ {running}",
   "recordEffortKeepCurrent": "Giữ suy luận hiện tại",
   "recordEffortNow": "Đổi ngay",
@@ -563,6 +585,7 @@
   "recordNoteCrewRunWatchStartedUnnamed": "Đã bắt đầu theo dõi Lần chạy {run} (lần chạy {run}).",
   "recordNoteCrewRunWatchStopped": "Đã dừng theo dõi {name} (lần chạy {run}).",
   "recordNoteCrewRunWatchStoppedRead": "Đã dừng theo dõi {name} (lần chạy {run}): thủy thủ đã đọc kết quả của nó.",
+  "recordNoteCrewRunbookSkillsUnstaged": "Cuộc trò chuyện này mở ra mà thiếu các kỹ năng của quy trình, vì Infinitary không ghi được chúng vào thư mục dữ liệu của mình: {reason}. Hãy cho phép ghi vào thư mục đó hoặc giải phóng dung lượng đĩa; các kỹ năng được ghi lại mỗi lần cuộc trò chuyện mở ra.",
   "recordNoteCrewSpeedConfirmed": "{lead}. Nhà cung cấp đã xác nhận {confirmed}.",
   "recordNoteCrewSpeedRequested": "Tốc độ thủy thủ đoàn: đã yêu cầu {speed}",
   "recordNoteCrewSpeedRequestedOn": "{model}: đã yêu cầu {speed}",
@@ -632,6 +655,7 @@
   "recordNoteHostOverrideForTask": "Lời của bạn vượt qua {holds} trong phần còn lại của tác vụ này: “{words}”",
   "recordNoteHostOverrideForVersion": "Lời của bạn vượt qua {holds} cho phiên bản này: “{words}”",
   "recordNoteHostOverrideTakenBack": "Bạn đã rút lại lời của mình về {holds}: các mục đó lại tạm giữ như trước.",
+  "recordNoteHostProgramAskLevels": "không có mô hình nào ở các mức của bạn dùng được, nên câu hỏi không được trả lời",
   "recordNoteHostProgramAsked": "đã hỏi: {prompt}",
   "recordNoteHostProgramBound": "đã tạm giữ ở giới hạn {bound} phần của nó",
   "recordNoteMergeApprovedApp": "Ứng dụng đã phê duyệt gộp {change} ở {head}, vì tác vụ này tự động gộp.",
@@ -954,6 +978,8 @@
   "recordReviewPassedNewer": "đã qua ở phiên bản mới hơn",
   "recordReviewSameFilesCovers": "Lượt rà soát cũng áp dụng cho {head}, phiên bản đang đề xuất: các tệp giống hệt nhau.",
   "recordReviewSameFilesHere": "cùng tệp với phiên bản này",
+  "recordRunsOnAutomatic": "Tự động",
+  "recordRunsOnAutomaticReason": "Thuyền phó của bạn chọn một máy tính khi tác vụ này bắt đầu. Tác vụ sẽ ở lại máy đó.",
   "recordRunsOnThisComputer": "Máy tính này",
   "recordShowCard": "Hiện thẻ",
   "recordShowEarlier": {

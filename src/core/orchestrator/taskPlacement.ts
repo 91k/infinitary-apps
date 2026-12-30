@@ -194,11 +194,13 @@ export class TaskPlacement {
   /**
    * Whether a start with this routing finds a model where it runs, as the
    * start itself decides (`starts.ts`): a routed model, or with none, this
-   * Mac's runtime serving without an account; never a computer that runs work.
+   * Mac's runtime serving without an account; never a computer that runs
+   * work, nor one whose person's own levels leave it none (`RouteResult.ownLevels`).
    */
   startFindsModel(machine: string | null, routed: RouteResult | undefined): boolean {
     if (!routed || routed.choice) return true;
-    if (machine !== null && machine !== LOCAL_MACHINE_ID) return false;
+    if (routed.levelsWait || routed.ownLevels || (machine !== null && machine !== LOCAL_MACHINE_ID))
+      return false;
     return this.options.accountlessServes?.() !== false;
   }
 
@@ -253,16 +255,17 @@ export class TaskPlacement {
    * that the allowance is back before its reset (`SpentStarts.allowanceRead`).
    * With `taskId`, it routes as that task's start would, among the accounts
    * whose Use on names its project too. False with no routing or an unread
-   * computer.
+   * computer, and for a placed models.json model, which shows no allowance back.
    */
   async routesOnLadder(deviceId: string, shape: WorkShape, taskId?: string): Promise<boolean> {
-    return (await this.ladderChoice(deviceId, shape, taskId)) !== undefined;
+    return (await this.onLadder(deviceId, shape, taskId))?.choice !== undefined;
   }
 
   /**
    * The model, as `provider/id`, that work of this shape would route to on
    * its usual ladder where it runs now, by the same dry run as
-   * `routesOnLadder`; undefined when nothing would take it. A failed start's
+   * `routesOnLadder`, or the placed models.json model it would open on
+   * (`RouteResult.runtimeModel`); undefined when nothing would take it. A failed start's
    * retry reads it as the room it would start on (`RoomRetries`).
    */
   async ladderChoice(
@@ -270,11 +273,19 @@ export class TaskPlacement {
     shape: WorkShape,
     taskId?: string,
   ): Promise<string | undefined> {
+    const result = await this.onLadder(deviceId, shape, taskId);
+    const model = result?.choice ?? result?.runtimeModel;
+    return model ? `${model.provider}/${model.id}` : undefined;
+  }
+
+  private async onLadder(
+    deviceId: string,
+    shape: WorkShape,
+    taskId?: string,
+  ): Promise<RouteResult | undefined> {
     const route = taskId === undefined ? {} : { taskId };
     const prepared = await this.prepared(deviceId === LOCAL_MACHINE_ID ? null : deviceId, route);
-    const choice = prepared?.router.preview("", shape, { ...prepared.options, ...route }).result
-      .choice;
-    return choice ? `${choice.provider}/${choice.id}` : undefined;
+    return prepared?.router.preview("", shape, { ...prepared.options, ...route }).result;
   }
 
   /**
@@ -692,6 +703,18 @@ export class TaskPlacement {
     if (!record.deviceId && !record.repoId && !this.ownRunsOn(record)) return undefined;
     const settled = TaskService.isClosed(record) || this.placeSettled(record);
     const place = this.runsOnPlace(record, settled);
+    const waiting = !settled && this.runsOnFor(record) === AUTOMATIC_COMPUTER;
+    const wait = record.shape?.placement_wait ?? UNCOMPARED_WAIT;
+    const reason: { text: string; said?: Said | undefined } | undefined = record.placement
+      ? saidLine(placementReasonSaid(record.placement.snapshot))
+      : !waiting
+        ? undefined
+        : record.startPolicy === "when-ready"
+          ? { text: waitWords(wait), said: wait.said }
+          : {
+              text: "Your first mate chooses a computer when this task starts. It stays there.",
+              said: said("recordRunsOnAutomaticReason"),
+            };
     return {
       label:
         place.kind === "automatic"
@@ -699,20 +722,21 @@ export class TaskPlacement {
           : place.kind === "here"
             ? HERE.This
             : place.label,
-      source: this.ownRunsOn(record)?.from ?? "project",
-      ...(record.placement
-        ? {
-            reason: wordedLine(saidLine(placementReasonSaid(record.placement.snapshot))),
-            candidates: placementCandidateLines(record.placement.snapshot),
-          }
-        : !settled && this.runsOnFor(record) === AUTOMATIC_COMPUTER
-          ? {
-              reason:
-                record.startPolicy === "when-ready"
-                  ? waitWords(record.shape?.placement_wait ?? UNCOMPARED_WAIT)
-                  : "Your first mate chooses a computer when this task starts. It stays there.",
-            }
+      ...(place.kind === "automatic"
+        ? { labelSaid: said("recordRunsOnAutomatic") }
+        : place.kind === "here"
+          ? { labelSaid: said("recordRunsOnThisComputer") }
           : {}),
+      source: this.ownRunsOn(record)?.from ?? "project",
+      ...(reason
+        ? {
+            reason: record.placement ? wordedLine(reason) : reason.text,
+            ...(reason.said ? { reasonSaid: reason.said } : {}),
+          }
+        : {}),
+      ...(record.placement
+        ? { candidates: placementCandidateLines(record.placement.snapshot) }
+        : {}),
     };
   }
 

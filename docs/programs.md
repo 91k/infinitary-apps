@@ -58,6 +58,7 @@ The script's host functions use Infinitary's own names; a Claude workflow script
   The crew skill says to name a model only when the captain's words named one.
   A label no earlier call used is refused, and the script's await throws, as does a call whose part cannot be filed.
 - `ask(prompt, schema)` is one tool-less typed read through the one-question session on the person's own cheapest slotted chat model (`ProgramQuestions.answerJson` in `src/core/program/programQuestions.ts`, `src/core/program/programAsk.ts`), never a decision model: the answer is JSON the host checks against the schema, asked once more with why when it does not parse or fit, then `null`.
+  While the person's own levels hold no available model it answers `null` at once, and the program's timeline says that is why (`docs/routing.md`, "The fallback").
 - `log(text)` and `phase(name)` write a line on the program's own timeline; a phase also sets its plan dots.
 - `args` is the JSON the program was filed with.
 - Parallel parts are ordinary JavaScript: `Promise.all` over `task()` calls.

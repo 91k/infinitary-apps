@@ -37,6 +37,7 @@
   "placeHoursWaitTuesdayHere": "Oczekiwanie na godziny, w których ten komputer przyjmuje pracę, którą aplikacja mu wysyła; zaczynają się znów: wtorek, {time}. Rozpoczęta praca zostaje tam, gdzie się zaczęła.",
   "placeHoursWaitWednesday": "Oczekiwanie na godziny, w których {computer} przyjmuje pracę, którą aplikacja mu wysyła; zaczynają się znów: środa, {time}. Rozpoczęta praca zostaje tam, gdzie się zaczęła.",
   "placeHoursWaitWednesdayHere": "Oczekiwanie na godziny, w których ten komputer przyjmuje pracę, którą aplikacja mu wysyła; zaczynają się znów: środa, {time}. Rozpoczęta praca zostaje tam, gdzie się zaczęła.",
+  "placeLevelsWait": "Oczekiwanie: żaden model na twoich poziomach nie jest dostępny tam, gdzie działa to zadanie. W sekcji Ustawienia → Inteligencja przywróć konto, które udostępnia jeden z nich, albo umieść na poziomie inny model.",
   "placeModelWait": "Oczekiwanie na komputer z modelem, który może przejąć to zadanie. Rozpoczęta praca zostaje tam, gdzie się zaczęła.",
   "placeNamedModelWait": "Oczekiwanie na komputer, którego logowania obsługują model {model}, o który prosisz. Rozpoczęta praca zostaje tam, gdzie się zaczęła.",
   "placeOn": "na komputerze {computer}",

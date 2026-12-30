@@ -649,10 +649,11 @@ export function renderPicturesSection(pictures: BriefPictures): string {
 /**
  * Which of an answer task's cards closes it (INF-1226): INF-1220's consent
  * card closed its task answered before it signed anything. The crewmate
- * declares the card it goes on from; the host reads only that declaration.
+ * declares the card it goes on from, and the host reads that declaration and
+ * the permission a card's typed fields ask (`asksPermission`), never its words.
  */
 const ANSWER_CONTINUES_CARD =
-  "A card whose choice you go on from rather than your answer, such as a consent before you use something sensitive, declares continues on each revision: that choice comes back to you, and the captain's choice on any other card of yours closes this task as answered, once no other card on it still asks them.";
+  "A card whose choice you go on from rather than your answer, such as a consent before you use something sensitive, declares continues on each revision: that choice comes back to you, as does any choice on a card with allows or validation_request unless you mark that card answering or it offers a plan's parts. The captain's choice on any other card of yours closes this task as answered, once no other card on it still asks them.";
 
 /**
  * A captain-asked answer marks its note for explicit Done; the corner
@@ -671,9 +672,10 @@ export const ANSWER_MARK_WORDS = `Mark the card that is your answer answering on
  * task ships nothing, and the worktree is scratch. A plan is its own step
  * since contract 4.6 (docs/sequences.md): an answer task like any other.
  * Both shapes say which of its cards closes it (INF-1226): the captain's
- * choice on a card its crewmate declared `continues` comes back to the
- * crewmate, and a choice on any other closes the task answered once no
- * other card on it still asks (`DeclaredCloses.closeAnsweredTask`).
+ * choice on a card its crewmate declared `continues`, or one that asks a
+ * permission (#3264), comes back to the crewmate, and a choice on any other
+ * closes the task answered once no other card on it still asks
+ * (`DeclaredCloses.closeAnsweredTask`).
  */
 export function renderAnswerShapeSection(internalStep = false, kind?: WorkKind): string {
   const shape = answerShape(internalStep);

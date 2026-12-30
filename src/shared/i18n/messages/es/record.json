@@ -364,8 +364,40 @@
   "recordDeliveryPullRequest": "Solicitud de incorporación de cambios",
   "recordDropCancel": "Cancelar",
   "recordDropOpenCard": "Su tarjeta «{title}» aún espera tu respuesta y desaparece con ella.",
+  "recordDropOpenCards": {
+    "plural": "count",
+    "one": "Sus {count} tarjetas ({titles}) aún esperan tu respuesta y desaparecen con ella.",
+    "many": "Sus {count} tarjetas ({titles}) aún esperan tu respuesta y desaparecen con ella.",
+    "other": "Sus {count} tarjetas ({titles}) aún esperan tu respuesta y desaparecen con ella."
+  },
+  "recordDropPartsPlanned": {
+    "plural": "count",
+    "one": "Su parte {keys} sigue planificada.",
+    "many": "Sus {count} de partes ({keys}) siguen planificadas.",
+    "other": "Sus {count} partes ({keys}) siguen planificadas."
+  },
+  "recordDropPartsStarted": {
+    "plural": "count",
+    "one": "Su parte {keys} ya se inició y sigue trabajando.",
+    "many": "Sus {count} de partes que se iniciaron ({keys}) siguen trabajando.",
+    "other": "Sus {count} partes que se iniciaron ({keys}) siguen trabajando."
+  },
   "recordDropReviewStale": "Esta tarea cambió. Revísala de nuevo antes de abandonarla.",
+  "recordDropStarted": "¿Abandonar {key}? Termina la tarea y conserva una copia de su trabajo sin terminar.",
   "recordDropTask": "Abandonar tarea",
+  "recordDropUnderway": {
+    "plural": "count",
+    "one": "{keys} ya está trabajando y no se detendrá.",
+    "many": "{count} de tareas ya están trabajando ({keys}) y no se detendrán.",
+    "other": "{count} tareas ya están trabajando ({keys}) y no se detendrán."
+  },
+  "recordDropUnstarted": "¿Abandonar {key}? No se iniciará y no hay trabajo sin terminar que conservar. Su registro se mantiene.",
+  "recordDropWaiting": {
+    "plural": "count",
+    "one": "{keys} todavía espera este trabajo. Abandonar esta tarea no la iniciará.",
+    "many": "{count} de tareas todavía esperan este trabajo ({keys}). Abandonar esta tarea no las iniciará.",
+    "other": "{count} tareas todavía esperan este trabajo ({keys}). Abandonar esta tarea no las iniciará."
+  },
   "recordEffortKeep": "Mantener {running}",
   "recordEffortKeepCurrent": "Mantener el razonamiento actual",
   "recordEffortNow": "Cambiar ahora",
@@ -597,6 +629,7 @@
   "recordNoteCrewRunWatchStartedUnnamed": "Empezó a vigilar la ejecución {run} (ejecución {run}).",
   "recordNoteCrewRunWatchStopped": "Dejó de vigilar {name} (ejecución {run}).",
   "recordNoteCrewRunWatchStoppedRead": "Dejó de vigilar {name} (ejecución {run}): el tripulante leyó su resultado.",
+  "recordNoteCrewRunbookSkillsUnstaged": "Esta conversación se abrió sin las habilidades de sus manuales, porque Infinitary no pudo escribirlas en su carpeta de datos: {reason}. Haz que esa carpeta se pueda escribir o libera espacio en el disco; las habilidades se escriben de nuevo cada vez que se abre la conversación.",
   "recordNoteCrewSpeedConfirmed": "{lead}. El proveedor confirmó {confirmed}.",
   "recordNoteCrewSpeedRequested": "Velocidad de la tripulación: se solicitó {speed}",
   "recordNoteCrewSpeedRequestedOn": "{model}: se solicitó {speed}",
@@ -670,6 +703,7 @@
   "recordNoteHostOverrideForTask": "Tus palabras superan {holds} durante el resto de esta tarea: «{words}»",
   "recordNoteHostOverrideForVersion": "Tus palabras superan {holds} para esta versión: «{words}»",
   "recordNoteHostOverrideTakenBack": "Retiraste tus palabras sobre {holds}: vuelven a aplicarse.",
+  "recordNoteHostProgramAskLevels": "no hay ningún modelo de tus niveles disponible, así que su pregunta quedó sin respuesta",
   "recordNoteHostProgramAsked": "preguntó: {prompt}",
   "recordNoteHostProgramBound": "en espera al alcanzar su límite de {bound} partes",
   "recordNoteMergeApprovedApp": "La app aprobó fusionar {change} en {head}, porque esta tarea fusiona por su cuenta.",
@@ -1022,6 +1056,8 @@
   "recordReviewPassedNewer": "superada en una versión más reciente",
   "recordReviewSameFilesCovers": "También cubre {head}, la versión propuesta: los archivos son los mismos.",
   "recordReviewSameFilesHere": "mismos archivos que esta versión",
+  "recordRunsOnAutomatic": "Automático",
+  "recordRunsOnAutomaticReason": "Tu primer oficial elige una computadora cuando empieza esta tarea. La tarea se queda allí.",
   "recordRunsOnThisComputer": "Esta computadora",
   "recordShowCard": "Mostrar la tarjeta",
   "recordShowEarlier": {

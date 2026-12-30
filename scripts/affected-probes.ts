@@ -273,6 +273,7 @@ export const PROBES = [
       "src/main/host/pageProtocol.ts",
       "src/core/browser/certificateAsk.ts",
       "src/core/browser/connectionGuard.ts",
+      "src/core/browser/guardSignIn.ts",
       "tests/helpers/chromeEngineSite.ts",
       "tests/helpers/clientCertificateSite.ts",
       "tests/helpers/nssDatabase.ts",

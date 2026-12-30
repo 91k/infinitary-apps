@@ -917,6 +917,13 @@ export type TaskDelivery = {
   runWatches?: RunWatch[];
   /** Runs the task watched, and those its change's failed checks ran in, newest last (`ownRuns.ts`). */
   ownRuns?: number[];
+  /**
+   * The runs the task started or ran again through the app, newest last, at
+   * most `STARTED_RUNS_KEPT`: a later read of one watches it as the task's
+   * own, even where its watch was never saved or has ended (docs/forge.md,
+   * "The run watch").
+   */
+  startedRuns?: number[];
   /** Contract 4.66's unversioned kept click; retired at boot, never run. */
   mergeOrder?: MergeOrder;
   /**

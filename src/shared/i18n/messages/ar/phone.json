@@ -416,45 +416,6 @@
   "phoneRecordDeliveryLocal": "دمج محلي",
   "phoneRecordDeliveryPullRequest": "طلب سحب",
   "phoneRecordDeliveryRigor": "العناية: {care}",
-  "phoneRecordDropOpenCard": "لا تزال بطاقتها «{title}» تنتظر إجابتك، وستزول معها.",
-  "phoneRecordDropPartsPlanned": {
-    "plural": "count",
-    "zero": "تبقى أجزاؤها الـ {count} ({keys}) مخططًا لها.",
-    "one": "يبقى جزؤها {keys} مخططًا له.",
-    "two": "يبقى جزآها الـ {count} ({keys}) مخططًا لهما.",
-    "few": "تبقى أجزاؤها الـ {count} ({keys}) مخططًا لها.",
-    "many": "تبقى أجزاؤها الـ {count} ({keys}) مخططًا لها.",
-    "other": "تبقى أجزاؤها الـ {count} ({keys}) مخططًا لها."
-  },
-  "phoneRecordDropPartsStarted": {
-    "plural": "count",
-    "zero": "تواصل أجزاؤها الـ {count} التي بدأت ({keys}) العمل.",
-    "one": "بدأ جزؤها {keys} ويواصل العمل.",
-    "two": "يواصل جزآها الـ {count} اللذان بدآ ({keys}) العمل.",
-    "few": "تواصل أجزاؤها الـ {count} التي بدأت ({keys}) العمل.",
-    "many": "تواصل أجزاؤها الـ {count} التي بدأت ({keys}) العمل.",
-    "other": "تواصل أجزاؤها الـ {count} التي بدأت ({keys}) العمل."
-  },
-  "phoneRecordDropStarted": "إسقاط {key}؟ ينهي ذلك المهمة ويحتفظ بنسخة من عملها غير المكتمل.",
-  "phoneRecordDropUnderway": {
-    "plural": "count",
-    "zero": "{count} مهمة تعمل بالفعل ({keys}) ولن تُوقف.",
-    "one": "{keys} تعمل بالفعل ولن تُوقف.",
-    "two": "{count} مهمتان تعملان بالفعل ({keys}) ولن تُوقفا.",
-    "few": "{count} مهام تعمل بالفعل ({keys}) ولن تُوقف.",
-    "many": "{count} مهمةً تعمل بالفعل ({keys}) ولن تُوقف.",
-    "other": "{count} مهمة تعمل بالفعل ({keys}) ولن تُوقف."
-  },
-  "phoneRecordDropUnstarted": "إسقاط {key}؟ لن تبدأ، ولا يوجد عمل غير مكتمل للاحتفاظ به. يبقى سجلها.",
-  "phoneRecordDropWaiting": {
-    "plural": "count",
-    "zero": "لا تزال {count} مهمة بانتظار هذا العمل ({keys}). إسقاط هذه المهمة لن يبدأها.",
-    "one": "لا تزال {keys} بانتظار هذا العمل. إسقاط هذه المهمة لن يبدأها.",
-    "two": "لا تزال {count} مهمتان بانتظار هذا العمل ({keys}). إسقاط هذه المهمة لن يبدأهما.",
-    "few": "لا تزال {count} مهام بانتظار هذا العمل ({keys}). إسقاط هذه المهمة لن يبدأها.",
-    "many": "لا تزال {count} مهمةً بانتظار هذا العمل ({keys}). إسقاط هذه المهمة لن يبدأها.",
-    "other": "لا تزال {count} مهمة بانتظار هذا العمل ({keys}). إسقاط هذه المهمة لن يبدأها."
-  },
   "phoneRecordElapsedHours": "{hours} س {minutes} د",
   "phoneRecordElapsedMinutes": "{minutes} د {seconds} ث",
   "phoneRecordElapsedSeconds": "{seconds} ث",
@@ -640,7 +601,6 @@
   "phoneRowMoveDropDetail": "يسأل مرة واحدة",
   "phoneRowMoveHeldNoDrag": "إنها معلّقة، لذا لا يمكن للسحب أن يبدأها. يمكن ذلك بزر «بدء» في سجلها.",
   "phoneRowMoveIsStarting": "إنها تبدأ.",
-  "phoneRowMoveKeyList": "{rest} و{last}",
   "phoneRowMoveMustFinishFirst": {
     "plural": "count",
     "zero": "يجب أن تنتهي {waitsOn} أولًا. يبقى الاعتماد عليها.",

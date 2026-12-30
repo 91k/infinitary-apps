@@ -74,7 +74,8 @@ export function envForReplacedAppImage(
  *
  * The AppImage runtime hands its keepalive pipe's read end to the app, and its
  * mount stays until every copy of that end is closed. Electron's relaunch
- * helper closed it; Node's spawn passes it on, so without the close the old
+ * helper closed it; Node's spawn passes it on wherever the system refuses
+ * ../core/programDescriptors.ts, so without the close the old
  * mount, and the replaced file's disk space, would last as long as the new
  * copy. Bash, not sh: dash cannot close a descriptor above 9. AppRun already
  * needs bash.

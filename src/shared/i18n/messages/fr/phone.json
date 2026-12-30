@@ -395,33 +395,6 @@
   "phoneRecordDeliveryLocal": "Fusion locale",
   "phoneRecordDeliveryPullRequest": "Demande de tirage",
   "phoneRecordDeliveryRigor": "Soin : {care}",
-  "phoneRecordDropOpenCard": "Sa carte « {title} » attend encore votre réponse et disparaîtra avec elle.",
-  "phoneRecordDropPartsPlanned": {
-    "plural": "count",
-    "one": "Sa partie {keys} reste planifiée.",
-    "many": "Ses {count} parties ({keys}) restent planifiées.",
-    "other": "Ses {count} parties ({keys}) restent planifiées."
-  },
-  "phoneRecordDropPartsStarted": {
-    "plural": "count",
-    "one": "Sa partie {keys} a démarré et continue de travailler.",
-    "many": "Ses {count} parties qui ont démarré ({keys}) continuent de travailler.",
-    "other": "Ses {count} parties qui ont démarré ({keys}) continuent de travailler."
-  },
-  "phoneRecordDropStarted": "Écarter {key} ? Cela met fin à la tâche et conserve une copie de son travail inachevé.",
-  "phoneRecordDropUnderway": {
-    "plural": "count",
-    "one": "{keys} est déjà au travail et ne sera pas arrêtée.",
-    "many": "{count} tâches sont déjà au travail ({keys}) et ne seront pas arrêtées.",
-    "other": "{count} tâches sont déjà au travail ({keys}) et ne seront pas arrêtées."
-  },
-  "phoneRecordDropUnstarted": "Écarter {key} ? Elle ne démarrera pas, et il n’y a aucun travail inachevé à conserver. Sa fiche reste.",
-  "phoneRecordDropWaiting": {
-    "plural": "count",
-    "one": "{keys} attend encore ce travail. Écarter cette tâche ne la démarrera pas.",
-    "many": "{count} tâches attendent encore ce travail ({keys}). Écarter cette tâche ne les démarrera pas.",
-    "other": "{count} tâches attendent encore ce travail ({keys}). Écarter cette tâche ne les démarrera pas."
-  },
   "phoneRecordElapsedHours": "{hours} h {minutes} min",
   "phoneRecordElapsedMinutes": "{minutes} min {seconds} s",
   "phoneRecordElapsedSeconds": "{seconds} s",
@@ -586,7 +559,6 @@
   "phoneRowMoveDropDetail": "Demande une fois",
   "phoneRowMoveHeldNoDrag": "Elle est retenue, donc un glissement ne peut pas la démarrer. Démarrer dans sa fiche le peut.",
   "phoneRowMoveIsStarting": "Elle démarre.",
-  "phoneRowMoveKeyList": "{rest} et {last}",
   "phoneRowMoveMustFinishFirst": {
     "plural": "count",
     "one": "{waitsOn} doit d’abord se terminer. La dépendance reste.",

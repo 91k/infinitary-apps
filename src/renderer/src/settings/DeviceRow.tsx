@@ -22,7 +22,7 @@ import { runsForAnotherFirstmate, sshConnectionWords } from "@shared/sshConnecti
 import type { StandbyView } from "@shared/standby";
 import type React from "react";
 import { Fragment, useState } from "react";
-import { Button, GroupedPills, Input, RowMenu, type RowMenuItem } from "../design";
+import { Button, GroupedPills, Input, NamedLines, RowMenu, type RowMenuItem } from "../design";
 import { sshMustBeOn } from "../devices/NearbyList";
 import { useFirstMateName, useHereAs } from "../devices/useFirstMatePlace";
 import { abilitiesLead, DeviceAbilities, type FirstMateSwitches } from "./DeviceAbilities";
@@ -40,7 +40,7 @@ import {
   removeLines,
   sshStoppedLine,
   strandedLine,
-  updateWorkLine,
+  updateWorkLines,
   wayBack,
   workSetupLine,
 } from "./devicesWords";
@@ -55,7 +55,7 @@ import { WorkHoursLine } from "./WorkHoursLine";
 /** One thing on a row that needs the captain: its sentence, and the one button that answers it. */
 type Notice = {
   id: string;
-  text: string;
+  text: React.ReactNode;
   tone?: "warn" | undefined;
   act?: React.ReactNode;
   /** The strip's own data hooks, kept from the lines it replaced. */
@@ -164,11 +164,11 @@ export function DeviceRow({
     : [];
   // Saving work before its update (docs/devices.md, "Saving work before an update"): what it
   // waits for, beside Update later, which lets the update go and keeps the work running.
-  const workLine = updateWorkLine(device);
-  if (saving && workLine)
+  const workLines = updateWorkLines(device);
+  if (saving && workLines)
     notices.unshift({
       id: "update-saving",
-      text: here(workLine),
+      text: <NamedLines lines={workLines} draw={here} />,
       hook: { "data-device-update-saving": "" },
       // A restart's save lets go the same way, under its own name.
       act: onUpdateLater ? (
@@ -326,9 +326,9 @@ export function DeviceRow({
             {shownSummary}
           </span>
         )}
-        {!saving && workLine && (
+        {!saving && workLines && (
           <span className="fm-devices-summary" role="status" data-device-update-resuming="">
-            {here(workLine)}
+            <NamedLines lines={workLines} draw={here} />
           </span>
         )}
         {versions && !behind && !updatingHere && (

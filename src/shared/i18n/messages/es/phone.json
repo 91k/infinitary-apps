@@ -395,33 +395,6 @@
   "phoneRecordDeliveryLocal": "Fusión local",
   "phoneRecordDeliveryPullRequest": "Solicitud de incorporación de cambios",
   "phoneRecordDeliveryRigor": "Cuidado: {care}",
-  "phoneRecordDropOpenCard": "Su tarjeta «{title}» aún espera tu respuesta y desaparece con ella.",
-  "phoneRecordDropPartsPlanned": {
-    "plural": "count",
-    "one": "Su parte {keys} sigue planificada.",
-    "many": "Sus {count} de partes ({keys}) siguen planificadas.",
-    "other": "Sus {count} partes ({keys}) siguen planificadas."
-  },
-  "phoneRecordDropPartsStarted": {
-    "plural": "count",
-    "one": "Su parte {keys} ya se inició y sigue trabajando.",
-    "many": "Sus {count} de partes que se iniciaron ({keys}) siguen trabajando.",
-    "other": "Sus {count} partes que se iniciaron ({keys}) siguen trabajando."
-  },
-  "phoneRecordDropStarted": "¿Abandonar {key}? Termina la tarea y conserva una copia de su trabajo sin terminar.",
-  "phoneRecordDropUnderway": {
-    "plural": "count",
-    "one": "{keys} ya está trabajando y no se detendrá.",
-    "many": "{count} de tareas ya están trabajando ({keys}) y no se detendrán.",
-    "other": "{count} tareas ya están trabajando ({keys}) y no se detendrán."
-  },
-  "phoneRecordDropUnstarted": "¿Abandonar {key}? No se iniciará y no hay trabajo sin terminar que conservar. Su registro se mantiene.",
-  "phoneRecordDropWaiting": {
-    "plural": "count",
-    "one": "{keys} todavía espera este trabajo. Abandonar esta tarea no la iniciará.",
-    "many": "{count} de tareas todavía esperan este trabajo ({keys}). Abandonar esta tarea no las iniciará.",
-    "other": "{count} tareas todavía esperan este trabajo ({keys}). Abandonar esta tarea no las iniciará."
-  },
   "phoneRecordElapsedHours": "{hours} h {minutes} min",
   "phoneRecordElapsedMinutes": "{minutes} min {seconds} s",
   "phoneRecordElapsedSeconds": "{seconds} s",
@@ -586,7 +559,6 @@
   "phoneRowMoveDropDetail": "Pregunta una vez",
   "phoneRowMoveHeldNoDrag": "Está retenida, así que arrastrarla no puede iniciarla. Iniciar en su registro sí puede.",
   "phoneRowMoveIsStarting": "Se está iniciando.",
-  "phoneRowMoveKeyList": "{rest} y {last}",
   "phoneRowMoveMustFinishFirst": {
     "plural": "count",
     "one": "{waitsOn} debe terminar primero. La dependencia se mantiene.",

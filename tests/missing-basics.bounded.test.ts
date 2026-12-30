@@ -1,6 +1,7 @@
 /**
  * Two rules of INF-20364's approved plan, part 1, that must hold in every order of events: GitHub's
- * script "posts one comment a version, only on an accepted pull request", and the silence timer
+ * script "posts one comment a version, only on an accepted pull request", with none on a version a
+ * review gave back beside its run card (docs/outside-intake.md, "The review"), and the silence timer
  * "reminds after 14 days and closes 14 days later" only while it is the author's turn, an idle draft
  * the same way, while "one that passed review never closes over a conflict: the crew brings main in
  * after 14 days". Each check runs the shipped scripts over every order of events up to a length, on
@@ -9,6 +10,7 @@
 
 import { describe, expect, it } from "vitest";
 import { type AskFacts, askVerdict, postBasics } from "../scripts/intake/basics-post.mjs";
+import { handBackMark } from "../scripts/intake/outside.mjs";
 import { passMark, syncWaiting } from "../scripts/intake-labels.mjs";
 import { applyMark } from "../scripts/triage-mark.mjs";
 import { recheckTurns } from "../scripts/turn-labels.mjs";
@@ -37,6 +39,8 @@ type Told = {
   /** The request asks for main alone, on a version a review passed. */
   onlyMain: boolean;
   passed: boolean;
+  /** The version a review gave back beside its run card, or null. */
+  givenBack: string | null;
   crewPushed: boolean;
   /** The author wrote something since the last answer. */
   words: boolean;
@@ -106,6 +110,25 @@ const STEPS: Step[] = [
         world,
         MAINTAINER,
         `${CREWMATE_LINE}\n\nNothing to change.\n\n${passMark(world.head.sha)}`,
+      );
+    },
+  },
+  {
+    name: "a review shows its run card",
+    happen: (world, told, at) => {
+      Object.assign(told, {
+        accepted: true,
+        asked: null,
+        onlyMain: false,
+        givenBack: world.head.sha,
+        words: false,
+        failingSince: at,
+        news: at,
+      });
+      return says(
+        world,
+        MAINTAINER,
+        `${CREWMATE_LINE}\n\nNothing waits on you.\n\n${handBackMark(world.head.sha)}\n<!-- infinitary-triage v1 disposition=accepted -->`,
       );
     },
   },
@@ -197,6 +220,7 @@ const start = (): { world: TurnWorld; told: Told } => ({
     asked: null,
     onlyMain: false,
     passed: false,
+    givenBack: null,
     crewPushed: false,
     words: false,
     failingSince: 0,
@@ -272,6 +296,7 @@ describe("GitHub's one comment a version", () => {
             told.asked === null &&
             !told.crewPushed &&
             head === world.head.sha &&
+            head !== told.givenBack &&
             askedOf(world).filter(({ body }) => versionOf(body) === head).length === made.length;
           const at = `${story.join(", then ")}, ${head === read ? "read before" : "read after"}`;
           if (made.length > (may ? 1 : 0)) wrong.push(`${at}: posted`);
@@ -385,7 +410,7 @@ describe("the silence timer", () => {
       }
     }
     expect(wrong.slice(0, 5), `${wrong.length} of ${cases}`).toEqual([]);
-    expect(cases).toBe(10 + 10 ** 2 + 10 ** 3 + 10 ** 4);
+    expect(cases).toBe(11 + 11 ** 2 + 11 ** 3 + 11 ** 4);
     expect(Math.min(...Object.values(seen))).toBeGreaterThan(50);
   }, 120_000);
 });

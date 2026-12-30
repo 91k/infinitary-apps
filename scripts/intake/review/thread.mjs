@@ -7,7 +7,7 @@
 
 import { readPass, readUpdates } from "../../intake-labels.mjs";
 import { readMark } from "../../triage-mark.mjs";
-import { isAutomation, isBotCrewReply, loginOf, opensAsCrew, readScriptMark, WORKFLOW_BOT } from "../outside.mjs";
+import { isAutomation, isBotCrewReply, loginOf, opensAsCrew, readHandBack, readScriptMark, WORKFLOW_BOT } from "../outside.mjs";
 import { ASKS } from "../turn-facts.mjs";
 
 const ID = "[0-9]+\\.[0-9]+";
@@ -53,9 +53,9 @@ export const showsPicture = (text) => /!\[|<img|<video|user-attachments\/assets/
  * `asked` counts the comments that asked for changes, the crew's and GitHub's, and not the script's
  * for missing basics. `open` holds each request nobody settled, with `stood` once an answer already
  * said why it stands, and `lastAsk` the newest comment that asked, null once a pass or another mark
- * settled everything asked. `lastRead` is the newest version a review of GitHub's or a pass of the
- * crew's names, whose lines were read; the crew's requests name none, so after one it can be older
- * than what the crew read, which counts too few lines as read and never too many. `words` are the
+ * settled everything asked. `lastRead` is the newest version a review of GitHub's, or a pass or
+ * hand-back of the crew's, names, whose lines were read; the crew's requests name none, so after one
+ * it can be older than what the crew read, which counts too few lines as read and never too many. `words` are the
  * author's comments since the last answer and `before` their earlier ones. `others` are the comments of
  * anyone but the author, the crew and automation since the last answer, a maintainer's plain words included.
  */
@@ -106,7 +106,7 @@ export function readThread({ pull, comments, reviews = [], inline = [], canWrite
       } else if (mark || readPass(body)) {
         [open, lastAsk] = [[], null];
         // Without a pass nobody judges what was asked again, so a fault still there has to be found anew.
-        lastRead = readPass(body);
+        lastRead = readPass(body) ?? readHandBack(body);
         answeredAt = each.at;
       } else if (opensAsCrew(body, crewmateLine)) answeredAt = each.at;
       else if (readUpdates(body).length === 0) others.push({ id: each.id, where: each.where, login, at });

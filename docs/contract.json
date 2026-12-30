@@ -1986,6 +1986,9 @@
                         }
                       ]
                     },
+                    "askId": {
+                      "type": "string"
+                    },
                     "through": {
                       "type": "string",
                       "const": "command"
@@ -2485,6 +2488,9 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "askId": {
+                      "type": "string"
                     },
                     "sent": {
                       "type": "object",
@@ -7583,6 +7589,35 @@
                     "members",
                     "leftOut"
                   ]
+                },
+                "goesUp": {
+                  "type": "object",
+                  "properties": {
+                    "join": {
+                      "type": "string",
+                      "enum": [
+                        "retry",
+                        "fixes",
+                        "line"
+                      ]
+                    },
+                    "branch": {
+                      "type": "string"
+                    },
+                    "head": {
+                      "type": "string"
+                    },
+                    "members": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "join",
+                    "branch"
+                  ]
                 }
               },
               "required": [
@@ -11161,6 +11196,35 @@
                       "members",
                       "leftOut"
                     ]
+                  },
+                  "goesUp": {
+                    "type": "object",
+                    "properties": {
+                      "join": {
+                        "type": "string",
+                        "enum": [
+                          "retry",
+                          "fixes",
+                          "line"
+                        ]
+                      },
+                      "branch": {
+                        "type": "string"
+                      },
+                      "head": {
+                        "type": "string"
+                      },
+                      "members": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "join",
+                      "branch"
+                    ]
                   }
                 },
                 "required": [
@@ -11927,7 +11991,9 @@
                     "enum": [
                       "docker",
                       "podman",
-                      "container"
+                      "container",
+                      "tart-linux",
+                      "tart-macos"
                     ]
                   },
                   {
@@ -15144,6 +15210,35 @@
                   "at",
                   "members",
                   "leftOut"
+                ]
+              },
+              "goesUp": {
+                "type": "object",
+                "properties": {
+                  "join": {
+                    "type": "string",
+                    "enum": [
+                      "retry",
+                      "fixes",
+                      "line"
+                    ]
+                  },
+                  "branch": {
+                    "type": "string"
+                  },
+                  "head": {
+                    "type": "string"
+                  },
+                  "members": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "join",
+                  "branch"
                 ]
               }
             },
@@ -18591,6 +18686,35 @@
                   "members",
                   "leftOut"
                 ]
+              },
+              "goesUp": {
+                "type": "object",
+                "properties": {
+                  "join": {
+                    "type": "string",
+                    "enum": [
+                      "retry",
+                      "fixes",
+                      "line"
+                    ]
+                  },
+                  "branch": {
+                    "type": "string"
+                  },
+                  "head": {
+                    "type": "string"
+                  },
+                  "members": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "join",
+                  "branch"
+                ]
               }
             },
             "required": [
@@ -21401,11 +21525,23 @@
                 "type": "null"
               }
             ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "guests": {
+                "type": "boolean",
+                "const": true
+              }
+            },
+            "required": [
+              "guests"
+            ]
           }
         ],
         "items": false,
         "minItems": 1,
-        "maxItems": 1
+        "maxItems": 2
       },
       "response": {
         "anyOf": [
@@ -21419,7 +21555,9 @@
                   "enum": [
                     "docker",
                     "podman",
-                    "container"
+                    "container",
+                    "tart-linux",
+                    "tart-macos"
                   ]
                 },
                 "state": {
@@ -35196,6 +35334,35 @@
                   "at",
                   "members",
                   "leftOut"
+                ]
+              },
+              "goesUp": {
+                "type": "object",
+                "properties": {
+                  "join": {
+                    "type": "string",
+                    "enum": [
+                      "retry",
+                      "fixes",
+                      "line"
+                    ]
+                  },
+                  "branch": {
+                    "type": "string"
+                  },
+                  "head": {
+                    "type": "string"
+                  },
+                  "members": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "join",
+                  "branch"
                 ]
               }
             },
@@ -93514,6 +93681,10 @@
           "upgradeCommand": {
             "type": "string"
           },
+          "nixConfiguration": {
+            "type": "boolean",
+            "const": true
+          },
           "install": {
             "type": "object",
             "properties": {
@@ -93727,6 +93898,10 @@
           },
           "upgradeCommand": {
             "type": "string"
+          },
+          "nixConfiguration": {
+            "type": "boolean",
+            "const": true
           },
           "install": {
             "type": "object",
@@ -93951,6 +94126,10 @@
           },
           "upgradeCommand": {
             "type": "string"
+          },
+          "nixConfiguration": {
+            "type": "boolean",
+            "const": true
           },
           "install": {
             "type": "object",
@@ -94248,6 +94427,10 @@
           "upgradeCommand": {
             "type": "string"
           },
+          "nixConfiguration": {
+            "type": "boolean",
+            "const": true
+          },
           "install": {
             "type": "object",
             "properties": {
@@ -94461,6 +94644,10 @@
           },
           "upgradeCommand": {
             "type": "string"
+          },
+          "nixConfiguration": {
+            "type": "boolean",
+            "const": true
           },
           "install": {
             "type": "object",
@@ -114376,6 +114563,86 @@
               "label": {
                 "type": "string"
               },
+              "labelSaid": {
+                "type": "object",
+                "properties": {
+                  "m": {
+                    "type": "string"
+                  },
+                  "a": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "time": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "time"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "m": {
+                              "type": "string"
+                            },
+                            "a": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "time": {
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "time"
+                                    ]
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "m"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "m"
+                ]
+              },
               "source": {
                 "type": "string",
                 "enum": [
@@ -114386,6 +114653,86 @@
               },
               "reason": {
                 "type": "string"
+              },
+              "reasonSaid": {
+                "type": "object",
+                "properties": {
+                  "m": {
+                    "type": "string"
+                  },
+                  "a": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "time": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "time"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "m": {
+                              "type": "string"
+                            },
+                            "a": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "time": {
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "time"
+                                    ]
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "m"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "m"
+                ]
               },
               "candidates": {
                 "maxItems": 65,
@@ -184023,6 +184370,10 @@
                       "upgradeCommand": {
                         "type": "string"
                       },
+                      "nixConfiguration": {
+                        "type": "boolean",
+                        "const": true
+                      },
                       "install": {
                         "type": "object",
                         "properties": {
@@ -189245,6 +189596,15 @@
                   },
                   "save": {
                     "type": "boolean"
+                  },
+                  "watch": {
+                    "type": "boolean"
+                  },
+                  "created": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
                   }
                 },
                 "required": [
@@ -195881,6 +196241,10 @@
                                 "type": "string",
                                 "minLength": 1
                               },
+                              "guest": {
+                                "type": "boolean",
+                                "const": true
+                              },
                               "provider": {
                                 "type": "string",
                                 "minLength": 1
@@ -196039,6 +196403,10 @@
                               "name": {
                                 "type": "string",
                                 "minLength": 1
+                              },
+                              "guest": {
+                                "type": "boolean",
+                                "const": true
                               },
                               "provider": {
                                 "type": "string",
@@ -197579,6 +197947,10 @@
                               "name": {
                                 "type": "string",
                                 "minLength": 1
+                              },
+                              "guest": {
+                                "type": "boolean",
+                                "const": true
                               },
                               "provider": {
                                 "type": "string",
@@ -200112,6 +200484,10 @@
                                   ]
                                 },
                                 "contextOverflow": {
+                                  "type": "boolean",
+                                  "const": true
+                                },
+                                "windowTooSmall": {
                                   "type": "boolean",
                                   "const": true
                                 },
@@ -202800,6 +203176,10 @@
                                       "type": "boolean",
                                       "const": true
                                     },
+                                    "windowTooSmall": {
+                                      "type": "boolean",
+                                      "const": true
+                                    },
                                     "refused": {
                                       "type": "object",
                                       "properties": {
@@ -203061,6 +203441,11 @@
                                           "why"
                                         ]
                                       }
+                                    },
+                                    "runbookSkillsUnstaged": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 1000
                                     }
                                   },
                                   "required": [
@@ -207926,6 +208311,10 @@
                 ]
               },
               "contextOverflow": {
+                "type": "boolean",
+                "const": true
+              },
+              "windowTooSmall": {
                 "type": "boolean",
                 "const": true
               },
@@ -234555,6 +234944,11 @@
                             "why"
                           ]
                         }
+                      },
+                      "runbookSkillsUnstaged": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1000
                       }
                     },
                     "required": [
@@ -235016,7 +235410,9 @@
                       "enum": [
                         "docker",
                         "podman",
-                        "container"
+                        "container",
+                        "tart-linux",
+                        "tart-macos"
                       ]
                     },
                     "resume": {
@@ -235463,6 +235859,11 @@
                       "why"
                     ]
                   }
+                },
+                "runbookSkillsUnstaged": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000
                 }
               },
               "required": [
@@ -236860,6 +237261,11 @@
                       "why"
                     ]
                   }
+                },
+                "runbookSkillsUnstaged": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000
                 }
               },
               "required": [
@@ -237125,7 +237531,9 @@
                   "enum": [
                     "docker",
                     "podman",
-                    "container"
+                    "container",
+                    "tart-linux",
+                    "tart-macos"
                   ]
                 }
               },
@@ -237172,7 +237580,9 @@
                       "enum": [
                         "docker",
                         "podman",
-                        "container"
+                        "container",
+                        "tart-linux",
+                        "tart-macos"
                       ]
                     },
                     "state": {
@@ -238832,7 +239242,9 @@
                   "enum": [
                     "docker",
                     "podman",
-                    "container"
+                    "container",
+                    "tart-linux",
+                    "tart-macos"
                   ]
                 }
               },
@@ -252478,8 +252890,22 @@
         "effect": "read",
         "request": {
           "type": "array",
+          "prefixItems": [
+            {
+              "type": "object",
+              "properties": {
+                "guests": {
+                  "type": "boolean",
+                  "const": true
+                }
+              },
+              "required": [
+                "guests"
+              ]
+            }
+          ],
           "items": false,
-          "maxItems": 0
+          "maxItems": 1
         },
         "response": {
           "type": "array",
@@ -252491,7 +252917,9 @@
                 "enum": [
                   "docker",
                   "podman",
-                  "container"
+                  "container",
+                  "tart-linux",
+                  "tart-macos"
                 ]
               },
               "state": {

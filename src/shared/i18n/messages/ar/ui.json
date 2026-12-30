@@ -142,6 +142,24 @@
   "uiLogReaderUnreachable": "تعذّرت قراءة سجل التشغيل هذا. حاول مرة أخرى عندما يكون حاسوبك في المتناول.",
   "uiLogReaderUnreadable": "تعذّرت قراءة سجل التشغيل هذا. ربما لم يعد حاسوبك يحتفظ به.",
   "uiLogReaderUntitled": "سجل تشغيل البطاقة",
+  "uiNamesMore": {
+    "plural": "count",
+    "zero": "{count} أخرى",
+    "one": "{count} أخرى",
+    "two": "{count} أخريان",
+    "few": "{count} أخرى",
+    "many": "{count} أخرى",
+    "other": "{count} أخرى"
+  },
+  "uiNamesShowAll": {
+    "plural": "count",
+    "zero": "عرض الكل ({count})",
+    "one": "عرض الكل ({count})",
+    "two": "عرض الكل ({count})",
+    "few": "عرض الكل ({count})",
+    "many": "عرض الكل ({count})",
+    "other": "عرض الكل ({count})"
+  },
   "uiPercentLeft": "متبقٍّ {percent}%",
   "uiPictureViewerActualSize": "الحجم الفعلي",
   "uiPictureViewerClose": "إغلاق العارض",

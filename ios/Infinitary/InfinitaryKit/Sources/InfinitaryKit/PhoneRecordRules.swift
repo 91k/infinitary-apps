@@ -182,7 +182,10 @@ public enum PhoneRecord {
     /// `taskWaitText`: the wait's name, its next event at the local clock, and when the wait was recorded. A wait with
     /// no next event says nothing of time, except background work, which says when it started, and a task wait's bare key reads Waiting on it.
     public static func waitText(_ wait: PhoneTask.Wait, now: Double, zone: TimeZone = .current) -> String {
-        let label = wait.kind == "dependency" ? PhoneMessages.taskWaitOn(on: wait.label) : wait.label
+        waitTold(as: wait.kind == "dependency" ? PhoneMessages.taskWaitOn(on: wait.label) : wait.label, wait, now: now, zone: zone)
+    }
+
+    private static func waitTold(as label: String, _ wait: PhoneTask.Wait, now: Double, zone: TimeZone) -> String {
         guard let next = wait.next else {
             guard let since = wait.since else { return label }
             let time = clock(since, now: now, zone: zone)
@@ -195,6 +198,21 @@ public enum PhoneRecord {
         let event = next.at <= now ? waitDue(next.kind, time: time) : waitNext(next.kind, time: time)
         return wait.since.map { PhoneMessages.phoneRecordWaitLineRecorded(event: event, label: label, time: clock($0, now: now, zone: zone)) }
             ?? PhoneMessages.phoneRecordWaitLine(event: event, label: label)
+    }
+
+    /// The Mac's `waitsLine`: up to three waits are each told whole; past that the tasks waited on are named together and
+    /// each other wait keeps its own words while there are three or fewer. The rows hold only a list the sentence cut,
+    /// and a task's row starts at its key (`taskWaitRow`).
+    static func waitsLine(_ waits: [PhoneTask.Wait], now: Double, zone: TimeZone) -> PhoneNamedLine {
+        guard waits.count > PhoneContract.namesInSentence else {
+            return PhoneNamedLine(waits.map { waitText($0, now: now, zone: zone) }.joined(separator: "; "))
+        }
+        let tasks = waits.filter { $0.kind == "dependency" }
+        let others = waits.filter { $0.kind != "dependency" }.map { waitText($0, now: now, zone: zone) }
+        let lines = (tasks.isEmpty ? [] : [PhoneNamedLine.naming(tasks.map(\.label), rows: tasks.map { waitTold(as: $0.label, $0, now: now, zone: zone) }) {
+            PhoneMessages.taskWaitOn(on: $0)
+        }]) + (others.isEmpty ? [] : [PhoneNamedLine.sentences(others, joined: "; ")])
+        return PhoneNamedLine(lines.map(\.text).joined(separator: "; "), rows: lines.flatMap(\.rows))
     }
 
     static func waitNext(_ kind: String, time: String) -> String {
@@ -282,11 +300,14 @@ public enum PhoneRecord {
         public let urgent: Bool
         /// A failure or an interruption.
         public let danger: Bool
+        /// Everything the task waits on, one a row, when the sentence leaves some out.
+        public let rows: [String]
     }
 
     public static func attention(_ task: PhoneTask, now: Double, zone: TimeZone = .current) -> Attention? {
         let live = task.status != "done" && task.status != "dropped"
         var title = "", guidance = "", urgent = false, danger = false
+        var rows: [String] = []
         // As the Mac's `recordAttentionOf`: a lane held after the app stopped under
         // its turn twice was left interrupted by the second stop, and the hold says why.
         let crashHeld = live && task.workPosture?.crashHeld == true
@@ -303,7 +324,9 @@ public enum PhoneRecord {
             guidance = task.hold?.text ?? ""
             urgent = task.flags?.blocked == true
         } else if live && !task.blockedBy.isEmpty {
-            title = PhoneMessages.phoneRecordAttentionWaitingOn(keys: task.blockedBy.joined(separator: ", "))
+            let line = PhoneNamedLine.naming(task.blockedBy) { PhoneMessages.phoneRecordAttentionWaitingOn(keys: $0) }
+            title = line.text
+            rows = line.rows
             guidance = PhoneMessages.phoneRecordAttentionBlockedGuidance()
             urgent = true
         } else if live && task.waitingCardId != nil {
@@ -329,13 +352,14 @@ public enum PhoneRecord {
         }
         let waits = attentionWaits(task)
         if !waits.isEmpty {
-            let words = waits.map { waitText($0, now: now, zone: zone) }.joined(separator: "; ")
-            if danger { guidance = "\(guidance) \(words)" } else {
-                title = words
+            let line = waitsLine(waits, now: now, zone: zone)
+            rows = line.rows
+            if danger { guidance = "\(guidance) \(line.text)" } else {
+                title = line.text
                 if waits.contains(where: { $0.kind == "start" }) { guidance = PhoneMessages.phoneRecordAttentionStartTime() }
             }
         }
-        return title.isEmpty ? nil : Attention(title: title, guidance: guidance, urgent: urgent, danger: danger)
+        return title.isEmpty ? nil : Attention(title: title, guidance: guidance, urgent: urgent, danger: danger, rows: rows)
     }
 
     /// `partsAttentionOf`: what an unstarted parent waits on, from what its open parts and the open work under its
@@ -571,48 +595,41 @@ public enum PhoneRecord {
         return task.dropEffects == nil ? PhoneRecordWords.dropReviewStale : nil
     }
 
-    /// Drop task's one question: whether unfinished work is kept, then the cards it takes down unanswered, its parts, who still waits on it and what keeps
-    /// working.
-    public static func dropQuestion(_ task: PhoneTask, end: End) -> String {
-        let effects = end == .dropTask ? task.dropEffects : nil
-        return [dropLead(task.key, started: end == .stopTask), dropOpenCards(task.openQuestions), effects.flatMap { dropParts($0.parts) },
-                effects.flatMap { dropWaiting($0.waiting.map(\.key)) },
-                effects.flatMap { dropUnderway($0.underway.map(\.key)) }].compactMap(\.self).joined(separator: " ")
+    /// Drop task's one question (`dropQuestionOf`): whether unfinished work is kept, then the cards it takes down
+    /// unanswered, its parts, who still waits on it and what keeps working, each a sentence whose view opens the names it leaves out.
+    public static func dropQuestion(_ task: PhoneTask, end: End) -> [PhoneNamedLine] {
+        dropQuestion(task.key, started: end == .stopTask, effects: end == .dropTask ? task.dropEffects : nil, questions: task.openQuestions)
+    }
+
+    static func dropQuestion(_ key: String, started: Bool, effects: PhoneTask.DropEffects?, questions: [PhoneTask.OpenQuestion]?) -> [PhoneNamedLine] {
+        let parts = effects?.parts ?? []
+        let planned = parts.filter { $0.started != true }, going = parts.filter { $0.started == true }
+        let waiting = effects?.waiting ?? [], underway = effects?.underway ?? []
+        return [
+            PhoneNamedLine(dropLead(key, started: started)), dropOpenCards(questions),
+            dropTasks(planned.map { ($0.key, $0.title) }) { PhoneMessages.recordDropPartsPlanned(count: planned.count, keys: $0) },
+            dropTasks(going.map { ($0.key, $0.title) }) { PhoneMessages.recordDropPartsStarted(count: going.count, keys: $0) },
+            dropTasks(waiting.map { ($0.key, $0.title) }) { PhoneMessages.recordDropWaiting(count: waiting.count, keys: $0) },
+            dropTasks(underway.map { ($0.key, $0.title) }) { PhoneMessages.recordDropUnderway(count: underway.count, keys: $0) },
+        ].compactMap(\.self)
     }
 
     static func dropLead(_ key: String, started: Bool) -> String {
-        started ? PhoneMessages.phoneRecordDropStarted(key: key) : PhoneMessages.phoneRecordDropUnstarted(key: key)
+        started ? PhoneMessages.recordDropStarted(key: key) : PhoneMessages.recordDropUnstarted(key: key)
     }
 
-    /// The cards the drop takes down unanswered, one sentence each (`dropOpenCardsLine`).
-    static func dropOpenCards(_ questions: [PhoneTask.OpenQuestion]?) -> String? {
-        guard let questions, !questions.isEmpty else { return nil }
-        return questions.map { PhoneMessages.phoneRecordDropOpenCard(title: $0.title) }.joined(separator: " ")
-    }
-
-    static func dropWaiting(_ keys: [String]) -> String? {
-        if keys.isEmpty { return nil }
-        return PhoneMessages.phoneRecordDropWaiting(count: keys.count, keys: keys.joined(separator: ", "))
-    }
-
-    static func dropUnderway(_ keys: [String]) -> String? {
-        if keys.isEmpty { return nil }
-        return PhoneMessages.phoneRecordDropUnderway(count: keys.count, keys: keys.joined(separator: ", "))
-    }
-
-    /// What the one drop does to open parts: they stay planned, and one that started keeps working (`dropPartsLine`).
-    static func dropParts(_ parts: [PhoneTask.DropEffects.Part]) -> String? {
-        if parts.isEmpty { return nil }
-        let started = parts.filter { $0.started == true }.map(\.key)
-        let planned = parts.filter { $0.started != true }.map(\.key)
-        var lines: [String] = []
-        if !planned.isEmpty {
-            lines.append(PhoneMessages.phoneRecordDropPartsPlanned(count: planned.count, keys: planned.joined(separator: ", ")))
+    /// The cards the drop takes down unanswered (`openCardsLine`): one sentence each, and one for all of them past three.
+    private static func dropOpenCards(_ questions: [PhoneTask.OpenQuestion]?) -> PhoneNamedLine? {
+        guard let titles = questions?.map(\.title), !titles.isEmpty else { return nil }
+        guard titles.count > PhoneContract.namesInSentence else {
+            return PhoneNamedLine(titles.map { PhoneMessages.recordDropOpenCard(title: $0) }.joined(separator: " "))
         }
-        if !started.isEmpty {
-            lines.append(PhoneMessages.phoneRecordDropPartsStarted(count: started.count, keys: started.joined(separator: ", ")))
-        }
-        return lines.joined(separator: " ")
+        return .naming(titles) { PhoneMessages.recordDropOpenCards(count: titles.count, titles: $0) }
+    }
+
+    /// A sentence naming tasks by key, whose rows say each one's title too (`taskLine`).
+    private static func dropTasks(_ tasks: [(key: String, title: String)], _ say: (String) -> String) -> PhoneNamedLine? {
+        tasks.isEmpty ? nil : .naming(tasks.map(\.key), rows: tasks.map { "\($0.key) \($0.title)" }, say)
     }
 
     // MARK: The Crewmate tab

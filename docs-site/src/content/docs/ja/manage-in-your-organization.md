@@ -48,6 +48,11 @@ description: 管理者向け。管理するコンピューターで、乗組員�
 読み取れない場所は、どの種類も許可しません。
 一覧から外れた種類の接続は、すぐに閉じます。
 
+`this-computer-users` は転送には効きません。
+だれかが別のコンピューターからの接続を管理対象のコンピューター経由で転送すると、そのコンピューターは管理対象のコンピューター上の別のアカウントとして扱われ、作業を引き受けられます。
+Infinitary はこの 2 つを確実には見分けられません。
+ほかのコンピューターに作業を実行させてはならない場合は、`work-computers` と `this-computer-users` の両方を一覧から外してください。
+
 各サンプルにこの一覧が含まれています。Mac のプロファイルでは、`disableRemoteAccess` と、一覧を囲むコメントの 2 行を削除します。Windows では **Allow only some kinds of remote access**（一部の種類のリモートアクセスだけを許可する）を有効にし、1 行に 1 つずつ種類を入力します。ファイルの場合は `managed-policy.json` から `disableRemoteAccess` を削除し、`remote-access.json` を `managed-policy.d` に追加します。
 Windows では、このポリシーを **無効** にしても、行を入れずに有効にしても、**未構成** と同じく何も制限しません。どの種類も許可しないには、**Turn off remote access**（`disableRemoteAccess`）を有効にします。
 

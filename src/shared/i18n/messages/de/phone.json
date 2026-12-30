@@ -388,29 +388,6 @@
   "phoneRecordDeliveryLocal": "Lokal zusammengeführt",
   "phoneRecordDeliveryPullRequest": "Pull Request",
   "phoneRecordDeliveryRigor": "Sorgfalt: {care}",
-  "phoneRecordDropOpenCard": "Ihre Karte „{title}“ wartet noch auf deine Antwort und verschwindet mit ihr.",
-  "phoneRecordDropPartsPlanned": {
-    "plural": "count",
-    "one": "Ihr Teil {keys} bleibt geplant.",
-    "other": "Ihre {count} Teile ({keys}) bleiben geplant."
-  },
-  "phoneRecordDropPartsStarted": {
-    "plural": "count",
-    "one": "Ihr Teil {keys} hat begonnen und arbeitet weiter.",
-    "other": "Ihre {count} begonnenen Teile ({keys}) arbeiten weiter."
-  },
-  "phoneRecordDropStarted": "{key} aufgeben? Das beendet die Aufgabe und behält eine Kopie ihrer unfertigen Arbeit.",
-  "phoneRecordDropUnderway": {
-    "plural": "count",
-    "one": "{keys} arbeitet schon und wird nicht gestoppt.",
-    "other": "{count} Aufgaben arbeiten schon ({keys}) und werden nicht gestoppt."
-  },
-  "phoneRecordDropUnstarted": "{key} aufgeben? Sie startet nicht, und es gibt keine unfertige Arbeit zu behalten. Ihr Protokoll bleibt.",
-  "phoneRecordDropWaiting": {
-    "plural": "count",
-    "one": "{keys} wartet noch auf diese Arbeit. Gibst du diese Aufgabe auf, wird sie dadurch nicht gestartet.",
-    "other": "{count} Aufgaben warten noch auf diese Arbeit ({keys}). Gibst du diese Aufgabe auf, werden sie dadurch nicht gestartet."
-  },
   "phoneRecordElapsedHours": "{hours} Std. {minutes} Min.",
   "phoneRecordElapsedMinutes": "{minutes} Min. {seconds} Sek.",
   "phoneRecordElapsedSeconds": "{seconds} Sek.",
@@ -568,7 +545,6 @@
   "phoneRowMoveDropDetail": "Fragt einmal",
   "phoneRowMoveHeldNoDrag": "Sie wird zurückgehalten, daher kann Ziehen sie nicht starten. „Starten“ in ihrem Protokoll kann es.",
   "phoneRowMoveIsStarting": "Sie startet gerade.",
-  "phoneRowMoveKeyList": "{rest} und {last}",
   "phoneRowMoveMustFinishFirst": {
     "plural": "count",
     "one": "{waitsOn} muss zuerst fertig werden. Die Abhängigkeit bleibt.",

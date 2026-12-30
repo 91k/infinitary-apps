@@ -468,7 +468,13 @@ internal fun InfoContent(session: PhoneSession, task: PhoneTask, now: Double, op
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(attention.title, style = PhoneFonts.callout.ownDirectionFromLeading(), color = palette.text)
-                if (attention.guidance.isNotEmpty()) Text(attention.guidance, style = PhoneFonts.callout.ownDirectionFromLeading(), color = palette.secondary)
+                // A failure's title is the failure; what the task waits on ends its guidance (`Attention.rows`).
+                val guidance = @Composable {
+                    if (attention.guidance.isNotEmpty()) Text(attention.guidance, style = PhoneFonts.callout.ownDirectionFromLeading(), color = palette.secondary)
+                }
+                if (attention.danger) guidance()
+                if (attention.rows.isNotEmpty()) NamesMore(attention.rows, "task-record-attention-more")
+                if (!attention.danger) guidance()
             }
         }
         task.filing?.takeIf { task.status == "open" }?.let { filing ->
@@ -481,10 +487,10 @@ internal fun InfoContent(session: PhoneSession, task: PhoneTask, now: Double, op
             Text(it.words(now), style = PhoneFonts.callout.ownDirectionFromLeading(), color = palette.muted, modifier = Modifier.testTag("task-record-closed"))
         }
         task.parentId?.let { parent -> board?.tasks?.firstOrNull { it.id == parent } }?.let { parent ->
-            Fact(PhoneMessages.`phoneRecordPartOf`(), "task-record-part-of") { Keys(listOf(parent.key), openKey) }
+            Fact(PhoneMessages.`phoneRecordPartOf`(), "task-record-part-of") { Keys(listOf(parent.key), "task-record-part-of", openKey) }
         }
-        if (task.blockedBy.isNotEmpty()) Fact(PhoneMessages.`phoneRecordWaitsOn`(), "task-record-waits-on") { Keys(task.blockedBy, openKey) }
-        task.blocks?.takeIf { it.isNotEmpty() }?.let { Fact(PhoneMessages.`phoneRecordHoldsUp`(), "task-record-holds-up") { Keys(it, openKey) } }
+        if (task.blockedBy.isNotEmpty()) Fact(PhoneMessages.`phoneRecordWaitsOn`(), "task-record-waits-on") { Keys(task.blockedBy, "task-record-waits-on", openKey) }
+        task.blocks?.takeIf { it.isNotEmpty() }?.let { Fact(PhoneMessages.`phoneRecordHoldsUp`(), "task-record-holds-up") { Keys(it, "task-record-holds-up", openKey) } }
         task.children?.takeIf { it.total > 0 }?.let { children ->
             Fact(PhoneMessages.`phoneRecordParts`(), "task-record-parts") {
                 Text(PhoneMessages.`phoneRecordPartsClosed`(`closed` = PhoneCardLinks.number(children.closed), `total` = PhoneCardLinks.number(children.total)), style = PhoneFonts.callout, color = palette.text)
@@ -699,13 +705,10 @@ private fun Fact(label: String, tag: String, value: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Keys(keys: List<String>, open: (String) -> Unit) {
-    val palette = LocalPalette.current
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(PhoneTheme.space3)) {
-        for (key in keys) {
-            Text(key, style = PhoneFonts.mono, color = palette.accent,
-                modifier = Modifier.clickable(role = Role.Button) { open(key) }.padding(vertical = 8.dp).testTag("task-record-key-$key"))
-        }
+private fun Keys(keys: List<String>, tag: String, open: (String) -> Unit) {
+    KeyRow(keys, tag) { key ->
+        Text(key, style = PhoneFonts.mono, color = LocalPalette.current.accent,
+            modifier = Modifier.clickable(role = Role.Button) { open(key) }.padding(vertical = 8.dp).testTag("task-record-key-$key"))
     }
 }
 
@@ -1061,7 +1064,7 @@ internal fun RecordBar(
     val palette = LocalPalette.current
     val end = bar.end
     if (dropping && end != null && end != PhoneRecord.End.dismissQuestion) {
-        Text(PhoneRecord.dropQuestion(task, end), style = PhoneFonts.callout, color = palette.secondary, modifier = Modifier.testTag("drop-question"))
+        NamedLines(PhoneRecord.dropQuestion(task, end), PhoneFonts.callout, palette.secondary, "drop-question", scroll = true)
         Row(horizontalArrangement = Arrangement.spacedBy(PhoneTheme.space2)) {
             PhoneButton(PhoneRecordWords.dropCancel, enabled = busy == null, tag = "drop-cancel", onClick = cancelDrop)
             Spacer(Modifier.weight(1f))

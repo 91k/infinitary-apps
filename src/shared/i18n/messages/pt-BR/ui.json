@@ -118,6 +118,18 @@
   "uiLogReaderUnreachable": "Não foi possível ler este log. Tente de novo quando seu computador estiver ao alcance.",
   "uiLogReaderUnreadable": "Não foi possível ler este log. Talvez seu computador não o guarde mais.",
   "uiLogReaderUntitled": "Log do cartão",
+  "uiNamesMore": {
+    "plural": "count",
+    "one": "mais {count}",
+    "many": "mais {count}",
+    "other": "mais {count}"
+  },
+  "uiNamesShowAll": {
+    "plural": "count",
+    "one": "Mostrar tudo ({count})",
+    "many": "Mostrar tudo ({count})",
+    "other": "Mostrar tudo ({count})"
+  },
   "uiPercentLeft": "{percent}% restante",
   "uiPictureViewerActualSize": "Tamanho real",
   "uiPictureViewerClose": "Fechar o visualizador",

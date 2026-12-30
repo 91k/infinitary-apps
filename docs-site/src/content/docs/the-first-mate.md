@@ -62,6 +62,7 @@ Press it, press ⌃C (Ctrl+C on Linux and Windows) in the message box, or use **
 It stops within a few seconds and undoes nothing it already did, and what you were typing stays.
 Your message then reads **Interrupted**, with **Try again** beside it, which gives it to your first mate once more.
 When your first mate has said nothing for 3 minutes, a line under the message box says so, with an **Interrupt** button.
+The iPhone, iPad and Android apps have the same button, line and **Try again**.
 
 ### Add pictures and files
 

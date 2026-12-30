@@ -402,37 +402,6 @@
   "phoneRecordDeliveryLocal": "Scalono lokalnie",
   "phoneRecordDeliveryPullRequest": "Pull request",
   "phoneRecordDeliveryRigor": "Staranność: {care}",
-  "phoneRecordDropOpenCard": "Karta „{title}” tego zadania nadal czeka na twoją odpowiedź i zniknie razem z nim.",
-  "phoneRecordDropPartsPlanned": {
-    "plural": "count",
-    "one": "Jego część {keys} pozostaje zaplanowana.",
-    "few": "Jego {count} części ({keys}) pozostają zaplanowane.",
-    "many": "Jego {count} części ({keys}) pozostaje zaplanowanych.",
-    "other": "Jego {count} części ({keys}) pozostaje zaplanowane."
-  },
-  "phoneRecordDropPartsStarted": {
-    "plural": "count",
-    "one": "Jego część {keys} jest już uruchomiona i pracuje dalej.",
-    "few": "Jego {count} uruchomione części ({keys}) pracują dalej.",
-    "many": "Jego {count} uruchomionych części ({keys}) pracuje dalej.",
-    "other": "Jego {count} uruchomionej części ({keys}) pracuje dalej."
-  },
-  "phoneRecordDropStarted": "Porzucić zadanie {key}? Zadanie zostanie zakończone, a kopia jego niedokończonej pracy zostanie zachowana.",
-  "phoneRecordDropUnderway": {
-    "plural": "count",
-    "one": "Zadanie {keys} już pracuje i nie zostanie zatrzymane.",
-    "few": "{count} zadania już pracują ({keys}) i nie zostaną zatrzymane.",
-    "many": "{count} zadań już pracuje ({keys}) i nie zostanie zatrzymanych.",
-    "other": "{count} zadania już pracuje ({keys}) i nie zostanie zatrzymane."
-  },
-  "phoneRecordDropUnstarted": "Porzucić zadanie {key}? Nie zostanie uruchomione i nie ma niedokończonej pracy do zachowania. Jego dziennik pozostanie.",
-  "phoneRecordDropWaiting": {
-    "plural": "count",
-    "one": "Zadanie {keys} nadal czeka na tę pracę. Porzucenie tego zadania go nie uruchomi.",
-    "few": "{count} zadania nadal czekają na tę pracę ({keys}). Porzucenie tego zadania ich nie uruchomi.",
-    "many": "{count} zadań nadal czeka na tę pracę ({keys}). Porzucenie tego zadania ich nie uruchomi.",
-    "other": "{count} zadania nadal czeka na tę pracę ({keys}). Porzucenie tego zadania ich nie uruchomi."
-  },
   "phoneRecordElapsedHours": "{hours} godz. {minutes} min",
   "phoneRecordElapsedMinutes": "{minutes} min {seconds} s",
   "phoneRecordElapsedSeconds": "{seconds} s",
@@ -604,7 +573,6 @@
   "phoneRowMoveDropDetail": "Pyta raz",
   "phoneRowMoveHeldNoDrag": "Jest zablokowane, więc przeciągnięcie go nie uruchomi. Może to zrobić przycisk „Uruchom” w jego dzienniku.",
   "phoneRowMoveIsStarting": "Uruchamia się.",
-  "phoneRowMoveKeyList": "{rest} i {last}",
   "phoneRowMoveMustFinishFirst": {
     "plural": "count",
     "one": "Najpierw musi się zakończyć {waitsOn}. Zależność pozostaje.",

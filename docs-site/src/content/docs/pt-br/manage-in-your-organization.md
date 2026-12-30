@@ -47,6 +47,9 @@ Quando vários lugares definem a lista, só continuam permitidos os tipos que to
 Um lugar que não pode ser lido não permite nenhum tipo.
 Uma conexão de um tipo que sai da lista é fechada na hora.
 
+`this-computer-users` não resiste a um encaminhamento: se alguém passar uma conexão de outro computador pelo computador gerenciado, esse outro computador conta como outra conta dele e pode receber trabalho.
+O Infinitary não consegue distinguir os dois casos de forma confiável; por isso, onde nenhum outro computador pode rodar trabalho, deixe de fora tanto `work-computers` quanto `this-computer-users`.
+
 Cada exemplo traz a lista: no perfil do Mac, exclua `disableRemoteAccess` e as duas linhas do comentário em volta da lista; no Windows, habilite **Allow only some kinds of remote access** e coloque um tipo em cada linha; com arquivos, exclua `disableRemoteAccess` de `managed-policy.json` e adicione `remote-access.json` a `managed-policy.d`.
 No Windows, definir essa política como **Desabilitado**, ou habilitá-la sem nenhuma linha, não limita nada, assim como **Não configurado**; para não permitir nenhum tipo, habilite **Turn off remote access** (`disableRemoteAccess`).
 

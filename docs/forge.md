@@ -1145,7 +1145,11 @@ On a GitLab project the same two tools reach GitLab's API (below); they keep the
   The workflows themselves refuse a requested `ref` no branch of the project holds, such as a commit only a pull request holds (`docs/public-ci.md`, "A check requested by hand"): push the branch, then request.
   In this repository, `verify.yml` on request runs only the tests tagged `MAC_ONLY_TAG` on the Mac; a request may pass `"all_journeys":true` to run every journey there, as every alpha does (`docs/testing.md`, "Tests that need a Mac").
   Starting, cancelling, enabling, disabling and rerunning workflows are project operations, not account administration.
-  A successful response means GitHub accepted the request, not that checks passed; find its run with `github_read`, confirm `head_sha`, then take a short `read_workflow({ runId })` read to watch that run and end the turn.
+  A successful response means GitHub accepted the request,
+  not that checks passed;
+  find its run with `github_read`,
+  confirm `head_sha`,
+  then take a short `read_workflow({ runId, watch: true })` read to watch that run and end the turn.
   Use `check_change` separately for a pull request's checks.
   Dispatch itself changes no check or repair facts.
   A write whose outcome is uncertain is never retried automatically; read the project's state before deciding what happened.
@@ -1519,7 +1523,7 @@ The owner's verdict: git is bundled with the app, the GitHub Desktop model, beca
   so no hook of theirs stops its push (`docs/worker-environments.md`).
   The app's own git steps run none of them,
   on every git:
-  `core.hooksPath=/dev/null` turns off hook files,
+  `core.hooksPath` points at the null device (`NUL` on Windows, `/dev/null` elsewhere) to turn off hook files,
   `hook.<event>.enabled=false` for each event turns off configured hooks from git 2.55 on,
   and on git 2.54,
   which does not read that key,
@@ -2475,8 +2479,35 @@ Git work that fetches into the refs every combine shares is a read of its own ki
 Where a write changed the record while a pass read, what the pass carried is out of date, so it starts over from the record as it is now, ahead of every pass asked since.
 It takes each answer it already had, by what it asked, so starting over costs no second combine or read, and writes that keep coming cannot keep it from its end; an effect drops those answers.
 A change approved while a new batch combines waits in line for the next one, since taking it in would combine them all again (`joinedSince`); one withdrawn meanwhile leaves the batch before it forms.
-Replacing a batch whose merge the host waited on keeps its turn throughout (`keepTurn` in `replaceWaited`), since the record does not say yet that it goes up again.
-Try again and a send-back keep theirs too, since their own answer is what their combine did.
+Try again on a held batch, a send-back, and replacing a batch whose merge the host waited on each combine again too, and none of them keeps its turn while it does (INF-20166).
+Each checks its answer in a turn of its own and refuses there what it can already refuse,
+such as Try again while a held change's approval ended;
+the same save records what goes up again (`BatchRecord.goesUp`):
+the held batch at the version answered,
+or the closed batch's own changes.
+The combine then runs as a job, which offers its turn while it reads and starts over from the record as a pass does, and the answer waits for that job to end (`Batches.goingUp`).
+A push a pass already sent for the mark and kept after a cut is carried on there first, never combined again (`resumePush`).
+A pass carries out a mark it finds once it has read the open batch (`Batches.goUp`),
+so a combine the app closed in the middle of,
+or one whose git work or push failed,
+goes up at the next pass,
+and a batch merged or closed by hand meanwhile is seen first.
+The save that records its push's result ends the mark (`combined`),
+and so does a combine that pushes nothing or a record that no longer answers it,
+such as a held batch whose checks passed on a rerun meanwhile,
+or a batch Start now formed.
+A later answer that holds the batch for something else ends it too:
+a send-back that declares its own fix,
+or a repair that declares the held version passed,
+which also drops a push kept for the earlier answer.
+A declared pass is refused while the held version still carries a change sent back, as it is while the batch waits for a fix, since crediting that version would merge the change.
+So answers that overlap while one combines go up as the last one taken says,
+and once:
+`batches.heldAnswers.bounded.test.ts` checks every order of up to three answers,
+passes,
+cut combines,
+lost pushes and restarts,
+judging an order with an answer the app closed on before answering only by going up at most once and leaving nothing asked.
 A story confirmed for a change the record names nowhere (in line, in the open batch, left out, sent back, told to rebuild or in a declared fix) has nothing there to revise, so it takes no turn and `open_change` answers while a pass runs, unless a write asked earlier for the same task, such as its approval, still waits or runs (`namesChange`, `BatchTurns.writing`).
 That reading is of the saved record, so a turn never saves the line without a change it only leaves waiting: Try again on a paused project's merge names the rest of the line to its combine instead (`holdBack` in `Batches.recombine`), and those changes stay in line, listed as waiting, while it runs.
 A pass asked while another waits joins it, so a project has at most one pass waiting, and that pass moves behind work asked since (`BatchTurns.pass`).
@@ -2509,7 +2540,15 @@ That hold carries `unconfirmed` (`BatchHold.unconfirmed`, passed on in `batches.
 A merge the host still reads as running waits, with no hold and no time limit of the app's own, since Bitbucket reads an unknown or expired reference as pending too and the app cannot tell a slow merge from one that never ends; GitHub's result ends that wait for it 24 hours after its last update, when its 404 holds the batch as not confirmed.
 The first pass that reads it so keeps when (`OpenBatch.unconfirmed.pending`), says it once on the Activity feed (`BATCH_WORDS.mergeRunning`), and from then Settings → Projects shows the wait under "Where changes go", with its pull request and Try again (`mergeWait`, `BatchWaitPanel`), so a merge that never ends cannot hold the project's line in silence.
 Try again first reads the pull request as a pass does, so a merge that finished or was queued meanwhile is followed as it is, and one the host says failed meanwhile holds the batch at that version, which Try again then combines again on the same pull request as on any hold.
-A merge still read as running may yet finish, and a host whose merge names no version merges whatever its branch holds then, so Try again never puts a new version on that pull request: it closes it (Bitbucket declines it), reads it again, keeps it as closed among the batches that ended, deletes its branch and combines its changes with the line on a new branch and pull request (`BatchMerges.replaceWaited`, `src/core/batches/merge.ts`).
+A merge still read as running may yet finish,
+and a host whose merge names no version merges whatever its branch holds then,
+so Try again never puts a new version on that pull request:
+it closes it (Bitbucket declines it),
+reads it again,
+keeps it as closed among the batches that ended,
+deletes its branch and combines its changes with the line on a new branch and pull request:
+`BatchMerges.replaceWaited` (`src/core/batches/merge.ts`) closes it and saves what goes up again,
+and `Batches.goUp` combines it.
 The Activity feed then says only that the new pull request formed, never that the closed one's checks run again.
 A close the host refused or did not take keeps the wait, and Settings says the merge may still finish (`BATCH_WORDS.stillOpen`); a merge that finished as the close was asked is recorded as merged; the first merge is never sent again.
 No pass puts a new version on that pull request either.
@@ -3559,7 +3598,16 @@ and Try again or a moved default branch still combines the batch with its approv
 A repair may also judge that a rerun already passed the held version or the early run's version, such as a step of the batch's own run that runs the failed tests again while the host still reads the first attempt's jobs failed, and declare it with `check_change`'s `batch.passed`, naming that version (`Batches.declarePassed`, `repairSet.passed`).
 At that version only the failed checks named there read as passed (a second declaration at the same version adds its failed checks to those already answered), and any other check still counts, one that fails later included: at the held version the batch merges once the rest passed, and at the early run's version the held version stays held with its own failed checks while the credited early run stands as passed and merges at the fix's approval (`followTrial`, `promoted`).
 A fix declared beside a pass on the held version, or approved meanwhile, goes to the next batch, so the flaky test stays on the default branch until then (the captain's pick in the daily velocity review: "Merge a held batch once its version passes, even on a rerun, and send a test-only fix declared meanwhile to the next batch").
-The declaration is refused for any other version (naming both the held version and, when present, the early run's version), for a batch held for something other than its checks, when no failed checks are recorded yet at that version, beside a send-back, beside `batch.fix` `false` for the fix that owns that early run, and at the held version while the batch waits for a fix after one, since its held version still carries the changes sent back.
+The declaration is refused for any other version (naming both the held version and,
+when present,
+the early run's version),
+for a batch held for something other than its checks,
+when no failed checks are recorded yet at that version,
+beside a send-back,
+beside `batch.fix` `false` for the fix that owns that early run,
+and at the held version while the batch waits for a fix after one,
+or after a send-back whose combine has not gone up yet,
+since its held version still carries the changes sent back.
 A combine at a new version drops it.
 Each held batch says who has its next step,
 in one rule the Batches panel and Settings share (`batchHoldState`,
@@ -3948,7 +3996,7 @@ a change it carries left,
 moved to another version or changed its commit message,
 or the project moved;
 a new title alone goes on with it (`standingPush`).
-While new batches are paused, a new batch's kept push waits as the line does.
+While new batches are paused, a new batch's kept push waits as the line does, unless an answer asked for it (`BatchRecord.goesUp`).
 A fetch or a branch listing of a combine cut at the limit is tried once more before it ends the pass (`readRemote`, `src/core/batches/stackReplay.ts`).
 
 Evidence:
@@ -4328,8 +4376,28 @@ A run read at another version shows no state, and the state goes when the watch 
 
 ## The run watch
 
-A crewmate's short `read_workflow({ runId })` of a run still going saves a watch in the task's `runWatches` delivery facts (`WorkflowEvidenceService`, `RunWatcher`).
+A crewmate's short `read_workflow({ runId })` of its task's own run still going saves a watch in the task's `runWatches` delivery facts (`WorkflowEvidenceService`, `RunWatcher`).
 The short read says the app is watching and tells the crewmate to end its turn, never sleep or loop on reads.
+A task's own run is one on a branch it owns (its recorded branch,
+a branch it opened a change from,
+an earlier branch it rebuilt from,
+or one it created through the git endpoint of this computer or of the computer it runs on,
+`ownedBranches` in `src/core/tasks/ownedBranches.ts`),
+a GitLab pipeline of a merge request it opened,
+whose ref GitLab names by the request (`refs/merge-requests/<N>/head`, `/merge` or `/train`) and whose run names that number (`WorkflowRun.request`),
+one it started or ran again through the app (the last 20,
+`startedRuns`),
+or one it already watches.
+Any other run, such as another task's or a batch's, a release's or a run on the default branch, is watched only when the read asks with `watch: true`.
+Without it the read saves no watch and no checks cell,
+says the run's branch and the open task whose branch it is,
+if any,
+and says how to ask,
+so a look at another task's run never keeps the crewmate waiting on it or wakes it for that run.
+A task on another computer has that computer send the branches the task created through its git endpoint with each read (`created`), in place of any its crewmate named.
+A crewmate on a computer without `read-workflow-watch` is still told a short read watches its run,
+so the home answers that computer's short read as one with `watch` (`answerCall` in `src/core/placed/placedCallbacks.ts`) and watches every running run that crewmate reads, as before.
+A home without `read-workflow-watch` ignores `watch` and watches every running run a short read finds.
 The run and its latest jobs are read in its sign-in's rounds ("The pace of the watches" below),
 together with every other watched run ("Batched watch reads" below),
 through the project's forge and app-owned sign-in,
@@ -4411,7 +4479,11 @@ An accepted own-project `github_write` dispatch with `workflow_run_id` arms the 
 The crewmate sends `"return_run_details": true` itself; the app never adds it, because older GitHub Enterprise servers may refuse it.
 A GitHub dispatch that does not send `"return_run_details": true` gets no run number back, so the app lists that workflow's dispatched runs before sending it and again after, up to three times while GitHub queues the run (one budgeted call each, `SentWrites.dispatchBaseline` in `src/core/orchestrator/sentWrites.ts`, INF-1428).
 The one new dispatched run on the dispatch's ref is its run, and the answer names it beside the watch's own words.
-Two new runs are someone else's race and the app never guesses between them; then, as when the listing cannot be read, the answer says to find the run through `github_read` and take the short `read_workflow` read.
+Two new runs are someone else's race and the app never guesses between them;
+then,
+as when the listing cannot be read,
+the answer says to find the run through `github_read` and take the short `read_workflow` read with `watch: true`,
+since a run the app never matched to the write is not yet the task's own.
 Never repeat an accepted write to obtain its number.
 Accepted GitHub run reruns use the route's run number, and job reruns read the job's `run_id` through the gateway (one budgeted call).
 GitLab pipeline starts use the returned pipeline `id`, pipeline retries use the route's number, and job retries or plays use the returned `pipeline.id`.

@@ -50,6 +50,7 @@ import type { ChangeEvent } from "./changePresses";
 import type {
   Idle,
   OpenExternalResult,
+  ParkedWindow,
   Presence,
   WindowControl,
   WindowState,
@@ -327,6 +328,8 @@ export type FirstmateApi = SignInsApi & {
     /** One of the window's own buttons where the app draws them; answers the window's state after it. */
     controlWindow: (control: WindowControl) => Promise<WindowState>;
     windowState: () => Promise<WindowState>;
+    /** Takes a see-through window's material away under a page that covers it, or puts it back; answers once done. */
+    solidWindow: (solid: boolean) => Promise<{ ok: true }>;
     /**
      * The window's own Copy, Paste and Select all, for a right click a task's
      * page left to the browser: the pick, or null when none. Paste pastes
@@ -336,6 +339,9 @@ export type FirstmateApi = SignInsApi & {
     /** The window's own copy command, the one its copy key runs, in the frame holding focus. */
     copy: () => Promise<{ ok: true }>;
     onWindowState: (listener: (state: WindowState) => void) => () => void;
+    /** Whether no display shows more of this window than a thin strip, and each change to it. */
+    windowParked: () => Promise<ParkedWindow>;
+    onWindowParked: (listener: (parked: ParkedWindow) => void) => () => void;
     /**
      * A change is made, but the first mate's disk did not confirm its save: one this window asked,
      * or work a card's press started, whichever window or phone pressed it.
@@ -622,8 +628,11 @@ export type FirstmateApi = SignInsApi & {
     adminStep: (source: AdminSource) => Promise<AdminOffer | null>;
     runAdminStep: (offer: AdminOffer, password: Uint8Array<ArrayBuffer>) => Promise<AdminResult>;
     macPrompt: (taskId?: string) => Promise<MacPrompt | null>;
-    /** How the container apps of the first mate's computer (null) or one that runs work are now; null where it cannot say. */
-    containerApps: (deviceId: string | null) => Promise<import("./runsIn").RuntimeFact[] | null>;
+    /** How the container apps of the first mate's computer (null) or one that runs work are now, with its virtual machine apps where asked; null where it cannot say. */
+    containerApps: (
+      deviceId: string | null,
+      guests?: { guests: true },
+    ) => Promise<import("./runsIn").RuntimeFact[] | null>;
     /** Each Mac whose macOS question still stands. */
     macQuestions: () => Promise<MacQuestion[]>;
     stopCommand: (taskId: string, token: string) => Promise<boolean>;

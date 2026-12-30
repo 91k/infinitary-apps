@@ -9,6 +9,7 @@ import type { ComputerLoadReading } from "@shared/load";
 import { namesOffering, offeringKey } from "@shared/modelSlots";
 import {
   directionQuote,
+  LEVELS_WAIT,
   MODEL_WAIT,
   ONE_TASK_ROOM_WAIT,
   PLACEMENT_FACT_MAX_AGE_MS,
@@ -450,6 +451,7 @@ export class AutomaticPlacement {
           namesOffering(preview.named?.model ?? "", committed);
         if (preview && keptByUseOn(preview))
           return { wait: MODEL_WAIT, useOnOnly: true } satisfies AutomaticWait;
+        if (preview?.result.levelsWait) return { wait: LEVELS_WAIT } satisfies AutomaticWait;
         if (preview?.named && (!preview.named.served || swapped))
           return {
             wait: placementNamedModelWait(preview.named.model),
@@ -791,6 +793,7 @@ export class AutomaticPlacement {
               name: nameOf(row.computerId),
               ...(row.computerId === null ? { here: true as const } : {}),
               rejections: row.rejections,
+              ...(row.model?.result.levelsWait ? { levelsWait: true as const } : {}),
               ...(row.reach ? { reach: row.reach } : {}),
               ...(this.updating(row.computerId) ? { updating: true as const } : {}),
               ...(this.restarting(row.computerId) ? { restarting: true as const } : {}),

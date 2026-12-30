@@ -201,7 +201,7 @@
     {
       "name": "environments",
       "path": "src/core/environments",
-      "about": "The containers of this computer's tasks, each opened through a driver held to the standard's rules",
+      "about": "The containers and virtual machines of this computer's tasks, each opened through a driver held to the standard's rules",
       "group": "A crewmate's reach"
     },
     {
@@ -483,7 +483,7 @@
     {
       "name": "worker environments",
       "path": "worker-environments",
-      "about": "The draft standard, its container driver and its check kit"
+      "about": "The draft standard, its container and Tart drivers and its check kit"
     }
   ],
   "links": [
@@ -791,6 +791,11 @@
       "from": "files",
       "to": "folderMove",
       "why": "reads another computer's path by that computer's own rules"
+    },
+    {
+      "from": "files",
+      "to": "devices",
+      "why": "leaves the folder that tells whether a computer reads this one's disk"
     },
     {
       "from": "tasks",
@@ -3420,7 +3425,7 @@
     {
       "from": "environments",
       "to": "worker environments",
-      "why": "speaks its protocol and starts its driver"
+      "why": "speaks its protocol and starts its drivers"
     },
     {
       "from": "browsers",

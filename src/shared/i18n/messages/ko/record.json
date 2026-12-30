@@ -348,8 +348,30 @@
   "recordDeliveryPullRequest": "끌어오기 요청",
   "recordDropCancel": "취소",
   "recordDropOpenCard": "이 작업의 카드 “{title}”은(는) 아직 답을 기다리고 있고, 작업과 함께 사라져요.",
+  "recordDropOpenCards": {
+    "plural": "count",
+    "other": "이 작업의 카드 {count}개({titles})가 아직 답을 기다리고 있고, 작업과 함께 사라져요."
+  },
+  "recordDropPartsPlanned": {
+    "plural": "count",
+    "other": "부분 {keys}은(는) 계획된 상태로 남아요."
+  },
+  "recordDropPartsStarted": {
+    "plural": "count",
+    "other": "이미 시작한 부분 {keys}은(는) 계속 작업해요."
+  },
   "recordDropReviewStale": "이 작업이 바뀌었어요. 중단하기 전에 다시 검토하세요.",
+  "recordDropStarted": "{key}을(를) 중단할까요? 작업이 끝나고, 끝나지 않은 작업 내용은 사본으로 남아요.",
   "recordDropTask": "작업 중단",
+  "recordDropUnderway": {
+    "plural": "count",
+    "other": "{keys}은(는) 이미 작업 중이며 멈추지 않아요."
+  },
+  "recordDropUnstarted": "{key}을(를) 중단할까요? 시작되지 않고, 남길 작업 내용도 없어요. 작업 기록은 그대로 남아요.",
+  "recordDropWaiting": {
+    "plural": "count",
+    "other": "{keys}이(가) 아직 이 작업을 기다리고 있어요. 이 작업을 중단해도 그 작업은 시작되지 않아요."
+  },
   "recordEffortKeep": "{running} 유지",
   "recordEffortKeepCurrent": "현재 추론 유지",
   "recordEffortNow": "지금 바꾸기",
@@ -563,6 +585,7 @@
   "recordNoteCrewRunWatchStartedUnnamed": "실행 {run}(실행 {run}) 지켜보기를 시작했어요.",
   "recordNoteCrewRunWatchStopped": "{name}(실행 {run}) 지켜보기를 멈췄어요.",
   "recordNoteCrewRunWatchStoppedRead": "{name}(실행 {run}) 지켜보기를 멈췄어요: 선원이 결과를 읽었어요.",
+  "recordNoteCrewRunbookSkillsUnstaged": "Infinitary가 데이터 폴더에 런북의 스킬을 쓰지 못해서, 이 대화는 그 스킬 없이 열렸어요: {reason}. 그 폴더에 쓸 수 있게 하거나 디스크 공간을 확보하세요. 스킬은 대화가 열릴 때마다 다시 써져요.",
   "recordNoteCrewSpeedConfirmed": "{lead}. 제공자가 {confirmed} 속도를 확인했어요.",
   "recordNoteCrewSpeedRequested": "선원 속도: {speed} 요청함",
   "recordNoteCrewSpeedRequestedOn": "{model}: {speed} 요청함",
@@ -632,6 +655,7 @@
   "recordNoteHostOverrideForTask": "선장님의 말 덕분에 이 작업은 남은 기간 동안 다음 보류를 넘어가요: {holds}. 남긴 말: \"{words}\"",
   "recordNoteHostOverrideForVersion": "선장님의 말 덕분에 이 버전은 다음 보류를 넘어가요: {holds}. 남긴 말: \"{words}\"",
   "recordNoteHostOverrideTakenBack": "선장님이 말을 거둬들여서 다음 보류가 다시 적용돼요: {holds}.",
+  "recordNoteHostProgramAskLevels": "수준에 있는 모델 가운데 쓸 수 있는 것이 없어 질문에 답을 받지 못했어요",
   "recordNoteHostProgramAsked": "질문했어요: {prompt}",
   "recordNoteHostProgramBound": "부분 {bound}개 한도에 이르러 보류됐어요",
   "recordNoteMergeApprovedApp": "이 작업은 알아서 병합하므로 앱이 버전 {head}의 {change} 병합을 승인했어요.",
@@ -954,6 +978,8 @@
   "recordReviewPassedNewer": "더 새로운 버전에서 통과",
   "recordReviewSameFilesCovers": "제안된 버전 {head}에도 적용됩니다. 파일이 같습니다.",
   "recordReviewSameFilesHere": "이 버전과 파일이 같음",
+  "recordRunsOnAutomatic": "자동",
+  "recordRunsOnAutomaticReason": "이 작업이 시작될 때 일등항해사가 컴퓨터를 골라요. 작업은 그 컴퓨터에 남아요.",
   "recordRunsOnThisComputer": "이 컴퓨터",
   "recordShowCard": "카드 보기",
   "recordShowEarlier": {

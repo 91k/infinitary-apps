@@ -267,6 +267,7 @@
   "feedProblem": "مشكلة: {problem}",
   "feedProblemClientStartShortage": "لم يكن في الحاسوب متسع لتشغيل برنامج فرد الطاقم - حاول مرة أخرى بعد قليل",
   "feedProblemCrewConversationStopped": "صارت المحادثة أطول مما يتسع له النموذج، فتوقّفت - رسالة أو التنبيه تبدأ محادثة جديدة",
+  "feedProblemCrewWindowTooSmall": "نافذة سياق النموذج أصغر من أن تتسع لتعليمات فرد الطاقم - يحتاج إلى نموذج بنافذة أكبر",
   "feedProblemFirstMateTold": "حدث خطأ - أُبلغ نائب القبطان",
   "feedProblemNamedFirstMateTold": "{problem} - أُبلغ نائب القبطان",
   "feedProblemRetriedOnItsOwn": "{problem} - يعيد التطبيق المحاولة تلقائيًا",

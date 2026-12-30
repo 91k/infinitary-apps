@@ -227,6 +227,7 @@
   "feedProblem": "問題：{problem}",
   "feedProblemClientStartShortage": "コンピューターに乗組員のプログラムを起動する余裕がありませんでした - 少し待ってからもう一度お試しください",
   "feedProblemCrewConversationStopped": "会話がモデルには長くなりすぎたため停止しました - メッセージか「促す」で新しい会話が始まります",
+  "feedProblemCrewWindowTooSmall": "モデルのコンテキストウィンドウが乗組員の指示に対して小さすぎます - より大きなウィンドウのモデルが必要です",
   "feedProblemFirstMateTold": "問題が発生しました - 一等航海士に伝えました",
   "feedProblemNamedFirstMateTold": "{problem} - 一等航海士に伝えました",
   "feedProblemRetriedOnItsOwn": "{problem} - アプリが自動的にもう一度試します",

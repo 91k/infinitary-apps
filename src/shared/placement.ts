@@ -394,6 +394,12 @@ export function placementUseOnWait(project: string): PlacementWait {
   return waitSaid("model", saidPart("placeUseOnWait", { project }));
 }
 /**
+ * A task whose person set the levels themselves while no model in them is
+ * available where it could run (docs/routing.md, "The fallback"): it waits
+ * for one, and no model Not in use takes it.
+ */
+export const LEVELS_WAIT = waitSaid("model", saidPart("placeLevelsWait"));
+/**
  * A task that only a sign-in a cut-off withholds on this computer would
  * serve (docs/helper.md, "Runs on"): it waits, as a task for another
  * computer waits for that computer's own sign-in, and starts by itself once
@@ -609,6 +615,8 @@ export type PlacementWaitRow = {
   capacity: PlacementDemand | null;
   /** A Mac short on memory whose one task at a time is taken (`PlacementEvaluation.oneTaskTaken`). */
   oneTaskTaken?: true | undefined;
+  /** The person's own levels hold no model available there (`RouteResult.levelsWait`). */
+  levelsWait?: true | undefined;
   /** When the hours it takes work the app places next open, for a row refused as `outside-hours`. */
   opensAt?: number | undefined;
 };
@@ -651,7 +659,13 @@ export function placementWait(
 ): PlacementWait {
   const rejections = rows.map((row) => waitRejections(row.rejections));
   if (onlyFor(rejections, MODEL_REJECTIONS) && !onlyFor(rejections, ROOM_REJECTIONS))
-    return named ? placementNamedModelWait(named) : MODEL_WAIT;
+    return named
+      ? placementNamedModelWait(named)
+      : rows.every(
+            (row, index) => row.levelsWait || !onlyFor([rejections[index] ?? []], MODEL_REJECTIONS),
+          )
+        ? LEVELS_WAIT
+        : MODEL_WAIT;
   const busy = rows.filter((_row, index) => {
     const reasons = rejections[index] ?? [];
     return reasons.length > 0 && reasons.every((reason) => BUSY_REJECTIONS.includes(reason));

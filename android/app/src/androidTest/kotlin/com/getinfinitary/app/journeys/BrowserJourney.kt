@@ -109,6 +109,11 @@ class BrowserJourney : SecretsJourney() {
         typed(password)
         tap(By.res("browser-keyboard"))
         eventually("The keyboard never came back for the password") { imeUp() }
+        // The app waits before it takes a keyboard that left for hidden by the person, and a tap on the field asks at once.
+        device.pressBack()
+        eventually("Back left the keyboard up") { !imeUp() }
+        tapOnPage("password", laidOut)
+        eventually("The keyboard never came for a field tapped right after Back") { imeUp() }
         device.executeShellCommand("input keyevent 66")
         val asksCode = page("the code's page") { it.optString("path") == "/code" && box("code", it) != null }
         tapOnPage("code", asksCode)

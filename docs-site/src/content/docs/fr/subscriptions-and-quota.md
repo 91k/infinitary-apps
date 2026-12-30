@@ -203,6 +203,10 @@ Pour tout compte, elle nomme chaque modèle nouveau sur le tableau des modèles 
 Un compte connecté sur un autre de vos ordinateurs qui exécute du travail propose la même option sous le nom de cet ordinateur, et la vérification se fait sur cet ordinateur.
 Si l’Infinitary de cet ordinateur est plus ancien, l’option vous demande d’abord de mettre Infinitary à jour là-bas.
 
+Dès que vous changez vous-même le niveau d’un modèle dans **Modèles**, un modèle classé dans **Inutilisés** n’est plus jamais choisi de lui-même.
+Quand aucun modèle de vos niveaux n’est disponible, parce que ses comptes sont en pause, déconnectés ou sans session ouverte, le travail de l’équipage et les revues attendent en disant pourquoi jusqu’au retour de l’un d’eux, et les questions de décision d’Infinitary restent sans réponse.
+Un modèle que vous nommez pour une tâche fonctionne toujours.
+
 ## Vitesse de l’équipage {#crew-speed}
 
 Les modèles Codex et Grok peuvent faire travailler votre équipage plus vite, pour un coût plus élevé.

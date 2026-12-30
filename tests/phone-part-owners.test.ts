@@ -38,6 +38,7 @@ describe("the phone files every part owns", () => {
       "rest",
       "sample",
       "settings-community",
+      "settings-items",
       "settings-pages",
       "tailscale",
       "take-over",

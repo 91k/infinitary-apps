@@ -1573,6 +1573,42 @@ describe("complete journey selection", () => {
     );
   });
 
+  // INF-23029 split these owners out of workspaceService.ts with no test lost: each journey an
+  // edit to the service requests stays requested for them.
+  it.each(["startBases.ts", "defaultRepo.ts", "reviewBases.ts"])(
+    "requests every journey the workspace service requests when its owner %s changes",
+    (owner) => {
+      const pick = (file: string) => [
+        ...requested(
+          select({
+            changed: [`src/core/workspace/${file}`],
+            sourceDiff: "",
+            specs: actualSpecs,
+            read: readRepository,
+          }),
+        ).keys(),
+      ];
+      const service = pick("workspaceService.ts");
+      expect(service).toContain("tests/e2e/standby-peers.spec.ts");
+      expect(pick(owner)).toEqual(expect.arrayContaining(service));
+    },
+  );
+
+  // Those owners took these imports out of workspaceService.ts (INF-23029), one import further
+  // from the journeys that reach the service.
+  it.each<[string, string[]]>([
+    ["src/core/workspace/forgeAuth.ts", ["card-action-feedback", "run-work-tasks"]],
+    ["src/core/workspace/projectFilesHeads.ts", ["card-action-feedback", "run-work-tasks"]],
+    ["src/shared/contributions.ts", ["external-merge", "external-release", "run-work-tasks"]],
+  ])("requests the journeys that reach %s through the workspace service", (file, specs) => {
+    const chosen = requested(
+      select({ changed: [file], sourceDiff: "", specs: actualSpecs, read: readRepository }),
+    );
+    expect([...chosen.keys()]).toEqual(
+      expect.arrayContaining(specs.map((spec) => `tests/e2e/${spec}.spec.ts`)),
+    );
+  });
+
   // The Batches panel's journeys were one file, which an edit to the batch record requested
   // whole; its split into three keeps every one of them requested.
   it("requests every Batches panel journey file when the batch record's shape changes", () => {

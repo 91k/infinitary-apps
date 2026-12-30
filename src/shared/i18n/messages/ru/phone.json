@@ -402,37 +402,6 @@
   "phoneRecordDeliveryLocal": "Слито локально",
   "phoneRecordDeliveryPullRequest": "Пул-реквест",
   "phoneRecordDeliveryRigor": "Тщательность: {care}",
-  "phoneRecordDropOpenCard": "Её карточка «{title}» всё ещё ждёт вашего ответа и исчезнет вместе с ней.",
-  "phoneRecordDropPartsPlanned": {
-    "plural": "count",
-    "one": "Её {count} часть ({keys}) остаётся запланированной.",
-    "few": "Её {count} части ({keys}) остаются запланированными.",
-    "many": "Её {count} частей ({keys}) остаются запланированными.",
-    "other": "Её {count} части ({keys}) остаются запланированными."
-  },
-  "phoneRecordDropPartsStarted": {
-    "plural": "count",
-    "one": "Её {count} часть ({keys}) уже запущена и продолжает работу.",
-    "few": "Её {count} запущенные части ({keys}) продолжают работу.",
-    "many": "Её {count} запущенных частей ({keys}) продолжают работу.",
-    "other": "Её {count} запущенные части ({keys}) продолжают работу."
-  },
-  "phoneRecordDropStarted": "Снять задачу {key}? Она будет завершена, а копия её незавершённой работы сохранится.",
-  "phoneRecordDropUnderway": {
-    "plural": "count",
-    "one": "{count} задача ({keys}) уже в работе и не будет остановлена.",
-    "few": "{count} задачи ({keys}) уже в работе и не будут остановлены.",
-    "many": "{count} задач ({keys}) уже в работе и не будут остановлены.",
-    "other": "{count} задачи ({keys}) уже в работе и не будут остановлены."
-  },
-  "phoneRecordDropUnstarted": "Снять задачу {key}? Она не запустится, а незавершённой работы, которую нужно сохранить, нет. Её журнал останется.",
-  "phoneRecordDropWaiting": {
-    "plural": "count",
-    "one": "{count} задача ({keys}) всё ещё ждёт этой работы. Снятие этой задачи её не запустит.",
-    "few": "{count} задачи ({keys}) всё ещё ждут этой работы. Снятие этой задачи их не запустит.",
-    "many": "{count} задач ({keys}) всё ещё ждут этой работы. Снятие этой задачи их не запустит.",
-    "other": "{count} задачи ({keys}) всё ещё ждут этой работы. Снятие этой задачи их не запустит."
-  },
   "phoneRecordElapsedHours": "{hours} ч {minutes} мин",
   "phoneRecordElapsedMinutes": "{minutes} мин {seconds} с",
   "phoneRecordElapsedSeconds": "{seconds} с",
@@ -604,7 +573,6 @@
   "phoneRowMoveDropDetail": "Спросит один раз",
   "phoneRowMoveHeldNoDrag": "Она задержана, поэтому перетаскивание не может её запустить. Это может кнопка «Запустить» в её журнале.",
   "phoneRowMoveIsStarting": "Она запускается.",
-  "phoneRowMoveKeyList": "{rest} и {last}",
   "phoneRowMoveMustFinishFirst": {
     "plural": "count",
     "one": "Сначала должно завершиться: {waitsOn}. Связь между задачами сохраняется.",

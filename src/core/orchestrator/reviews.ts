@@ -78,7 +78,12 @@ import { fixFindings, fixOnce } from "./repeatedFixes";
 import type { ReportFacts, ReviewReturn, ReviewVerdictFacts, WakeFiled } from "./reportWakes";
 import { reviewAvoids } from "./reviewAvoids";
 import { countBasesOf, readingBasesOf, reviewCoversHead, sameFilesOf } from "./reviewCarry";
-import { earlierHistory, isCaptainAnswer, reviewHistory } from "./reviewHistory";
+import {
+  besidesPermissions,
+  earlierHistory,
+  isCaptainAnswer,
+  reviewHistory,
+} from "./reviewHistory";
 import { type ReviewPick, reviewPick, reviewPickSaid } from "./reviewPick";
 import type { SettleOwners } from "./settleOwners";
 import { decideHeld } from "./spentStarts";
@@ -1464,10 +1469,10 @@ export class Reviews {
   /**
    * Return a builder's report to its existing reader: once per assignment
    * when its head, evidence revision or validation state changed or the
-   * captain answered the reviewer's card, and otherwise once per findings
-   * verdict as an answer at the same version (`answerReturn`; INF-9867: on
-   * Dec 6 a builder's no-commit answer to a finding waited on a reviewer
-   * that never heard it). `spent` says an answer against this verdict
+   * captain answered the reviewer's card, its own permissions aside, and
+   * otherwise once per findings verdict as an answer at the same version
+   * (`answerReturn`; INF-9867: on Dec 6 a builder's no-commit answer to a
+   * finding waited on a reviewer that never heard it). `spent` says an answer against this verdict
    * already went and nothing changed since; `again` says this version
    * already went to the reviewer since its verdict. `heard` is the verdict
    * the builder knew when it wrote the report (`verdictHeard`).
@@ -1502,13 +1507,13 @@ export class Reviews {
     const state = validationStateRevision(validation);
     // The captain's answer on the reviewer's own card since its verdict is
     // new to the reviewer too, even when the builder changed nothing (an
-    // As built answer): the reviewer reads it at the same version.
+    // As built answer): the reviewer reads it at the same version. An answer
+    // to the reviewer's own permission says nothing about the change, and
+    // reached the reviewer when it was given.
     const read = this.lastRead(review, builder);
-    const answered = this.options.tasks
-      .timeline(review.id)
-      .findLast(
-        (event) => isCaptainAnswer(event) && event.at > (builder.delivery?.reviewedAt ?? 0),
-      );
+    const answered = besidesPermissions(this.options.tasks.timeline(review.id)).findLast(
+      (event) => isCaptainAnswer(event) && event.at > (builder.delivery?.reviewedAt ?? 0),
+    );
     // What the last verdict read: a card or reply turn takes the builder's
     // newest commit and evidence as its assignment without reading them.
     const unchanged =

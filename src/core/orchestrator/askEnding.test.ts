@@ -203,6 +203,7 @@ describe("how a captain's message ends", () => {
     "older offer",
     "pending reply",
     "continues",
+    "permission",
     "held write",
     "browser handoff",
     "build task",
@@ -227,8 +228,8 @@ describe("how a captain's message ends", () => {
       taskId: "reading",
       author: scenario === "firstmate card" ? "firstmate" : "crewmate",
       title: "A reading-style plan",
-      answering: scenario === "unmarked" ? undefined : true,
-      asking: true,
+      answering: scenario === "unmarked" || scenario === "permission" ? undefined : true,
+      ...(scenario === "permission" ? {} : { asking: true as const }),
       actions: [{ id: "start", label: "Start", default: true }],
       ...(scenario === "pending reply" ? { awaiting: "answer" as const } : {}),
       ...(scenario === "continues" ? { continues: true as const } : {}),
@@ -245,6 +246,12 @@ describe("how a captain's message ends", () => {
           }
         : {}),
     });
+    if (scenario === "permission")
+      f.tasks.delivery.offerAllowance("reading", card.id, {
+        offer: "offer-1",
+        action: "start",
+        covers: "Reading the library's own files",
+      });
     if (scenario === "browser handoff") {
       card.attachment = {
         kind: "browser",
